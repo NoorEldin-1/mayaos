@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en" dir="ltr" id="top">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MayaOS | Social media marketing with AI</title>
+<meta name="description" content="Plan, create, schedule and measure your social media with MayaOS. Manage 10+ networks in English and Arabic.">
+<link rel="canonical" href="https://maya-os.com/">
+<meta name="theme-color" content="#E81C8C">
+<meta property="og:title" content="MayaOS | Social media marketing with AI">
+<meta property="og:description" content="Plan, create, schedule and measure your social media with MayaOS. Manage 10+ networks in English and Arabic.">
+<meta property="og:image" content="https://maya-os.com/maya-assets/mayaos-512.png">
+<link rel="icon" href="/maya-assets/mayaos-favicon.ico">
+<link rel="apple-touch-icon" href="/maya-assets/mayaos-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>(function(){
+  /* Same keys as the React app (resources/views/app.blade.php), so the choice carries across maya-os.com. */
+  var r=document.documentElement;
+  try{
+    var t=localStorage.getItem('kha.theme'); if(t!=='dark'&&t!=='light') t='light';
+    r.classList.add(t);
+    var l=localStorage.getItem('kha.lang'); if(l!=='en'&&l!=='ar') l=(navigator.language||'en').slice(0,2)==='ar'?'ar':'en';
+    r.lang=l; r.dir=l==='ar'?'rtl':'ltr';
+    if(l==='ar') document.title='MayaOS | تسويق ذكي عبر شبكات التواصل';
+  }catch(e){}
+})();
+</script>
+<style>:root{
+  --c0:255 255 255;--c50:247 247 247;--c100:240 240 240;--c200:226 226 226;--c300:201 201 201;--c400:160 160 160;
+  --c500:115 115 115;--c600:82 82 82;--c700:54 54 54;--c800:34 34 34;--c900:20 20 20;
+  --card:#fff;--pulse:#E81C8C;--pulse6:#C90E75;--blaze:#F5921E;--ok:#16A34A;--okbg:#ECFDF3;--info:#0C8CE9;
+  --grad:linear-gradient(135deg,#F5921E,#E81C8C);--tint:linear-gradient(135deg,rgba(245,146,30,.12),rgba(232,28,140,.12));
+  --sh-card:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);--sh-hover:0 4px 14px rgba(0,0,0,.08);
+  --sh-modal:0 20px 50px rgba(0,0,0,.12);--sh-cta:0 10px 34px rgba(232,28,140,.40);--sh-tile:0 1px 2px rgba(0,0,0,.06);
+  --sans:Inter,"IBM Plex Sans Arabic",system-ui,sans-serif;--display:"Inter Tight",Inter,"IBM Plex Sans Arabic",system-ui,sans-serif;
+  --mono:"JetBrains Mono","IBM Plex Sans Arabic",ui-monospace,monospace;
+  color-scheme:light;
+}
+html.dark{
+  --c0:10 10 10;--c50:20 20 20;--c100:28 28 28;--c200:42 42 42;--c300:58 58 58;--c400:107 107 107;
+  --c500:138 138 138;--c600:168 168 168;--c700:201 201 201;--c800:226 226 226;--c900:245 245 245;
+  --card:#141414;--okbg:rgba(22,163,74,.14);--sh-card:0 1px 2px rgba(0,0,0,.4);--sh-hover:0 6px 18px rgba(0,0,0,.45);--sh-modal:0 20px 50px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+html[lang=en] span[lang=ar],html[lang=ar] span[lang=en],[hidden]{display:none!important}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--card);color:rgb(var(--c900));font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+html[lang=ar] body{font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,Inter,system-ui,sans-serif}
+html[lang=ar] *{letter-spacing:0!important}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+h1,h2,h3,h4,p{margin:0}
+ul,ol{margin:0;padding:0;list-style:none}
+:where(a,button,summary):focus-visible{outline:2px solid var(--pulse);outline-offset:2px;border-radius:8px}
+html[dir=rtl] .flip{transform:scaleX(-1)}
+.skip{position:absolute;inset-inline-start:12px;top:-60px;z-index:200;background:rgb(var(--c900));color:rgb(var(--c0));padding:8px 14px;border-radius:10px}
+.skip:focus{top:12px}
+.wrap{width:100%;max-width:1152px;margin-inline:auto;padding-inline:20px}
+@media(min-width:1024px){.wrap{padding-inline:32px}}
+.center{text-align:center}
+.mt{margin-top:40px}
+.sb{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.it{font-style:italic;padding-inline-end:.14em;margin-inline-end:-.14em}
+html[lang=ar] .it{font-style:normal}
+.mono-cap{font:600 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:1.5px;color:rgb(var(--c400))}
+.eyebrow{font:600 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:1.6px;color:var(--pulse6)}
+html.dark .eyebrow{color:#EE4BA6}
+html[lang=ar] .eyebrow,html[lang=ar] .mono-cap{font-family:inherit}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap;
+  transition:box-shadow .15s,background-color .15s,border-color .15s,filter .15s,transform .15s;user-select:none}
+.btn:active{transform:translateY(1px)}
+.btn.sm{height:36px;padding:0 16px;font-size:14px}
+.btn.lg{height:48px;padding:0 24px;font-size:17px}
+.btn.full{width:100%}
+.btn.grad{background:var(--grad);color:#fff;box-shadow:var(--sh-card)}
+.btn.grad:hover{box-shadow:var(--sh-cta);filter:brightness(1.03)}
+.btn.outline{border:1px solid rgb(var(--c200));background:var(--card);color:rgb(var(--c900))}
+.btn.outline:hover{border-color:rgb(var(--c300));background:rgb(var(--c50))}
+.btn.dark{background:rgb(var(--c900));color:rgb(var(--c0))}
+.btn.dark:hover{background:rgb(var(--c800))}
+.btn.white{background:#fff;color:#111113}
+.btn.white:hover{background:rgba(255,255,255,.9)}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;min-width:36px;border-radius:999px;color:rgb(var(--c400));transition:background .15s,color .15s}
+.icon-btn:hover{background:rgb(var(--c100));color:rgb(var(--c900))}
+.icon-btn.boxed{border:1px solid rgb(var(--c200));border-radius:10px;color:rgb(var(--c700))}
+.lang-btn{padding:0 8px;font-size:14px;font-weight:500;color:rgb(var(--c600))}
+.lang-btn svg{color:rgb(var(--c400))}
+.i-sun{display:none}html.dark .i-sun{display:block}html.dark .i-moon{display:none}
+.switch{display:flex;align-items:center;gap:2px}
+.switch.center{justify-content:center;margin-bottom:8px}
+
+/* tiles + cards */
+.tile{display:inline-grid;place-items:center;flex-shrink:0;width:44px;height:44px;border-radius:12px;box-shadow:var(--sh-tile)}
+.tile.sm{width:36px;height:36px;border-radius:9px}.tile.md{width:44px;height:44px}.tile.lg{width:48px;height:48px;border-radius:12px}
+.tile.grad,.tile.mixed{background:var(--grad);color:#fff}
+.tile.pulse{background:#FDF0F7;color:var(--pulse6)}.tile.blaze{background:#FEF5EA;color:#D97706}
+html.dark .tile.pulse{background:rgba(232,28,140,.15);color:#EE4BA6}html.dark .tile.blaze{background:rgba(245,146,30,.15);color:#F7AA4E}
+.pv-title .tile,.ans-h .tile{width:28px;height:28px;border-radius:8px}
+.card{border:1px solid rgb(var(--c200));background:var(--card);border-radius:20px;box-shadow:var(--sh-card)}
+.card.hov{transition:transform .2s,box-shadow .2s,border-color .2s}
+.card.hov:hover{transform:translateY(-2px);border-color:rgb(var(--c300));box-shadow:var(--sh-hover)}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.badge.pulse{border:1px solid #F8B7DC;background:#FDF0F7;color:var(--pulse6)}
+html.dark .badge.pulse{border-color:rgba(232,28,140,.3);background:rgba(232,28,140,.15);color:#EE4BA6}
+
+/* nav */
+.nav{position:fixed;inset-inline:0;top:0;z-index:100;border-bottom:1px solid transparent;transition:all .3s}
+.nav.scrolled{border-color:rgb(var(--c200));background:color-mix(in srgb,var(--card) 80%,transparent);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5)}
+.nav-row{height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+body{padding-top:64px}
+.brand{display:inline-flex;align-items:center;gap:10px;font:700 18px/1 var(--display);letter-spacing:-.4px;color:rgb(var(--c900));flex-shrink:0}
+.brand img{width:28px;height:28px}
+.brand.lg{font-size:20px}.brand.lg img{width:32px;height:32px}
+.links{display:none;align-items:center;gap:4px;font-size:14px}
+@media(min-width:1024px){.links{display:flex}.menu-btn{display:none!important}}
+.navlink{display:inline-flex;align-items:center;gap:4px;padding:8px 12px;border-radius:10px;font-weight:500;color:rgb(var(--c500));transition:color .15s}
+.navlink:hover,.dd.open>.navlink{color:rgb(var(--c900))}
+.dd{position:relative}
+.dd .navlink svg{transition:transform .2s}
+.dd.open .navlink svg{transform:rotate(180deg)}
+.ddmenu{display:none;position:absolute;inset-inline-start:0;top:100%;width:224px;padding-top:8px}
+.dd.open .ddmenu{display:block;animation:pop .15s ease-out}
+.ddmenu>div{border:1px solid rgb(var(--c200));background:var(--card);border-radius:20px;padding:8px;box-shadow:var(--sh-hover)}
+.ddmenu a{display:block;padding:8px 12px;border-radius:10px;color:rgb(var(--c600));font-size:14px}
+.ddmenu a:hover{background:rgb(var(--c100));color:rgb(var(--c900))}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.actions{display:flex;align-items:center;gap:8px}
+.login{height:36px;display:inline-flex;align-items:center;padding:0 12px;font-size:14px;font-weight:500;color:rgb(var(--c600))}
+.login:hover{color:rgb(var(--c900))}
+@media(max-width:639px){.hide-sm{display:none!important}}
+.sheet{position:fixed;inset:0;z-index:110}
+.sheet-bg{position:absolute;inset:0;background:rgb(var(--c900)/.4);backdrop-filter:blur(4px)}
+.sheet-panel{position:absolute;inset-block:0;inset-inline-end:0;width:320px;max-width:85vw;overflow-y:auto;display:flex;flex-direction:column;gap:2px;
+  border-inline-start:1px solid rgb(var(--c200));background:var(--card);padding:24px;box-shadow:var(--sh-modal);animation:slide .2s ease-out}
+html[dir=rtl] .sheet-panel{animation-name:slide-rtl}
+@keyframes slide{from{transform:translateX(100%)}to{transform:none}}
+@keyframes slide-rtl{from{transform:translateX(-100%)}to{transform:none}}
+.sheet-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sheet-link{padding:12px;border-radius:10px;font-weight:500;color:rgb(var(--c900))}
+.sheet-link:hover,.sheet-sub:hover{background:rgb(var(--c100))}
+.sheet-h{padding:14px 12px 4px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:1.4px;color:rgb(var(--c400))}
+html[lang=ar] .sheet-h{font-family:inherit}
+.sheet-sub{padding:8px 12px;border-radius:10px;font-size:14px;color:rgb(var(--c600))}
+.sheet-foot{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid rgb(var(--c200))}
+
+/* hero */
+.hero{position:relative;overflow:hidden}
+.glow{position:absolute;top:-128px;left:50%;width:640px;height:640px;transform:translateX(-50%);border-radius:50%;background:var(--tint);filter:blur(64px);pointer-events:none}
+.hero .wrap{position:relative;padding-top:56px;padding-bottom:64px}
+@media(min-width:640px){.hero .wrap{padding-top:80px}}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgb(var(--c200));background:color-mix(in srgb,var(--card) 70%,transparent);backdrop-filter:blur(8px);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:500;color:rgb(var(--c600))}
+.ping{position:relative;display:inline-flex;width:8px;height:8px}
+.ping i{position:absolute;inset:0;border-radius:50%;background:var(--ok)}
+.ping i:first-child{opacity:.6;animation:ping 1s cubic-bezier(0,0,.2,1) infinite}
+@keyframes ping{75%,100%{transform:scale(2);opacity:0}}
+h1{margin:24px auto 0;max-width:900px;font:700 clamp(38px,7vw,72px)/1.06 var(--display);letter-spacing:-1.8px;text-wrap:balance;color:rgb(var(--c900))}
+html[lang=ar] h1{line-height:1.25}
+.lead{margin:20px auto 0;max-width:672px;font-size:18px;line-height:1.6;color:rgb(var(--c500))}
+.ctas{margin-top:32px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.trust{margin-top:24px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;font-size:14px;color:rgb(var(--c500))}
+.trust li{display:inline-flex;align-items:center;gap:6px}
+.ok{color:var(--ok)}
+.stats{margin:48px auto 0;max-width:768px;display:grid;grid-template-columns:repeat(2,1fr);border:1px solid rgb(var(--c200));border-radius:20px;background:var(--card);box-shadow:var(--sh-card);overflow:hidden}
+.stat{padding:20px 16px;border-color:rgb(var(--c200));border-style:solid;border-width:0}
+.stat:nth-child(-n+2){border-bottom-width:1px}.stat:nth-child(odd){border-inline-end-width:1px}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}.stat{border-width:0!important;border-inline-end-width:1px!important}.stat:last-child{border-inline-end-width:0!important}}
+.stat b{display:block;font:700 24px/1.3 var(--display)}
+.stat small{display:block;margin-top:2px;font-size:12px;color:rgb(var(--c500))}
+
+/* marquee */
+.networks{padding-bottom:40px;text-align:center}
+.marquee{position:relative;overflow:hidden;margin-top:20px;padding:8px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.track{display:flex;width:max-content;animation:marquee 32s linear infinite}
+.marquee:hover .track{animation-play-state:paused}
+.track ul{display:flex;flex-shrink:0;align-items:center;gap:12px;padding-inline-end:12px}
+.track li{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid rgb(var(--c200));background:var(--card);border-radius:999px;padding:6px 16px 6px 10px;font-size:14px;font-weight:500;color:rgb(var(--c600));box-shadow:var(--sh-tile)}
+@keyframes marquee{to{transform:translateX(-50%)}}
+html.dark .track li img,html.dark .ntile img,html.dark .srow img{filter:invert(1)}
+
+/* preview */
+.preview{position:relative;padding-bottom:80px}
+.pv-glow{position:absolute;inset:40px 0 56px;border-radius:32px;background:var(--tint);filter:blur(40px);pointer-events:none}
+.window{position:relative;max-width:1024px;margin:0 auto;border:1px solid rgb(var(--c200));border-radius:20px;background:var(--card);box-shadow:var(--sh-modal);overflow:hidden}
+.chrome{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid rgb(var(--c200));background:rgb(var(--c50))}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#f87171}.dots i:nth-child(2){background:#fbbf24}.dots i:nth-child(3){background:#34d399}
+.url{flex:1;max-width:320px;height:24px;margin-inline:auto;border:1px solid rgb(var(--c200));border-radius:6px;background:var(--card)}
+.w12{width:48px}
+.pv-grid{display:grid;gap:16px;padding:16px}
+@media(min-width:640px){.pv-grid{padding:24px}}
+@media(min-width:1024px){.pv-grid{grid-template-columns:1.6fr 1fr}}
+.pv-card{border:1px solid rgb(var(--c200));border-radius:14px;padding:16px;text-align:start}
+.pv-week{display:flex;flex-direction:column}
+.pv-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;font-family:var(--display)}
+.days{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.day{min-height:132px;display:flex;flex-direction:column;gap:6px;border:1px solid rgb(var(--c200));border-radius:10px;background:rgb(var(--c50));padding:8px}
+.day span{font:600 11px var(--mono);color:rgb(var(--c500))}
+.day i{height:18px;border-radius:6px;opacity:.9}
+.pv-side{display:grid;gap:16px}
+@media(min-width:640px) and (max-width:1023px){.pv-side{grid-template-columns:1fr 1fr}}
+.pv-ai{background:linear-gradient(135deg,rgba(245,146,30,.07),rgba(232,28,140,.09))}
+.pv-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.pv-title.sb{justify-content:space-between}
+.pv-ai p{margin-top:12px;font-size:12px;line-height:1.6;color:rgb(var(--c500))}
+.lines{margin-top:12px;display:flex;gap:6px}.lines i{height:6px;width:40px;border-radius:9px;background:rgba(245,146,30,.6)}
+.lines i:nth-child(2){width:24px;background:rgba(232,28,140,.6)}.lines i:nth-child(3){width:56px;background:rgb(var(--c200))}
+.okc{font-size:12px;font-weight:600;color:var(--ok)}
+.bars{margin-top:12px;height:64px;display:flex;align-items:flex-end;gap:6px}
+.bars i{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(to top,#F5921E,#E81C8C)}
+
+/* sections */
+.sec{padding:80px 0}
+@media(min-width:640px){.sec{padding:96px 0}}
+.sec.muted{background:rgb(var(--c50));border-block:1px solid rgb(var(--c200))}
+.head{max-width:672px;margin-inline:auto}
+h2{margin-top:12px;font:700 clamp(30px,4.5vw,40px)/1.12 var(--display);letter-spacing:-1px;text-wrap:balance;color:rgb(var(--c900))}
+html[lang=ar] h2{line-height:1.3}
+.sub{margin-top:16px;font-size:18px;color:rgb(var(--c500))}
+h3{font:700 20px/1.3 var(--display);color:rgb(var(--c900))}
+
+.frows{margin-top:64px;display:flex;flex-direction:column;gap:80px}
+.frow{display:grid;gap:40px;align-items:center}
+@media(min-width:1024px){.frow{grid-template-columns:1fr 1fr;gap:64px}.frow.rev .fcopy{order:2}}
+.fcopy{text-align:start}
+.fcopy h3{margin-top:20px;font-size:28px;line-height:1.2;letter-spacing:-.6px}
+.fcopy p{margin-top:16px;max-width:480px;font-size:18px;line-height:1.6;color:rgb(var(--c500))}
+.textlink{margin-top:24px;display:inline-flex;align-items:center;gap:8px;font-weight:600;color:rgb(var(--c900));transition:color .15s,gap .15s}
+.textlink:hover{color:var(--pulse6);gap:12px}
+.frame{border:1px solid rgb(var(--c200));border-radius:24px;padding:24px;background:linear-gradient(135deg,rgba(245,146,30,.08),transparent 50%,rgba(232,28,140,.10))}
+@media(min-width:640px){.frame{padding:32px}}
+.vis-card{border:1px solid rgb(var(--c200));background:var(--card);border-radius:20px;box-shadow:var(--sh-card);padding:20px}
+.srow{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgb(var(--c200))}
+.srow:last-child{border-bottom:0}
+.srow b{flex:1;font-weight:600;font-size:14px}
+.srow span{font:600 12px var(--mono);color:rgb(var(--c500))}
+.srow em{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--okbg);color:var(--ok)}
+.ai-vis{display:flex;flex-direction:column;gap:12px}
+.bubble{width:78%;margin-inline-start:auto;padding:16px}
+.bubble i,.ans-body div i,.ans-h i{display:block;height:8px;border-radius:9px;background:rgb(var(--c200));width:90%}
+.bubble i.s{margin-top:8px;width:60%}
+.answer{width:88%;padding:16px;border-color:rgba(232,28,140,.3)}
+.ans-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}.ans-h i{width:80px;background:rgba(232,28,140,.4)}
+.ans-body{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
+.ans-body img{width:96px;height:96px;object-fit:cover;border-radius:12px}
+.ans-body div{display:flex;flex-direction:column;gap:8px;padding-top:4px}.ans-body div i{width:100%}.ans-body div i.s{width:70%}
+.graph .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.graph .kpis div{border-radius:12px;background:rgb(var(--c50));padding:12px}
+.graph .kpis i{display:block;width:32px;height:6px;border-radius:9px;margin-bottom:8px}
+.graph .kpis b{display:block;width:48px;height:12px;border-radius:4px;background:rgb(var(--c200))}
+.graph svg{width:100%;height:120px}
+.extras{margin-top:96px;display:grid;gap:20px}
+@media(min-width:768px){.extras{grid-template-columns:repeat(3,1fr)}}
+.extras .card{padding:24px;text-align:start}
+.extras h4{margin-top:20px;font-size:18px;font-weight:600}
+.extras p{margin-top:8px;font-size:14px;line-height:1.6;color:rgb(var(--c500))}
+
+.steps{margin-top:56px;display:grid;gap:20px}
+@media(min-width:768px){.steps{grid-template-columns:repeat(3,1fr)}}
+.steps .card{padding:24px;text-align:start}
+.num{font:600 12px var(--mono);color:rgb(var(--c400))}
+.steps h3{margin-top:20px}
+.steps p{margin-top:8px;line-height:1.6;color:rgb(var(--c500))}
+
+.cases{margin-top:48px;display:grid;gap:24px}
+@media(min-width:1024px){.cases{grid-template-columns:300px 1fr}}
+.case-tabs{display:flex;gap:8px;overflow-x:auto}
+@media(min-width:1024px){.case-tabs{flex-direction:column}}
+.case-tabs button{flex-shrink:0;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border-radius:14px;border:1px solid transparent;font-weight:600;color:rgb(var(--c500));text-align:start;transition:all .15s}
+.case-tabs button:hover{color:rgb(var(--c900));background:rgb(var(--c50))}
+.case-tabs button[aria-selected=true]{border-color:rgb(var(--c200));background:var(--card);color:rgb(var(--c900));box-shadow:var(--sh-card)}
+.case-tabs button[aria-selected=true] svg{color:var(--pulse)}
+.case-panel{padding:36px;text-align:start;min-height:260px}
+.panel h3{margin-top:24px;font-size:24px;letter-spacing:-.5px}
+.panel p{margin-top:12px;max-width:620px;font-size:18px;line-height:1.6;color:rgb(var(--c500))}
+
+.seg{margin-top:32px;display:inline-flex;border-radius:999px;background:rgb(var(--c100));padding:4px}
+.seg button{height:36px;padding:0 20px;border-radius:999px;font-size:14px;font-weight:500;color:rgb(var(--c500));transition:all .15s}
+.seg button[aria-selected=true]{background:var(--card);color:rgb(var(--c900));box-shadow:var(--sh-tile)}
+.plans{margin-top:40px;display:grid;gap:20px}
+@media(min-width:768px){.plans{grid-template-columns:repeat(3,1fr)}}
+.plan{position:relative;display:flex;flex-direction:column;border:1px solid rgb(var(--c200));border-radius:20px;background:var(--card);padding:28px;text-align:start;box-shadow:var(--sh-card)}
+.plan.pro{border-color:transparent;box-shadow:0 0 0 2px var(--pulse),var(--sh-hover)}
+.popular{position:absolute;top:-12px;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:999px;background:var(--grad);color:#fff;padding:4px 12px;font-size:12px;font-weight:600}
+.plan h3{font-size:24px}
+.plan .tag{margin-top:4px;min-height:40px;font-size:14px;color:rgb(var(--c500))}
+.cost{margin-top:24px;display:flex;align-items:baseline;gap:6px}
+.cost b{font:700 48px/1 var(--display);letter-spacing:-1.5px}
+.cost span{font-size:14px;color:rgb(var(--c500))}
+.billing{display:block;margin:6px 0 24px;min-height:18px;font-size:12px;color:rgb(var(--c500));visibility:hidden}
+#pricing.annual .billing{visibility:visible}
+.plan ul{margin-top:28px;padding-top:24px;border-top:1px solid rgb(var(--c200));display:flex;flex-direction:column;gap:12px;font-size:14px;color:rgb(var(--c700))}
+.plan li{display:flex;align-items:flex-start;gap:10px}
+.okdot{display:grid;place-items:center;flex-shrink:0;width:16px;height:16px;margin-top:2px;border-radius:50%;background:var(--okbg);color:var(--ok)}
+.sales{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:rgb(var(--c600))}
+.sales:hover{color:rgb(var(--c900));text-decoration:underline;text-underline-offset:4px}
+
+.ch{display:grid;gap:40px;align-items:center}
+@media(min-width:1024px){.ch{grid-template-columns:1fr 1.1fr}}
+.ch-copy{text-align:start}
+.ch-copy .btn{margin-top:28px}
+.ntiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.ntile{aspect-ratio:1;display:grid;place-items:center;border:1px solid rgb(var(--c200));border-radius:20px;background:var(--card);box-shadow:var(--sh-card);transition:transform .2s,box-shadow .2s}
+.ntile:hover{transform:translateY(-2px);box-shadow:var(--sh-hover)}
+.ntile:nth-child(even){transform:translateY(12px)}
+.ntile:nth-child(even):hover{transform:translateY(10px)}
+
+.faq{display:grid;gap:48px}
+@media(min-width:1024px){.faq{grid-template-columns:360px 1fr}.faq-side{position:sticky;top:96px;align-self:start}}
+.faq-side{text-align:start}
+.help{margin-top:32px;border:1px solid rgb(var(--c200));border-radius:20px;background:rgb(var(--c50));padding:20px}
+.help p{font-size:14px;line-height:1.6;color:rgb(var(--c500))}
+.help .btn{margin-top:16px}
+.acc{overflow:hidden}
+.acc details{border-bottom:1px solid rgb(var(--c200))}
+.acc details:last-child{border-bottom:0}
+.acc summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 24px;font-weight:600;text-align:start}
+.acc summary::-webkit-details-marker{display:none}
+.pm{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border-radius:50%;border:1px solid rgb(var(--c200));color:rgb(var(--c500));transition:all .2s}
+details[open] .pm{transform:rotate(45deg);border-color:rgb(var(--c900));background:rgb(var(--c900));color:rgb(var(--c0))}
+.acc details p{padding:0 64px 20px 24px;line-height:1.7;color:rgb(var(--c500));text-align:start}
+html[dir=rtl] .acc details p{padding:0 24px 20px 64px}
+
+.cta-wrap{padding-bottom:96px}
+.cta{position:relative;overflow:hidden;border-radius:24px;background:var(--grad);padding:64px 24px;text-align:center;color:#fff;box-shadow:var(--sh-cta)}
+@media(min-width:640px){.cta{padding:80px 24px}}
+.cta-glow{position:absolute;top:-96px;left:50%;width:420px;height:420px;transform:translateX(-50%);border-radius:50%;background:#fff;opacity:.15;filter:blur(64px)}
+.cta h2{position:relative;margin:0 auto;max-width:672px;color:#fff}
+.cta p{position:relative;margin:16px auto 0;max-width:576px;font-size:18px;color:rgba(255,255,255,.85)}
+.cta .btn{position:relative;margin-top:32px}
+
+.foot{border-top:1px solid rgb(var(--c200));background:var(--card)}
+.foot .wrap{padding-top:56px;padding-bottom:56px}
+.foot-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:32px}
+@media(min-width:768px){.foot-grid{grid-template-columns:repeat(6,1fr)}}
+.foot-brand{grid-column:span 2}
+.foot-brand p{margin-top:16px;max-width:320px;font-size:14px;line-height:1.6;color:rgb(var(--c500))}
+.mail{margin-top:20px;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:rgb(var(--c700));word-break:break-all}
+.mail:hover{color:rgb(var(--c900))}
+.mbox{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border:1px solid rgb(var(--c200));border-radius:9px;background:rgb(var(--c50));color:rgb(var(--c500))}
+.foot ul{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.foot ul a{font-size:14px;color:rgb(var(--c500))}
+.foot ul a:hover{color:rgb(var(--c900))}
+.foot-bar{margin-top:48px;padding-top:24px;border-top:1px solid rgb(var(--c200));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:rgb(var(--c400))}
+.foot-bar a{display:inline-flex;align-items:center;gap:6px}
+.foot-bar a:hover{color:rgb(var(--c900))}
+</style>
+</head>
+<body>
+<a class="skip" href="#features"><span lang="en">Skip to features</span><span lang="ar">تخطَّ إلى المميزات</span></a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="#top" dir="ltr" aria-label="MayaOS"><img src="/images/autoaimagix-mark.png" width="28" height="28" alt="">MayaOS</a>
+    <nav class="links" aria-label="Main">
+      <a class="navlink" href="#features"><span lang="en">Features</span><span lang="ar">المميزات</span></a>
+      <a class="navlink" href="#pricing"><span lang="en">Pricing</span><span lang="ar">الأسعار</span></a>
+      <a class="navlink" href="#faq"><span lang="en">FAQ</span><span lang="ar">الأسئلة الشائعة</span></a>
+      <div class="dd"><button type="button" class="navlink" aria-haspopup="true" aria-expanded="false"><span lang="en">Company</span><span lang="ar">الشركة</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddmenu"><div><a href="/about"><span lang="en">About</span><span lang="ar">من نحن</span></a><a href="/customers"><span lang="en">Customers</span><span lang="ar">العملاء</span></a><a href="/hiring"><span lang="en">Careers</span><span lang="ar">الوظائف</span></a><a href="/enterprise"><span lang="en">Enterprise</span><span lang="ar">الباقة المؤسسية</span></a><a href="/contact"><span lang="en">Contact</span><span lang="ar">التواصل</span></a></div></div></div><div class="dd"><button type="button" class="navlink" aria-haspopup="true" aria-expanded="false"><span lang="en">Resources</span><span lang="ar">الموارد</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddmenu"><div><a href="/docs"><span lang="en">Documentation</span><span lang="ar">التوثيق</span></a><a href="/agent"><span lang="en">AI Agents CLI</span><span lang="ar">وكلاء الذكاء الاصطناعي</span></a><a href="/tools"><span lang="en">Free tools</span><span lang="ar">أدوات مجانية</span></a><a href="/compare"><span lang="en">Compare</span><span lang="ar">المقارنة</span></a><a href="/blog"><span lang="en">Blog</span><span lang="ar">المدوّنة</span></a><a href="/news"><span lang="en">News</span><span lang="ar">الأخبار</span></a><a href="/status"><span lang="en">Status</span><span lang="ar">حالة الخدمة</span></a></div></div></div><div class="dd"><button type="button" class="navlink" aria-haspopup="true" aria-expanded="false"><span lang="en">Legal</span><span lang="ar">قانوني</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddmenu"><div><a href="/terms-of-service"><span lang="en">Terms of service</span><span lang="ar">شروط الخدمة</span></a><a href="/privacy-policy"><span lang="en">Privacy policy</span><span lang="ar">سياسة الخصوصية</span></a><a href="/data-deletion-instructions"><span lang="en">Data deletion</span><span lang="ar">حذف البيانات</span></a><a href="/dpa"><span lang="en">Data processing (DPA)</span><span lang="ar">اتفاقية معالجة البيانات</span></a><a href="/security"><span lang="en">Security</span><span lang="ar">الأمان</span></a></div></div></div>
+    </nav>
+    <div class="actions">
+      <div class="switch hide-sm">
+        <button type="button" class="icon-btn js-theme" aria-label="Toggle theme"><svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+        <button type="button" class="icon-btn lang-btn js-lang" aria-label="Language"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span lang="en">ع</span><span lang="ar">EN</span></button>
+      </div>
+      <a class="login hide-sm" href="/login"><span lang="en">Log in</span><span lang="ar">تسجيل الدخول</span></a>
+      <a class="btn grad sm hide-sm" href="/register"><span lang="en">Get started</span><span lang="ar">ابدأ الآن</span></a>
+      <button type="button" class="icon-btn boxed menu-btn" id="menu" aria-label="Menu" aria-controls="sheet" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="sheet-top"><a class="brand" href="#top" dir="ltr" data-close><img src="/images/autoaimagix-mark.png" width="26" height="26" alt="">MayaOS</a>
+      <button type="button" class="icon-btn boxed" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <a class="sheet-link" href="#features" data-close><span lang="en">Features</span><span lang="ar">المميزات</span></a>
+    <a class="sheet-link" href="#how" data-close><span lang="en">How it works</span><span lang="ar">كيف يعمل</span></a>
+    <a class="sheet-link" href="#pricing" data-close><span lang="en">Pricing</span><span lang="ar">الأسعار</span></a>
+    <a class="sheet-link" href="#faq" data-close><span lang="en">FAQ</span><span lang="ar">الأسئلة الشائعة</span></a>
+    <p class="sheet-h"><span lang="en">Company</span><span lang="ar">الشركة</span></p><a class="sheet-sub" href="/about"><span lang="en">About</span><span lang="ar">من نحن</span></a><a class="sheet-sub" href="/customers"><span lang="en">Customers</span><span lang="ar">العملاء</span></a><a class="sheet-sub" href="/hiring"><span lang="en">Careers</span><span lang="ar">الوظائف</span></a><a class="sheet-sub" href="/enterprise"><span lang="en">Enterprise</span><span lang="ar">الباقة المؤسسية</span></a><a class="sheet-sub" href="/contact"><span lang="en">Contact</span><span lang="ar">التواصل</span></a><p class="sheet-h"><span lang="en">Resources</span><span lang="ar">الموارد</span></p><a class="sheet-sub" href="/docs"><span lang="en">Documentation</span><span lang="ar">التوثيق</span></a><a class="sheet-sub" href="/agent"><span lang="en">AI Agents CLI</span><span lang="ar">وكلاء الذكاء الاصطناعي</span></a><a class="sheet-sub" href="/tools"><span lang="en">Free tools</span><span lang="ar">أدوات مجانية</span></a><a class="sheet-sub" href="/compare"><span lang="en">Compare</span><span lang="ar">المقارنة</span></a><a class="sheet-sub" href="/blog"><span lang="en">Blog</span><span lang="ar">المدوّنة</span></a><a class="sheet-sub" href="/news"><span lang="en">News</span><span lang="ar">الأخبار</span></a><a class="sheet-sub" href="/status"><span lang="en">Status</span><span lang="ar">حالة الخدمة</span></a><p class="sheet-h"><span lang="en">Legal</span><span lang="ar">قانوني</span></p><a class="sheet-sub" href="/terms-of-service"><span lang="en">Terms of service</span><span lang="ar">شروط الخدمة</span></a><a class="sheet-sub" href="/privacy-policy"><span lang="en">Privacy policy</span><span lang="ar">سياسة الخصوصية</span></a><a class="sheet-sub" href="/data-deletion-instructions"><span lang="en">Data deletion</span><span lang="ar">حذف البيانات</span></a><a class="sheet-sub" href="/dpa"><span lang="en">Data processing (DPA)</span><span lang="ar">اتفاقية معالجة البيانات</span></a><a class="sheet-sub" href="/security"><span lang="en">Security</span><span lang="ar">الأمان</span></a>
+    <div class="sheet-foot">
+      <div class="switch center">
+        <button type="button" class="icon-btn js-theme" aria-label="Toggle theme"><svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+        <button type="button" class="icon-btn lang-btn js-lang" aria-label="Language"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span lang="en">ع</span><span lang="ar">EN</span></button>
+      </div>
+      <a class="btn outline full" href="/login"><span lang="en">Log in</span><span lang="ar">تسجيل الدخول</span></a>
+      <a class="btn grad full" href="/register"><span lang="en">Get started</span><span lang="ar">ابدأ الآن</span></a>
+    </div>
+  </div>
+</div>
+<main>
+
+<section class="hero">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap center">
+    <div class="pill"><span class="ping"><i></i><i></i></span><span lang="en">AI for social media</span><span lang="ar">تسويق بالذكاء الاصطناعي</span></div>
+    <h1><span lang="en">Social media, <em class="gt it">on your schedule.</em></span><span lang="ar">كل قنواتك <em class="gt it">على جدولك.</em></span></h1>
+    <p class="lead"><span lang="en">Turn an idea into a campaign with MayaOS. Draft posts with AI, schedule them across 10+ networks and track what your audience responds to.</span><span lang="ar">حوّل فكرتك إلى حملة مع <bdi>MayaOS</bdi>. اكتب منشوراتك بالذكاء الاصطناعي، وجدولها عبر أكثر من ١٠ شبكات، وتابع تفاعل جمهورك.</span></p>
+    <div class="ctas">
+      <a class="btn grad lg" href="/register"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg><span lang="en">Start free</span><span lang="ar">ابدأ مجاناً</span></a>
+      <a class="btn outline lg" href="#how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg><span lang="en">How it works</span><span lang="ar">كيف يعمل</span></a>
+    </div>
+    <ul class="trust"><li><svg class="ok" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span lang="en">Free to start</span><span lang="ar">ابدأ مجاناً</span></li><li><svg class="ok" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span lang="en">English &amp; Arabic</span><span lang="ar">العربية والإنجليزية</span></li><li><svg class="ok" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span lang="en">Cancel anytime</span><span lang="ar">ألغِ في أي وقت</span></li></ul>
+    <div class="stats"><div class="stat"><b dir="ltr" class="gt"><span lang="en">10+</span><span lang="ar">+10</span></b><small><span lang="en">Social networks connected</span><span lang="ar">شبكات تواصل مربوطة</span></small></div><div class="stat"><b dir="ltr" class="gt"><span lang="en">6</span><span lang="ar">6</span></b><small><span lang="en">Tools in one workspace</span><span lang="ar">أدوات في مساحة عمل واحدة</span></small></div><div class="stat"><b dir="ltr" class="gt"><span lang="en">24/7</span><span lang="ar">24/7</span></b><small><span lang="en">Automatic publishing</span><span lang="ar">نشر تلقائي</span></small></div><div class="stat"><b dir="ltr" class="gt"><span lang="en">2</span><span lang="ar">2</span></b><small><span lang="en">Languages: English &amp; Arabic</span><span lang="ar">لغتان: العربية والإنجليزية</span></small></div></div>
+  </div>
+</section>
+
+<section class="networks wrap">
+  <p class="mono-cap"><span lang="en">Publish across 10+ social networks</span><span lang="ar">انشر عبر أكثر من 10 شبكات تواصل</span></p>
+  <div class="marquee" dir="ltr"><div class="track"><ul><li><img src="assets/icons/instagram.svg" width="18" height="18" alt="">Instagram</li><li><img src="assets/icons/facebook.svg" width="18" height="18" alt="">Facebook</li><li><img src="assets/icons/linkedin.svg" width="18" height="18" alt="">LinkedIn</li><li><img src="assets/icons/tiktok.svg" width="18" height="18" alt="">TikTok</li><li><img src="assets/icons/youtube.svg" width="18" height="18" alt="">YouTube</li><li><img src="assets/icons/x.svg" width="18" height="18" alt="">X</li><li><img src="assets/icons/threads.svg" width="18" height="18" alt="">Threads</li><li><img src="assets/icons/pinterest.svg" width="18" height="18" alt="">Pinterest</li><li><img src="assets/icons/reddit.svg" width="18" height="18" alt="">Reddit</li><li><img src="assets/icons/whatsapp.svg" width="18" height="18" alt="">WhatsApp</li></ul><ul aria-hidden="true"><li><img src="assets/icons/instagram.svg" width="18" height="18" alt="">Instagram</li><li><img src="assets/icons/facebook.svg" width="18" height="18" alt="">Facebook</li><li><img src="assets/icons/linkedin.svg" width="18" height="18" alt="">LinkedIn</li><li><img src="assets/icons/tiktok.svg" width="18" height="18" alt="">TikTok</li><li><img src="assets/icons/youtube.svg" width="18" height="18" alt="">YouTube</li><li><img src="assets/icons/x.svg" width="18" height="18" alt="">X</li><li><img src="assets/icons/threads.svg" width="18" height="18" alt="">Threads</li><li><img src="assets/icons/pinterest.svg" width="18" height="18" alt="">Pinterest</li><li><img src="assets/icons/reddit.svg" width="18" height="18" alt="">Reddit</li><li><img src="assets/icons/whatsapp.svg" width="18" height="18" alt="">WhatsApp</li></ul></div></div>
+</section>
+
+<section class="wrap preview" aria-hidden="true">
+  <div class="pv-glow"></div>
+  <div class="window">
+    <div class="chrome"><span class="dots" dir="ltr"><i></i><i></i><i></i></span><span class="url"></span><span class="w12"></span></div>
+    <div class="pv-grid">
+      <div class="pv-card pv-week">
+        <div class="pv-head"><b><span lang="en">This week</span><span lang="ar">هذا الأسبوع</span></b><span class="badge pulse"><span lang="en">10 scheduled</span><span lang="ar">10 مجدول</span></span></div>
+        <div class="days"><div class="day"><span>12</span><i style="background:#1877F2"></i></div><div class="day"><span>13</span><i style="background:#E1306C"></i><i style="background:#0A66C2"></i></div><div class="day"><span>14</span></div><div class="day"><span>15</span><i style="background:#475569"></i><i style="background:#E1306C"></i></div><div class="day"><span>16</span><i style="background:#FF0000"></i></div><div class="day"><span>17</span><i style="background:#0A66C2"></i><i style="background:#1877F2"></i><i style="background:#475569"></i></div><div class="day"><span>18</span><i style="background:#E1306C"></i></div></div>
+      </div>
+      <div class="pv-side">
+        <div class="pv-card pv-ai"><div class="pv-title"><span class="tile grad"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span><span lang="en">AI writer</span><span lang="ar">كاتب الذكاء الاصطناعي</span></div>
+          <p><span lang="en">Drafted 3 captions and 2 images for your summer launch.</span><span lang="ar">كتب 3 تعليقات وصورتين لإطلاق حملة الصيف.</span></p>
+          <div class="lines"><i></i><i></i><i></i></div></div>
+        <div class="pv-card"><div class="pv-title sb"><span lang="en">Reach</span><span lang="ar">الوصول</span><small class="okc"><span lang="en">+38% this month</span><span lang="ar">+38% هذا الشهر</span></small></div>
+          <div class="bars"><i style="height:34%;opacity:0.45"></i><i style="height:48%;opacity:0.52"></i><i style="height:40%;opacity:0.59"></i><i style="height:62%;opacity:0.66"></i><i style="height:55%;opacity:0.73"></i><i style="height:72%;opacity:0.80"></i><i style="height:66%;opacity:0.87"></i><i style="height:88%;opacity:0.94"></i></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="features">
+  <div class="wrap">
+    <div class="head center"><p class="eyebrow"><span lang="en">Features</span><span lang="ar">المميزات</span></p><h2><span lang="en">From first draft to performance report</span><span lang="ar">من أول مسوّدة إلى تقرير الأداء</span></h2></div>
+    <div class="frows">
+    <div class="frow">
+      <div class="fcopy">
+        <span class="tile lg pulse"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg></span>
+        <h3><span lang="en">Schedule every channel</span><span lang="ar">جدولة النشر</span></h3>
+        <p><span lang="en">Write once, adapt each preview and choose when your posts go live.</span><span lang="ar">اكتب مرة واحدة، وراجع شكل المنشور على كل قناة وحدد وقت النشر.</span></p>
+        <a class="textlink" href="/register"><span lang="en">Start free</span><span lang="ar">ابدأ مجاناً</span><svg class="flip" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+      <div class="frame"><div class="vis-card sched"><div class="srow"><img src="assets/icons/instagram.svg" width="22" height="22" alt=""><b dir="ltr">Instagram</b><span dir="ltr">09:00</span><em><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></em></div><div class="srow"><img src="assets/icons/linkedin.svg" width="22" height="22" alt=""><b dir="ltr">LinkedIn</b><span dir="ltr">12:30</span><em><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></em></div><div class="srow"><img src="assets/icons/tiktok.svg" width="22" height="22" alt=""><b dir="ltr">TikTok</b><span dir="ltr">18:00</span><em><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></em></div></div></div>
+    </div>
+    <div class="frow rev">
+      <div class="fcopy">
+        <span class="tile lg mixed"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span>
+        <h3><span lang="en">Create with AI</span><span lang="ar">اصنع محتواك بالذكاء الاصطناعي</span></h3>
+        <p><span lang="en">Turn a brief into captions, images and short videos in your brand voice.</span><span lang="ar">حوّل فكرتك إلى نصوص وصور وفيديوهات قصيرة بأسلوب علامتك التجارية.</span></p>
+        <a class="textlink" href="/register"><span lang="en">Start free</span><span lang="ar">ابدأ مجاناً</span><svg class="flip" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+      <div class="frame"><div class="ai-vis"><div class="vis-card bubble"><i></i><i class="s"></i></div><div class="vis-card answer"><div class="ans-h"><span class="tile grad"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span><i></i></div><div class="ans-body"><img src="assets/post.webp" alt="" loading="lazy"><div><i></i><i></i><i class="s"></i></div></div></div></div></div>
+    </div>
+    <div class="frow">
+      <div class="fcopy">
+        <span class="tile lg blaze"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
+        <h3><span lang="en">See what works</span><span lang="ar">اعرف ما ينجح</span></h3>
+        <p><span lang="en">Compare reach, impressions and engagement across posts and networks.</span><span lang="ar">قارن الوصول والتفاعل وأداء كل منشور عبر القنوات المختلفة.</span></p>
+        <a class="textlink" href="/register"><span lang="en">Start free</span><span lang="ar">ابدأ مجاناً</span><svg class="flip" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      </div>
+      <div class="frame"><div class="vis-card graph"><div class="kpis"><div><i style="background:#F5921E"></i><b></b></div><div><i style="background:#E81C8C"></i><b></b></div><div><i style="background:#16A34A"></i><b></b></div></div><svg viewBox="0 0 280 80" preserveAspectRatio="none"><defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E81C8C" stop-opacity=".35"/><stop offset="1" stop-color="#F5921E" stop-opacity="0"/></linearGradient></defs><polygon points="0,80 0,70 40,58 80,62 120,40 160,46 200,24 240,30 280,8 280,80" fill="url(#ar)"/><polyline points="0,70 40,58 80,62 120,40 160,46 200,24 240,30 280,8" fill="none" stroke="#E81C8C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg></div></div>
+    </div>
+    </div>
+    <div class="extras"><article class="card hov"><span class="tile pulse sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span><h4><span lang="en">Design with AI</span><span lang="ar">التصميم الذكي</span></h4><p><span lang="en">Generate an image and edit your visual in the same workspace.</span><span lang="ar">ولّد الصور وعدّل التصميم من مساحة العمل نفسها.</span></p></article><article class="card hov"><span class="tile pulse sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><h4><span lang="en">Team collaboration</span><span lang="ar">تعاون الفريق</span></h4><p><span lang="en">Assign work to teammates and review posts before they go live.</span><span lang="ar">وزّع المهام على فريقك وراجع المنشورات قبل النشر.</span></p></article><article class="card hov"><span class="tile pulse sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span><h4><span lang="en">Automatic actions</span><span lang="ar">إجراءات تلقائية</span></h4><p><span lang="en">Trigger a post, like or comment when a milestone is reached.</span><span lang="ar">فعّل النشر أو الإعجاب أو التعليق عند الوصول إلى هدف محدد.</span></p></article></div>
+    <div class="center mt"><a class="btn dark" href="#pricing"><span lang="en">Check pricing</span><span lang="ar">استعرض الأسعار</span><svg class="flip" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+  </div>
+</section>
+
+<section class="sec muted" id="how">
+  <div class="wrap">
+    <div class="head center"><p class="eyebrow"><span lang="en">How it works</span><span lang="ar">كيف يعمل</span></p><h2><span lang="en">From idea to published post in three steps</span><span lang="ar">من الفكرة إلى النشر في ثلاث خطوات</span></h2></div>
+    <ol class="steps"><li class="card"><div class="sb"><span class="tile grad md"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><path d="M8 12h8"/></svg></span><span class="num" dir="ltr">01</span></div><h3><span lang="en">Connect your channels</span><span lang="ar">اربط قنواتك</span></h3><p><span lang="en">Choose the social accounts you want to manage together.</span><span lang="ar">اختر حسابات التواصل التي تريد إدارتها معاً.</span></p></li><li class="card"><div class="sb"><span class="tile grad md"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span><span class="num" dir="ltr">02</span></div><h3><span lang="en">Create with AI</span><span lang="ar">أنشئ المحتوى</span></h3><p><span lang="en">Give the AI assistant a brief, then edit the copy and visuals.</span><span lang="ar">اشرح فكرتك للمساعد الذكي ثم راجع النصوص والصور.</span></p></li><li class="card"><div class="sb"><span class="tile grad md"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="6"/></svg></span><span class="num" dir="ltr">03</span></div><h3><span lang="en">Schedule and measure</span><span lang="ar">جدول وتابع</span></h3><p><span lang="en">Set a publishing time and track each post’s performance.</span><span lang="ar">حدّد موعد النشر وتابع أداء كل منشور.</span></p></li></ol>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="head center"><p class="eyebrow"><span lang="en">Use cases</span><span lang="ar">حالات الاستخدام</span></p><h2><span lang="en">Made for the way you work</span><span lang="ar">مصمم لطريقة عملك</span></h2></div>
+    <div class="cases">
+      <div class="case-tabs" role="tablist"><button type="button" role="tab" data-case="agentic" aria-selected="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span lang="en">Agentic operators</span><span lang="ar">مشغّلو الذكاء الاصطناعي</span></button><button type="button" role="tab" data-case="devs" aria-selected="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg><span lang="en">Developers</span><span lang="ar">المطوّرون</span></button><button type="button" role="tab" data-case="teams" aria-selected="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg><span lang="en">Automation teams</span><span lang="ar">فرق الأتمتة</span></button></div>
+      <div class="card case-panel" aria-live="polite"><div class="panel" data-panel="agentic"><span class="tile grad lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><h3><span lang="en">Agentic operators</span><span lang="ar">مشغّلو الذكاء الاصطناعي</span></h3><p><span lang="en">Use ChatGPT to refine a caption, Claude Code to schedule it, or OpenClaw to automate posting through Telegram.</span><span lang="ar">حسّن النص عبر ChatGPT أو جدوِل المنشور من Claude Code أو استخدم OpenClaw لأتمتة النشر عبر تيليجرام.</span></p></div><div class="panel" data-panel="devs" hidden><span class="tile grad lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg></span><h3><span lang="en">Developers</span><span lang="ar">المطوّرون</span></h3><p><span lang="en">Connect your app through the REST API, CLI or webhooks. Build workflows with n8n or Make.com.</span><span lang="ar">اربط تطبيقك عبر REST API أو سطر الأوامر أو Webhooks. أنشئ مسارات عمل باستخدام n8n أو Make.com.</span></p></div><div class="panel" data-panel="teams" hidden><span class="tile grad lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg></span><h3><span lang="en">Automation teams</span><span lang="ar">فرق الأتمتة</span></h3><p><span lang="en">Turn RSS updates into posts and use Plugs to run actions when your conditions are met.</span><span lang="ar">حوّل تحديثات RSS إلى منشورات واستخدم Plugs لتنفيذ إجراءات عند تحقق شروطك.</span></p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="pricing">
+  <div class="wrap">
+    <div class="head center"><p class="eyebrow"><span lang="en">Pricing</span><span lang="ar">الأسعار</span></p><h2><span lang="en">Plans for every stage</span><span lang="ar">خطط لكل مرحلة</span></h2>
+      <p class="sub"><span lang="en">Start with three channels for free or choose a plan for your team.</span><span lang="ar">ابدأ بثلاث قنوات مجاناً أو اختر خطة لفريقك.</span></p>
+      <div class="seg" role="tablist"><button type="button" data-cycle="month" aria-selected="true"><span lang="en">Monthly</span><span lang="ar">شهري</span></button><button type="button" data-cycle="year" aria-selected="false"><span lang="en">Yearly · save 17%</span><span lang="ar">سنوي · وفّر 17٪</span></button></div>
+    </div>
+    <div class="plans" aria-live="polite">
+      <article class="plan">
+        <h3><span lang="en">Free</span><span lang="ar">مجاني</span></h3><p class="tag"><span lang="en">For solo creators starting out.</span><span lang="ar">لصنّاع المحتوى في البداية.</span></p>
+        <div class="cost"><b dir="ltr" data-month="0" data-year="0">$0</b><span><span lang="en">forever</span><span lang="ar">للأبد</span></span></div><small class="billing none"></small>
+        <a class="btn outline full" href="/register"><span lang="en">Start for free</span><span lang="ar">ابدأ مجاناً</span></a>
+        <ul><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Up to 3 social channels</span><span lang="ar">حتى 3 قنوات</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">30 scheduled posts per month</span><span lang="ar">جدولة 30 منشوراً شهرياً</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Basic AI captions</span><span lang="ar">كتابة نصوص أساسية بالذكاء الاصطناعي</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Calendar and queue</span><span lang="ar">تقويم وقائمة انتظار</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Email support</span><span lang="ar">دعم عبر البريد الإلكتروني</span></li></ul>
+      </article>
+      <article class="plan pro"><span class="popular"><span lang="en">Most popular</span><span lang="ar">الأكثر اختياراً</span></span>
+        <h3><span lang="en">Pro</span><span lang="ar">المحترفون</span></h3><p class="tag"><span lang="en">For creators and small teams.</span><span lang="ar">لصنّاع المحتوى والفرق الصغيرة.</span></p>
+        <div class="cost"><b dir="ltr" data-month="29" data-year="24">$29</b><span><span lang="en">/ month</span><span lang="ar">شهرياً</span></span></div><small class="billing"><span lang="en">Billed annually at $290</span><span lang="ar">تُدفع سنوياً بقيمة 290 دولاراً</span></small>
+        <a class="btn grad full" href="/register"><span lang="en">Start Pro trial</span><span lang="ar">جرّب خطة المحترفين</span></a>
+        <ul><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Unlimited social channels</span><span lang="ar">قنوات غير محدودة</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Unlimited scheduled posts</span><span lang="ar">جدولة عدد غير محدود من المنشورات</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">AI captions, images and ideas</span><span lang="ar">نصوص وصور وأفكار بالذكاء الاصطناعي</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Analytics and insights</span><span lang="ar">تحليلات وتقارير</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">RSS autopost and Plugs</span><span lang="ar">نشر تلقائي عبر RSS وإضافات Plugs</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Priority support</span><span lang="ar">أولوية الدعم</span></li></ul>
+      </article>
+      <article class="plan">
+        <h3><span lang="en">Team</span><span lang="ar">الفريق</span></h3><p class="tag"><span lang="en">For agencies and growing teams.</span><span lang="ar">للوكالات والفرق المتنامية.</span></p>
+        <div class="cost"><b dir="ltr" data-month="89" data-year="74">$89</b><span><span lang="en">/ month</span><span lang="ar">شهرياً</span></span></div><small class="billing"><span lang="en">Billed annually at $890</span><span lang="ar">تُدفع سنوياً بقيمة 890 دولاراً</span></small>
+        <a class="btn outline full" href="/register"><span lang="en">Start Team trial</span><span lang="ar">جرّب خطة الفريق</span></a>
+        <ul><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Everything in Pro</span><span lang="ar">كل مزايا المحترفين</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Unlimited team members</span><span lang="ar">أعضاء غير محدودين</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Roles and permissions</span><span lang="ar">أدوار وصلاحيات</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Multiple workspaces</span><span lang="ar">مساحات عمل متعددة</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Approval workflows</span><span lang="ar">مسارات للموافقة</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Webhooks and integrations</span><span lang="ar">تكاملات وإشعارات Webhooks</span></li><li><span class="okdot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span lang="en">Dedicated success manager</span><span lang="ar">مدير نجاح مخصص</span></li></ul>
+      </article>
+    </div>
+    <p class="center mt"><a class="sales" href="/enterprise"><span lang="en">Need a custom plan? Talk to sales</span><span lang="ar">تحتاج خطة مخصصة؟ تواصل مع المبيعات</span><svg class="flip" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></p>
+  </div>
+</section>
+
+<section class="sec muted" id="channels">
+  <div class="wrap ch">
+    <div class="ch-copy"><p class="eyebrow"><span lang="en">Channels</span><span lang="ar">القنوات</span></p><h2><span lang="en">Publish across<br>10+ social networks</span><span lang="ar">انشر عبر أكثر من<br>10 شبكات تواصل</span></h2>
+      <a class="btn grad" href="/register"><span lang="en">Connect your channels</span><span lang="ar">اربط قنواتك</span><svg class="flip" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+    <div class="ntiles" dir="ltr"><span class="ntile" title="Instagram"><img src="assets/icons/instagram.svg" width="30" height="30" alt="Instagram"></span><span class="ntile" title="Facebook"><img src="assets/icons/facebook.svg" width="30" height="30" alt="Facebook"></span><span class="ntile" title="LinkedIn"><img src="assets/icons/linkedin.svg" width="30" height="30" alt="LinkedIn"></span><span class="ntile" title="TikTok"><img src="assets/icons/tiktok.svg" width="30" height="30" alt="TikTok"></span><span class="ntile" title="YouTube"><img src="assets/icons/youtube.svg" width="30" height="30" alt="YouTube"></span><span class="ntile" title="X"><img src="assets/icons/x.svg" width="30" height="30" alt="X"></span><span class="ntile" title="Threads"><img src="assets/icons/threads.svg" width="30" height="30" alt="Threads"></span><span class="ntile" title="Pinterest"><img src="assets/icons/pinterest.svg" width="30" height="30" alt="Pinterest"></span><span class="ntile" title="Reddit"><img src="assets/icons/reddit.svg" width="30" height="30" alt="Reddit"></span><span class="ntile" title="WhatsApp"><img src="assets/icons/whatsapp.svg" width="30" height="30" alt="WhatsApp"></span></div>
+  </div>
+</section>
+
+<section class="sec" id="faq">
+  <div class="wrap faq">
+    <div class="faq-side">
+      <h2><span lang="en">Frequently asked questions</span><span lang="ar">الأسئلة الشائعة</span></h2>
+      <div class="help"><p><span lang="en">Still need help? Our team replies within one business day.</span><span lang="ar">ما زلت تحتاج مساعدة؟ يرد فريقنا خلال يوم عمل واحد.</span></p>
+        <a class="btn dark sm" href="mailto:support@kha-marketing.maya-os.com"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span lang="en">Email support</span><span lang="ar">راسل الدعم</span></a></div>
+    </div>
+    <div class="acc card"><details open><summary><span lang="en">Can MayaOS auto-repeat or recycle evergreen posts?</span><span lang="ar">هل يستطيع MayaOS تكرار المنشورات الدائمة تلقائياً؟</span><span class="pm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></summary><p><span lang="en">Yes. Any post can be set to repeat on a schedule, so your best-performing content keeps going out without you copy-pasting it every month. Pick the post, set the cadence (for example, every 30 days), choose which channels it should hit each time, and MayaOS handles the rest.</span><span lang="ar">نعم. يمكن ضبط أي منشور للتكرار وفق جدول، لتستمر منشوراتك الأفضل أداءً بدون نسخ/لصق شهرياً. اختر المنشور، اضبط الإيقاع (مثلاً كل 30 يوم)، حدد القنوات، و<bdi>MayaOS</bdi> يتولى الباقي.</span></p></details><details><summary><span lang="en">Does MayaOS have a public API and webhooks?</span><span lang="ar">هل لدى MayaOS واجهة API عامة و webhooks؟</span><span class="pm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></summary><p><span lang="en">Paid plans include the REST API for posts, media and integrations. The Team plan also includes webhooks.</span><span lang="ar">تشمل الخطط المدفوعة واجهة برمجة لإدارة المنشورات والوسائط والتكاملات. وتشمل خطة الفريق أيضاً إشعارات Webhooks.</span></p></details><details><summary><span lang="en">What analytics does MayaOS provide?</span><span lang="ar">ما هي التحليلات التي يقدمها MayaOS؟</span><span class="pm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></summary><p><span lang="en">MayaOS shows per-channel and per-post analytics pulled from each network&#x27;s official insights API. Depending on the channel you&#x27;ll see impressions, likes, comments, shares, reach, and engagement rate — all in one dashboard.</span><span lang="ar"><bdi>MayaOS</bdi> يعرض تحليلات لكل قناة ومنشور مستخرجة من واجهات الـ Insights الرسمية لكل شبكة. حسب القناة سترى مشاهدات وإعجابات وتعليقات ومشاركات ومدى تفاعل — كله في لوحة واحدة.</span></p></details><details><summary><span lang="en">Can I cross-post the same content to multiple platforms at once?</span><span lang="ar">هل أستطيع نشر نفس المحتوى على منصات متعددة دفعة واحدة؟</span><span class="pm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></summary><p><span lang="en">Yes — write a post once, pick the channels, and MayaOS publishes to all of them at the time you choose. Each channel gets its own preview so you can tweak copy or media per platform.</span><span lang="ar">نعم — اكتب المنشور مرة واحدة، اختر القنوات، و<bdi>MayaOS</bdi> ينشر للجميع في الوقت الذي تحدده. كل قناة لها معاينة منفصلة لتعديل النص أو الوسائط لها.</span></p></details><details><summary><span lang="en">What AI features does MayaOS include?</span><span lang="ar">ما ميزات AI التي يتضمنها MayaOS؟</span><span class="pm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></summary><p><span lang="en">MayaOS ships with a built-in AI agent that drafts posts, generates images, and produces short videos — all from one chat window. Different monthly allowances by plan.</span><span lang="ar"><bdi>MayaOS</bdi> يأتي بوكيل AI مدمج يكتب المنشورات وينشئ الصور وينتج فيديوهات قصيرة — كله من نافذة محادثة واحدة. حصص شهرية مختلفة لكل خطة.</span></p></details><details><summary><span lang="en">Can I manage multiple brands or clients from a single account?</span><span lang="ar">هل أستطيع إدارة عدة براندات أو عملاء من حساب واحد؟</span><span class="pm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></summary><p><span lang="en">Yes. The Team plan includes multiple workspaces so you can separate brands and clients.</span><span lang="ar">نعم. تشمل خطة الفريق مساحات عمل متعددة لفصل العلامات التجارية والعملاء.</span></p></details><details><summary><span lang="en">How many team members can I invite, and what can they do?</span><span lang="ar">كم عضو فريق أستطيع دعوته وماذا يستطيعون فعله؟</span><span class="pm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></summary><p><span lang="en">The Team plan includes unlimited members. Admins manage the team, billing and channels. Members can draft, schedule and review posts.</span><span lang="ar">يمكنك دعوة عدد غير محدود من الأعضاء في خطة الفريق. يدير المسؤولون الفريق والفوترة والقنوات، ويستطيع الأعضاء إعداد المنشورات وجدولتها ومراجعتها.</span></p></details><details><summary><span lang="en">How much does MayaOS cost?</span><span lang="ar">كم تكلفة MayaOS؟</span><span class="pm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></summary><p><span lang="en">Start for free with up to three channels. Pro costs $29 per month or $290 per year. Team costs $89 per month or $890 per year.</span><span lang="ar">ابدأ مجاناً مع ثلاث قنوات بحد أقصى. سعر خطة المحترفين 29 دولاراً شهرياً أو 290 سنوياً، وخطة الفريق 89 دولاراً شهرياً أو 890 سنوياً.</span></p></details><details><summary><span lang="en">Can I swap or change my connected channels after choosing a plan?</span><span lang="ar">هل أستطيع تبديل قنواتي المتصلة بعد اختيار خطة؟</span><span class="pm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></summary><p><span lang="en">Yes. You can disconnect and replace accounts at any time within your plan’s channel limit.</span><span lang="ar">نعم، يمكنك تبديل الحسابات في أي وقت ضمن عدد القنوات المسموح به في خطتك.</span></p></details><details><summary><span lang="en">If I connect 3 Facebook pages, does that count as 1 channel or 3?</span><span lang="ar">لو ربطت 3 صفحات فيسبوك، هل تُحسب قناة واحدة أم 3؟</span><span class="pm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></summary><p><span lang="en">Each connected social account is one channel. So three Facebook pages = three channels, not one.</span><span lang="ar">كل حساب اجتماعي مرتبط هو قناة منفصلة. فثلاث صفحات فيسبوك = ثلاث قنوات، وليست قناة واحدة.</span></p></details></div>
+  </div>
+</section>
+
+<section class="wrap cta-wrap">
+  <div class="cta">
+    <div class="cta-glow" aria-hidden="true"></div>
+    <h2><span lang="en">Ready to grow your audience?</span><span lang="ar">مستعد لتوسيع جمهورك؟</span></h2>
+    <p><span lang="en">Create your free account and schedule your first post today.</span><span lang="ar">أنشئ حساباً مجانياً وجدوِل أول منشور لك اليوم.</span></p>
+    <a class="btn white lg" href="/register"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg><span lang="en">Get started free</span><span lang="ar">ابدأ مجاناً</span><svg class="flip" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand lg" href="#top" dir="ltr"><img src="/images/autoaimagix-mark.png" width="32" height="32" alt="">MayaOS</a>
+        <p><span lang="en">Plan, create, publish and measure your social media in one workspace.</span><span lang="ar">خطّط وأنشئ وانشر وتابع أداء قنواتك في مساحة عمل واحدة.</span></p>
+        <a class="mail" href="mailto:support@kha-marketing.maya-os.com"><span class="mbox"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span><bdi dir="ltr">support@kha-marketing.maya-os.com</bdi></a>
+      </div>
+      <div><p class="mono-cap"><span lang="en">Product</span><span lang="ar">المنتج</span></p><ul><li><a href="#features"><span lang="en">Features</span><span lang="ar">المميزات</span></a></li><li><a href="#how"><span lang="en">How it works</span><span lang="ar">كيف يعمل</span></a></li><li><a href="#pricing"><span lang="en">Pricing</span><span lang="ar">الأسعار</span></a></li><li><a href="/agent"><span lang="en">AI Agents CLI</span><span lang="ar">وكلاء الذكاء الاصطناعي</span></a></li><li><a href="/tools"><span lang="en">Free tools</span><span lang="ar">أدوات مجانية</span></a></li><li><a href="/enterprise"><span lang="en">Enterprise</span><span lang="ar">الباقة المؤسسية</span></a></li></ul></div><div><p class="mono-cap"><span lang="en">Company</span><span lang="ar">الشركة</span></p><ul><li><a href="/about"><span lang="en">About</span><span lang="ar">من نحن</span></a></li><li><a href="/customers"><span lang="en">Customers</span><span lang="ar">العملاء</span></a></li><li><a href="/hiring"><span lang="en">Careers</span><span lang="ar">الوظائف</span></a></li><li><a href="/contact"><span lang="en">Contact</span><span lang="ar">التواصل</span></a></li><li><a href="#faq"><span lang="en">FAQ</span><span lang="ar">الأسئلة الشائعة</span></a></li></ul></div><div><p class="mono-cap"><span lang="en">Resources</span><span lang="ar">الموارد</span></p><ul><li><a href="/docs"><span lang="en">Documentation</span><span lang="ar">التوثيق</span></a></li><li><a href="/blog"><span lang="en">Blog</span><span lang="ar">المدوّنة</span></a></li><li><a href="/news"><span lang="en">News</span><span lang="ar">الأخبار</span></a></li><li><a href="/compare"><span lang="en">Compare</span><span lang="ar">المقارنة</span></a></li><li><a href="/status"><span lang="en">Status</span><span lang="ar">حالة الخدمة</span></a></li></ul></div><div><p class="mono-cap"><span lang="en">Legal</span><span lang="ar">قانوني</span></p><ul><li><a href="/terms-of-service"><span lang="en">Terms of service</span><span lang="ar">شروط الخدمة</span></a></li><li><a href="/privacy-policy"><span lang="en">Privacy policy</span><span lang="ar">سياسة الخصوصية</span></a></li><li><a href="/data-deletion-instructions"><span lang="en">Data deletion</span><span lang="ar">حذف البيانات</span></a></li><li><a href="/dpa"><span lang="en">Data processing (DPA)</span><span lang="ar">اتفاقية معالجة البيانات</span></a></li><li><a href="/security"><span lang="en">Security</span><span lang="ar">الأمان</span></a></li></ul></div>
+    </div>
+    <div class="foot-bar">
+      <p>© 2026 MayaOS. <span lang="en">All rights reserved.</span><span lang="ar">جميع الحقوق محفوظة.</span></p>
+      <a href="#top"><span lang="en">Back to top</span><span lang="ar">العودة للأعلى</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></a>
+    </div>
+  </div>
+</footer>
+<script>
+(function(){
+  var r=document.documentElement, $=function(s,c){return (c||document).querySelector(s)}, all=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+  function save(k,v){try{localStorage.setItem('kha.'+k,v)}catch(e){}}
+  function setLang(ar){
+    r.lang=ar?'ar':'en'; r.dir=ar?'rtl':'ltr';
+    document.title=ar?'MayaOS | تسويق ذكي عبر شبكات التواصل':'MayaOS | Social media marketing with AI';
+    all('.js-theme').forEach(function(b){b.setAttribute('aria-label',ar?'تبديل المظهر':'Toggle theme')});
+    all('.js-lang').forEach(function(b){b.setAttribute('aria-label',ar?'English':'العربية')});
+    $('#menu').setAttribute('aria-label',ar?'القائمة':'Menu');
+  }
+  setLang(r.lang==='ar');
+  all('.js-lang').forEach(function(b){b.onclick=function(){setLang(r.lang!=='ar');save('lang',r.lang)}});
+  all('.js-theme').forEach(function(b){b.onclick=function(){
+    var dark=!r.classList.contains('dark'); r.classList.toggle('dark',dark); r.classList.toggle('light',!dark); save('theme',dark?'dark':'light');
+  }});
+
+  /* glass nav on scroll */
+  var nav=$('#nav'); function onScroll(){nav.classList.toggle('scrolled',window.scrollY>8)} onScroll();
+  window.addEventListener('scroll',onScroll,{passive:true});
+
+  /* dropdowns: hover on desktop, click/keyboard everywhere */
+  var dds=all('.dd');
+  function closeAll(except){dds.forEach(function(d){if(d!==except){d.classList.remove('open');$('button',d).setAttribute('aria-expanded','false')}})}
+  dds.forEach(function(d){
+    var b=$('button',d);
+    d.addEventListener('mouseenter',function(){closeAll(d);d.classList.add('open');b.setAttribute('aria-expanded','true')});
+    d.addEventListener('mouseleave',function(){d.classList.remove('open');b.setAttribute('aria-expanded','false')});
+    b.addEventListener('click',function(e){e.stopPropagation();var o=!d.classList.contains('open');closeAll(d);d.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o))});
+  });
+  document.addEventListener('click',function(e){if(!e.target.closest('.dd'))closeAll()});
+
+  /* mobile sheet */
+  var sheet=$('#sheet'), menuBtn=$('#menu');
+  function sheetOpen(o){sheet.hidden=!o;menuBtn.setAttribute('aria-expanded',String(o));document.body.style.overflow=o?'hidden':''}
+  menuBtn.onclick=function(){sheetOpen(true)};
+  all('[data-close]',sheet).forEach(function(el){el.addEventListener('click',function(){sheetOpen(false)})});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeAll();if(!sheet.hidden){sheetOpen(false);menuBtn.focus()}}});
+
+  /* use-case tabs */
+  all('[data-case]').forEach(function(b){b.onclick=function(){
+    all('[data-case]').forEach(function(x){x.setAttribute('aria-selected',String(x===b))});
+    all('[data-panel]').forEach(function(p){p.hidden=p.getAttribute('data-panel')!==b.getAttribute('data-case')});
+  }});
+
+  /* billing cycle */
+  all('[data-cycle]').forEach(function(b){b.onclick=function(){
+    var c=b.getAttribute('data-cycle');
+    all('[data-cycle]').forEach(function(x){x.setAttribute('aria-selected',String(x===b))});
+    $('#pricing').classList.toggle('annual',c==='year');
+    all('.cost b').forEach(function(el){el.textContent='$'+el.getAttribute('data-'+c)});
+  }});
+
+  /* local preview: send app links to the live site */
+  if(location.protocol==='file:'||['localhost','127.0.0.1'].indexOf(location.hostname)>=0)
+    all('a[href^="/"]').forEach(function(a){a.href='https://maya-os.com'+a.getAttribute('href')});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+import { createPortal } from 'react-dom';
+import { Link } from '@inertiajs/react';
+import { CheckCircle2, X, XCircle } from 'lucide-react';
+import { useToastStore } from '@stores/useToastStore';
+
+export default function Toast() {
+    const { toasts, dismiss } = useToastStore();
+
+    if (toasts.length === 0) return null;
+
+    return createPortal(
+        <div className="fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 flex-col items-center gap-2">
+            {toasts.map((t) => {
+                // A toast with a link splits its message around the {link} placeholder,
+                // so the anchor sits inline in the sentence.
+                const [before, after] = t.link ? t.message.split('{link}') : [t.message, ''];
+
+                return (
+                    <div
+                        key={t.id}
+                        role="status"
+                        className="flex max-w-md items-start gap-2.5 rounded-xl bg-carbon-900 py-2.5 pe-2 ps-4 text-sm font-medium text-carbon-0 shadow-modal animate-in fade-in-0 slide-in-from-bottom-2"
+                    >
+                        {t.type === 'success'
+                            ? <CheckCircle2 size={16} className="mt-[2px] shrink-0 text-success" />
+                            : <XCircle size={16} className="mt-[2px] shrink-0 text-error" />}
+                        <span dir="auto" className="break-words leading-relaxed [overflow-wrap:anywhere]">
+                            {before}
+                            {t.link && (
+                                <Link href={t.link.href} className="font-semibold text-pulse-300 underline underline-offset-2 hover:text-pulse-200">
+                                    {t.link.label}
+                                </Link>
+                            )}
+                            {after}
+                        </span>
+
+                        <button
+                            type="button"
+                            aria-label="Dismiss"
+                            onClick={() => dismiss(t.id)}
+                            className="-mt-[1px] ms-1 shrink-0 rounded-md p-1 text-carbon-400 hover:bg-carbon-0/10 hover:text-carbon-0"
+                        >
+                            <X size={15} />
+                        </button>
+                    </div>
+                );
+            })}
+        </div>,
+        document.body,
+    );
+}

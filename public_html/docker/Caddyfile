@@ -1,0 +1,25 @@
+{$APP_URL:khamarketing.local} {
+    root * /var/www/public
+    encode gzip zstd
+    php_fastcgi app:9000
+    file_server
+
+    @notMedia not path /storage/* /build/*
+    header @notMedia {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options    "nosniff"
+        X-Frame-Options           "SAMEORIGIN"
+        Referrer-Policy           "strict-origin-when-cross-origin"
+        Permissions-Policy        "geolocation=(), microphone=(), camera=()"
+    }
+
+    log {
+        output stdout
+        format json
+    }
+}
+
+# Reverb WebSocket subdomain. Reverb listens on port 8080.
+reverb.{$APP_URL:khamarketing.local} {
+    reverse_proxy reverb:8080
+}
