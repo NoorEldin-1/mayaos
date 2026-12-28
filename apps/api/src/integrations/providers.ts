@@ -1,3 +1,4 @@
+import { TwitterAdsProvider } from "../ads/x-ads.provider";
 import type { Db } from "../common/db";
 import type { Cache } from "../common/redis";
 import type { IntegrationsService } from "./integrations.service";
@@ -37,4 +38,5 @@ export const createProviders = (store: IntegrationsService, db: Db, cache: Cache
   new MessengerProvider(store, db),
   new InstagramDmProvider(store, db),
   new WhatsAppProvider(db),
+  new TwitterAdsProvider(store, cache),
 ];

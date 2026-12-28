@@ -1,5 +1,7 @@
 import { Inject, Module, OnModuleDestroy } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import { AdsManagerService } from "./ads/ads-manager.service";
+import { TwitterAdsController } from "./ads/x-ads.controller";
 import { AiController } from "./ai/ai.controller";
 import { AiService } from "./ai/ai.service";
 import { StrategyController } from "./ai/strategy.controller";
@@ -63,6 +65,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     MetaWebhookController,
     AiController,
     StrategyController,
+    TwitterAdsController,
   ],
   providers: [
     { provide: Db, useFactory: createDb },
@@ -77,6 +80,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     Registry,
     MetaGrantCheck,
     ConnectService,
+    AdsManagerService,
     PageInsightsService,
     UpkeepService,
     InboundService,

@@ -1,10 +1,11 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { integrations, Prisma } from "@prisma/client";
+import { accountsCacheKey, AdAccount, pickAccount, settingsOf } from "../ads/ads-network";
 import { decryptString, encryptString } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError } from "../common/http";
 import { Cache } from "../common/redis";
-import { IntegrationsService, publicIntegration } from "./integrations.service";
+import { ADS, IntegrationsService, publicIntegration } from "./integrations.service";
 import { META_CARDS, MetaGrantCheck } from "./meta/grant-check";
 import { FacebookPage, mergePages, pagePicture } from "./meta/facebook.provider";
 import type { AccountData, Authorization, Connection } from "./provider";
@@ -102,6 +103,12 @@ export class ConnectService {
       where: { organization_id: organizationId, identifier, provider_identifier: account.provider_identifier, deleted_at: undefined },
       orderBy: [{ deleted_at: { sort: "desc", nulls: "first" } }, { updated_at: "desc" }],
     });
+    if (existing && ADS.includes(identifier)) {
+      const accounts = (account.additional_settings?.ad_accounts ?? []) as unknown as AdAccount[];
+      const selected = pickAccount(accounts, settingsOf(existing).selected_ad_account_id);
+      account = { ...account, additional_settings: { ...account.additional_settings, selected_ad_account_id: selected } };
+      await this.cache.forget(accountsCacheKey(existing.id));
+    }
     const card = existing
       ? await this.store.save(existing.id, { ...account, disabled: false, deleted_at: null })
       : await this.store.create(organizationId, identifier, account);
