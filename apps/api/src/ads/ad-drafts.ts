@@ -14,7 +14,7 @@ export async function draftCampaign<T extends z.ZodType>({ system, schema }: Bri
   const apiKey = env("ANTHROPIC_API_KEY");
   const spare = Boolean(env("OPENAI_API_KEY"));
   if (!apiKey && !spare) throw new ApiError(422, "AI campaign drafting is not configured. Add ANTHROPIC_API_KEY or OPENAI_API_KEY to the server environment.");
-  const brief = `Context (facts about this account; use them, don't invent alternatives):\n${JSON.stringify(context, null, 2)}\n\nCampaign brief from the user:\n${prompt}`;
+  const brief = `Context (facts about this account; use them, don't invent alternatives):\n${JSON.stringify(context, null, 2)}\n\nCampaign brief from the user:\n${prompt}\n\nWhen the brief states a budget, use exactly that amount: upper limits only apply to a budget you choose yourself.`;
   if (!apiKey) return draftWithOpenAi(system, schema, brief);
   let message;
   try {
