@@ -19,7 +19,10 @@ export function graphVersion(): string {
 export const facebookGraph = (): string => `https://graph.facebook.com/${graphVersion()}`;
 
 export async function call(url: string, init: RequestInit = {}, timeoutMs = 60_000): Promise<GraphResponse> {
-  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  const headers = new Headers(init.headers);
+  // fetch() would add ";charset=UTF-8" to forms, and TikTok calls such a request malformed.
+  if (init.body instanceof URLSearchParams && !headers.has("content-type")) headers.set("content-type", "application/x-www-form-urlencoded");
+  const res = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(timeoutMs) });
   const json = (await res.json().catch(() => ({}))) as Json;
   return { ok: res.ok, status: res.status, json: json ?? {}, headers: res.headers };
 }

@@ -31,7 +31,9 @@ describe("TikTok, X and Threads", () => {
 
   it("connects TikTok through the neutral callback and publishes photos", async () => {
     const { b } = await h.signedIn();
-    fake(({ path }) => {
+    fake(({ path, type }) => {
+      // TikTok refuses a form that names its charset.
+      if (path.endsWith("/oauth/token/") && type !== "application/x-www-form-urlencoded") return { error: "invalid_request", error_description: "The request parameters are malformed." };
       if (path.endsWith("/oauth/token/")) return { access_token: "tok", refresh_token: "ref", expires_in: 86400 };
       if (path.endsWith("/user/info/")) return { data: { user: { open_id: "o1", display_name: "Maya" } }, error: { code: "ok" } };
     });
