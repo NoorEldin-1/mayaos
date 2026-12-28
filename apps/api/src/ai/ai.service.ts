@@ -8,7 +8,7 @@ const VIDEO_LIMIT_MS = 9 * 60_000;
 
 export const VIDEO_SECONDS = [4, 8, 12];
 /** Drafts are published as they are, so nothing may be promised and left out, or made up. */
-const COMPLETE = "Every post must be complete on its own: if it announces tips, steps or a list, write them out in the post. Never invent discounts, prices, offers or facts that were not given.";
+const COMPLETE = "Every post must be complete on its own: if it announces tips, steps or a list, write them out in the post. Never invent discounts, prices, offers or facts that were not given. Write plain text without Markdown, because social networks show the asterisks.";
 
 export const VIDEO_TIERS: Record<string, { model: string; size: string }> = {
   "720p": { model: "sora-2", size: "720x1280" },
