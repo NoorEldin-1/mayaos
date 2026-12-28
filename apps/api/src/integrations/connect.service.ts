@@ -1,0 +1,200 @@
+import { Injectable, Logger } from "@nestjs/common";
+import type { integrations, Prisma } from "@prisma/client";
+import { decryptString, encryptString } from "../common/crypto";
+import { Db } from "../common/db";
+import { ApiError } from "../common/http";
+import { Cache } from "../common/redis";
+import { IntegrationsService, publicIntegration } from "./integrations.service";
+import { FacebookPage, mergePages, pagePicture } from "./meta/facebook.provider";
+import type { AccountData, Authorization, Connection } from "./provider";
+import { Registry } from "./registry";
+
+const FACEBOOK = ["facebook", "facebook_page_insights"];
+const PENDING_SECONDS = 1800;
+
+interface Pending {
+  identifier: string;
+  accounts: AccountData[];
+}
+export type Outcome = { success?: string; error?: string };
+
+/** Turns an authorization into connection cards. */
+@Injectable()
+export class ConnectService {
+  private readonly log = new Logger("connect");
+
+  constructor(private readonly db: Db, private readonly cache: Cache, private readonly registry: Registry, private readonly store: IntegrationsService) {}
+
+  async complete(organizationId: string, userId: string, identifier: string, params: Record<string, string>): Promise<Outcome> {
+    const provider = this.registry.get(identifier);
+    const { accounts, systemUser, ...data }: Authorization = await provider.handleCallback(params);
+    if (accounts && systemUser) return this.stage(organizationId, userId, identifier, accounts);
+    if (FACEBOOK.includes(identifier)) {
+      await this.syncFacebookSiblings(organizationId, identifier, data);
+      return this.facebookPages(organizationId, identifier, data);
+    }
+    return this.upsert(organizationId, identifier, accounts ?? [data]);
+  }
+
+  async pending(organizationId: string, userId: string) {
+    const pending = await this.readPending(organizationId, userId);
+    if (!pending) return null;
+    const removed = await this.db.integrations.findMany({
+      where: { organization_id: organizationId, identifier: pending.identifier, deleted_at: { not: null } },
+      select: { provider_identifier: true },
+    });
+    return {
+      identifier: pending.identifier,
+      label: this.registry.get(pending.identifier).name,
+      accounts: pending.accounts.map((a) => ({
+        id: a.provider_identifier,
+        username: /^\d+$/.test(a.username ?? "") ? null : (a.username ?? null),
+        name: a.name,
+        picture: a.profile_picture ?? null,
+        previously_removed: removed.some((r) => r.provider_identifier === a.provider_identifier),
+      })),
+    };
+  }
+
+  async confirm(organizationId: string, userId: string, ids: string[]): Promise<string> {
+    const pending = await this.readPending(organizationId, userId);
+    await this.discard(organizationId, userId);
+    if (!pending) throw new ApiError(410, "Nothing to add — connect again.");
+    const chosen = pending.accounts.filter((a) => ids.includes(a.provider_identifier));
+    if (!chosen.length) return "No accounts added.";
+    return (await this.upsert(organizationId, pending.identifier, chosen)).success!;
+  }
+
+  discard(organizationId: string, userId: string): Promise<void> {
+    return this.cache.forget(pendingKey(organizationId, userId));
+  }
+
+  /** Removing a card deletes its tokens and, when nothing else reports on the account, its stored insights. */
+  async remove(row: integrations): Promise<void> {
+    const provider = this.registry.has(row.identifier) ? this.registry.get(row.identifier) : null;
+    const key = provider?.insightsAccountKey(row);
+    await this.db.integrations.update({
+      where: { id: row.id },
+      // The settings hold Page tokens too, so they go with the rest.
+      data: { deleted_at: new Date(), access_token: null, refresh_token: null, token_expiration: null, refresh_token_expiration: null, additional_settings: {} },
+    });
+    if (!key) return;
+    const others = await this.db.integrations.findMany({ where: { id: { not: row.id } } });
+    const reported = others.some((o) => this.registry.has(o.identifier) && this.registry.get(o.identifier).insightsAccountKey(o) === key);
+    if (!reported) await this.db.page_metrics.deleteMany({ where: { account_key: key } });
+  }
+
+  /** A card per account; an account that already has one (even removed) is refreshed instead. */
+  private async upsert(organizationId: string, identifier: string, accounts: AccountData[]): Promise<Outcome> {
+    const label = this.registry.get(identifier).name;
+    const added: string[] = [];
+    const refreshed: string[] = [];
+    for (const account of accounts) {
+      const existing = await this.db.integrations.findFirst({
+        where: { organization_id: organizationId, identifier, provider_identifier: account.provider_identifier, deleted_at: undefined },
+        orderBy: [{ deleted_at: { sort: "desc", nulls: "first" } }, { updated_at: "desc" }],
+      });
+      if (existing) {
+        await this.store.save(existing.id, { ...account, disabled: false, deleted_at: null });
+        refreshed.push(displayName(account));
+      } else {
+        await this.store.create(organizationId, identifier, account);
+        added.push(displayName(account));
+      }
+    }
+    const parts = [added.length && `${label} connected for ${added.join(", ")}.`, refreshed.length && `Reconnected: ${refreshed.join(", ")}.`];
+    return { success: parts.filter(Boolean).join(" ") };
+  }
+
+  /**
+   * A system-user token lists every account ever shared with the app, not what was ticked now.
+   * Existing cards get the new token; the user chooses among the rest.
+   */
+  private async stage(organizationId: string, userId: string, identifier: string, accounts: AccountData[]): Promise<Outcome> {
+    const label = this.registry.get(identifier).name;
+    const hidden = (process.env.META_HIDDEN_ACCOUNTS ?? "").split(",").map((v) => v.trim());
+    const refreshed: string[] = [];
+    const waiting: AccountData[] = [];
+    for (const account of accounts) {
+      const card = await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier, provider_identifier: account.provider_identifier } });
+      if (card) {
+        await this.store.save(card.id, account);
+        refreshed.push(displayName(account));
+      } else if (!hidden.includes(account.provider_identifier)) waiting.push(account);
+    }
+    if (waiting.length) {
+      const payload: Pending = { identifier, accounts: waiting };
+      await this.cache.put(pendingKey(organizationId, userId), encryptString(JSON.stringify(payload)), PENDING_SECONDS);
+    }
+    const message = refreshed.length ? `${label} reconnected: ${refreshed.join(", ")}.` : `${label}: signed in.`;
+    return { success: waiting.length ? `${message} Choose which new accounts to add.` : message };
+  }
+
+  /** Meta makes people tick their connected Pages again on every login: only new ones get a card. */
+  private async facebookPages(organizationId: string, identifier: string, data: AccountData): Promise<Outcome> {
+    const label = this.registry.get(identifier).name;
+    const cards = await this.db.integrations.findMany({ where: { organization_id: organizationId, identifier } });
+    const connected = new Set(cards.map((c) => String((c.additional_settings as { selected_page_id?: string } | null)?.selected_page_id ?? c.username)));
+    const all = (data.additional_settings?.pages ?? []) as unknown as FacebookPage[];
+    // The login replaced the older tokens of these cards, so refresh them as well.
+    for (const card of cards.filter((c) => c.provider_identifier === data.provider_identifier)) await this.refreshGrant(card, data, all);
+    const pages = all.filter((p) => !connected.has(String(p.id)));
+    if (!pages.length) {
+      return { error: `Every Page in that authorization already has a ${label} connection — nothing new to add. Remove an existing card first if you meant to replace it.` };
+    }
+    for (const page of pages) {
+      await this.store.create(organizationId, identifier, {
+        ...data,
+        name: page.name ?? page.id,
+        username: page.id,
+        profile_picture: pagePicture(page) ?? data.profile_picture,
+        additional_settings: { ...data.additional_settings, selected_page_id: page.id },
+      });
+    }
+    const names = pages.map((p) => p.name ?? p.id).join(", ");
+    return { success: pages.length === 1 ? `${label} connected for ${names}.` : `${label} connected for ${pages.length} Pages: ${names}.` };
+  }
+
+  /** Facebook keeps one grant per user: this login just killed the tokens of the other card type. */
+  private async syncFacebookSiblings(organizationId: string, identifier: string, data: AccountData): Promise<void> {
+    const pages = (data.additional_settings?.pages ?? []) as unknown as FacebookPage[];
+    if (!pages.length) return;
+    const siblings = await this.db.integrations.findMany({
+      where: { organization_id: organizationId, identifier: { in: FACEBOOK.filter((i) => i !== identifier) }, provider_identifier: data.provider_identifier },
+    });
+    for (const sibling of siblings) await this.refreshGrant(sibling, data, pages);
+  }
+
+  private async refreshGrant(card: integrations, data: AccountData, pages: FacebookPage[]): Promise<Connection> {
+    const settings = (card.additional_settings ?? {}) as Prisma.JsonObject;
+    return this.store.save(card.id, {
+      access_token: data.access_token,
+      token_expiration: data.token_expiration,
+      additional_settings: { ...settings, pages: mergePages(settings.pages as unknown as FacebookPage[], pages) } as unknown as Prisma.InputJsonObject,
+    });
+  }
+
+  private async readPending(organizationId: string, userId: string): Promise<Pending | null> {
+    const raw = await this.cache.get<string>(pendingKey(organizationId, userId));
+    if (!raw) return null;
+    try {
+      const pending = JSON.parse(decryptString(raw)) as Pending;
+      for (const a of pending.accounts) if (a.token_expiration) a.token_expiration = new Date(a.token_expiration);
+      return pending;
+    } catch (e) {
+      this.log.warn(`Unreadable pending accounts: ${(e as Error).message}`);
+      return null;
+    }
+  }
+}
+
+const pendingKey = (organizationId: string, userId: string) => `integrations:pending:${organizationId}:${userId}`;
+
+/** Facebook Pages use their numeric id as username; show the name instead. */
+const displayName = (a: AccountData): string => (a.username && !/^\d+$/.test(a.username) ? a.username : a.name || a.provider_identifier);
+
+/** Kinds of Meta access a card lost ("page", "instagram", "token"), or null when it is fine. */
+export function cardPayload(row: integrations) {
+  const lost = (row.additional_settings as { meta_access_lost?: { missing?: string[] } } | null)?.meta_access_lost?.missing;
+  return { ...publicIntegration(row), needs_reconnect: lost?.length ? lost : null };
+}

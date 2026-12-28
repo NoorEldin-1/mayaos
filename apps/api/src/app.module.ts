@@ -12,6 +12,9 @@ import { MailService } from "./mail/mail.service";
 import { MediaController } from "./media/media.controller";
 import { MediaService } from "./media/media.service";
 import { AnalyticsController } from "./posts/analytics.controller";
+import { ConnectService } from "./integrations/connect.service";
+import { IntegrationsController } from "./integrations/integrations.controller";
+import { createProviders } from "./integrations/providers";
 import { IntegrationsService } from "./integrations/integrations.service";
 import { PROVIDERS, Registry } from "./integrations/registry";
 import { PostsController } from "./posts/posts.controller";
@@ -39,6 +42,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     MediaController,
     PostsController,
     AnalyticsController,
+    IntegrationsController,
   ],
   providers: [
     { provide: Db, useFactory: createDb },
@@ -49,8 +53,9 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     NotificationService,
     MediaService,
     IntegrationsService,
-    { provide: PROVIDERS, useValue: [] },
+    { provide: PROVIDERS, useFactory: createProviders, inject: [IntegrationsService] },
     Registry,
+    ConnectService,
     PublishQueue,
     Publisher,
     { provide: APP_GUARD, useClass: AuthGuard },

@@ -73,7 +73,7 @@ export abstract class Provider {
     return this.identifier;
   }
 
-  insightsAccountKey(connection: Pick<Connection, "id" | "provider_identifier">): string {
+  insightsAccountKey(connection: Connection): string {
     return `${this.insightsPlatform()}:${connection.provider_identifier || connection.id}`;
   }
 }

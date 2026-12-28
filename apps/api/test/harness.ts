@@ -9,8 +9,10 @@ import type { Provider } from "../src/integrations/provider";
 import { PROVIDERS } from "../src/integrations/registry";
 import { setup } from "../src/setup";
 
-export async function startApp(providers: Provider[] = []) {
-  const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(PROVIDERS).useValue(providers).compile();
+export async function startApp(providers?: Provider[]) {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  if (providers) builder.overrideProvider(PROVIDERS).useValue(providers);
+  const module = await builder.compile();
   const app = module.createNestApplication<NestExpressApplication>({ rawBody: true });
   setup(app);
   await app.init();
