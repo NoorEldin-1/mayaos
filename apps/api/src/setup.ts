@@ -1,0 +1,12 @@
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import cookieParser from "cookie-parser";
+import { normalizeInput, securityHeaders } from "./common/http";
+
+export function setup(app: NestExpressApplication): void {
+  // Traefik and the web service sit in front of the API.
+  app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 2));
+  app.disable("x-powered-by");
+  app.useBodyParser("json", { limit: "2mb" });
+  app.useBodyParser("urlencoded", { limit: "2mb", extended: true });
+  app.use(cookieParser(), securityHeaders, normalizeInput);
+}

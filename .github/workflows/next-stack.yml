@@ -1,0 +1,42 @@
+name: New stack CI
+on:
+  push:
+    branches: [main, next-stack]
+    paths-ignore: ['public_html/**', 'maya-apex/**']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: next-stack-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: maya, POSTGRES_PASSWORD: maya, POSTGRES_DB: maya }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U maya" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    env:
+      DATABASE_URL: postgresql://maya:maya@localhost:5432/maya
+      REDIS_URL: redis://localhost:6379
+      APP_KEY: 0123456789abcdef0123456789abcdef
+      APP_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm build
+      - name: Migrations on an empty database
+        run: pnpm --filter api exec prisma migrate deploy
+      - name: Migrations match the schema
+        run: pnpm --filter api exec prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+      - run: pnpm test

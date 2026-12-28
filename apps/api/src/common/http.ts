@@ -1,0 +1,86 @@
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from "@nestjs/common";
+import type { NextFunction, Request, Response } from "express";
+import { z } from "zod";
+
+/** Error with the same JSON body Laravel returned: `{ message, errors? }`. */
+export class ApiError extends HttpException {
+  constructor(status: number, message: string, extra: Record<string, unknown> = {}) {
+    super({ message, ...extra }, status);
+  }
+}
+
+export function abortIf(condition: unknown, status: number, message: string): void {
+  if (condition) throw new ApiError(status, message);
+}
+
+export function found<T>(value: T | null | undefined, message = "Not found."): T {
+  if (value === null || value === undefined) throw new ApiError(404, message);
+  return value;
+}
+
+export function invalid(errors: Record<string, string>): ApiError {
+  const messages = Object.values(errors);
+  return new ApiError(422, messages[0], { errors: Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, [v]])) });
+}
+
+export function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
+  const result = schema.safeParse(input ?? {});
+  if (result.success) return result.data;
+  const errors: Record<string, string[]> = {};
+  for (const issue of result.error.issues) (errors[issue.path.join(".")] ??= []).push(issue.message);
+  throw new ApiError(422, result.error.issues[0].message, { errors });
+}
+
+const RAW_FIELDS = new Set(["password", "password_confirmation", "current_password"]);
+
+function clean(value: unknown, key?: string): unknown {
+  if (typeof value === "string") {
+    if (key && RAW_FIELDS.has(key)) return value;
+    const trimmed = value.trim();
+    return trimmed === "" ? null : trimmed;
+  }
+  if (Array.isArray(value)) return value.map((v) => clean(v));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clean(v, k)]));
+  return value;
+}
+
+/** Trims strings and turns "" into null, as the old backend did before validation. */
+export function normalizeInput(req: Request, _res: Response, next: NextFunction): void {
+  if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) req.body = clean(req.body);
+  next();
+}
+
+export function securityHeaders(req: Request, res: Response, next: NextFunction): void {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "geolocation=(), microphone=(self), camera=(), payment=()");
+  if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  next();
+}
+
+@Catch()
+export class ErrorFilter implements ExceptionFilter {
+  private readonly log = new Logger("http");
+
+  catch(error: unknown, host: ArgumentsHost): void {
+    const res = host.switchToHttp().getResponse<Response>();
+    if (res.headersSent) return;
+    if (error instanceof HttpException) {
+      const body = error.getResponse();
+      res.status(error.getStatus()).json(typeof body === "string" ? { message: body } : body);
+      return;
+    }
+    this.log.error(error instanceof Error ? error.stack : String(error));
+    res.status(500).json({ message: "Server Error" });
+  }
+}
+
+export function paginated<T>(data: T[], page: number, perPage: number, total: number) {
+  return { data, current_page: page, per_page: perPage, last_page: Math.max(1, Math.ceil(total / perPage)), total };
+}
+
+export const pageOf = (value: unknown): number => Math.max(1, Number.parseInt(String(value ?? 1), 10) || 1);
+
+export const pick = <T extends object, K extends keyof T>(row: T, keys: readonly K[]): Pick<T, K> =>
+  Object.fromEntries(keys.map((k) => [k, row[k]])) as Pick<T, K>;

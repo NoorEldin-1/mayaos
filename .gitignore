@@ -6,3 +6,17 @@ Thumbs.db
 *.zip
 /.vscode
 /.idea
+
+# New stack (apps/)
+node_modules/
+.next/
+dist/
+.turbo/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# Production data never goes into this public repo
+*.dump
+*.sql.gz
+/data/

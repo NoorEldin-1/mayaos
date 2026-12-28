@@ -1,0 +1,63 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { createTransport, Transporter } from "nodemailer";
+import { button, code, escapeHtml, layout, muted, paragraph, rawUrl } from "./templates";
+
+const BRAND = "Kha Marketing";
+export const appUrl = (path = ""): string => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "") + path;
+
+@Injectable()
+export class MailService {
+  private readonly log = new Logger("mail");
+  private readonly transport: Transporter | null = process.env.SMTP_HOST
+    ? createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT ?? 587),
+        secure: Number(process.env.SMTP_PORT) === 465,
+        ...(process.env.SMTP_USER ? { auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } } : {}),
+      })
+    : null;
+
+  async registrationCode(to: string, value: string, theme: "light" | "dark"): Promise<void> {
+    await this.send(to, `${value} is your ${BRAND} verification code`, layout("Verify your email", [
+      paragraph(`Use the code below to finish creating your ${BRAND} account.`, theme),
+      code(value, theme),
+      muted("This code expires in 10 minutes. If you didn't request it, you can safely ignore this email."),
+    ], theme));
+  }
+
+  async passwordReset(to: string, name: string, url: string): Promise<void> {
+    await this.send(to, `Reset your ${BRAND} password`, layout("Reset your password", [
+      paragraph(`Hi ${escapeHtml(name)},`),
+      paragraph(`You're receiving this email because we got a request to reset the password on your ${BRAND} account. Click the button below to set a new one.`),
+      button("Reset password", url),
+      muted("This link expires in 60 minutes. If you didn't request a reset, you can safely ignore this email."),
+      rawUrl(url),
+    ]));
+  }
+
+  async verifyEmail(to: string, url: string): Promise<void> {
+    await this.send(to, `Verify your email — ${BRAND}`, layout("Confirm your email", [
+      paragraph(`Click the button below to verify your email address and finish setting up your ${BRAND} account.`),
+      button("Verify email", url),
+      muted(`This link expires in 60 minutes. If you didn't create a ${BRAND} account, you can safely ignore this email.`),
+      rawUrl(url),
+    ]));
+  }
+
+  async welcome(to: string, name: string): Promise<void> {
+    await this.send(to, `Welcome to ${BRAND} 🚀`, layout(`Welcome to ${BRAND}, ${escapeHtml(name)} 👋`, [
+      paragraph(`We're glad you're here. ${BRAND} lets you plan, generate, and schedule posts across 10+ social networks — powered by AI agents.`),
+      paragraph("Get started by connecting your first account:"),
+      button("Connect an account", appUrl("/integrations")),
+    ]));
+  }
+
+  private async send(to: string, subject: string, html: string): Promise<void> {
+    if (!this.transport) {
+      // The subject can hold a sign-in code, so it is never logged.
+      this.log.warn("SMTP_HOST is not set: an email was not sent.");
+      return;
+    }
+    await this.transport.sendMail({ from: process.env.MAIL_FROM, to, subject, html });
+  }
+}
