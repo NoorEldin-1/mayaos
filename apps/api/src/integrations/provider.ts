@@ -112,8 +112,11 @@ export abstract class Provider {
     return null;
   }
 
-  /** Runs after a card is saved, for networks where one grant is shared by several cards. */
-  async afterConnect(_account: AccountData): Promise<void> {}
+  /** Runs after a card is created or connected again. */
+  async afterConnect(_account: AccountData, _card: Connection): Promise<void> {}
+
+  /** Runs before a card is removed, while its token still works. */
+  async disconnect(_card: Connection): Promise<void> {}
 
   insightsPlatform(): string {
     return this.identifier;

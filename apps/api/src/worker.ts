@@ -8,6 +8,7 @@ import { Cache } from "./common/redis";
 import { PageInsightsService } from "./insights/page-insights.service";
 import { UpkeepService } from "./insights/upkeep.service";
 import { MetaGrantCheck } from "./integrations/meta/grant-check";
+import { InboundService } from "./messaging/inbound.service";
 import { Publisher } from "./posts/publisher.service";
 import { PublishQueue, QUEUE, VerifyJob } from "./posts/publish.queue";
 
@@ -26,6 +27,7 @@ async function main(): Promise<void> {
     "refresh-tokens": () => app.get(UpkeepService).refreshTokens(),
     "post-metrics": () => app.get(UpkeepService).postMetrics(),
     "page-metrics": () => app.get(UpkeepService).pageMetrics(),
+    "meta-webhook": (job) => app.get(InboundService).process(job.data),
     "meta-grants": () => app.get(MetaGrantCheck).runAll(),
   };
   const daily: Record<string, string> = {

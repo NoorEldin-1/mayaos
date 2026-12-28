@@ -137,7 +137,9 @@ export class IntegrationsController {
     const attempt = await this.sessions.pull<OAuthAttempt>(req.ctx.session!, "oauth");
     if (params.error) return { error: `Connection cancelled: ${params.error_description ?? params.error}` };
     if (!params.code) return { error: "Connection failed: missing authorization code." };
-    if (!attempt || attempt.identifier !== identifier || !safeEqual(attempt.state, params.state ?? "")) {
+    // Meta's WhatsApp signup page does not send the state back, so there only the open attempt counts.
+    const returned = identifier === "whatsapp" ? attempt?.state : params.state;
+    if (!attempt || attempt.identifier !== identifier || !safeEqual(attempt.state, returned ?? "")) {
       return { error: "Connection failed: this sign-in link has expired. Please try connecting again." };
     }
     // The card belongs to the workspace that started the connection, if the user is still in it.

@@ -21,6 +21,10 @@ import { MetaGrantCheck } from "./integrations/meta/grant-check";
 import { createProviders } from "./integrations/providers";
 import { IntegrationsService } from "./integrations/integrations.service";
 import { PROVIDERS, Registry } from "./integrations/registry";
+import { InboundService } from "./messaging/inbound.service";
+import { InboxController } from "./messaging/inbox.controller";
+import { MetaWebhookController } from "./messaging/meta-webhook.controller";
+import { WhatsAppController } from "./messaging/whatsapp.controller";
 import { PostsController } from "./posts/posts.controller";
 import { PublishQueue } from "./posts/publish.queue";
 import { Publisher } from "./posts/publisher.service";
@@ -48,6 +52,9 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     AnalyticsController,
     IntegrationsController,
     PageInsightsController,
+    WhatsAppController,
+    InboxController,
+    MetaWebhookController,
   ],
   providers: [
     { provide: Db, useFactory: createDb },
@@ -64,6 +71,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     ConnectService,
     PageInsightsService,
     UpkeepService,
+    InboundService,
     PublishQueue,
     Publisher,
     { provide: APP_GUARD, useClass: AuthGuard },

@@ -83,6 +83,8 @@ export class ConnectService {
   async remove(row: integrations): Promise<void> {
     const provider = this.registry.has(row.identifier) ? this.registry.get(row.identifier) : null;
     const key = provider?.insightsAccountKey(row);
+    // The card goes away even when the network does not answer.
+    if (provider) await (async () => provider.disconnect(this.store.open(row)))().catch((e: Error) => this.log.warn(`${row.identifier} disconnect failed: ${e.message}`));
     await this.db.integrations.update({
       where: { id: row.id },
       // The settings hold Page tokens too, so they go with the rest.
@@ -94,24 +96,26 @@ export class ConnectService {
     if (!reported) await this.db.page_metrics.deleteMany({ where: { account_key: key } });
   }
 
-  /** A card per account; an account that already has one (even removed) is refreshed instead. */
+  /** An account that already has a card (even a removed one) gets that card back. */
+  async saveCard(organizationId: string, identifier: string, account: AccountData): Promise<Connection & { reconnected: boolean }> {
+    const existing = await this.db.integrations.findFirst({
+      where: { organization_id: organizationId, identifier, provider_identifier: account.provider_identifier, deleted_at: undefined },
+      orderBy: [{ deleted_at: { sort: "desc", nulls: "first" } }, { updated_at: "desc" }],
+    });
+    const card = existing
+      ? await this.store.save(existing.id, { ...account, disabled: false, deleted_at: null })
+      : await this.store.create(organizationId, identifier, account);
+    await this.registry.get(identifier).afterConnect(account, card);
+    return { ...card, reconnected: !!existing };
+  }
+
   private async upsert(organizationId: string, identifier: string, accounts: AccountData[]): Promise<Outcome> {
     const label = this.registry.get(identifier).name;
     const added: string[] = [];
     const refreshed: string[] = [];
     for (const account of accounts) {
-      const existing = await this.db.integrations.findFirst({
-        where: { organization_id: organizationId, identifier, provider_identifier: account.provider_identifier, deleted_at: undefined },
-        orderBy: [{ deleted_at: { sort: "desc", nulls: "first" } }, { updated_at: "desc" }],
-      });
-      if (existing) {
-        await this.store.save(existing.id, { ...account, disabled: false, deleted_at: null });
-        refreshed.push(displayName(account));
-      } else {
-        await this.store.create(organizationId, identifier, account);
-        added.push(displayName(account));
-      }
-      await this.registry.get(identifier).afterConnect(account);
+      const { reconnected } = await this.saveCard(organizationId, identifier, account);
+      (reconnected ? refreshed : added).push(displayName(account));
     }
     const parts = [added.length && `${label} connected for ${added.join(", ")}.`, refreshed.length && `Reconnected: ${refreshed.join(", ")}.`];
     return { success: parts.filter(Boolean).join(" ") };
@@ -129,7 +133,7 @@ export class ConnectService {
     for (const account of accounts) {
       const card = await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier, provider_identifier: account.provider_identifier } });
       if (card) {
-        await this.store.save(card.id, account);
+        await this.registry.get(identifier).afterConnect(account, await this.store.save(card.id, account));
         refreshed.push(displayName(account));
       } else if (!hidden.includes(account.provider_identifier)) waiting.push(account);
     }

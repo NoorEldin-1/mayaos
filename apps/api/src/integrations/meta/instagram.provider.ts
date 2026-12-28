@@ -20,7 +20,8 @@ const IG_FIELDS = "id,username,name,profile_picture_url";
 export class InstagramProvider extends Provider {
   readonly identifier: string = "instagram";
   readonly name: string = "Instagram";
-  readonly supportsPageInsights = true;
+  readonly supportsPageInsights: boolean = true;
+  protected readonly directScopes: string = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights";
   protected readonly unifiedScopes: string =
     "instagram_basic,instagram_content_publish,instagram_manage_insights,pages_show_list,pages_read_engagement,business_management";
 
@@ -48,8 +49,7 @@ export class InstagramProvider extends Provider {
     const app = requireApp(this.app(), this.name);
     const redirect = callbackUrl(this.identifier);
     if (this.configId()) return dialogUrl(app, redirect, state, this.unifiedScopes, this.configId(), this.promptLogin());
-    const scope = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights";
-    return `https://www.instagram.com/oauth/authorize?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, scope, state, response_type: "code" })}`;
+    return `https://www.instagram.com/oauth/authorize?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, scope: this.directScopes, state, response_type: "code" })}`;
   }
 
   async handleCallback({ code }: Record<string, string>): Promise<Authorization> {

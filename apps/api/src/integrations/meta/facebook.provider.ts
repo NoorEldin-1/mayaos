@@ -62,7 +62,7 @@ export class FacebookProvider extends Provider {
     if ((await debugToken(app, short.token))?.type === "SYSTEM_USER") return this.systemUser(short.token);
     const long = await extendToken(app, short.token);
     const user = must(await get(`${facebookGraph()}/me`, { fields: "id,name,picture", access_token: long.token }), "Facebook");
-    const pages = await this.userPages(long.token);
+    const pages = await userPages(this.app(), long.token);
     return {
       name: pages[0]?.name ?? user.name,
       username: pages[0]?.id ?? user.id,
@@ -149,7 +149,7 @@ export class FacebookProvider extends Provider {
     const settings = settingsOf(connection);
     if (settings.login === "system_user" || !connection.access_token) return connection;
     const long = await extendToken(this.app(), connection.access_token);
-    const pages = mergePages(settings.pages, await this.userPages(long.token));
+    const pages = mergePages(settings.pages, await userPages(this.app(), long.token));
     return this.store.save(connection.id, {
       access_token: long.token,
       token_expiration: long.expires,
@@ -199,26 +199,12 @@ export class FacebookProvider extends Provider {
     const settings = settingsOf(connection);
     if (!connection.access_token) return undefined;
     const system = settings.login === "system_user";
-    let found = system ? await systemUserPages(connection.access_token) : await this.userPages(connection.access_token);
+    let found = system ? await systemUserPages(connection.access_token) : await userPages(this.app(), connection.access_token);
     if (system) found = found.filter((p) => p.id === String(settings.selected_page_id));
     if (!found.length) return undefined;
     const pages = mergePages(settings.pages, found);
     await this.store.save(connection.id, { additional_settings: { ...settings, pages } as unknown as Prisma.InputJsonObject });
     return found.find((p) => String(p.id) === String(selectedPage(settings)?.id));
-  }
-
-  /** Classic Pages come from /me/accounts; "new experience" Pages only appear in the token's grant. */
-  private async userPages(token: string): Promise<FacebookPage[]> {
-    const pages = new Map<string, FacebookPage>();
-    for (const p of await getAll(`${facebookGraph()}/me/accounts`, { fields: PAGE_FIELDS, limit: 100, access_token: token })) pages.set(String(p.id), p as FacebookPage);
-    const grant = await debugToken(this.app(), token);
-    const granted = new Set<string>(((grant?.granular_scopes as Json[]) ?? []).flatMap((s) => (s.target_ids ?? []).map(String)));
-    for (const id of granted) {
-      if (pages.has(id)) continue;
-      const { json } = await get(`${facebookGraph()}/${id}`, { fields: PAGE_FIELDS, access_token: token });
-      if (json.access_token) pages.set(String(json.id), json as FacebookPage);
-    }
-    return [...pages.values()];
   }
 }
 
@@ -254,6 +240,20 @@ export async function systemUserPages(token: string): Promise<FacebookPage[]> {
   (await getAll(`${facebookGraph()}/me/accounts`, { fields: PAGE_FIELDS, limit: 100, access_token: token })).forEach(add);
   for (const { id } of await getAll(`${facebookGraph()}/me/assigned_pages`, { fields: "id", limit: 100, access_token: token })) {
     if (!pages.has(String(id))) add((await get(`${facebookGraph()}/${id}`, { fields: PAGE_FIELDS, access_token: token })).json);
+  }
+  return [...pages.values()];
+}
+
+/** Classic Pages come from /me/accounts; "new experience" Pages only appear in the token's grant. */
+export async function userPages(app: MetaApp, token: string): Promise<FacebookPage[]> {
+  const pages = new Map<string, FacebookPage>();
+  for (const p of await getAll(`${facebookGraph()}/me/accounts`, { fields: PAGE_FIELDS, limit: 100, access_token: token })) pages.set(String(p.id), p as FacebookPage);
+  const grant = await debugToken(app, token);
+  const granted = new Set<string>(((grant?.granular_scopes as Json[]) ?? []).flatMap((s) => (s.target_ids ?? []).map(String)));
+  for (const id of granted) {
+    if (pages.has(id)) continue;
+    const { json } = await get(`${facebookGraph()}/${id}`, { fields: PAGE_FIELDS, access_token: token });
+    if (json.access_token) pages.set(String(json.id), json as FacebookPage);
   }
   return [...pages.values()];
 }

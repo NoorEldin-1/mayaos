@@ -2,30 +2,7 @@ import { Db } from "../src/common/db";
 import { UpkeepService } from "../src/insights/upkeep.service";
 import { IntegrationsService } from "../src/integrations/integrations.service";
 import { pacificMidnight } from "../src/integrations/meta/instagram.insights";
-import { Harness, startApp } from "./harness";
-
-interface Call {
-  path: string;
-  query: URLSearchParams;
-  auth: string | null;
-  body: any; // eslint-disable-line @typescript-eslint/no-explicit-any
-}
-type Handler = (call: Call) => object | undefined;
-
-/** Stands in for the networks: `status` in an answer sets the HTTP status. */
-function fake(handler: Handler): Call[] {
-  const calls: Call[] = [];
-  jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
-    const url = new URL(String(input));
-    const raw = init?.body;
-    const body = typeof raw === "string" ? JSON.parse(raw) : raw instanceof URLSearchParams || raw instanceof FormData ? Object.fromEntries(raw as unknown as Iterable<[string, string]>) : {};
-    const call = { path: url.host + url.pathname, query: url.searchParams, auth: new Headers(init?.headers).get("authorization"), body };
-    calls.push(call);
-    const { status = 200, ...answer } = (handler(call) ?? { data: {} }) as { status?: number };
-    return new Response(JSON.stringify(answer), { status });
-  });
-  return calls;
-}
+import { fake, Harness, startApp } from "./harness";
 
 describe("TikTok, X and Threads", () => {
   let h: Harness;
