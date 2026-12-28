@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import type { users } from "@prisma/client";
 import { compare, hash } from "bcryptjs";
 import { createHmac, randomInt } from "crypto";
@@ -17,8 +17,6 @@ const DUMMY_HASH = hash(randomString(20), ROUNDS);
 
 @Injectable()
 export class AuthService {
-  private readonly log = new Logger("auth");
-
   constructor(private readonly db: Db, private readonly mail: MailService) {}
 
   async login(email: string, password: string): Promise<users> {
@@ -66,7 +64,7 @@ export class AuthService {
       });
       return { user, organizationId: organization.id };
     });
-    this.background(this.mail.welcome(email, name));
+    this.mail.later(this.mail.welcome(email, name));
     return { ...created, password };
   }
 
@@ -77,7 +75,7 @@ export class AuthService {
     const token = randomString(64);
     const values = { token: await hash(token, ROUNDS), created_at: new Date() };
     await this.db.password_reset_tokens.upsert({ where: { email: user.email }, create: { email: user.email, ...values }, update: values });
-    this.background(this.mail.passwordReset(user.email, user.name, appUrl(`/reset-password/${token}?email=${encodeURIComponent(user.email)}`)));
+    this.mail.later(this.mail.passwordReset(user.email, user.name, appUrl(`/reset-password/${token}?email=${encodeURIComponent(user.email)}`)));
   }
 
   async resetPassword(email: string, token: string, password: string): Promise<void> {
@@ -117,9 +115,5 @@ export class AuthService {
     // Deleted accounts keep their address, as before.
     const taken = await this.db.users.count({ where: { email: { equals: email, mode: "insensitive" }, deleted_at: undefined } });
     if (taken > 0) throw invalid({ email: "The email has already been taken." });
-  }
-
-  private background(work: Promise<void>): void {
-    work.catch((e: Error) => this.log.error(`Email failed: ${e.message}`));
   }
 }

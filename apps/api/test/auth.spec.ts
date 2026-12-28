@@ -1,52 +1,22 @@
-import { Test } from "@nestjs/testing";
-import type { NestExpressApplication } from "@nestjs/platform-express";
-import { hash } from "bcryptjs";
 import request from "supertest";
-import { AppModule } from "../src/app.module";
 import { decryptString, encryptString, sha256 } from "../src/common/crypto";
-import { Db } from "../src/common/db";
 import { isPrivateAddress } from "../src/common/ssrf";
-import { Cache } from "../src/common/redis";
 import { MailService } from "../src/mail/mail.service";
-import { setup } from "../src/setup";
+import { Harness, startApp } from "./harness";
 
 describe("sign-in", () => {
-  let app: NestExpressApplication;
-  let db: Db;
+  let h: Harness;
   let mail: MailService;
+  const account = (email?: string) => h.account(email);
+  const browser = () => h.browser();
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = module.createNestApplication<NestExpressApplication>({ rawBody: true });
-    setup(app);
-    await app.init();
-    db = app.get(Db);
-    mail = app.get(MailService);
+    h = await startApp();
+    mail = h.app.get(MailService);
   });
-
-  beforeEach(async () => {
-    await db.$executeRawUnsafe("TRUNCATE users, organizations, sessions, registration_otps, password_reset_tokens, personal_access_tokens CASCADE");
-    await app.get(Cache).redis.flushdb();
-  });
-
+  beforeEach(() => h.reset());
   afterEach(() => jest.restoreAllMocks());
-  afterAll(() => app.close());
-
-  async function browser() {
-    const agent = request.agent(app.getHttpServer());
-    const res = await agent.get("/api/page-props").expect(200);
-    const cookies = res.headers["set-cookie"] as unknown as string[];
-    const token = /XSRF-TOKEN=([^;]+)/.exec(cookies.join(";"))![1];
-    return { agent, post: (url: string, body: object = {}) => agent.post(url).set("X-XSRF-TOKEN", token).send(body) };
-  }
-
-  async function account(email = "user@example.com") {
-    // Laravel writes bcrypt hashes with the $2y$ prefix.
-    const password = (await hash("correct-horse", 4)).replace(/^\$2[ab]\$/, "$2y$");
-    const user = await db.users.create({ data: { name: "User", email, password } });
-    const org = await db.organizations.create({ data: { name: `${email} org`, members: { create: { user_id: user.id, role: "ADMIN" } } } });
-    return { user, org };
-  }
+  afterAll(() => h.app.close());
 
   it("signs in with an imported password, then signs out", async () => {
     const { user, org } = await account();
@@ -63,7 +33,7 @@ describe("sign-in", () => {
 
   it("rejects a post without the CSRF token", async () => {
     await account();
-    await request(app.getHttpServer()).post("/api/auth/login").send({ email: "user@example.com", password: "correct-horse" }).expect(419);
+    await request(h.app.getHttpServer()).post("/api/auth/login").send({ email: "user@example.com", password: "correct-horse" }).expect(419);
   });
 
   it("limits sign-in attempts", async () => {
@@ -112,19 +82,19 @@ describe("sign-in", () => {
 
   it("limits a personal access token to its abilities", async () => {
     const { user } = await account();
-    await db.personal_access_tokens.create({ data: { user_id: user.id, name: "t", token: sha256("plain"), abilities: ["posts:read"] } });
-    await request(app.getHttpServer()).post("/api/auth/logout").set("Authorization", "Bearer 1|plain").expect(403);
-    await request(app.getHttpServer()).post("/api/auth/logout").set("Authorization", "Bearer 1|nope").expect(401);
+    await h.db.personal_access_tokens.create({ data: { user_id: user.id, name: "t", token: sha256("plain"), abilities: ["posts:read"] } });
+    await request(h.app.getHttpServer()).post("/api/auth/logout").set("Authorization", "Bearer 1|plain").expect(403);
+    await request(h.app.getHttpServer()).post("/api/auth/logout").set("Authorization", "Bearer 1|nope").expect(401);
   });
 
   it("hides soft-deleted accounts", async () => {
     const { user } = await account();
-    await db.users.update({ where: { id: user.id }, data: { deleted_at: new Date() } });
+    await h.db.users.update({ where: { id: user.id }, data: { deleted_at: new Date() } });
     const b = await browser();
     await b.post("/api/auth/login", { email: user.email, password: "correct-horse" }).expect(422);
   });
 
-  it("answers the health check", () => request(app.getHttpServer()).get("/api/health").expect(200, { status: "ok" }));
+  it("answers the health check", () => request(h.app.getHttpServer()).get("/api/health").expect(200, { status: "ok" }));
 });
 
 describe("helpers", () => {

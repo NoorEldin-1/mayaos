@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { createTransport, Transporter } from "nodemailer";
+import { invitationHtml } from "./invite";
 import { button, code, escapeHtml, layout, muted, paragraph, rawUrl } from "./templates";
 
 const BRAND = "Kha Marketing";
@@ -50,6 +51,15 @@ export class MailService {
       paragraph("Get started by connecting your first account:"),
       button("Connect an account", appUrl("/integrations")),
     ]));
+  }
+
+  async invitation(to: string, organization: string, inviter: string, role: string, token: string, expires: Date): Promise<void> {
+    await this.send(to, `You've been invited to ${organization} on ${BRAND}`, invitationHtml(organization, inviter, role, appUrl(`/invitations/${token}`), expires));
+  }
+
+  /** Sends without making the caller wait; a failure is only logged. */
+  later(work: Promise<void>): void {
+    work.catch((e: Error) => this.log.error(`Email failed: ${e.message}`));
   }
 
   private async send(to: string, subject: string, html: string): Promise<void> {

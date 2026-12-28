@@ -1,0 +1,53 @@
+import { Test } from "@nestjs/testing";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { hash } from "bcryptjs";
+import request from "supertest";
+import { AppModule } from "../src/app.module";
+import { Db } from "../src/common/db";
+import { Cache } from "../src/common/redis";
+import { setup } from "../src/setup";
+
+export async function startApp() {
+  const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const app = module.createNestApplication<NestExpressApplication>({ rawBody: true });
+  setup(app);
+  await app.init();
+  const db = app.get(Db);
+
+  async function reset(): Promise<void> {
+    await db.$executeRawUnsafe("TRUNCATE users, organizations, sessions, registration_otps, password_reset_tokens, personal_access_tokens, media, notifications, webhooks CASCADE");
+    await app.get(Cache).redis.flushdb();
+  }
+
+  /** A browser with the CSRF cookie, like the real frontend. */
+  async function browser() {
+    const agent = request.agent(app.getHttpServer());
+    const res = await agent.get("/api/page-props").expect(200);
+    const token = /XSRF-TOKEN=([^;]+)/.exec((res.headers["set-cookie"] as unknown as string[]).join(";"))![1];
+    const send = (method: "post" | "put" | "patch" | "delete") => (url: string, body: object = {}) =>
+      agent[method](url).set("X-XSRF-TOKEN", token).send(body);
+    return { agent, token, get: (url: string) => agent.get(url), post: send("post"), put: send("put"), patch: send("patch"), del: send("delete") };
+  }
+
+  async function account(email = "user@example.com", role = "ADMIN", organizationId?: string) {
+    // Laravel writes bcrypt hashes with the $2y$ prefix.
+    const password = (await hash("correct-horse", 4)).replace(/^\$2[ab]\$/, "$2y$");
+    const user = await db.users.create({ data: { name: "User", email, password } });
+    const org = organizationId
+      ? await db.organizations.findUniqueOrThrow({ where: { id: organizationId } })
+      : await db.organizations.create({ data: { name: `${email} org` } });
+    await db.user_organizations.create({ data: { user_id: user.id, organization_id: org.id, role } });
+    return { user, org };
+  }
+
+  async function signedIn(email = "user@example.com", role = "ADMIN", organizationId?: string) {
+    const created = await account(email, role, organizationId);
+    const b = await browser();
+    await b.post("/api/auth/login", { email, password: "correct-horse" }).expect(200);
+    return { ...created, b };
+  }
+
+  return { app, db, reset, browser, account, signedIn };
+}
+
+export type Harness = Awaited<ReturnType<typeof startApp>>;

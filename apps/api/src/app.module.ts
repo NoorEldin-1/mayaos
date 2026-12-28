@@ -9,15 +9,37 @@ import { ErrorFilter } from "./common/http";
 import { Cache } from "./common/redis";
 import { HealthController } from "./health.controller";
 import { MailService } from "./mail/mail.service";
+import { MediaController } from "./media/media.controller";
+import { MediaService } from "./media/media.service";
+import { AdminController } from "./workspace/admin.controller";
+import { NotificationController, NotificationService } from "./workspace/notifications";
+import { ProfileController } from "./workspace/profile.controller";
+import { SettingsController } from "./workspace/settings.controller";
+import { TeamController } from "./workspace/team.controller";
+import { TokensController } from "./workspace/tokens.controller";
+import { WebhooksController } from "./workspace/webhooks.controller";
 
 @Module({
-  controllers: [HealthController, AuthController],
+  controllers: [
+    HealthController,
+    AuthController,
+    TeamController,
+    SettingsController,
+    ProfileController,
+    NotificationController,
+    TokensController,
+    WebhooksController,
+    AdminController,
+    MediaController,
+  ],
   providers: [
     { provide: Db, useFactory: createDb },
     Cache,
     MailService,
     SessionService,
     AuthService,
+    NotificationService,
+    MediaService,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ErrorFilter },
   ],

@@ -1,0 +1,76 @@
+import { Injectable } from "@nestjs/common";
+import type { media } from "@prisma/client";
+import { mkdir, unlink, writeFile } from "fs/promises";
+import { basename, dirname, extname, join, resolve } from "path";
+import sharp from "sharp";
+import { cuid } from "../common/crypto";
+import { Db } from "../common/db";
+import { ApiError, invalid } from "../common/http";
+import { safeFetch } from "../common/ssrf";
+import { appUrl } from "../mail/mail.service";
+
+export const MAX_BYTES = 50 * 1024 * 1024;
+const MAX_DIMENSION = 2048;
+const IMAGES = ["jpg", "jpeg", "png", "gif", "webp"];
+const ALLOWED = [...IMAGES, "mp4", "mov", "avi", "pdf", "mp3", "m4a", "ogg", "wav", "aac"];
+
+/** Stored paths look like `media/<id>.jpg`, relative to this folder. */
+export const uploadsDir = (): string => resolve(process.env.UPLOADS_DIR ?? "uploads");
+
+@Injectable()
+export class MediaService {
+  constructor(private readonly db: Db) {}
+
+  url(item: Pick<media, "path">): string {
+    return appUrl(`/storage/${item.path}`);
+  }
+
+  filePath(item: Pick<media, "path">): string {
+    const root = uploadsDir();
+    const full = resolve(root, item.path);
+    if (!full.startsWith(join(root, "media"))) throw new ApiError(404, "Not found.");
+    return full;
+  }
+
+  /** Images become JPEG, at most 2048 px, which every network accepts. */
+  async store(organizationId: string, name: string, contents: Buffer): Promise<media> {
+    let ext = extname(name).slice(1).toLowerCase();
+    if (!ALLOWED.includes(ext)) throw invalid({ file: `The file field must be a file of type: ${ALLOWED.join(", ")}.` });
+    if (contents.length > MAX_BYTES) throw invalid({ file: "The file field must not be greater than 51200 kilobytes." });
+    if (IMAGES.includes(ext)) {
+      contents = await toJpeg(contents);
+      name = `${basename(name, extname(name))}.jpg`;
+      ext = "jpg";
+    }
+    const path = `media/${cuid()}.${ext}`;
+    const full = this.filePath({ path });
+    await mkdir(dirname(full), { recursive: true });
+    await writeFile(full, contents);
+    return this.db.media.create({ data: { organization_id: organizationId, path, name, ext, size: contents.length } });
+  }
+
+  async storeFromUrl(organizationId: string, url: string): Promise<media> {
+    const res = await safeFetch(url, {}, MAX_BYTES);
+    if (res.status < 200 || res.status >= 300) throw new ApiError(422, `Failed to fetch URL: HTTP ${res.status}`);
+    const name = decodeURIComponent(basename(new URL(url).pathname)) || "file";
+    return this.store(organizationId, extname(name) ? name : `${name}.jpg`, res.body);
+  }
+
+  async remove(item: media): Promise<void> {
+    await this.db.media.update({ where: { id: item.id }, data: { deleted_at: new Date() } });
+    await unlink(this.filePath(item)).catch(() => undefined);
+  }
+}
+
+async function toJpeg(contents: Buffer): Promise<Buffer> {
+  try {
+    return await sharp(contents)
+      .rotate()
+      .resize({ width: MAX_DIMENSION, height: MAX_DIMENSION, fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 85 })
+      .toBuffer();
+  } catch {
+    throw invalid({ file: "The file is not a valid image." });
+  }
+}
