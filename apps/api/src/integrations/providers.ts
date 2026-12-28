@@ -1,3 +1,6 @@
+import { GoogleAdsProvider } from "../ads/google-ads.provider";
+import { LinkedInAdsProvider } from "../ads/linkedin-ads.provider";
+import { TikTokAdsProvider } from "../ads/tiktok-ads.provider";
 import { TwitterAdsProvider } from "../ads/x-ads.provider";
 import type { Db } from "../common/db";
 import type { Cache } from "../common/redis";
@@ -39,4 +42,7 @@ export const createProviders = (store: IntegrationsService, db: Db, cache: Cache
   new InstagramDmProvider(store, db),
   new WhatsAppProvider(db),
   new TwitterAdsProvider(store, cache),
+  new TikTokAdsProvider(cache),
+  new LinkedInAdsProvider(store),
+  new GoogleAdsProvider(store),
 ];

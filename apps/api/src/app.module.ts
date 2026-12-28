@@ -1,6 +1,9 @@
 import { Inject, Module, OnModuleDestroy } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { AdsManagerService } from "./ads/ads-manager.service";
+import { GoogleAdsController } from "./ads/google-ads.controller";
+import { LinkedInAdsController } from "./ads/linkedin-ads.controller";
+import { TikTokAdsController } from "./ads/tiktok-ads.controller";
 import { TwitterAdsController } from "./ads/x-ads.controller";
 import { AiController } from "./ai/ai.controller";
 import { AiService } from "./ai/ai.service";
@@ -66,6 +69,9 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     AiController,
     StrategyController,
     TwitterAdsController,
+    TikTokAdsController,
+    LinkedInAdsController,
+    GoogleAdsController,
   ],
   providers: [
     { provide: Db, useFactory: createDb },

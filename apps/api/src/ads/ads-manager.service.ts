@@ -7,7 +7,7 @@ import { ConnectService } from "../integrations/connect.service";
 import { IntegrationsService } from "../integrations/integrations.service";
 import type { Connection } from "../integrations/provider";
 import { AccountsView, viewOf } from "./accounts-view";
-import { accountsCacheKey, AdAccount, AdsNetwork, AdStatus, pickAccount, settingsOf } from "./ads-network";
+import { accountsCacheKey, AdAccount, AdsNetwork, AdStatus, pickAccount, Progress, settingsOf } from "./ads-network";
 
 const ACCOUNTS_SECONDS = 300;
 
@@ -74,7 +74,11 @@ export class AdsManagerService {
       ? await this.db.ad_sets.findMany({ where: { campaign: { ...mine, deleted_at: null }, remote_id: { not: null }, status: { not: "ACTIVE" } } })
       : [];
     await remote(() => network.setStatus(connection, accountId, campaignId, status, paused.map((s) => s.remote_id!)));
-    if (paused.length) await this.db.ad_sets.updateMany({ where: { id: { in: paused.map((s) => s.id) } }, data: { status } });
+    if (paused.length) {
+      const ids = paused.map((s) => s.id);
+      await this.db.ad_sets.updateMany({ where: { id: { in: ids } }, data: { status } });
+      await this.db.ads.updateMany({ where: { ad_set_id: { in: ids } }, data: { status } });
+    }
     await this.db.ad_campaigns.updateMany({ where: mine, data: { status } });
     return { id: campaignId, status };
   }
@@ -114,8 +118,8 @@ export class AdsManagerService {
     const card = await this.connected(network, organizationId);
     const wanted = requested ?? settingsOf(card).selected_ad_account_id;
     if (!wanted) throw new ApiError(422, "No ad account selected.");
-    await this.usable(network, organizationId, wanted, "This ad account belongs to a disabled connection. Re-enable it on the Integrations page to create campaigns on it.");
-    return this.open(network, organizationId, wanted);
+    const { account } = await this.usable(network, organizationId, wanted, "This ad account belongs to a disabled connection. Re-enable it on the Integrations page to create campaigns on it.");
+    return { account, ...(await this.open(network, organizationId, wanted)) };
   }
 
   /** Currency and timezone of the chosen account, for the AI draft. */
@@ -124,19 +128,24 @@ export class AdsManagerService {
     if (!card) return {};
     const chosen = settingsOf(card).selected_ad_account_id;
     const account = (await this.accounts(network, card)).find((a) => a.id === chosen);
-    return { account_currency: account?.currency ?? undefined, account_timezone: account?.timezone ?? undefined };
+    return { account_currency: account?.currency ?? undefined, account_timezone: account?.timezone ?? undefined, account_country: account?.country ?? undefined };
   }
 
   /**
    * Stores the campaign first, then creates it on the network. When a step fails the row stays with
    * the reason, because part of the campaign may already exist there.
    */
-  async record(data: Prisma.ad_campaignsCreateInput, create: (ids: { campaign: string; adSet: string; ad: string }) => Promise<void>) {
+  async record(data: Prisma.ad_campaignsCreateInput, create: (saved: Progress) => Promise<void>) {
     const include = { ad_sets: { include: { ads: true } } };
     const row = await this.db.ad_campaigns.create({ data, include });
     const reload = () => this.db.ad_campaigns.findUniqueOrThrow({ where: { id: row.id }, include });
+    const adSet = row.ad_sets[0];
     try {
-      await create({ campaign: row.id, adSet: row.ad_sets[0].id, ad: row.ad_sets[0].ads[0].id });
+      await create({
+        campaign: (remote_id) => this.db.ad_campaigns.update({ where: { id: row.id }, data: { remote_id } }),
+        adSet: (remote_id) => this.db.ad_sets.update({ where: { id: adSet.id }, data: { remote_id } }),
+        ad: (remote_id, remote_creative_id) => this.db.ads.update({ where: { id: adSet.ads[0].id }, data: { remote_id, remote_creative_id } }),
+      });
     } catch (e) {
       const message = (e as Error).message;
       this.log.warn(`${data.provider} campaign failed: ${message}`);

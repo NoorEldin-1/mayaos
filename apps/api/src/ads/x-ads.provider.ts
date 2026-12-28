@@ -1,8 +1,7 @@
-import type { Prisma } from "@prisma/client";
 import { bearer, env, Json } from "../integrations/meta/graph";
 import type { Authorization, Connection, PublishResult } from "../integrations/provider";
 import { TwitterProvider } from "../integrations/twitter.provider";
-import { AdAccount, AdsNetwork, AdStatus, pickAccount, RemoteCampaign, timestamp } from "./ads-network";
+import { accountSettings, AdAccount, AdsNetwork, AdStatus, notOrganic, Progress, RemoteCampaign, sentence, timestamp } from "./ads-network";
 
 const MCP = "https://ads-api.x.com/mcp";
 const LEEWAY_MS = 120_000;
@@ -26,12 +25,6 @@ export interface XCampaign {
   end: Date | null;
   locations: string[];
   tweetId: string;
-}
-/** Called as soon as each part exists on X, so a later failure does not lose its id. */
-export interface XProgress {
-  campaign(id: string): Promise<unknown>;
-  lineItem(id: string): Promise<unknown>;
-  ad(id: string): Promise<unknown>;
 }
 
 class Unauthorized extends Error {}
@@ -57,12 +50,11 @@ export class TwitterAdsProvider extends TwitterProvider implements AdsNetwork {
     } catch (e) {
       error = (e as Error).message;
     }
-    const settings = { ad_accounts: accounts, selected_ad_account_id: pickAccount(accounts), ads_api_error: error };
-    return { ...account, additional_settings: settings as unknown as Prisma.InputJsonObject };
+    return { ...account, additional_settings: accountSettings(accounts, { ads_api_error: error }) };
   }
 
   async publish(): Promise<PublishResult> {
-    throw new Error("X (Twitter) Ads is a paid-ads connection and does not publish organic posts.");
+    throw notOrganic(this.name);
   }
 
   async fresh(connection: Connection, force = false): Promise<Connection> {
@@ -104,7 +96,7 @@ export class TwitterAdsProvider extends TwitterProvider implements AdsNetwork {
       .sort((a, b) => (b.created_time ?? "").localeCompare(a.created_time ?? ""));
   }
 
-  async create(connection: Connection, input: XCampaign, saved: XProgress): Promise<void> {
+  async create(connection: Connection, input: XCampaign, saved: Progress): Promise<void> {
     const account = { account_id: input.accountId };
     const campaign = await this.tool(connection, "create_campaign", { ...account, name: input.name, funding_instrument_id: input.fundingInstrumentId });
     const campaignId = idOf(campaign, "campaign id");
@@ -125,7 +117,7 @@ export class TwitterAdsProvider extends TwitterProvider implements AdsNetwork {
       end_time: input.end && iso(input.end),
     });
     const lineItemId = idOf(item, "line item id");
-    await saved.lineItem(lineItemId);
+    await saved.adSet(lineItemId);
 
     for (const location of input.locations) {
       await this.tool(connection, "add_targeting_criterion", { ...account, line_item_id: lineItemId, targeting_type: "LOCATION", targeting_value: location });
@@ -314,9 +306,7 @@ function explain(json: Json, raw: string): string {
 
 function whyNotServing(campaign: Json): string | null {
   const reason = ((campaign.reasons_not_servable ?? []) as string[]).find((r) => r !== "PAUSED_BY_ADVERTISER");
-  if (!reason) return null;
-  const words = reason.replace(/_/g, " ").toLowerCase();
-  return words[0].toUpperCase() + words.slice(1);
+  return reason ? sentence(reason) : null;
 }
 
 function idOf(res: Json, what: string): string {

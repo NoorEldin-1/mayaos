@@ -2,7 +2,6 @@ import { Body, Controller, Get, Post, Query } from "@nestjs/common";
 import type { organizations } from "@prisma/client";
 import { z } from "zod";
 import { Org } from "../auth/context";
-import { Db } from "../common/db";
 import { ApiError, parse } from "../common/http";
 import { Cache } from "../common/redis";
 import { Registry } from "../integrations/registry";
@@ -38,7 +37,7 @@ export class TwitterAdsController extends AdsManagerController<TwitterAdsProvide
   protected readonly identifier = "twitter_ads";
   protected readonly brief = xBrief;
 
-  constructor(ads: AdsManagerService, registry: Registry, cache: Cache, private readonly db: Db) {
+  constructor(ads: AdsManagerService, registry: Registry, cache: Cache) {
     super(ads, registry, cache);
   }
 
@@ -86,15 +85,11 @@ export class TwitterAdsController extends AdsManagerController<TwitterAdsProvide
           },
         },
       },
-      (ids) =>
+      (saved) =>
         this.network.create(
           connection,
           { accountId, name: data.name, objective: data.objective, fundingInstrumentId: data.funding_instrument_id, dailyBudget, totalBudget, start, end, locations, tweetId },
-          {
-            campaign: (remote_id) => this.db.ad_campaigns.update({ where: { id: ids.campaign }, data: { remote_id } }),
-            lineItem: (remote_id) => this.db.ad_sets.update({ where: { id: ids.adSet }, data: { remote_id } }),
-            ad: (remote_id) => this.db.ads.update({ where: { id: ids.ad }, data: { remote_id } }),
-          },
+          saved,
         ),
     );
   }

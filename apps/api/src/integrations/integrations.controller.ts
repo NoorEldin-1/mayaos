@@ -144,7 +144,8 @@ export class IntegrationsController {
   private async finish(identifier: string, params: Record<string, string>, req: Request) {
     const attempt = await this.sessions.pull<OAuthAttempt>(req.ctx.session!, "oauth");
     if (params.error) return { error: `Connection cancelled: ${params.error_description ?? params.error}` };
-    if (!params.code) return { error: "Connection failed: missing authorization code." };
+    // TikTok for Business names its code differently.
+    if (!params.code && !(identifier === "tiktok_ads" && params.auth_code)) return { error: "Connection failed: missing authorization code." };
     // Meta's WhatsApp signup page does not send the state back, so there only the open attempt counts.
     const returned = identifier === "whatsapp" ? attempt?.state : params.state;
     if (!attempt || attempt.identifier !== identifier || !safeEqual(attempt.state, returned ?? "")) {

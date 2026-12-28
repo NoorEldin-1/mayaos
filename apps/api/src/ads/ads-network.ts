@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+import { z } from "zod";
 import type { Connection, Provider } from "../integrations/provider";
 
 export type AdStatus = "ACTIVE" | "PAUSED";
@@ -27,6 +29,13 @@ export interface RemoteCampaign {
   updated_time: string | null;
 }
 
+/** Called as soon as each part exists on the network, so a later failure does not lose its id. */
+export interface Progress {
+  campaign(id: string): Promise<unknown>;
+  adSet(id: string): Promise<unknown>;
+  ad(id: string, creativeId?: string): Promise<unknown>;
+}
+
 /** A paid-ads connection. Every call expects a connection with a working token. */
 export interface AdsNetwork extends Provider {
   /** Value of `ad_campaigns.provider`. */
@@ -54,6 +63,11 @@ export function pickAccount(accounts: AdAccount[], chosen?: string | null): stri
   return accounts.find((a) => a.id === chosen)?.id ?? accounts[0]?.id ?? null;
 }
 
+export const accountSettings = (accounts: AdAccount[], extra: object = {}): Prisma.InputJsonObject =>
+  ({ ad_accounts: accounts, selected_ad_account_id: pickAccount(accounts), ...extra }) as unknown as Prisma.InputJsonObject;
+
+export const notOrganic = (name: string): Error => new Error(`${name} is a paid-ads connection and does not publish organic posts.`);
+
 export const accountsCacheKey = (integrationId: string): string => `ads-accounts:${integrationId}`;
 
 export const toMinor = (amount: number): number => Math.round(amount * 100);
@@ -64,3 +78,29 @@ export function timestamp(value: unknown): string | null {
   const date = new Date(value as string | number);
   return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 19).replace("T", " ");
 }
+
+/** "BUDGET_EXCEEDED" to "Budget exceeded". */
+export function sentence(code: string): string {
+  const words = code.replace(/_/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The last 30 days, as dates. */
+export function reportRange(): { from: string; to: string } {
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  return { from: day(Date.now() - 30 * 86_400_000), to: day(Date.now()) };
+}
+
+/** Leaves out what the user did not fill in. */
+export function withValues<T extends object>(values: T): { [K in keyof T]?: NonNullable<T[K]> } {
+  const filled = Object.entries(values).filter(([, v]) => v !== null && v !== undefined && !(Array.isArray(v) && !v.length));
+  return Object.fromEntries(filled) as { [K in keyof T]?: NonNullable<T[K]> };
+}
+
+export const places = z.array(z.object({ key: z.string().max(200), name: z.string().nullish() })).nullish();
+export const countryCodes = z.array(z.string().length(2)).nullish();
+export const moment = z.coerce.date().nullish();
+export const endsAfterStart = [
+  (d: { start_time?: Date | null; end_time?: Date | null }) => !d.start_time || !d.end_time || d.end_time > d.start_time,
+  { path: ["end_time"], message: "The end time must be after the start time." },
+] as const;
