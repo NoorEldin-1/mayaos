@@ -58,4 +58,5 @@ jobs:
         run: pnpm --filter api exec prisma migrate deploy
       - name: Migrations match the schema
         run: pnpm --filter api exec prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
-      - run: pnpm --filter api test --shard=${{ matrix.shard }}/3
+      - run: pnpm --filter api exec prisma generate
+      - run: pnpm --filter api exec jest --runInBand --shard=${{ matrix.shard }}/3
