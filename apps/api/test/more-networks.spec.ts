@@ -1,5 +1,7 @@
 import { mkdir, writeFile } from "fs/promises";
+import { randomBytes } from "crypto";
 import { join } from "path";
+import sharp from "sharp";
 import type { LinkedInProvider } from "../src/integrations/linkedin.provider";
 import { IntegrationsService } from "../src/integrations/integrations.service";
 import { Registry } from "../src/integrations/registry";
@@ -127,6 +129,28 @@ describe("LinkedIn, YouTube, Pinterest, Reddit, Bluesky and social sign-in", () 
     expect(res.body).not.toHaveProperty("access_token");
     fake(() => ({ status: 401, message: "Invalid identifier or password" }));
     await b.post("/api/integrations/connect/bluesky", { handle: "maya", app_password: "x" }).expect(422);
+  });
+
+  it("posts to Bluesky with images that fit its limits, and refuses what it cannot carry", async () => {
+    const bluesky = await card("bluesky");
+    // Noise barely compresses, so this one is far over the limit.
+    const noise = sharp(randomBytes(2400 * 1200 * 3), { raw: { width: 2400, height: 1200, channels: 3 } });
+    await noise.jpeg({ quality: 100 }).toFile(join(uploadsDir(), "media", "noise.jpg"));
+    const calls = fake(({ path }) => (path.endsWith("uploadBlob") ? { blob: { ref: "b1" } } : { uri: "at://did:1/app.bsky.feed.post/9" }));
+
+    expect((await provider("bluesky").publish(bluesky, post("Hi", media("noise.jpg")))).url).toMatch(/\/post\/9$/);
+    expect(calls[0]).toMatchObject({ path: "bsky.social/xrpc/com.atproto.repo.uploadBlob", type: "image/jpeg" });
+    const sent = jest.mocked(global.fetch).mock.calls[0][1]!.body as Uint8Array;
+    expect(sent.length).toBeLessThanOrEqual(1_000_000);
+    const [image] = calls[1].body.record.embed.images;
+    expect(image).toMatchObject({ image: { ref: "b1" }, alt: "" });
+    expect(image.aspectRatio.width).toBe(image.aspectRatio.height * 2);
+
+    await provider("bluesky").publish(bluesky, post("Text only"));
+    expect(calls[2].body.record).not.toHaveProperty("embed");
+    await expect(provider("bluesky").publish(bluesky, post("Hi", media("t.mp4")))).rejects.toThrow("images only");
+    await expect(provider("bluesky").publish(bluesky, post("Hi", Array(5).fill(media("noise.jpg")[0])))).rejects.toThrow("up to 4");
+    expect(calls).toHaveLength(3);
   });
 
   describe("Google sign-in", () => {
