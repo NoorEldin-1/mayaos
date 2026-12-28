@@ -73,7 +73,9 @@ export function fake(handler: Handler): Call[] {
     const body = typeof raw === "string" ? JSON.parse(raw) : raw instanceof URLSearchParams || raw instanceof FormData ? Object.fromEntries(raw as unknown as Iterable<[string, string]>) : {};
     const call = { path: url.host + url.pathname, query: url.searchParams, auth: new Headers(init?.headers).get("authorization"), body };
     calls.push(call);
-    const { status = 200, headers, ...answer } = (handler(call) ?? { data: {} }) as { status?: number; headers?: Record<string, string> };
+    const { headers, ...answer } = (handler(call) ?? { data: {} }) as { status?: number; headers?: Record<string, string> };
+    // Smaller numbers are a field of the network's own answer.
+    const status = Number(answer.status) >= 200 ? Number(answer.status) : 200;
     return new Response(JSON.stringify(answer), { status, headers });
   });
   return calls;
