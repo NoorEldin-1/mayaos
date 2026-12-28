@@ -100,7 +100,7 @@ export function withValues<T extends object>(values: T): { [K in keyof T]?: NonN
 export const places = z.array(z.object({ key: z.string().max(200), name: z.string().nullish() })).nullish();
 export const countryCodes = z.array(z.string().length(2)).nullish();
 export const moment = z.coerce.date().nullish();
-export const endsAfterStart = [
-  (d: { start_time?: Date | null; end_time?: Date | null }) => !d.start_time || !d.end_time || d.end_time > d.start_time,
+export const endsAfterStart: [(d: { start_time?: Date | null; end_time?: Date | null }) => boolean, { path: string[]; message: string }] = [
+  (d) => !d.start_time || !d.end_time || d.end_time > d.start_time,
   { path: ["end_time"], message: "The end time must be after the start time." },
-] as const;
+];
