@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { Head, usePage } from '@/lib/inertia';
 import axios from 'axios';
 import AppLayout from '@components/Layout/AppLayout';
@@ -55,7 +55,7 @@ const PROVIDER_COLORS: Record<string, string> = {
     whatsapp:     'bg-[#25D366]',
 };
 
-const DISABLED_PROVIDERS = ['pinterest', 'reddit', 'bluesky'];
+const DISABLED_PROVIDERS = ['pinterest', 'reddit'];
 
 // The Add tab groups providers by what the connection is actually used for, so a
 // card is never ambiguous: posting channels, ad accounts, and the inbox channels.
@@ -105,6 +105,7 @@ export default function Integrations() {
     const [metaNotice, setMetaNotice]     = useState<string | null>(null);
     const [pending, setPending]           = useState<PendingAccounts | null>(null);
     const [notice, setNotice]             = useState<string | null>(null);
+    const [blueskyOpen, setBlueskyOpen]   = useState(false);
 
     // Accounts from the last Instagram (Unified) login that have no card yet:
     // Meta keeps every account ever shared, so the user picks which to add.
@@ -147,6 +148,11 @@ export default function Integrations() {
         // captured client-side from the popup instead.
         if (identifier === 'whatsapp') {
             launchWhatsAppSignup();
+            return;
+        }
+        // Bluesky has no sign-in page to send people to.
+        if (identifier === 'bluesky') {
+            setBlueskyOpen(true);
             return;
         }
         // These all sign in to the same Meta app, so they share one grant per
@@ -445,6 +451,16 @@ export default function Integrations() {
                     }}
                 />
             )}
+            {blueskyOpen && (
+                <BlueskyModal
+                    onCancel={() => setBlueskyOpen(false)}
+                    onDone={() => {
+                        setBlueskyOpen(false);
+                        loadIntegrations();
+                        setTab('connected');
+                    }}
+                />
+            )}
             {metaNotice && (
                 <MetaGrantNotice
                     onCancel={() => setMetaNotice(null)}
@@ -544,6 +560,58 @@ function PendingAccountsModal({ pending, onDone }: { pending: PendingAccounts; o
                     </button>
                 </div>
             </div>
+        </div>
+    );
+}
+
+/** Bluesky connects with a handle and an app password, typed here. */
+function BlueskyModal({ onCancel, onDone }: { onCancel: () => void; onDone: () => void }) {
+    const { t } = useTranslation();
+    const [handle, setHandle]     = useState('');
+    const [password, setPassword] = useState('');
+    const [saving, setSaving]     = useState(false);
+    const [error, setError]       = useState<string | null>(null);
+    const field = 'h-10 w-full rounded-lg border border-carbon-200 bg-card px-3 text-[13px] text-carbon-900';
+
+    const submit = async (e: FormEvent) => {
+        e.preventDefault();
+        setSaving(true);
+        setError(null);
+        try {
+            await axios.post('/api/integrations/connect/bluesky', { handle: handle.trim().replace(/^@/, ''), app_password: password.trim() });
+            onDone();
+        } catch (err: unknown) {
+            setError(axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message ?? t('integrations.bluesky.failed') : t('integrations.bluesky.failed'));
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-carbon-950/50 backdrop-blur-sm p-4">
+            <form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="bluesky-title" className="w-full max-w-[440px] max-h-[90vh] overflow-y-auto rounded-2xl border border-carbon-200 bg-card shadow-modal p-6 flex flex-col gap-4">
+                <h2 id="bluesky-title" className="font-display text-lg font-bold text-carbon-900">{t('integrations.bluesky.title')}</h2>
+                <p dir="auto" className="text-[13px] leading-[1.6] text-carbon-500">
+                    {t('integrations.bluesky.body')}{' '}
+                    <a href="https://bsky.app/settings/app-passwords" target="_blank" rel="noopener noreferrer" className="font-medium text-pulse-600 underline">{t('integrations.bluesky.link')}</a>
+                </p>
+                <label className="flex flex-col gap-1.5 text-[13px] font-medium text-carbon-700">
+                    {t('integrations.bluesky.handle')}
+                    <input dir="ltr" name="handle" value={handle} onChange={e => setHandle(e.target.value)} placeholder="name.bsky.social" autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus required className={field} />
+                </label>
+                <label className="flex flex-col gap-1.5 text-[13px] font-medium text-carbon-700">
+                    {t('integrations.bluesky.password')}
+                    <input dir="ltr" name="app_password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="xxxx-xxxx-xxxx-xxxx" autoComplete="off" required className={field} />
+                </label>
+                {error && <div role="alert" dir="auto" className="rounded-xl border border-error-border bg-error-bg px-3 py-2 text-[12px] text-error">{error}</div>}
+                <div className="flex justify-end gap-2">
+                    <button type="button" onClick={onCancel} disabled={saving} className="h-9 px-4 rounded-lg border border-carbon-200 text-[13px] font-medium text-carbon-700 hover:bg-carbon-50">
+                        {t('integrations.bluesky.cancel')}
+                    </button>
+                    <button type="submit" disabled={saving || !handle.trim() || !password.trim()} className="h-9 px-4 rounded-lg text-[13px] font-semibold bg-carbon-900 text-carbon-0 hover:bg-carbon-800 disabled:opacity-40">
+                        {saving ? '…' : t('integrations.connect')}
+                    </button>
+                </div>
+            </form>
         </div>
     );
 }

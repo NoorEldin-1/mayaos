@@ -39,6 +39,18 @@ async function visit(page, where, path) {
   }
 }
 
+/** Bluesky is the one channel connected with a form of our own. */
+async function bluesky(page, where) {
+  await page.goto(`${BASE}/integrations`);
+  await page.getByRole("tab").nth(1).click();
+  await page.getByRole("button", { name: "Bluesky" }).click();
+  await page.fill('[role="dialog"] input[name="handle"]', "maya.bsky.social");
+  await page.fill('[role="dialog"] input[name="app_password"]', "x");
+  // A trial click fails when the button is hidden, covered or disabled.
+  await page.locator('[role="dialog"] button[type="submit"]').click({ trial: true, timeout: 5000 });
+  await page.screenshot({ path: `screens/${where}_bluesky.jpg`, type: "jpeg", quality: 55 });
+}
+
 async function run(browser, size, lang) {
   const context = await browser.newContext({ viewport: SIZES[size], isMobile: size === "phone" });
   await context.addInitScript((l) => localStorage.setItem("kha.lang", l), lang);
@@ -50,6 +62,7 @@ async function run(browser, size, lang) {
   await page.click('button[type="submit"]');
   await page.waitForURL("**/dashboard", { timeout: 15_000 });
   for (const path of PRIVATE) await visit(page, where, path);
+  await bluesky(page, where);
   await context.close();
 }
 
