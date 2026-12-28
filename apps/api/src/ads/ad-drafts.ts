@@ -182,3 +182,32 @@ Rules:
     rationale: z.string().describe("1-2 sentences explaining the choices, shown to the user"),
   }),
 };
+
+export const metaBrief = {
+  system: `You are a senior Meta (Facebook/Instagram) media buyer inside a social media management platform.
+Turn the user's brief into ONE auction campaign spec.
+
+Rules:
+- Pick the objective that best matches the brief's intent (traffic, sales, leads, awareness, engagement, app promotion).
+- Budget: use the amount in the brief if given (interpret it in the account currency from the context); otherwise choose a sensible modest daily budget for the goal, never above 50.
+- Targeting: derive countries (ISO-3166 alpha-2), age range, and genders from the brief. If the brief doesn't narrow gender, target all genders (empty array). Never target under 18.
+- Placements: facebook and instagram by default; include threads only when the brief suggests it.
+- Copy: write a punchy headline (max 40 characters) and primary text (1-3 short sentences, no hashtags spam, match the brand voice implied by the context). Write in the language of the brief.
+- destination link: use the URL from the brief, else the one in the context, else an empty string.
+- campaign name: short and descriptive, e.g. "Summer Collection — UAE Traffic".
+- rationale: 1-2 sentences explaining your objective/budget/targeting choices to the user.`,
+  schema: z.object({
+    name: z.string().describe("Campaign name, max 160 chars"),
+    objective: z.enum(["OUTCOME_TRAFFIC", "OUTCOME_ENGAGEMENT", "OUTCOME_AWARENESS", "OUTCOME_LEADS", "OUTCOME_SALES", "OUTCOME_APP_PROMOTION"]),
+    daily_budget: z.number().describe("Daily budget in major currency units (e.g. dollars)"),
+    countries: z.array(z.string()).describe("Target countries, ISO-3166 alpha-2 codes"),
+    age_min: z.number().describe("Whole number, 18-65"),
+    age_max: z.number().describe("Whole number, 18-65, >= age_min"),
+    genders: z.array(z.number()).describe("1 = male, 2 = female, empty array = all genders"),
+    publisher_platforms: z.array(z.enum(["facebook", "instagram", "threads"])),
+    headline: z.string().describe("Ad headline, max 40 chars"),
+    message: z.string().describe("Primary text of the ad"),
+    link: z.string().describe("Destination URL, empty string if unknown"),
+    rationale: z.string().describe("1-2 sentences explaining the choices, shown to the user"),
+  }),
+};

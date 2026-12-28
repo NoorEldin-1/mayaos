@@ -34,6 +34,8 @@ export interface Progress {
   campaign(id: string): Promise<unknown>;
   adSet(id: string): Promise<unknown>;
   ad(id: string, creativeId?: string): Promise<unknown>;
+  /** Meta only: reach bought in advance for the ad set. */
+  reservation(id: string): Promise<unknown>;
 }
 
 /** A paid-ads connection. Every call expects a connection with a working token. */

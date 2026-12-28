@@ -13,7 +13,7 @@ import type { AdsNetwork } from "./ads-network";
 const account = z.string().max(64).nullish();
 
 /** Remote ids go into network queries, so nothing but an id may pass. */
-function campaignIdOf(value: string): string {
+export function campaignIdOf(value: string): string {
   if (!/^[\w:-]{1,64}$/.test(value)) throw new ApiError(404, "Not found.");
   return value;
 }

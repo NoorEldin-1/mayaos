@@ -3,8 +3,12 @@ import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { AdsManagerService } from "./ads/ads-manager.service";
 import { GoogleAdsController } from "./ads/google-ads.controller";
 import { LinkedInAdsController } from "./ads/linkedin-ads.controller";
+import { AdsController, MetaAdsManagerController } from "./ads/meta-ads.controller";
+import { MetaAdsService } from "./ads/meta-ads.service";
 import { TikTokAdsController } from "./ads/tiktok-ads.controller";
 import { TwitterAdsController } from "./ads/x-ads.controller";
+import { BillingController } from "./billing/billing.controller";
+import { PaymentWebhooksController } from "./billing/payment-webhooks.controller";
 import { AiController } from "./ai/ai.controller";
 import { AiService } from "./ai/ai.service";
 import { StrategyController } from "./ai/strategy.controller";
@@ -69,9 +73,13 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     AiController,
     StrategyController,
     TwitterAdsController,
+    AdsController,
+    MetaAdsManagerController,
     TikTokAdsController,
     LinkedInAdsController,
     GoogleAdsController,
+    BillingController,
+    PaymentWebhooksController,
   ],
   providers: [
     { provide: Db, useFactory: createDb },
@@ -87,6 +95,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     MetaGrantCheck,
     ConnectService,
     AdsManagerService,
+    MetaAdsService,
     PageInsightsService,
     UpkeepService,
     InboundService,

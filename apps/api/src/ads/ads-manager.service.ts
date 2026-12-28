@@ -145,6 +145,7 @@ export class AdsManagerService {
         campaign: (remote_id) => this.db.ad_campaigns.update({ where: { id: row.id }, data: { remote_id } }),
         adSet: (remote_id) => this.db.ad_sets.update({ where: { id: adSet.id }, data: { remote_id } }),
         ad: (remote_id, remote_creative_id) => this.db.ads.update({ where: { id: adSet.ads[0].id }, data: { remote_id, remote_creative_id } }),
+        reservation: (rf_prediction_id) => this.db.ad_sets.update({ where: { id: adSet.id }, data: { rf_prediction_id } }),
       });
     } catch (e) {
       const message = (e as Error).message;
