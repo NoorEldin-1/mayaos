@@ -20,3 +20,4 @@ dist/
 *.dump
 *.sql.gz
 /data/
+!/apps/api/prisma/migrations/**/*.sql
