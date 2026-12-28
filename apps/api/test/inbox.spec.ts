@@ -96,14 +96,14 @@ describe("inbox", () => {
     const calls = fake(({ path }) => {
       if (path.endsWith("/cust")) return { name: "Mona" };
       if (path.endsWith("/page1/conversations")) return { data: [{ messages: { data: [
-        { id: "m3", created_time: at(3000), from: customer, message: "", attachments: { data: [{ mime_type: "image/jpeg", image_data: { url: "https://cdn/a.jpg" } }] } },
-        { id: "ours", created_time: at(2500), from: { id: "page1" }, message: "reply" },
-        { id: "m2", created_time: at(2000), from: customer, message: "two" },
-        { id: "m1", created_time: at(1000), from: customer, message: "one" },
-        { id: "m0", created_time: at(-DAY), from: customer, message: "before connecting" },
+        { id: "late-m3", created_time: at(3000), from: customer, message: "", attachments: { data: [{ mime_type: "image/jpeg", image_data: { url: "https://cdn/a.jpg" } }] } },
+        { id: "late-ours", created_time: at(2500), from: { id: "page1" }, message: "reply" },
+        { id: "late-m2", created_time: at(2000), from: customer, message: "two" },
+        { id: "late-m1", created_time: at(1000), from: customer, message: "one" },
+        { id: "late-m0", created_time: at(-DAY), from: customer, message: "before connecting" },
       ] } }] };
     });
-    await webhook(fromCustomer("m1", "one")).expect(200);
+    await webhook(fromCustomer("late-m1", "one")).expect(200);
     const inbound = h.app.get(InboundService);
     await inbound.pull([card]);
     await inbound.pull([card]);
