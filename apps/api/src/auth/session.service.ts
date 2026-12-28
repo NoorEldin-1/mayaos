@@ -52,7 +52,7 @@ export class SessionService {
 
   async put(session: sessions, values: SessionData): Promise<void> {
     const data = { ...(session.data as SessionData), ...values };
-    session.data = data;
+    session.data = data as Prisma.JsonObject;
     await this.db.sessions.updateMany({ where: { id: session.id }, data: { data } });
   }
 

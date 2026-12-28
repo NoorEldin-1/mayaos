@@ -10,7 +10,18 @@ concurrency:
   group: next-stack-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  check:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm build
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -33,8 +44,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm build
       - name: Migrations on an empty database
         run: pnpm --filter api exec prisma migrate deploy
       - name: Migrations match the schema
