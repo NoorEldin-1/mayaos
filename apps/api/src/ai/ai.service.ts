@@ -7,6 +7,9 @@ const API = "https://api.openai.com/v1";
 const VIDEO_LIMIT_MS = 9 * 60_000;
 
 export const VIDEO_SECONDS = [4, 8, 12];
+/** Drafts are published as they are, so nothing may be promised and left out, or made up. */
+const COMPLETE = "Every post must be complete on its own: if it announces tips, steps or a list, write them out in the post. Never invent discounts, prices, offers or facts that were not given.";
+
 export const VIDEO_TIERS: Record<string, { model: string; size: string }> = {
   "720p": { model: "sora-2", size: "720x1280" },
   pro_1024p: { model: "sora-2-pro", size: "1024x1792" },
@@ -28,7 +31,7 @@ export class AiService {
   }
 
   async generatePosts(topic: string, platform: string, count: number): Promise<string[]> {
-    const data = await this.json(`You are a social media content expert. Generate ${count} engaging posts for ${platform} about the given topic. Respond ONLY as JSON: {"posts":["post text"]}`, `Topic: ${topic}`);
+    const data = await this.json(`You are a social media content expert. Generate ${count} engaging posts for ${platform} about the given topic. ${COMPLETE} Respond ONLY as JSON: {"posts":["post text"]}`, `Topic: ${topic}`);
     return strings(data.posts ?? data.content);
   }
 
@@ -47,6 +50,7 @@ export class AiService {
   async contentPlan(brief: object, channels: string[], perChannel: number): Promise<PlanItem[]> {
     const data = await this.json(
       `You are an expert social media strategist. Build a content plan for the upcoming 7 days, with EXACTLY ${perChannel} posts per channel — no more, no fewer — for these channels: ${channels.join(", ")}. ` +
+        `${COMPLETE} ` +
         "Match the brand voice, audience, and goals in the brief. Spread posts across different days and times. " +
         'Respond ONLY as JSON of the form: {"posts":[{"channel":"<one of the listed channels>","content":"caption text including relevant hashtags","day_offset":1,"time":"HH:MM","pillar":"the content theme","image_prompt":"a short image description, or empty string if no image"}]}',
       `Brand brief: ${JSON.stringify(brief)}`,
