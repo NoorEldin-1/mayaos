@@ -5,7 +5,7 @@ import type { IntegrationsService } from "../integrations/integrations.service";
 import { InstagramProvider } from "../integrations/meta/instagram.provider";
 import { env, facebookGraph, get, Json, MetaApp, post } from "../integrations/meta/graph";
 import type { AccountData, Authorization, Connection, PublishResult } from "../integrations/provider";
-import { Contact, Messaging, Outgoing, pageInUse, sendOneByOne, typingAction, unsubscribe } from "./messaging";
+import { Contact, Messaging, Outgoing, pageInUse, readConversations, sendOneByOne, typingAction, unsubscribe } from "./messaging";
 
 const DIRECT = "https://graph.instagram.com/v22.0";
 const ACCOUNT_FIELDS = "messages,messaging_postbacks,messaging_seen,message_reactions,messaging_referral";
@@ -106,6 +106,14 @@ export class InstagramDmProvider extends InstagramProvider implements Messaging 
 
   sendTyping(card: Connection, contact: Contact, typing: boolean): Promise<void> {
     return typingAction(this.messagesUrl(card), card.access_token, contact, typing);
+  }
+
+  recentMessages(card: Connection) {
+    const ours = [card.provider_identifier, ...((settingsOf(card).alt_ids as unknown[]) ?? []).map(String)];
+    return readConversations(
+      `${this.base(card)}/${card.provider_identifier}/conversations`, card.access_token, viaFacebook(card) ? { platform: "instagram" } : {},
+      (p) => ours.includes(String(p.id)) || (!!p.username && p.username === card.username),
+    );
   }
 
   private messagesUrl(card: Connection): string {

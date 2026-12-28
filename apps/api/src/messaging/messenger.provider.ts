@@ -5,7 +5,7 @@ import type { IntegrationsService } from "../integrations/integrations.service";
 import { FacebookPage, pagePicture, systemUserPages, userPages } from "../integrations/meta/facebook.provider";
 import { callbackUrl, debugToken, dialogUrl, env, exchangeCode, extendToken, facebookGraph, get, Json, MetaApp, post, requireApp } from "../integrations/meta/graph";
 import { AccountData, Authorization, Connection, Provider, PublishResult } from "../integrations/provider";
-import { Contact, Messaging, Outgoing, pageInUse, sendOneByOne, typingAction, unsubscribe } from "./messaging";
+import { Contact, Messaging, Outgoing, pageInUse, readConversations, sendOneByOne, typingAction, unsubscribe } from "./messaging";
 
 const SCOPES = "pages_show_list,pages_messaging,pages_manage_metadata,pages_read_engagement";
 
@@ -75,6 +75,10 @@ export class MessengerProvider extends Provider implements Messaging {
 
   sendTyping(card: Connection, contact: Contact, typing: boolean): Promise<void> {
     return typingAction(this.messagesUrl(card), card.access_token, contact, typing);
+  }
+
+  recentMessages(card: Connection) {
+    return readConversations(`${facebookGraph()}/${card.provider_identifier}/conversations`, card.access_token, {}, (p) => String(p.id) === card.provider_identifier);
   }
 
   private messagesUrl(card: Connection): string {

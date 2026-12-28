@@ -1,5 +1,6 @@
 import { createHmac } from "crypto";
 import request from "supertest";
+import { Cache } from "../src/common/redis";
 import { InboundService } from "../src/messaging/inbound.service";
 import { IntegrationsService } from "../src/integrations/integrations.service";
 import { fake, Harness, startApp } from "./harness";
@@ -37,6 +38,8 @@ describe("inbox", () => {
   const fromCustomer = (mid: string, text: string, object = "page", account = "page1") => ({
     object, entry: [{ id: account, messaging: [{ sender: { id: "cust" }, recipient: { id: account }, timestamp: Date.now(), message: { mid, text } }] }],
   });
+  /** The row as stored, with its token still encrypted. */
+  const stored = (id: string) => h.db.integrations.findUniqueOrThrow({ where: { id } });
   const messenger = (organizationId: string) => store.create(organizationId, "messenger", { name: "Shop", username: "page1", provider_identifier: "page1", access_token: "page-token" });
 
   it("answers Meta's verification and refuses unsigned calls", async () => {
@@ -83,6 +86,43 @@ describe("inbox", () => {
     const stranger = await h.signedIn("other@example.com");
     await stranger.b.get(`/api/inbox/conversations/${conversation.id}/messages`).expect(404);
     expect((await stranger.b.post("/api/inbox/compose", { conversation_ids: [conversation.id], body: "x" }).expect(200)).body.results[0].status).toBe("failed");
+  });
+
+  it("fetches messages whose webhook never came, once and only since the connection", async () => {
+    const { b, org } = await h.signedIn();
+    const card = await stored((await messenger(org.id)).id);
+    const at = (ms: number) => new Date(Date.now() + ms).toISOString().replace(/\.\d+Z$/, "+0000");
+    const customer = { id: "cust", name: "Mona" };
+    const calls = fake(({ path }) => {
+      if (path.endsWith("/cust")) return { name: "Mona" };
+      if (path.endsWith("/page1/conversations")) return { data: [{ messages: { data: [
+        { id: "m3", created_time: at(3000), from: customer, message: "", attachments: { data: [{ mime_type: "image/jpeg", image_data: { url: "https://cdn/a.jpg" } }] } },
+        { id: "ours", created_time: at(2500), from: { id: "page1" }, message: "reply" },
+        { id: "m2", created_time: at(2000), from: customer, message: "two" },
+        { id: "m1", created_time: at(1000), from: customer, message: "one" },
+        { id: "m0", created_time: at(-DAY), from: customer, message: "before connecting" },
+      ] } }] };
+    });
+    await webhook(fromCustomer("m1", "one")).expect(200);
+    const inbound = h.app.get(InboundService);
+    await inbound.pull([card]);
+    await inbound.pull([card]);
+    expect(calls.filter((c) => c.path.endsWith("/page1/conversations"))).toHaveLength(1);
+
+    const [conversation] = (await b.get("/api/inbox/conversations").expect(200)).body.conversations;
+    expect(conversation).toMatchObject({ contact_name: "Mona", unread_count: 3, last_message_preview: "Image", window_open: true });
+    const { messages } = (await b.get(`/api/inbox/conversations/${conversation.id}/messages`).expect(200)).body;
+    expect(messages.map((m: { body: string | null }) => m.body)).toEqual(["one", "two", null]);
+    expect(messages[2]).toMatchObject({ type: "image", attachments: [{ url: "https://cdn/a.jpg", kind: "image" }] });
+  });
+
+  it("pauses the fetching when the network refuses", async () => {
+    const { org } = await h.signedIn();
+    const card = await stored((await messenger(org.id)).id);
+    const calls = fake(() => ({ status: 400, error: { message: "Session expired" } }));
+    await h.app.get(InboundService).pull([card]);
+    expect(calls).toHaveLength(1);
+    expect(await h.app.get(Cache).redis.ttl(`maya:inbox-pull:${card.id}`)).toBeGreaterThan(200);
   });
 
   it("stores a refused reply with the reason", async () => {

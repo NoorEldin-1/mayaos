@@ -1,12 +1,15 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { conversations, integrations, Prisma } from "@prisma/client";
 import { Db } from "../common/db";
+import { Cache } from "../common/redis";
 import { IntegrationsService } from "../integrations/integrations.service";
 import type { Json } from "../integrations/meta/graph";
 import { Registry } from "../integrations/registry";
 import { CHANNELS, isMessaging } from "./messaging";
 
 const DAY = 86_400_000;
+const PULL_SECONDS = 15;
+const PULL_PAUSE_SECONDS = 300;
 /** A receipt only moves a message forward. */
 const BEFORE: Record<string, string[]> = { delivered: ["sent"], read: ["sent", "delivered"], failed: ["sent"] };
 
@@ -21,12 +24,43 @@ interface Content {
 export class InboundService {
   private readonly log = new Logger("inbound");
 
-  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService) {}
+  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly cache: Cache) {}
 
   async process(payload: Json): Promise<void> {
     if (payload.object === "whatsapp_business_account") return this.whatsapp(payload);
     if (payload.object === "page") return this.events(payload, "messenger");
     if (payload.object === "instagram") return this.events(payload, "instagram_dm");
+  }
+
+  /**
+   * Asks the networks for messages whose webhook never came, which Meta does not always send.
+   * Safe to call often: each card is asked at most once per PULL_SECONDS. Never throws.
+   */
+  async pull(cards: integrations[]): Promise<void> {
+    await Promise.all(cards.map((card) => this.pullCard(card).catch((e: Error) => this.log.warn(`Pull failed for card ${card.id}: ${e.message}`))));
+  }
+
+  private async pullCard(card: integrations): Promise<void> {
+    if (card.disabled || !card.access_token) return;
+    const provider = this.registry.get(card.identifier);
+    if (!isMessaging(provider) || !provider.recentMessages) return;
+    const key = `inbox-pull:${card.id}`;
+    if (!(await this.cache.add(key, 1, PULL_SECONDS))) return;
+    try {
+      // What was written before the account was connected does not belong in the inbox.
+      const since = card.created_at?.getTime() ?? 0;
+      const recent = (await provider.recentMessages(this.store.open(card))).filter((m) => m.at >= since);
+      if (!recent.length) return;
+      const known = await this.db.messages.findMany({ where: { provider_message_id: { in: recent.map((m) => m.id) } }, select: { provider_message_id: true } });
+      const ids = new Set(known.map((m) => m.provider_message_id));
+      for (const m of recent.filter((r) => !ids.has(r.id))) {
+        await this.save(await this.conversation(card, m.contactId, null, {}), m.id, withFiles(m.text, m.attachments), m.at);
+      }
+    } catch (e) {
+      // A dead token would otherwise be tried, and logged, every few seconds.
+      await this.cache.put(key, 1, PULL_PAUSE_SECONDS);
+      throw e;
+    }
   }
 
   private async whatsapp(payload: Json): Promise<void> {
@@ -108,6 +142,8 @@ export class InboundService {
   private async save(conversation: conversations, messageId: string | undefined, content: Content, timestamp: unknown): Promise<void> {
     if (messageId && (await this.db.messages.count({ where: { provider_message_id: messageId } }))) return;
     const at = moment(timestamp);
+    // A message that was pulled late must not hide a newer one in the list.
+    const newest = !conversation.last_message_at || conversation.last_message_at <= at;
     await this.db.$transaction([
       this.db.messages.create({
         data: {
@@ -118,8 +154,7 @@ export class InboundService {
       this.db.conversations.update({
         where: { id: conversation.id },
         data: {
-          last_message_at: at,
-          last_message_preview: preview(content.body ?? title(content.type)),
+          ...(newest ? { last_message_at: at, last_message_preview: preview(content.body ?? title(content.type)) } : {}),
           unread_count: { increment: 1 },
           // Meta allows free replies for a day after the customer writes.
           window_expires_at: new Date(at.getTime() + DAY),
@@ -171,7 +206,11 @@ function metaContent(message: Json): Content {
     const type = String(a.type ?? "file");
     return { url: (a.payload?.url as string) ?? null, kind: ["sticker", "gif"].includes(type) ? "image" : type };
   });
+  return withFiles(message.text ?? null, attachments);
+}
+
+function withFiles(body: string | null, attachments: { url: string | null; kind: string }[]): Content {
   const last = attachments.at(-1)?.kind;
   const type = !last ? "text" : ["image", "video", "audio"].includes(last) ? last : "file";
-  return { type, body: message.text ?? null, attachments: last ? attachments : null };
+  return { type, body, attachments: last ? attachments : null };
 }

@@ -1,6 +1,6 @@
 import type { conversations } from "@prisma/client";
 import type { Db } from "../common/db";
-import { bearer, call, GraphResponse, Json } from "../integrations/meta/graph";
+import { bearer, call, get, GraphResponse, Json, must } from "../integrations/meta/graph";
 import type { Connection, Provider } from "../integrations/provider";
 
 export const LABELS = ["lead", "interested", "not_interested", "customer", "vip", "follow_up", "closed", "spam"] as const;
@@ -17,17 +17,48 @@ export interface SendResult {
 }
 export const NOTHING: SendResult = { id: null, error: "Nothing to send." };
 
+/** A customer's message as the network's own list returns it. */
+export interface Received {
+  id: string;
+  contactId: string;
+  at: number;
+  text: string | null;
+  attachments: { url: string | null; kind: string }[];
+}
+
 /** What a provider adds to serve the inbox. */
 export interface Messaging {
   sendMessage(connection: Connection, contact: Contact, message: Outgoing): Promise<SendResult>;
   sendTyping?(connection: Connection, contact: Contact, typing: boolean): Promise<void>;
   contactProfile?(connection: Connection, contactId: string): Promise<{ name: string | null; avatar: string | null }>;
+  /** The latest messages customers wrote, oldest first. */
+  recentMessages?(connection: Connection): Promise<Received[]>;
 }
 
 export const isMessaging = (provider: Provider): provider is Provider & Messaging => "sendMessage" in provider;
 
 export function sent(res: GraphResponse, id: (json: Json) => string | undefined): SendResult {
   return res.ok ? { id: id(res.json) ?? null, error: null } : { id: null, error: res.json.error?.message ?? "Send failed." };
+}
+
+/** Reads the latest conversations of a Page or an Instagram account. */
+export async function readConversations(url: string, token: string | null, params: Record<string, string>, isOurs: (person: Json) => boolean): Promise<Received[]> {
+  const fields = "messages.limit(10){id,created_time,from,message,attachments}";
+  const json = must(await get(url, { fields, limit: 10, access_token: token ?? "", ...params }), "Meta");
+  return ((json.data ?? []) as Json[])
+    .flatMap((c) => (c.messages?.data ?? []) as Json[])
+    .filter((m) => m.id && m.from?.id && !isOurs(m.from as Json))
+    .map((m) => ({
+      id: String(m.id), contactId: String(m.from.id), at: Date.parse(m.created_time), text: (m.message as string) || null,
+      attachments: ((m.attachments?.data ?? []) as Json[]).map(listedFile),
+    }))
+    .sort((a, b) => a.at - b.at);
+}
+
+function listedFile(file: Json): { url: string | null; kind: string } {
+  const mime = String(file.mime_type ?? "");
+  const kind = file.image_data ? "image" : file.video_data ? "video" : (/^(image|video|audio)\//.exec(mime)?.[1] ?? "file");
+  return { url: file.image_data?.url ?? file.video_data?.url ?? file.file_url ?? null, kind };
 }
 
 /** Messenger and Instagram take the token inside the JSON body. */

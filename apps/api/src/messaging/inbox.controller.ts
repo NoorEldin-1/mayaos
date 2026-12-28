@@ -9,7 +9,7 @@ import { IntegrationsService, MESSAGING } from "../integrations/integrations.ser
 import type { Json } from "../integrations/meta/graph";
 import { Registry } from "../integrations/registry";
 import { appUrl } from "../mail/mail.service";
-import { preview } from "./inbound.service";
+import { InboundService, preview } from "./inbound.service";
 import { CHANNELS, isMessaging, LABELS, Outgoing, SendResult } from "./messaging";
 import { WhatsAppProvider } from "./whatsapp.provider";
 
@@ -23,7 +23,7 @@ const INLINE = /^(image\/(jpeg|png|gif|webp)|video\/|audio\/)/;
 export class InboxController {
   private readonly log = new Logger("inbox");
 
-  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService) {}
+  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly inbound: InboundService) {}
 
   @Get("accounts")
   async accounts(@Org() org: organizations) {
@@ -39,10 +39,11 @@ export class InboxController {
     };
   }
 
-  /** Asked every second, so it only counts. */
+  /** Asked every second, so it only counts; the pull limits itself and nobody waits for it. */
   @Get("state")
   async state(@Org() org: organizations, @Query("conversation_id") conversationId?: string) {
     const cards = await this.cards(org.id);
+    void this.inbound.pull(cards);
     const [digest, last] = await Promise.all([
       this.db.conversations.aggregate({ where: { integration_id: { in: cards.map((c) => c.id) } }, _max: { last_message_at: true }, _count: { _all: true }, _sum: { unread_count: true } }),
       conversationId ? this.db.messages.findFirst({ where: { conversation_id: conversationId, organization_id: org.id }, orderBy: [{ created_at: "desc" }, { id: "desc" }], select: { id: true } }) : null,
