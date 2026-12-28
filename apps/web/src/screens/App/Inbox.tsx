@@ -1,7 +1,7 @@
 'use client';
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Head, Link, usePage } from '@/lib/inertia';
+import { Head, Link } from '@/lib/inertia';
 import axios from 'axios';
 import {
     AlertCircle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Inbox as InboxIcon, Loader2, MailPlus, Mic,
