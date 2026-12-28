@@ -374,12 +374,9 @@ export default function Ads() {
                 {/* ── Not connected ── */}
                 {!status?.connected && (
                     <div className={`${card} text-center`}>
-                        <p className="text-body font-bold text-carbon-900">No Meta account connected</p>
-                        <p className="text-[13px] text-carbon-500 mt-[4px] mb-[14px] max-w-[560px] mx-auto">
-                            Connect a Meta integration (Facebook, Instagram, Threads or Meta Ads) on the Integrations page.
-                            Once connected, your ad accounts are fetched automatically and will appear here for creating campaigns.
-                        </p>
-                        <button className={btn} onClick={() => { window.location.href = '/integrations'; }}>Connect an account</button>
+                        <p className="text-body font-bold text-carbon-900">{t('ads.none.meta')}</p>
+                        <p className="text-[13px] text-carbon-500 mt-[4px] mb-[14px] max-w-[560px] mx-auto">{t('ads.none.metaBody')}</p>
+                        <button className={btn} onClick={() => { window.location.href = '/integrations'; }}>{t('ads.connect.meta')}</button>
                     </div>
                 )}
 

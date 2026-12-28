@@ -345,15 +345,15 @@ export default function MetaAdsManagerPanel() {
                 {(!status?.connected || accounts.length === 0) && (
                     <div className={`${card} text-center`}>
                         <p dir="auto" className="text-body font-bold text-carbon-900">
-                            {!status?.connected ? 'No Meta account connected' : 'No ad account detected'}
+                            {!status?.connected ? t('ads.none.meta') : t('ads.noAccount')}
                         </p>
                         <p dir="auto" className="text-[13px] text-carbon-500 mt-[4px] mb-[14px] max-w-[560px] mx-auto">
                             {!status?.connected
-                                ? 'Connect a Meta integration (Facebook, Instagram, Threads or Meta Ads) on the Integrations page to use Ads Manager from here.'
-                                : 'Your connected Meta accounts have no ad accounts. Connect a Meta account that has an ad account (with ads access) on the Integrations page.'}
+                                ? t('ads.none.metaBody')
+                                : t('ads.noAccount.metaBody')}
                         </p>
                         <button className={btn} onClick={() => { window.location.href = '/integrations'; }}>
-                            {!status?.connected ? 'Connect an account' : 'Manage integrations'}
+                            {!status?.connected ? t('ads.connect.meta') : t('ads.manageIntegrations')}
                         </button>
                     </div>
                 )}

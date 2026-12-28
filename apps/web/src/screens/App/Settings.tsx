@@ -69,7 +69,8 @@ const ABILITY_OPTIONS: { value: string; label: string }[] = [
 const readTabFromHash = (): Tab => {
     if (typeof window === 'undefined') return 'general';
     const raw = window.location.hash.replace('#', '');
-    return isTab(raw) ? raw : 'general';
+    if (isTab(raw)) return raw;
+    return window.location.pathname === '/settings/team' ? 'team' : 'general';
 };
 
 export default function Settings() {

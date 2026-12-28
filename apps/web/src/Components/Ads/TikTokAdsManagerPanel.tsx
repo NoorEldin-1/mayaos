@@ -358,12 +358,9 @@ export default function TikTokAdsManagerPanel() {
                 {/* ── Not connected ── */}
                 {!status?.connected && (
                     <div className={`${card} text-center`}>
-                        <p dir="auto" className="text-body font-bold text-carbon-900">No TikTok Ads account connected</p>
-                        <p dir="auto" className="text-[13px] text-carbon-500 mt-[4px] mb-[14px] max-w-[560px] mx-auto">
-                            Connect the TikTok Ads integration on the Integrations page. This is a separate connection from
-                            TikTok posting — it authorizes your TikTok advertiser account so campaigns can be created and managed here.
-                        </p>
-                        <button className={btn} onClick={() => { window.location.href = '/integrations'; }}>Connect TikTok Ads</button>
+                        <p dir="auto" className="text-body font-bold text-carbon-900">{t('ads.none.tiktok')}</p>
+                        <p dir="auto" className="text-[13px] text-carbon-500 mt-[4px] mb-[14px] max-w-[560px] mx-auto">{t('ads.none.tiktokBody')}</p>
+                        <button className={btn} onClick={() => { window.location.href = '/integrations'; }}>{t('ads.connect.tiktok')}</button>
                     </div>
                 )}
 

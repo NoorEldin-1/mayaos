@@ -310,13 +310,9 @@ export default function LinkedInAdsManagerPanel() {
                 {/* ── Not connected ── */}
                 {!status?.connected && (
                     <div className={`${card} text-center`}>
-                        <p dir="auto" className="text-body font-bold text-carbon-900">No LinkedIn Ads account connected</p>
-                        <p dir="auto" className="text-[13px] text-carbon-500 mt-[4px] mb-[14px] max-w-[560px] mx-auto">
-                            Connect the LinkedIn Ads integration on the Integrations page. This is a separate connection
-                            from LinkedIn posting — it authorizes your LinkedIn ad account so campaigns can be created and
-                            managed here.
-                        </p>
-                        <button className={btn} onClick={() => { window.location.href = '/integrations'; }}>Connect LinkedIn Ads</button>
+                        <p dir="auto" className="text-body font-bold text-carbon-900">{t('ads.none.linkedin')}</p>
+                        <p dir="auto" className="text-[13px] text-carbon-500 mt-[4px] mb-[14px] max-w-[560px] mx-auto">{t('ads.none.linkedinBody')}</p>
+                        <button className={btn} onClick={() => { window.location.href = '/integrations'; }}>{t('ads.connect.linkedin')}</button>
                     </div>
                 )}
 

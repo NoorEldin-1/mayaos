@@ -520,12 +520,9 @@ export default function TwitterAdsManagerPanel() {
                 {/* ── Not connected ── */}
                 {!status?.connected && (
                     <div className={`${card} text-center`}>
-                        <p dir="auto" className="text-body font-bold text-carbon-900">No X Ads account connected</p>
-                        <p dir="auto" className="text-[13px] text-carbon-500 mt-[4px] mb-[14px] max-w-[560px] mx-auto">
-                            Connect the "X (Twitter) Ads" integration on the Integrations page. This is a separate connection
-                            from X posting — it authorizes your X ads account so campaigns can be created and managed here.
-                        </p>
-                        <button className={btn} onClick={() => { window.location.href = '/integrations'; }}>Connect X (Twitter) Ads</button>
+                        <p dir="auto" className="text-body font-bold text-carbon-900">{t('ads.none.twitter')}</p>
+                        <p dir="auto" className="text-[13px] text-carbon-500 mt-[4px] mb-[14px] max-w-[560px] mx-auto">{t('ads.none.twitterBody')}</p>
+                        <button className={btn} onClick={() => { window.location.href = '/integrations'; }}>{t('ads.connect.twitter')}</button>
                     </div>
                 )}
 
