@@ -13,17 +13,27 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, web]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm build
+      # The web build checks its own types.
+      - if: matrix.app == 'api'
+        run: pnpm --filter api typecheck
+      - run: pnpm --filter ${{ matrix.app }} build
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:16
@@ -48,4 +58,4 @@ jobs:
         run: pnpm --filter api exec prisma migrate deploy
       - name: Migrations match the schema
         run: pnpm --filter api exec prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
-      - run: pnpm test
+      - run: pnpm --filter api test --shard=${{ matrix.shard }}/3

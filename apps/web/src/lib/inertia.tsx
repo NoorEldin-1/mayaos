@@ -1,0 +1,156 @@
+'use client';
+
+/**
+ * The part of Inertia's React API the screens use, on top of Next's router and the JSON API:
+ * shared page props, forms that keep their field errors, and one-time flash messages.
+ */
+import axios from 'axios';
+import NextLink from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { ComponentProps, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { create } from 'zustand';
+import type { Flash, PageProps } from '@/Types';
+
+const APP_NAME = 'MayaOS';
+
+axios.defaults.withCredentials = true;
+// The API compares the XSRF-TOKEN cookie with this header on every write.
+axios.defaults.withXSRFToken = true;
+axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
+axios.interceptors.response.use(undefined, (error) => {
+    if (error.response?.status === 401) void router.visit('/login');
+    return Promise.reject(error);
+});
+
+const useShared = create<{ props: PageProps | null; failed: boolean }>(() => ({ props: null, failed: false }));
+
+let push: (url: string) => void = (url) => window.location.assign(url);
+/** Set while we navigate ourselves: the props are fresh and their flash must survive the change of page. */
+let fresh = false;
+
+async function load(flash: Flash = {}): Promise<void> {
+    const { data } = await axios.get<PageProps>('/api/page-props');
+    useShared.setState({ props: { ...data, flash: { ...data.flash, ...flash } }, failed: false });
+}
+
+function go(url: string): void {
+    fresh = new URL(url, window.location.href).pathname !== window.location.pathname;
+    push(url);
+}
+
+interface Answer {
+    redirect?: string;
+    flash?: Flash;
+}
+
+/** Posts a form the way the old site did: the answer may carry a message and the next page. */
+async function submit(url: string, data: object = {}): Promise<void> {
+    const { data: answer } = await axios.post<Answer>(`/api/auth${url}`, data);
+    if (url === '/logout') {
+        // A full load leaves nothing of this account in memory.
+        window.location.assign(answer.redirect ?? '/login');
+        return;
+    }
+    if (answer.redirect) fresh = true;
+    await load(answer.flash);
+    if (answer.redirect) go(url === '/login' ? afterSignIn() : answer.redirect);
+}
+
+/** Where someone was heading before signing in. Only pages of this site. */
+export function afterSignIn(): string {
+    const wanted = new URLSearchParams(window.location.search).get('intended') ?? '';
+    return /^\/(?![/\\])/.test(wanted) ? wanted : '/dashboard';
+}
+
+export const router = {
+    async visit(url: string): Promise<void> {
+        await load().catch(() => undefined);
+        go(url);
+    },
+    post: (url: string) => submit(url),
+};
+
+export function usePage<T = PageProps>(): { props: T; url: string } {
+    const props = useShared((s) => s.props) as T;
+    const pathname = usePathname();
+    const search = useSearchParams().toString();
+    return { props, url: search ? `${pathname}?${search}` : pathname };
+}
+
+export function useForm<T extends object>(initial: T) {
+    const [data, setAll] = useState<T>(initial);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [processing, setProcessing] = useState(false);
+
+    const setData = useCallback(<K extends keyof T>(key: K, value: T[K]) => setAll((prev) => ({ ...prev, [key]: value })), []);
+
+    const post = async (url: string, options: { preserveScroll?: boolean; onSuccess?: () => void } = {}) => {
+        setProcessing(true);
+        try {
+            await submit(url, data);
+            setErrors({});
+            options.onSuccess?.();
+        } catch (error) {
+            const body = axios.isAxiosError(error) ? (error.response?.data as { message?: string; errors?: Record<string, string[]> } | undefined) : undefined;
+            const fields = Object.entries(body?.errors ?? {}).map(([name, messages]) => [name, messages[0]]);
+            setErrors(Object.fromEntries(fields));
+            if (!fields.length) {
+                const message = body?.message ?? 'Something went wrong. Please try again.';
+                useShared.setState((s) => (s.props ? { props: { ...s.props, flash: { error: message } } } : s));
+            }
+        } finally {
+            setProcessing(false);
+        }
+    };
+
+    return { data, setData, post, processing, errors: errors as Partial<Record<string, string>>, clearErrors: () => setErrors({}) };
+}
+
+export function Head({ title, children }: { title?: string; children?: ReactNode }) {
+    useEffect(() => {
+        document.title = !title ? APP_NAME : title.includes(APP_NAME) ? title : `${title} — ${APP_NAME}`;
+    }, [title]);
+    return <>{children}</>;
+}
+
+export function Link(props: ComponentProps<typeof NextLink>) {
+    return <NextLink {...props} />;
+}
+
+/** Loads the shared props before the first screen and again after every change of page. */
+export function PageRoot({ children }: { children: ReactNode }) {
+    const { props, failed } = useShared();
+    const next = useRouter();
+    const pathname = usePathname();
+    const first = useRef(true);
+
+    useEffect(() => {
+        push = (url) => next.push(url);
+    }, [next]);
+
+    useEffect(() => {
+        // Next changes the address without the event that the tabs listen to.
+        if (!first.current && window.location.hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
+        first.current = false;
+        if (fresh) {
+            fresh = false;
+            return;
+        }
+        load().catch(() => useShared.setState((s) => ({ failed: !s.props })));
+    }, [pathname]);
+
+    if (failed) {
+        const ar = document.documentElement.lang === 'ar';
+        return (
+            <div className="grid min-h-screen place-items-center p-6 text-center">
+                <div className="space-y-4">
+                    <p className="text-body text-carbon-600">{ar ? 'تعذر الاتصال بالخادم.' : 'The server could not be reached.'}</p>
+                    <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-carbon-900 px-4 py-2 text-body-sm font-semibold text-carbon-0">
+                        {ar ? 'إعادة المحاولة' : 'Try again'}
+                    </button>
+                </div>
+            </div>
+        );
+    }
+    return props ? <>{children}</> : null;
+}

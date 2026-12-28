@@ -1,0 +1,270 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+   MayaOS design system v1.0 — Blaze / Pulse / Carbon.
+   Light is the default (:root). `html.dark` swaps the neutral ramp and the
+   semantic tokens, so every component re-themes without changing classes.
+   Brand accents (blaze/pulse) and semantic hues stay the same in both themes.
+   Fonts (Inter, Inter Tight, JetBrains Mono, IBM Plex Sans Arabic) are loaded
+   in src/app/layout.tsx.
+   ========================================================================= */
+:root {
+    color-scheme: light;
+
+    /* Neutral scale as RGB triples (carbon-* classes read these). */
+    --carbon-0: 255 255 255;   --carbon-50: 247 247 247;  --carbon-100: 240 240 240;
+    --carbon-200: 226 226 226; --carbon-300: 201 201 201; --carbon-400: 160 160 160;
+    --carbon-500: 115 115 115; --carbon-600: 82 82 82;    --carbon-700: 54 54 54;
+    --carbon-800: 34 34 34;    --carbon-900: 20 20 20;    --carbon-950: 10 10 10;
+
+    /* Semantic soft tints / borders. */
+    --success-bg: 233 248 240; --success-border: 187 231 206;
+    --warning-bg: 254 247 236; --warning-border: 251 215 158;
+    --error-bg: 253 235 236;   --error-border: 248 183 220;
+    --info-bg: 239 246 255;    --info-border: 191 219 254;
+
+    /* shadcn-style semantic tokens (HSL triples). */
+    --background: 0 0% 100%;             /* carbon-0   */
+    --foreground: 0 0% 8%;               /* carbon-900 */
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 8%;
+    --primary: 327 82% 51%;              /* pulse-500  */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 328 76% 97%;            /* pulse-50   */
+    --secondary-foreground: 327 87% 42%; /* pulse-600  */
+    --muted: 0 0% 94%;                   /* carbon-100 */
+    --muted-foreground: 0 0% 45%;        /* carbon-500 */
+    --accent: 240 5% 96%;                /* nav-item active #F4F4F5 */
+    --accent-foreground: 0 0% 8%;
+    --destructive: 358 75% 59%;          /* red #E5484D */
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 89%;                  /* carbon-200 */
+    --input: 0 0% 89%;
+    --input-background: 0 0% 100%;
+    --ring: 327 82% 51%;
+    --radius: 0.75rem;
+
+    /* ── Legacy tokens, now on the new palette ───────────────────────────── */
+    --color-1:  rgb(var(--carbon-900));   /* primary text */
+    --color-2:  rgb(var(--carbon-500));   /* muted text */
+    --color-3:  rgb(var(--carbon-200));   /* borders */
+    --color-4:  hsl(var(--card));         /* card surface */
+    --color-5:  rgb(var(--carbon-50));    /* input bg */
+    --color-6:  rgb(var(--carbon-50));    /* page bg */
+    --color-7:  rgb(var(--carbon-0));     /* sidebar bg */
+    --color-8:  rgb(var(--carbon-100));   /* hover */
+    --color-9:  #E81C8C;                  /* brand (pulse-500) */
+    --color-10: #EE4BA6;                  /* brand light (pulse-400) */
+    --color-11: #16A34A;                  /* success */
+    --color-12: #E5484D;                  /* error */
+    --color-13: #EA6E0A;                  /* warning */
+    --color-14: #0C8CE9;                  /* info */
+    --color-15: #ffffff;
+
+    --new-bgColor:            rgb(var(--carbon-50));
+    --new-bgColorInner:       hsl(var(--card));
+    --new-border:             rgb(var(--carbon-200));
+    --new-sep:                rgb(var(--carbon-300));
+    --new-bgLineColor:        rgb(var(--carbon-100));
+    --new-textItemBlur:       rgb(var(--carbon-500));
+    --new-btn-primary:        #E81C8C;
+    --new-btn-text:           #ffffff;
+    --new-btn-simple:         rgb(var(--carbon-100));
+    --new-ai-btn:             #C90E75;
+    --new-box-hover:          rgb(var(--carbon-100));
+    --new-table-border:       rgb(var(--carbon-200));
+    --new-table-header:       rgb(var(--carbon-50));
+    --new-table-text-focused: #C90E75;
+    --new-textColor:          var(--carbon-900);
+    --new-textItemFocused:    rgb(var(--carbon-0));
+    --new-boxFocused:         rgb(var(--carbon-900));
+    --new-blockSeparator:     rgb(var(--carbon-200));
+
+    --black-grad-color: 247, 247, 247;
+}
+
+:root.dark {
+    color-scheme: dark;
+
+    --carbon-0: 10 10 10;      --carbon-50: 20 20 20;     --carbon-100: 28 28 28;
+    --carbon-200: 42 42 42;    --carbon-300: 58 58 58;    --carbon-400: 107 107 107;
+    --carbon-500: 138 138 138; --carbon-600: 168 168 168; --carbon-700: 201 201 201;
+    --carbon-800: 226 226 226; --carbon-900: 245 245 245; --carbon-950: 255 255 255;
+
+    --success-bg: 18 40 29;    --success-border: 34 74 52;
+    --warning-bg: 46 34 14;    --warning-border: 92 66 26;
+    --error-bg: 46 22 24;      --error-border: 92 44 50;
+    --info-bg: 16 32 48;       --info-border: 32 60 92;
+
+    --background: 0 0% 4%;               --foreground: 0 0% 96%;
+    --card: 0 0% 8%;                     --card-foreground: 0 0% 96%;
+    --popover: 0 0% 8%;                  --popover-foreground: 0 0% 96%;
+    --primary: 327 82% 55%;              --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 14%;               --secondary-foreground: 327 79% 73%;
+    --muted: 0 0% 11%;                   --muted-foreground: 0 0% 54%;
+    --accent: 0 0% 14%;                  --accent-foreground: 0 0% 96%;
+    --destructive: 358 75% 59%;          --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 16%;                  --input: 0 0% 16%;
+    --input-background: 0 0% 8%;
+    --ring: 327 82% 55%;
+
+    --new-table-text-focused: #F383C2;    /* pulse-300 reads better on dark */
+    --black-grad-color: 20, 20, 20;
+}
+
+/* ── Keyframes kept for existing components ───────────────────────────────── */
+@keyframes marquee-up   { 0% { transform: translateY(0); }    100% { transform: translateY(-50%); } }
+@keyframes marquee-down { 0% { transform: translateY(-50%); } 100% { transform: translateY(0); } }
+@keyframes fade-bloom   { 0%, 100% { opacity: .4; transform: scale(1); } 50% { opacity: .7; transform: scale(1.05); } }
+@keyframes fadeIn       { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+@layer utilities {
+    /* Thin themed scrollbar for scroll regions. */
+    .scrollbar-custom {
+        @apply scrollbar scrollbar-thin scrollbar-thumb-carbon-200 scrollbar-track-transparent;
+    }
+    /* Hide the scrollbar but keep the element scrollable (tab rows). */
+    .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+    .scrollbar-none::-webkit-scrollbar { display: none; }
+
+    .marquee-up   { animation: marquee-up   100s linear infinite; }
+    .marquee-down { animation: marquee-down 100s linear infinite; }
+
+    .black-grad-top    { background: linear-gradient(180deg, rgb(var(--black-grad-color)) 0%, transparent 100%); }
+    .black-grad-bottom { background: linear-gradient(0deg,   rgb(var(--black-grad-color)) 0%, transparent 100%); }
+
+    .text-gradient-brand {
+        background: linear-gradient(135deg, #F5921E 0%, #E81C8C 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+}
+
+@layer base {
+    html { font-size: 16px; }
+    body {
+        min-height: 100vh;
+        background: rgb(var(--carbon-50));
+        color: rgb(var(--carbon-900));
+        font-family: Inter, system-ui, sans-serif;
+        font-size: 15px;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        /* Never let a stray wide child scroll the page sideways. `clip` keeps sticky children working. */
+        overflow-x: clip;
+    }
+
+    /* Arabic (RTL) typography: the design system's Arabic face first. */
+    :root:lang(ar), [dir="rtl"] {
+        font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma, Inter, system-ui, sans-serif;
+    }
+
+    /* Letter-spacing breaks the joins between Arabic letters, so tracking
+       utilities (eyebrows, headings) are neutralised in Arabic. */
+    :root:lang(ar) * {
+        letter-spacing: 0 !important;
+    }
+    /* Monospace eyebrows read as wide-spaced in Arabic; use the Arabic face. */
+    :root:lang(ar) .font-mono {
+        font-family: 'IBM Plex Sans Arabic', 'JetBrains Mono', ui-monospace, monospace;
+    }
+    /* …but code, and Latin-only blocks marked dir="ltr", keep the real monospace face. */
+    :root:lang(ar) :is(pre, code, kbd).font-mono,
+    :root:lang(ar) [dir="ltr"] .font-mono,
+    :root:lang(ar) [dir="ltr"] :is(pre, code, kbd) {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    /* Keyboard focus ring for every interactive element. Zero specificity, so an
+       element's own focus-visible:ring-* class overrides it. Keyboard only. */
+    :where(a[href], button, input, select, textarea, summary,
+        [role="button"], [role="switch"], [role="tab"], [role="menuitem"],
+        [tabindex]:not([tabindex="-1"])):focus-visible {
+        outline: 2px solid transparent;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 2px hsl(var(--ring) / 0.30);
+    }
+
+    /* Smooth .15s hover/focus colour changes (no layout transitions). */
+    :where(a, button, select, summary, [role="button"], [role="switch"],
+        [role="tab"], [role="menuitem"]) {
+        transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+}
+
+/* Respect reduced motion. Outside the layers + !important so it always wins. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ── Shared primitives used across pages ──────────────────────────────────── */
+@layer components {
+    .kha-card {
+        background: hsl(var(--card));
+        border: 1px solid rgb(var(--carbon-200));
+        border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    }
+    .kha-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: #C90E75;
+        background: #FDF0F7;
+        border: 1px solid #F8B7DC;
+    }
+    .kha-eyebrow::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #F5921E, #E81C8C);
+    }
+    :root.dark .kha-eyebrow { color: #F383C2; background: rgba(232, 28, 140, .12); border-color: rgba(232, 28, 140, .30); }
+    .kha-grid-bg {
+        background-image:
+            linear-gradient(to right, rgb(var(--carbon-200) / .7) 1px, transparent 1px),
+            linear-gradient(to bottom, rgb(var(--carbon-200) / .7) 1px, transparent 1px);
+        background-size: 44px 44px;
+        mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 70%);
+        -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 70%);
+    }
+    .kha-btn-outline {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 52px;
+        padding: 0 26px;
+        border-radius: 999px;
+        font-size: 15px;
+        font-weight: 600;
+        color: rgb(var(--carbon-900));
+        background: hsl(var(--card));
+        border: 1px solid rgb(var(--carbon-200));
+        transition: background-color .15s ease, border-color .15s ease;
+    }
+    .kha-btn-outline:hover { border-color: rgb(var(--carbon-300)); background: rgb(var(--carbon-50)); }
+}
+
+/* Brand panel used on auth screens. */
+.maya-panel {
+    background: linear-gradient(135deg, #F5921E, #E81C8C);
+}

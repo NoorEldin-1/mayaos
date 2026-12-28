@@ -1,0 +1,49 @@
+import { join } from "path";
+import type { NextConfig } from "next";
+
+/** Fixed when the image is built: Next stores rewrites in the build output. */
+const api = process.env.API_INTERNAL_URL ?? "http://localhost:4000";
+
+/** Addresses the API answers itself. Everything stays on one domain, so cookies and OAuth callbacks just work. */
+const API_PATHS = [
+  "/api/:path*",
+  "/storage/:path*",
+  "/integrations/connect/:path*",
+  "/integrations/callback/:path*",
+  "/webhooks/:path*",
+  "/stripe/webhook",
+  "/paymob/webhook",
+  "/data-deletion/:provider/callback",
+];
+
+const config: NextConfig = {
+  // Standalone needs symlinks, which Windows blocks without admin rights; Docker builds on Linux.
+  output: process.platform === "win32" ? undefined : "standalone",
+  outputFileTracingRoot: join(__dirname, "../../"),
+  poweredByHeader: false,
+  images: { unoptimized: true },
+  // AI answers and ads reports take longer than the default 30 seconds.
+  experimental: { proxyTimeout: 300_000 },
+  rewrites: async () => ({
+    beforeFiles: API_PATHS.map((source) => ({ source, destination: `${api}${source}` })),
+    afterFiles: [],
+    fallback: [],
+  }),
+  redirects: async () => [
+    { source: "/careers", destination: "/hiring", permanent: false },
+    { source: "/changelog", destination: "/news", permanent: false },
+  ],
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "geolocation=(), microphone=(self), camera=(), payment=()" },
+      ],
+    },
+  ],
+};
+
+export default config;

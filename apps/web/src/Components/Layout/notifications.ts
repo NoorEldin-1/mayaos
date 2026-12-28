@@ -1,0 +1,31 @@
+import { AlertTriangle, Bell, Image as ImageIcon, Send, Target, type LucideIcon } from 'lucide-react';
+
+export interface Notif {
+    id:         string;
+    content:    string;
+    type:       string | null;
+    url:        string | null;
+    data:       Record<string, unknown> | null;
+    read_at:    string | null;
+    created_at: string;
+}
+
+/** Icon + tint per backend notification type (NotificationService callers). */
+export function typeMeta(type: string | null): { icon: LucideIcon; chip: string } {
+    const tp = type ?? '';
+    if (tp.endsWith('_failed')) return { icon: AlertTriangle, chip: 'bg-error-bg text-error' };
+    if (tp === 'post_published') return { icon: Send, chip: 'bg-success-bg text-success' };
+    if (tp.startsWith('image_')) return { icon: ImageIcon, chip: 'bg-pulse-50 text-pulse-600 dark:bg-pulse-500/15 dark:text-pulse-400' };
+    if (tp.startsWith('strategy_')) return { icon: Target, chip: 'bg-blaze-50 text-blaze-600 dark:bg-blaze-500/15 dark:text-blaze-400' };
+    return { icon: Bell, chip: 'bg-carbon-100 text-carbon-600' };
+}
+
+/** "5m ago"-style label in the UI language. */
+export function timeAgo(iso: string, t: (key: string) => string): string {
+    const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (diff < 60)     return t('notif.justNow');
+    if (diff < 3600)   return t('notif.mAgo').replace(':n', String(Math.floor(diff / 60)));
+    if (diff < 86400)  return t('notif.hAgo').replace(':n', String(Math.floor(diff / 3600)));
+    if (diff < 604800) return t('notif.dAgo').replace(':n', String(Math.floor(diff / 86400)));
+    return new Date(iso).toLocaleDateString();
+}

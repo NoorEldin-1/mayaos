@@ -122,6 +122,7 @@ export class AuthController {
   }
 
   private async throttle(req: Request, key: string): Promise<void> {
-    if ((await this.cache.hit(`login:${key}|${req.ip}`, 60)) > 5) throw new ApiError(429, "Too Many Attempts.");
+    const message = "Too Many Attempts.";
+    if ((await this.cache.hit(`login:${key}|${req.ip}`, 60)) > 5) throw new ApiError(429, message, { errors: { email: [message] } });
   }
 }

@@ -102,7 +102,7 @@ describe("inbox", () => {
       if (path.endsWith("/oauth/access_token")) return { access_token: "wa-token" };
       if (path.endsWith("/111")) return { id: "111", display_phone_number: "+20 1", verified_name: "Maya" };
       if (path.endsWith("/file9")) return { url: "https://lookaside/file9", mime_type: "text/html" };
-      if (path.endsWith("/message_templates")) return { id: "t1", status: "PENDING" };
+      if (path.endsWith("/message_templates")) return { id: "t1" };
       return {};
     });
     const card = (await b.post("/api/integrations/whatsapp/finalize", { code: "c", waba_id: "222", phone_number_id: "111" }).expect(201)).body;
@@ -138,7 +138,7 @@ describe("inbox", () => {
       if (path.endsWith("/me/accounts")) return { data: [{ id: "page1", name: "Shop", access_token: "page-token", instagram_business_account: { id: "ig1", username: "shop" } }] };
       if (path.endsWith("/ig1/conversations")) return { data: [{ participants: { data: [{ id: "ig-alt", username: "shop" }, { id: "cust", username: "mona" }] } }] };
       if (path.endsWith("/cust")) return { username: "mona" };
-      return { data: {} };
+      return {};
     });
     const start = await b.get("/integrations/connect/instagram_dm").expect(302);
     const state = new URL(start.headers.location).searchParams.get("state");

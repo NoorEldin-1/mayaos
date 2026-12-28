@@ -1,0 +1,130 @@
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePage, router } from '@/lib/inertia';
+import { X } from 'lucide-react';
+import SideMenu, { BrandLogo } from './SideMenu';
+import TopMenu from './TopMenu';
+import Modal from '@components/UI/Modal';
+import Toast from '@components/UI/Toast';
+import { PageProps } from '@/Types';
+import { useToastStore } from '@stores/useToastStore';
+import { useSidebarStore } from '@stores/useSidebarStore';
+import { useTranslation } from '@hooks/useTranslation';
+import { cn } from '@/lib/utils';
+
+interface Props {
+    children: ReactNode;
+    /** Replace the padded, scrolling main area — e.g. 'overflow-hidden p-0' for
+     *  full-bleed pages (Inbox) that manage their own scroll regions. */
+    mainClassName?: string;
+}
+
+const NEW_PASSWORD_SHOWN_KEY = 'kha.newAccountPasswordShown';
+const RAIL_SCROLL_KEY = 'kha.railScrollTop';
+
+/**
+ * MayaOS app shell: white sidebar (collapsible on desktop, a drawer below `lg`),
+ * a 64px top bar, and the page in a carbon-50 scrolling main area.
+ */
+export default function AppLayout({ children, mainClassName }: Props) {
+    const page = usePage<PageProps>();
+    const { flash } = page.props;
+    const pageUrl = page.url;
+    const { t } = useTranslation();
+    const showToast = useToastStore(s => s.show);
+    const collapsed = useSidebarStore(s => s.collapsed);
+    const [drawerOpen, setDrawerOpen] = useState(false);
+
+    // Right after OTP signup the account has a generated password — show it once,
+    // and keep it on screen long enough to be written down. AppLayout remounts on
+    // every page, so the "already shown" mark lives in sessionStorage.
+    useEffect(() => {
+        const password = flash?.new_account_password;
+        if (!password || sessionStorage.getItem(NEW_PASSWORD_SHOWN_KEY) === password) return;
+        sessionStorage.setItem(NEW_PASSWORD_SHOWN_KEY, password);
+
+        showToast(
+            t('auth.accountCreatedToast').replace(':password', password),
+            'success',
+            { duration: 0, link: { href: '/profile#security', label: t('auth.accountCreatedProfile') } },
+        );
+    }, [flash?.new_account_password]);
+
+    // Close the mobile drawer after any navigation, and on Escape.
+    useEffect(() => setDrawerOpen(false), [pageUrl]);
+    useEffect(() => {
+        if (!drawerOpen) return;
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false);
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [drawerOpen]);
+
+    // Pages render their own AppLayout, so the sidebar is rebuilt on every visit, which
+    // would snap its scroll back to the top. Restore it before paint so no jump is visible.
+    const railRef = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const rail = railRef.current;
+        if (!rail) return;
+        const saved = Number(sessionStorage.getItem(RAIL_SCROLL_KEY));
+        if (saved > 0) rail.scrollTop = saved;
+        const onScroll = () => sessionStorage.setItem(RAIL_SCROLL_KEY, String(rail.scrollTop));
+        rail.addEventListener('scroll', onScroll, { passive: true });
+        return () => rail.removeEventListener('scroll', onScroll);
+    }, []);
+
+    const stopImpersonating = () => {
+        import('axios').then(({ default: axios }) => {
+            axios.post('/api/admin/stop-impersonation')
+                .then(() => router.visit('/admin'))
+                .catch(() => router.visit('/dashboard'));
+        });
+    };
+
+
+    return (
+        <div className="flex h-screen w-screen overflow-hidden bg-carbon-50 font-sans text-carbon-900">
+            {/* ───── Desktop sidebar ───── */}
+            <aside
+                className={cn(
+                    'hidden shrink-0 flex-col border-e border-carbon-200 bg-carbon-0 transition-[width] duration-200 lg:flex',
+                    collapsed ? 'w-[72px]' : 'w-60',
+                )}
+            >
+                <div className={cn('flex h-16 shrink-0 items-center border-b border-carbon-100', collapsed ? 'justify-center' : 'px-5')}>
+                    <BrandLogo size={28} showName={!collapsed} />
+                </div>
+                <div ref={railRef} className="scrollbar-custom min-h-0 flex-1 overflow-y-auto pt-3">
+                    <SideMenu />
+                </div>
+            </aside>
+
+            {/* ───── Mobile drawer ───── */}
+            {drawerOpen && (
+                <div className="fixed inset-0 z-50 lg:hidden">
+                    <button type="button" aria-label={t('shell.closeMenu')} onClick={() => setDrawerOpen(false)} className="absolute inset-0 bg-black/40 animate-in fade-in-0" />
+                    <aside className="absolute inset-y-0 start-0 flex w-64 flex-col border-e border-carbon-200 bg-carbon-0 shadow-modal animate-in slide-in-from-left rtl:slide-in-from-right duration-200">
+                        <div className="flex h-16 shrink-0 items-center justify-between border-b border-carbon-100 px-5">
+                            <BrandLogo size={28} showName />
+                            <button type="button" onClick={() => setDrawerOpen(false)} aria-label={t('shell.closeMenu')} className="rounded-md p-1.5 text-carbon-500 hover:bg-carbon-100">
+                                <X size={18} />
+                            </button>
+                        </div>
+                        <div className="scrollbar-custom min-h-0 flex-1 overflow-y-auto pt-3">
+                            <SideMenu collapsed={false} showToggle={false} />
+                        </div>
+                    </aside>
+                </div>
+            )}
+
+            {/* ───── Main column ───── */}
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                <TopMenu onMenuClick={() => setDrawerOpen(true)} onStopImpersonating={stopImpersonating} />
+                <main className={cn('scrollbar-custom flex-1 overflow-y-auto bg-carbon-50 p-4 sm:p-6 lg:p-8', mainClassName)}>
+                    {children}
+                </main>
+            </div>
+
+            <Modal />
+            <Toast />
+        </div>
+    );
+}
