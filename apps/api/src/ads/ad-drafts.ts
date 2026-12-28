@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { ApiError } from "../common/http";
-import { env } from "../integrations/meta/graph";
+import { env, postJson } from "../integrations/meta/graph";
 
 interface Brief<T extends z.ZodType> {
   system: string;
@@ -12,24 +12,45 @@ interface Brief<T extends z.ZodType> {
 /** Turns a plain-language brief into a campaign the user reviews before anything is created. */
 export async function draftCampaign<T extends z.ZodType>({ system, schema }: Brief<T>, prompt: string, context: object): Promise<z.infer<T>> {
   const apiKey = env("ANTHROPIC_API_KEY");
-  if (!apiKey) throw new ApiError(422, "AI campaign drafting is not configured. Add ANTHROPIC_API_KEY to the server environment.");
-  const facts = JSON.stringify(context, null, 2);
+  const spare = Boolean(env("OPENAI_API_KEY"));
+  if (!apiKey && !spare) throw new ApiError(422, "AI campaign drafting is not configured. Add ANTHROPIC_API_KEY or OPENAI_API_KEY to the server environment.");
+  const brief = `Context (facts about this account; use them, don't invent alternatives):\n${JSON.stringify(context, null, 2)}\n\nCampaign brief from the user:\n${prompt}`;
+  if (!apiKey) return draftWithOpenAi(system, schema, brief);
   let message;
   try {
     message = await new Anthropic({ apiKey }).messages.parse({
       model: env("ANTHROPIC_MODEL") || "claude-haiku-5-5",
       max_tokens: 16_000,
       system,
-      messages: [{ role: "user", content: `Context (facts about this account; use them, don't invent alternatives):\n${facts}\n\nCampaign brief from the user:\n${prompt}` }],
+      messages: [{ role: "user", content: brief }],
       output_config: { effort: "low", format: zodOutputFormat(schema) },
     });
   } catch (e) {
+    // A key that Anthropic no longer accepts must not stop drafting while another one works.
+    if (e instanceof Anthropic.AuthenticationError && spare) return draftWithOpenAi(system, schema, brief);
     if (e instanceof Anthropic.APIError) throw new ApiError(422, `The AI service could not draft this campaign (${e.status ?? "no answer"}). Please try again.`);
     throw new ApiError(422, "The AI returned an unreadable draft. Please try again.");
   }
   if (message.stop_reason === "refusal") throw new ApiError(422, "The AI declined to draft this campaign. Rephrase the brief and try again.");
   if (message.stop_reason !== "end_turn" || !message.parsed_output) throw new ApiError(422, "The AI returned an unreadable draft. Please try again.");
   return message.parsed_output as z.infer<T>;
+}
+
+async function draftWithOpenAi<T extends z.ZodType>(system: string, schema: T, brief: string): Promise<z.infer<T>> {
+  const { $schema: _, ...shape } = z.toJSONSchema(schema);
+  const res = await postJson(env("OPENAI_API_KEY"), "https://api.openai.com/v1/chat/completions", {
+    model: env("OPENAI_MODEL") || "gpt-5.4-mini",
+    messages: [{ role: "system", content: system }, { role: "user", content: brief }],
+    response_format: { type: "json_schema", json_schema: { name: "campaign", strict: true, schema: shape } },
+  }).catch(() => null);
+  if (!res?.ok) throw new ApiError(422, `The AI service could not draft this campaign (${res?.status ?? "no answer"}). Please try again.`);
+  const answer = res.json.choices?.[0]?.message;
+  if (answer?.refusal) throw new ApiError(422, "The AI declined to draft this campaign. Rephrase the brief and try again.");
+  try {
+    return schema.parse(JSON.parse(answer?.content ?? ""));
+  } catch {
+    throw new ApiError(422, "The AI returned an unreadable draft. Please try again.");
+  }
 }
 
 export const xBrief = {

@@ -14,6 +14,7 @@ describe("X ads manager", () => {
   beforeEach(() => h.reset());
   afterEach(() => {
     delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.OPENAI_API_KEY;
     jest.restoreAllMocks();
   });
   afterAll(() => h.app.close());
@@ -155,6 +156,30 @@ describe("X ads manager", () => {
     expect(calls.at(-1)!.body).toMatchObject({ model: "claude-haiku-5-5", output_config: { format: { type: "json_schema" } } });
     stop_reason = "refusal";
     expect((await b.post(url, { prompt }).expect(422)).body.message).toContain("declined");
+  });
+
+  it("drafts with OpenAI when Anthropic has no key or refuses it", async () => {
+    const { b } = await connected();
+    const url = "/api/twitter-ads-manager/ai-draft";
+    const prompt = "Promote our summer sale in Egypt";
+    const draft = { name: "Summer", objective: "REACH", daily_budget: 10, total_budget: 0, countries: ["Egypt"], rationale: "Why" };
+    let content = JSON.stringify(draft);
+    const calls = fake(({ path }) => {
+      if (path.endsWith("/v1/messages")) return { status: 401, type: "error", error: { type: "authentication_error", message: "invalid x-api-key" }, headers: json };
+      if (path.endsWith("/chat/completions")) return { choices: [{ message: { content } }] };
+      return answer({ data: [] });
+    });
+    process.env.OPENAI_API_KEY = "test";
+    expect((await b.post(url, { prompt }).expect(200)).body).toEqual(draft);
+    expect(calls.some((c) => c.path.endsWith("/v1/messages"))).toBe(false);
+    expect(calls.at(-1)!.body.response_format.json_schema).toMatchObject({ strict: true, schema: { type: "object", additionalProperties: false } });
+
+    process.env.ANTHROPIC_API_KEY = "expired";
+    expect((await b.post(url, { prompt }).expect(200)).body).toEqual(draft);
+    expect(calls.some((c) => c.path.endsWith("/v1/messages"))).toBe(true);
+
+    content = JSON.stringify({ ...draft, objective: "NOPE" });
+    expect((await b.post(url, { prompt }).expect(422)).body.message).toContain("unreadable");
   });
 
   it("keeps other workspaces out", async () => {
