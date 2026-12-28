@@ -1,0 +1,154 @@
+import { Injectable } from "@nestjs/common";
+import { ApiError } from "../common/http";
+import { safeFetch } from "../common/ssrf";
+import { bearer, call, env, getAs, Json, postJson } from "../integrations/meta/graph";
+
+const API = "https://api.openai.com/v1";
+const VIDEO_LIMIT_MS = 9 * 60_000;
+
+export const VIDEO_SECONDS = [4, 8, 12];
+export const VIDEO_TIERS: Record<string, { model: string; size: string }> = {
+  "720p": { model: "sora-2", size: "720x1280" },
+  pro_1024p: { model: "sora-2-pro", size: "1024x1792" },
+  pro_1080p: { model: "sora-2-pro", size: "1080x1920" },
+};
+
+export interface PlanItem {
+  channel: string;
+  content?: string;
+  day_offset?: number;
+  time?: string;
+  image_prompt?: string;
+}
+
+@Injectable()
+export class AiService {
+  isEnabled(): boolean {
+    return Boolean(env("OPENAI_API_KEY"));
+  }
+
+  async generatePosts(topic: string, platform: string, count: number): Promise<string[]> {
+    const data = await this.json(`You are a social media content expert. Generate ${count} engaging posts for ${platform} about the given topic. Respond ONLY as JSON: {"posts":["post text"]}`, `Topic: ${topic}`);
+    return strings(data.posts ?? data.content);
+  }
+
+  improve(content: string, platform: string): Promise<string> {
+    return this.text(`You are a social media copywriter. Improve the following post for ${platform}. Return only the improved text.`, content);
+  }
+
+  async summarizePage(url: string): Promise<string> {
+    this.key();
+    const page = await safeFetch(url, {}, 5 * 1024 * 1024);
+    const text = page.body.toString("utf8").replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 3000);
+    return this.text("Extract the main content from this webpage text and summarize it in 2-3 paragraphs.", text);
+  }
+
+  /** Exactly `perChannel` posts per channel for the next seven days; anything for another channel is dropped. */
+  async contentPlan(brief: object, channels: string[], perChannel: number): Promise<PlanItem[]> {
+    const data = await this.json(
+      `You are an expert social media strategist. Build a content plan for the upcoming 7 days, with EXACTLY ${perChannel} posts per channel — no more, no fewer — for these channels: ${channels.join(", ")}. ` +
+        "Match the brand voice, audience, and goals in the brief. Spread posts across different days and times. " +
+        'Respond ONLY as JSON of the form: {"posts":[{"channel":"<one of the listed channels>","content":"caption text including relevant hashtags","day_offset":1,"time":"HH:MM","pillar":"the content theme","image_prompt":"a short image description, or empty string if no image"}]}',
+      `Brand brief: ${JSON.stringify(brief)}`,
+      env("OPENAI_REASONING_MODEL"),
+    );
+    const counts = new Map<string, number>();
+    return (Array.isArray(data.posts) ? (data.posts as PlanItem[]) : []).filter((p) => {
+      if (!channels.includes(p?.channel)) return false;
+      counts.set(p.channel, (counts.get(p.channel) ?? 0) + 1);
+      return counts.get(p.channel)! <= perChannel;
+    });
+  }
+
+  async reviewPerformance(context: object, rows: object[]): Promise<{ summary: string; recommendations: string[] }> {
+    const data = await this.json(
+      "You are a social media performance analyst. Given a brand context and a list of published posts with their engagement metrics, identify what is working and what to change. " +
+        'Respond ONLY as JSON: {"summary":"2-4 sentence plain-language summary of what performed best (channels, times, themes) and why","recommendations":["concrete next-week change", "..."]}',
+      `Context: ${JSON.stringify(context)}\nPosts: ${JSON.stringify(rows)}`,
+      env("OPENAI_REASONING_MODEL"),
+    );
+    return { summary: String(data.summary ?? "No clear pattern yet."), recommendations: strings(data.recommendations) };
+  }
+
+  async image(prompt: string): Promise<Buffer> {
+    const json = await this.post("/images/generations", {
+      model: env("OPENAI_IMAGE_MODEL") || "gpt-image-2", prompt, n: 1, size: "1024x1024", quality: env("OPENAI_IMAGE_QUALITY") || "medium",
+    });
+    const image = json.data?.[0];
+    if (image?.b64_json) return Buffer.from(image.b64_json, "base64");
+    if (image?.url) return (await safeFetch(image.url)).body;
+    throw new Error("Image generation returned no image.");
+  }
+
+  /** Takes minutes, so only the worker calls it. */
+  async video(prompt: string, seconds: number, tier: { model: string; size: string }): Promise<Buffer> {
+    const { id } = await this.post("/videos", { ...tier, prompt, seconds: String(seconds) });
+    if (!id) throw new Error("The video service did not return an id.");
+    const deadline = Date.now() + VIDEO_LIMIT_MS;
+    for (;;) {
+      const { json } = await getAs(this.key(), `${API}/videos/${id}`);
+      if (json.status === "completed") break;
+      if (json.status === "failed") throw new Error(`Video generation failed: ${json.error?.message ?? "unknown error"}`);
+      if (Date.now() > deadline) throw new Error("The video was not ready in time.");
+      await new Promise((r) => setTimeout(r, 6000));
+    }
+    const file = await fetch(`${API}/videos/${id}/content?variant=video`, { headers: bearer(this.key()), signal: AbortSignal.timeout(120_000) });
+    if (!file.ok) throw new Error(`Video download failed: HTTP ${file.status}`);
+    return Buffer.from(await file.arrayBuffer());
+  }
+
+  /** The text of one post, piece by piece. */
+  async *stream(topic: string, platform: string): AsyncGenerator<string> {
+    const res = await fetch(`${API}/chat/completions`, {
+      method: "POST",
+      headers: { ...bearer(this.key()), "Content-Type": "application/json" },
+      body: JSON.stringify({ ...this.chat(`Generate an engaging ${platform} post about the topic. Be concise and impactful.`, topic), stream: true }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (!res.ok || !res.body) throw new ApiError(502, "The AI service did not answer.");
+    const decoder = new TextDecoder();
+    let rest = "";
+    for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+      const lines = (rest + decoder.decode(chunk, { stream: true })).split("\n");
+      rest = lines.pop()!;
+      for (const line of lines) {
+        const data = /^data: (\{.*)/.exec(line)?.[1];
+        const text = data && (JSON.parse(data) as Json).choices?.[0]?.delta?.content;
+        if (text) yield text;
+      }
+    }
+  }
+
+  async json(system: string, user: string, model = ""): Promise<Json> {
+    const answer = await this.post("/chat/completions", { ...this.chat(system, user, model), response_format: { type: "json_object" } });
+    try {
+      return (JSON.parse(answer.choices?.[0]?.message?.content ?? "{}") as Json) ?? {};
+    } catch {
+      throw new ApiError(502, "The AI answer could not be read. Please try again.");
+    }
+  }
+
+  private async text(system: string, user: string): Promise<string> {
+    return String((await this.post("/chat/completions", this.chat(system, user))).choices?.[0]?.message?.content ?? "").trim();
+  }
+
+  private chat(system: string, user: string, model = "") {
+    return { model: model || env("OPENAI_MODEL") || "gpt-5.4-mini", messages: [{ role: "system", content: system }, { role: "user", content: user }] };
+  }
+
+  private async post(path: string, body: object): Promise<Json> {
+    const res = path.startsWith("/images")
+      ? await call(API + path, { method: "POST", headers: { ...bearer(this.key()), "Content-Type": "application/json" }, body: JSON.stringify(body) }, 180_000)
+      : await postJson(this.key(), API + path, body);
+    if (!res.ok) throw new ApiError(502, `AI: ${res.json.error?.message ?? `HTTP ${res.status}`}`);
+    return res.json;
+  }
+
+  private key(): string {
+    const key = env("OPENAI_API_KEY");
+    if (!key) throw new ApiError(503, "AI features require an OpenAI API key.");
+    return key;
+  }
+}
+
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : []);

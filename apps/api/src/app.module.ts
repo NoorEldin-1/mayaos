@@ -1,5 +1,9 @@
 import { Inject, Module, OnModuleDestroy } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import { AiController } from "./ai/ai.controller";
+import { AiService } from "./ai/ai.service";
+import { StrategyController } from "./ai/strategy.controller";
+import { StrategyService } from "./ai/strategy.service";
 import { AuthController } from "./auth/auth.controller";
 import { AuthService } from "./auth/auth.service";
 import { AuthGuard } from "./auth/context";
@@ -55,6 +59,8 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     WhatsAppController,
     InboxController,
     MetaWebhookController,
+    AiController,
+    StrategyController,
   ],
   providers: [
     { provide: Db, useFactory: createDb },
@@ -72,6 +78,8 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     PageInsightsService,
     UpkeepService,
     InboundService,
+    AiService,
+    StrategyService,
     PublishQueue,
     Publisher,
     { provide: APP_GUARD, useClass: AuthGuard },

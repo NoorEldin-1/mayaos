@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { Job, Worker } from "bullmq";
+import { StrategyService } from "./ai/strategy.service";
 import { AppModule } from "./app.module";
 import { Db } from "./common/db";
 import { Cache } from "./common/redis";
@@ -18,6 +19,7 @@ async function main(): Promise<void> {
   const log = new Logger("worker");
   const publisher = app.get(Publisher);
   const queue = app.get(PublishQueue).queue;
+  const strategy = app.get(StrategyService);
 
   const jobs: Record<string, (job: Job) => Promise<unknown>> = {
     "publish-due": () => publisher.publishDue(),
@@ -28,14 +30,26 @@ async function main(): Promise<void> {
     "post-metrics": () => app.get(UpkeepService).postMetrics(),
     "page-metrics": () => app.get(UpkeepService).pageMetrics(),
     "meta-webhook": (job) => app.get(InboundService).process(job.data),
+    "ai-image": (job) => strategy.makeImage(job.data.id),
+    "draft-media": (job) => strategy.attachMedia(job.data),
+    "strategy-plan": (job) => strategy.execute(job.data.id),
+    "strategy-review": (job) => strategy.execute(job.data.id),
+    "strategy-weekly": () => strategy.startWeekly(),
     "meta-grants": () => app.get(MetaGrantCheck).runAll(),
   };
-  const daily: Record<string, string> = {
+  /** Runs once a job has used up its attempts. */
+  const givenUp: Record<string, (job: Job, reason: string) => Promise<unknown>> = {
+    "ai-image": (job, reason) => strategy.imageFailed(job.data.id, reason),
+    "strategy-plan": (job, reason) => strategy.runFailed(job.data.id, reason),
+    "strategy-review": (job, reason) => strategy.runFailed(job.data.id, reason),
+  };
+  const timetable: Record<string, string> = {
     "refresh-tokens": "0 0 * * *",
     "post-metrics": "15 0 * * *",
     "prune-sessions": "0 3 * * *",
     "page-metrics": "30 3 * * *",
     "meta-grants": "15 4 * * *",
+    "strategy-weekly": "0 8 * * 1",
   };
 
   // Off unless switched on: two servers sharing the same data must not both publish it.
@@ -44,10 +58,14 @@ async function main(): Promise<void> {
     await queue.removeJobScheduler("publish-due");
     log.warn("Scheduled publishing is off (PUBLISH_SCHEDULED is not \"true\").");
   }
-  for (const [name, pattern] of Object.entries(daily)) await queue.upsertJobScheduler(name, { pattern });
+  for (const [name, pattern] of Object.entries(timetable)) await queue.upsertJobScheduler(name, { pattern });
 
   const worker = new Worker(QUEUE, async (job) => jobs[job.name]?.(job), { connection: app.get(Cache).redis.duplicate(), concurrency: 4 });
-  worker.on("failed", (job, error) => log.error(`${job?.name}: ${error.message}`));
+  worker.on("failed", (job, error) => {
+    log.error(`${job?.name}: ${error.message}`);
+    if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
+    givenUp[job.name]?.(job, error.message).catch((e: Error) => log.error(`${job.name}: ${e.message}`));
+  });
   process.once("SIGTERM", () => void worker.close());
   log.log("Worker started.");
 }
