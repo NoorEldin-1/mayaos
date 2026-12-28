@@ -600,7 +600,7 @@ function BlueskyModal({ onCancel, onDone }: { onCancel: () => void; onDone: () =
                 </label>
                 <label className="flex flex-col gap-1.5 text-[13px] font-medium text-carbon-700">
                     {t('integrations.bluesky.password')}
-                    <input dir="ltr" name="app_password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="xxxx-xxxx-xxxx-xxxx" autoComplete="off" required className={field} />
+                    <input dir="ltr" name="app_password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="xxxx-xxxx-xxxx-xxxx" autoComplete="new-password" required className={field} />
                 </label>
                 {error && <div role="alert" dir="auto" className="rounded-xl border border-error-border bg-error-bg px-3 py-2 text-[12px] text-error">{error}</div>}
                 <div className="flex justify-end gap-2">
