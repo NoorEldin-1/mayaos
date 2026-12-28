@@ -21,13 +21,15 @@ const BLOCKED: Record<string, string> = {
   spam_risk_too_many_posts: "This TikTok account has reached its daily posting limit. Please try again later.",
   spam_risk_user_banned_from_posting: "This TikTok account is currently not allowed to post. Please try again later.",
   reached_active_user_cap: "TikTok posting is temporarily unavailable for this app. Please try again later.",
+  unaudited_client_can_only_post_to_private_accounts:
+    "TikTok has not approved this app for public posting yet, so it only posts to private accounts. Turn on Private account in TikTok's privacy settings, then try again.",
 };
 
 /** TikTok sends an `error` object with code "ok" even when everything worked. */
 function unwrap(res: Awaited<ReturnType<typeof call>>): Json {
   const code = res.json.error?.code ?? (typeof res.json.error === "string" ? res.json.error : "ok");
   if (res.ok && code === "ok") return res.json;
-  throw new Error(`TikTok: ${res.json.error?.message || res.json.error_description || code || `HTTP ${res.status}`}`);
+  throw new Error(BLOCKED[code] ?? `TikTok: ${res.json.error?.message || res.json.error_description || code || `HTTP ${res.status}`}`);
 }
 
 export class TikTokProvider extends Provider {
@@ -100,8 +102,6 @@ export class TikTokProvider extends Provider {
   /** TikTok's rules: show the creator these options, and stop when the account cannot post now. */
   async creatorInfo(connection: Connection) {
     const res = await postJson(connection.access_token, `${API}/post/publish/creator_info/query/`, {});
-    const blocked = BLOCKED[res.json.error?.code];
-    if (blocked) throw new Error(blocked);
     const data = unwrap(res).data ?? {};
     return {
       creator_nickname: data.creator_nickname ?? "",

@@ -51,6 +51,9 @@ describe("TikTok, X and Threads", () => {
     expect(calls[0].body.post_info).toMatchObject({ privacy_level: "PUBLIC_TO_EVERYONE", disable_comment: true, auto_add_music: false });
     expect(calls[0].body.post_info).not.toHaveProperty("disable_duet");
     expect(calls[0].auth).toBe("Bearer tok");
+
+    fake(({ path }) => (path.endsWith("/content/init/") ? { status: 403, error: { code: "unaudited_client_can_only_post_to_private_accounts", message: "Please review our integration guidelines" } } : undefined));
+    expect((await b.post("/api/posts", post).expect(422)).body.message).toMatch(/only posts to private accounts/);
   });
 
   it("explains why TikTok refuses to post now", async () => {
