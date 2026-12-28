@@ -113,6 +113,9 @@ describe("inbox", () => {
     expect(conversation).toMatchObject({ contact_name: "Mona", unread_count: 3, last_message_preview: "Image", window_open: true });
     const { messages } = (await b.get(`/api/inbox/conversations/${conversation.id}/messages`).expect(200)).body;
     expect(messages.map((m: { body: string | null }) => m.body)).toEqual(["one", "two", null]);
+    // The time shown is when the customer wrote, not when it was fetched.
+    expect(new Date(messages[1].created_at).getTime()).toBeGreaterThan(new Date(messages[0].created_at).getTime());
+    expect(new Date(messages[2].created_at).getMilliseconds()).toBe(0);
     expect(messages[2]).toMatchObject({ type: "image", attachments: [{ url: "https://cdn/a.jpg", kind: "image" }] });
   });
 

@@ -196,5 +196,5 @@ function conversationPayload(c: conversations, card?: integrations | null) {
 
 function messagePayload(m: messages) {
   const files = ((m.attachments ?? []) as Json[]).map((a, i) => (!a.url && a.id ? { ...a, url: appUrl(`/api/inbox/media/${m.id}/${i}`) } : a));
-  return { id: m.id, direction: m.direction, type: m.type, body: m.body, attachments: files.length ? files : null, status: m.status, error: m.error, created_at: m.created_at };
+  return { id: m.id, direction: m.direction, type: m.type, body: m.body, attachments: files.length ? files : null, status: m.status, error: m.error, created_at: m.sent_at ?? m.created_at };
 }
