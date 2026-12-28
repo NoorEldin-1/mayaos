@@ -21,3 +21,4 @@ dist/
 *.sql.gz
 /data/
 !/apps/api/prisma/migrations/**/*.sql
+apps/e2e/screens

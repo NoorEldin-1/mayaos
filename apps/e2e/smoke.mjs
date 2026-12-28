@@ -1,0 +1,65 @@
+// Opens every screen in English and Arabic, on a desktop and a small phone, and fails on anything broken.
+import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const BASE = "http://localhost:3000";
+const PUBLIC = [
+  "/", "/pricing", "/agent", "/tools", "/compare", "/enterprise", "/hiring", "/blog", "/news", "/terms-of-service", "/privacy-policy", "/features", "/about", "/contact",
+  "/docs", "/status", "/data-deletion-instructions", "/register", "/forgot-password", "/login",
+];
+const PRIVATE = [
+  "/dashboard", "/calendar", "/inbox", "/marketing", "/strategy", "/analytics", "/media", "/ads", "/ads-manager", "/tiktok-ads-manager", "/linkedin-ads-manager",
+  "/twitter-ads-manager", "/google-ads-manager", "/integrations", "/profile", "/billing", "/settings", "/settings/team", "/admin", "/admin/users", "/posts/ctestpost1", "/sales",
+];
+const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 360, height: 640 } };
+const problems = [];
+
+async function visit(page, where, path) {
+  const report = (text) => problems.push(`${where} ${path}: ${text}`);
+  const onError = (e) => report(`crash: ${e.message.slice(0, 300)}`);
+  const onConsole = (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && report(`console: ${m.text().slice(0, 300)}`);
+  const onResponse = (r) => r.url().startsWith(BASE) && r.status() >= 400 && report(`${r.status()} ${r.request().method()} ${r.url().slice(BASE.length)}`);
+  page.on("pageerror", onError).on("console", onConsole).on("response", onResponse);
+  try {
+    await page.goto(BASE + path, { waitUntil: "load" });
+    // Screens that poll never go quiet.
+    await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => undefined);
+    const { extra, text, at } = await page.evaluate(() => {
+      const root = document.documentElement;
+      return { extra: root.scrollWidth - root.clientWidth, text: document.body.innerText.trim().length, at: location.pathname };
+    });
+    if (at !== path) report(`ended at ${at}`);
+    if (text < 40) report("the page is empty");
+    if (extra > 1) report(`${extra}px wider than the screen`);
+    await page.screenshot({ path: `screens/${where}${path.replaceAll("/", "_")}.jpg`, type: "jpeg", quality: 55 });
+  } catch (e) {
+    report(e.message.slice(0, 300));
+  } finally {
+    page.off("pageerror", onError).off("console", onConsole).off("response", onResponse);
+  }
+}
+
+async function run(browser, size, lang) {
+  const context = await browser.newContext({ viewport: SIZES[size], isMobile: size === "phone" });
+  await context.addInitScript((l) => localStorage.setItem("kha.lang", l), lang);
+  const page = await context.newPage();
+  const where = `${size}-${lang}`;
+  for (const path of PUBLIC) await visit(page, where, path);
+  await page.fill('input[name="email"]', "owner@example.com");
+  await page.fill('input[name="password"]', "correct-horse");
+  await page.click('button[type="submit"]');
+  await page.waitForURL("**/dashboard", { timeout: 15_000 });
+  for (const path of PRIVATE) await visit(page, where, path);
+  await context.close();
+}
+
+await mkdir("screens", { recursive: true });
+const browser = await chromium.launch();
+const runs = Object.keys(SIZES).flatMap((size) => ["en", "ar"].map((lang) => [size, lang]));
+for (const [i, r] of (await Promise.allSettled(runs.map((r) => run(browser, ...r)))).entries()) {
+  if (r.status === "rejected") problems.push(`${runs[i].join("-")}: ${r.reason.message.slice(0, 400)}`);
+}
+await browser.close();
+for (const p of [...new Set(problems)]) console.log(`PROBLEM ${p}`);
+console.log(problems.length ? `${problems.length} problems` : "Every screen is fine.");
+process.exit(problems.length ? 1 : 0);

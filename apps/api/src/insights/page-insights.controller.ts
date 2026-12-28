@@ -1,12 +1,13 @@
 import { Controller, Get, Header, Param, Query } from "@nestjs/common";
 import type { organizations } from "@prisma/client";
-import { Org } from "../auth/context";
+import { Ability, Org } from "../auth/context";
 import { Db } from "../common/db";
 import { found, pick } from "../common/http";
 import { PublishQueue } from "../posts/publish.queue";
 import { PageInsightsService } from "./page-insights.service";
 
-@Controller("api/page-insights")
+@Ability("analytics:read")
+@Controller(["api/page-insights", "api/v1/page-insights"])
 export class PageInsightsController {
   constructor(private readonly db: Db, private readonly insights: PageInsightsService, private readonly queue: PublishQueue) {}
 
