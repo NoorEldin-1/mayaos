@@ -11,6 +11,12 @@ import { HealthController } from "./health.controller";
 import { MailService } from "./mail/mail.service";
 import { MediaController } from "./media/media.controller";
 import { MediaService } from "./media/media.service";
+import { AnalyticsController } from "./posts/analytics.controller";
+import { IntegrationsService } from "./integrations/integrations.service";
+import { PROVIDERS, Registry } from "./integrations/registry";
+import { PostsController } from "./posts/posts.controller";
+import { PublishQueue } from "./posts/publish.queue";
+import { Publisher } from "./posts/publisher.service";
 import { AdminController } from "./workspace/admin.controller";
 import { NotificationController, NotificationService } from "./workspace/notifications";
 import { ProfileController } from "./workspace/profile.controller";
@@ -31,6 +37,8 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     WebhooksController,
     AdminController,
     MediaController,
+    PostsController,
+    AnalyticsController,
   ],
   providers: [
     { provide: Db, useFactory: createDb },
@@ -40,6 +48,11 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     AuthService,
     NotificationService,
     MediaService,
+    IntegrationsService,
+    { provide: PROVIDERS, useValue: [] },
+    Registry,
+    PublishQueue,
+    Publisher,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ErrorFilter },
   ],

@@ -5,10 +5,12 @@ import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { Db } from "../src/common/db";
 import { Cache } from "../src/common/redis";
+import type { Provider } from "../src/integrations/provider";
+import { PROVIDERS } from "../src/integrations/registry";
 import { setup } from "../src/setup";
 
-export async function startApp() {
-  const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+export async function startApp(providers: Provider[] = []) {
+  const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(PROVIDERS).useValue(providers).compile();
   const app = module.createNestApplication<NestExpressApplication>({ rawBody: true });
   setup(app);
   await app.init();

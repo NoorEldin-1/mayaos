@@ -57,6 +57,23 @@ export class MailService {
     await this.send(to, `You've been invited to ${organization} on ${BRAND}`, invitationHtml(organization, inviter, role, appUrl(`/invitations/${token}`), expires));
   }
 
+  async postPublished(to: string, account: string, content: string | null, releaseUrl: string | null): Promise<void> {
+    await this.send(to, "✅ Your post was published", layout("✅ Your post is live", [
+      paragraph(`Your post on <strong>${escapeHtml(account)}</strong> has been published successfully.`),
+      ...(content ? [paragraph(escapeHtml(content.slice(0, 280)))] : []),
+      ...(releaseUrl ? [button("View post", releaseUrl)] : []),
+    ]));
+  }
+
+  async postFailed(to: string, account: string, postId: string, error: string): Promise<void> {
+    await this.send(to, "⚠️ Post publishing failed", layout("⚠️ Your post couldn't be published", [
+      paragraph(`We tried to publish your post to <strong>${escapeHtml(account)}</strong> but it failed.`),
+      paragraph(escapeHtml(error.slice(0, 600))),
+      paragraph("You can review and retry the post from your dashboard."),
+      button("Open post", appUrl(`/posts/${postId}`)),
+    ]));
+  }
+
   /** Sends without making the caller wait; a failure is only logged. */
   later(work: Promise<void>): void {
     work.catch((e: Error) => this.log.error(`Email failed: ${e.message}`));

@@ -10,6 +10,6 @@ export function setup(app: NestExpressApplication): void {
   app.disable("x-powered-by");
   app.useBodyParser("json", { limit: "2mb" });
   app.useBodyParser("urlencoded", { limit: "2mb", extended: true });
-  app.useStaticAssets(join(uploadsDir(), "media"), { prefix: "/storage/media", index: false, maxAge: "30d", fallthrough: false });
+  app.useStaticAssets(join(uploadsDir(), "media"), { prefix: "/storage/media", index: false, maxAge: "30d" });
   app.use(cookieParser(), securityHeaders, normalizeInput);
 }

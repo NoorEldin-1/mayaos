@@ -71,6 +71,12 @@ export class ErrorFilter implements ExceptionFilter {
       res.status(error.getStatus()).json(typeof body === "string" ? { message: body } : body);
       return;
     }
+    // Errors raised by Express itself (bad JSON, body too large) carry their own 4xx status.
+    const status = (error as { status?: unknown } | null)?.status;
+    if (typeof status === "number" && status >= 400 && status < 500) {
+      res.status(status).json({ message: (error as Error).message });
+      return;
+    }
     this.log.error(error instanceof Error ? error.stack : String(error));
     res.status(500).json({ message: "Server Error" });
   }
