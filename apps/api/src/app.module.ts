@@ -25,6 +25,7 @@ import { MetaGrantCheck } from "./integrations/meta/grant-check";
 import { createProviders } from "./integrations/providers";
 import { IntegrationsService } from "./integrations/integrations.service";
 import { PROVIDERS, Registry } from "./integrations/registry";
+import { SocialController } from "./auth/social.controller";
 import { InboundService } from "./messaging/inbound.service";
 import { InboxController } from "./messaging/inbox.controller";
 import { MetaWebhookController } from "./messaging/meta-webhook.controller";
@@ -44,6 +45,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
   controllers: [
     HealthController,
     AuthController,
+    SocialController,
     TeamController,
     SettingsController,
     ProfileController,

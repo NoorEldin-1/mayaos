@@ -64,7 +64,7 @@ interface Call {
 }
 type Handler = (call: Call) => object | undefined;
 
-/** Stands in for the networks: `status` in an answer sets the HTTP status. */
+/** Stands in for the networks: `status` and `headers` in an answer set the HTTP ones. */
 export function fake(handler: Handler): Call[] {
   const calls: Call[] = [];
   jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
@@ -73,8 +73,8 @@ export function fake(handler: Handler): Call[] {
     const body = typeof raw === "string" ? JSON.parse(raw) : raw instanceof URLSearchParams || raw instanceof FormData ? Object.fromEntries(raw as unknown as Iterable<[string, string]>) : {};
     const call = { path: url.host + url.pathname, query: url.searchParams, auth: new Headers(init?.headers).get("authorization"), body };
     calls.push(call);
-    const { status = 200, ...answer } = (handler(call) ?? { data: {} }) as { status?: number };
-    return new Response(JSON.stringify(answer), { status });
+    const { status = 200, headers, ...answer } = (handler(call) ?? { data: {} }) as { status?: number; headers?: Record<string, string> };
+    return new Response(JSON.stringify(answer), { status, headers });
   });
   return calls;
 }

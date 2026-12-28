@@ -31,8 +31,8 @@ export function get(url: string, params: Record<string, string | number> = {}): 
 }
 
 /** Form encoded: Graph ignores bracketed names such as attached_media[0] inside JSON. */
-export function post(url: string, params: Record<string, string>): Promise<GraphResponse> {
-  return call(url, { method: "POST", body: new URLSearchParams(params) });
+export function post(url: string, params: Record<string, string>, headers: Record<string, string> = {}): Promise<GraphResponse> {
+  return call(url, { method: "POST", headers, body: new URLSearchParams(params) });
 }
 
 /** Same calls for the networks that take the token in a header. */

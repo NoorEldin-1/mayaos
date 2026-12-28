@@ -65,6 +65,14 @@ export class IntegrationsController {
     return { message: "Discarded." };
   }
 
+  @Post("api/integrations/connect/bluesky")
+  async bluesky(@Body() body: unknown, @Org() org: organizations) {
+    const field = (name: string) => z.string({ error: `The ${name} field is required.` });
+    const data = parse(z.object({ handle: field("handle"), app_password: field("app password") }), body);
+    const account = await this.registry.get("bluesky").handleCallback(data).catch((e: Error) => { throw new ApiError(422, e.message); });
+    return cardPayload(await this.connect.saveCard(org.id, "bluesky", account));
+  }
+
   @Ability("integrations:read")
   @Get(["api/integrations/:id", "api/v1/integrations/:id"])
   async show(@Param("id") id: string, @Org() org: organizations) {

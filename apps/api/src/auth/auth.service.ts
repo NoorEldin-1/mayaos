@@ -68,6 +68,22 @@ export class AuthService {
     return { ...created, password };
   }
 
+  /** The account with this verified address, created on first sign-in; null when it was deleted. */
+  async socialAccount(provider: string, social: { id: string; name: string; email: string }): Promise<users | null> {
+    const existing = await this.byEmail(social.email);
+    if (existing) return existing;
+    if (await this.isTaken(social.email)) return null;
+    const name = social.name || "New User";
+    const user = await this.db.users.create({
+      data: {
+        name, email: social.email, provider_name: provider, provider_id: social.id, email_verified_at: new Date(),
+        memberships: { create: { role: "SUPERADMIN", organization: { create: { name: `${name}'s Workspace` } } } },
+      },
+    });
+    this.mail.later(this.mail.welcome(user.email, name));
+    return user;
+  }
+
   /** Never reveals whether the address has an account. */
   async sendResetLink(email: string): Promise<void> {
     const user = await this.byEmail(email);
@@ -111,9 +127,12 @@ export class AuthService {
     return this.db.users.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, orderBy: { created_at: "asc" } });
   }
 
+  /** Deleted accounts keep their address, as before. */
+  private async isTaken(email: string): Promise<boolean> {
+    return (await this.db.users.count({ where: { email: { equals: email, mode: "insensitive" }, deleted_at: undefined } })) > 0;
+  }
+
   private async assertFree(email: string): Promise<void> {
-    // Deleted accounts keep their address, as before.
-    const taken = await this.db.users.count({ where: { email: { equals: email, mode: "insensitive" }, deleted_at: undefined } });
-    if (taken > 0) throw invalid({ email: "The email has already been taken." });
+    if (await this.isTaken(email)) throw invalid({ email: "The email has already been taken." });
   }
 }
