@@ -17,6 +17,25 @@ const ALLOWED = [...IMAGES, "mp4", "mov", "avi", "pdf", "mp3", "m4a", "ogg", "wa
 /** Stored paths look like `media/<id>.jpg`, relative to this folder. */
 export const uploadsDir = (): string => resolve(process.env.UPLOADS_DIR ?? "uploads");
 
+/** Full path of a stored file; never leaves the media folder. */
+export function uploadedFile(path: string): string {
+  const root = uploadsDir();
+  const full = resolve(root, path);
+  if (!full.startsWith(join(root, "media"))) throw new ApiError(404, "Not found.");
+  return full;
+}
+
+/** The file behind one of our own media addresses, or null for any other address. */
+export function localFile(url: string): string | null {
+  const base = appUrl("/storage/");
+  if (!url.startsWith(base)) return null;
+  try {
+    return uploadedFile(decodeURIComponent(url.slice(base.length).split(/[?#]/)[0]));
+  } catch {
+    return null;
+  }
+}
+
 @Injectable()
 export class MediaService {
   constructor(private readonly db: Db) {}
@@ -26,10 +45,7 @@ export class MediaService {
   }
 
   filePath(item: Pick<media, "path">): string {
-    const root = uploadsDir();
-    const full = resolve(root, item.path);
-    if (!full.startsWith(join(root, "media"))) throw new ApiError(404, "Not found.");
-    return full;
+    return uploadedFile(item.path);
   }
 
   /** Images become JPEG, at most 2048 px, which every network accepts. */

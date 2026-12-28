@@ -40,6 +40,21 @@ export class IntegrationsService {
     };
   }
 
+  async find(id: string): Promise<Connection | null> {
+    const row = await this.db.integrations.findUnique({ where: { id } });
+    return row && !row.deleted_at ? this.open(row) : null;
+  }
+
+  /** One network account can be connected in several workspaces that share a single grant. */
+  async shareTokens(identifier: string, account: AccountData, exceptId?: string): Promise<void> {
+    const { access_token, refresh_token, token_expiration } = account;
+    if (!account.provider_identifier || !access_token) return;
+    await this.db.integrations.updateMany({
+      where: { identifier, provider_identifier: account.provider_identifier, deleted_at: null, ...(exceptId ? { id: { not: exceptId } } : {}) },
+      data: sealed({ access_token, refresh_token, token_expiration }),
+    });
+  }
+
   async create(organizationId: string, identifier: string, data: AccountData): Promise<Connection> {
     return this.open(await this.db.integrations.create({ data: { id: cuid(), organization_id: organizationId, identifier, ...sealed(data) } }));
   }

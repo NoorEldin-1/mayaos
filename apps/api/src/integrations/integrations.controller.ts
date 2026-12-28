@@ -6,10 +6,11 @@ import { Ability, Org, Public, User } from "../auth/context";
 import { SessionService } from "../auth/session.service";
 import { randomString, safeEqual } from "../common/crypto";
 import { Db } from "../common/db";
-import { found, parse } from "../common/http";
+import { ApiError, found, parse } from "../common/http";
 import { cardPayload, ConnectService } from "./connect.service";
-import { NON_ORGANIC } from "./integrations.service";
+import { IntegrationsService, NON_ORGANIC } from "./integrations.service";
 import { Registry } from "./registry";
+import { TikTokProvider } from "./tiktok.provider";
 
 interface OAuthAttempt {
   state: string;
@@ -29,6 +30,7 @@ export class IntegrationsController {
     private readonly registry: Registry,
     private readonly connect: ConnectService,
     private readonly sessions: SessionService,
+    private readonly store: IntegrationsService,
   ) {}
 
   @Ability("integrations:read")
@@ -67,6 +69,21 @@ export class IntegrationsController {
   @Get(["api/integrations/:id", "api/v1/integrations/:id"])
   async show(@Param("id") id: string, @Org() org: organizations) {
     return cardPayload(await this.own(id, org.id));
+  }
+
+  /** What this TikTok account may post right now; TikTok requires asking before every post. */
+  @Get("api/integrations/:id/tiktok/creator-info")
+  async creatorInfo(@Param("id") id: string, @Org() org: organizations) {
+    const row = await this.own(id, org.id);
+    const provider = this.registry.get(row.identifier);
+    if (row.identifier !== "tiktok" || !(provider instanceof TikTokProvider)) throw new ApiError(422, "Not a TikTok account.");
+    try {
+      let connection = this.store.open(row);
+      if (connection.token_expiration && connection.token_expiration < new Date()) connection = await provider.refreshToken(connection);
+      return await provider.creatorInfo(connection);
+    } catch (e) {
+      throw new ApiError(422, (e as Error).message);
+    }
   }
 
   @Patch("api/integrations/:id/disable")

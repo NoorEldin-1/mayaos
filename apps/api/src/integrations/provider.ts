@@ -51,6 +51,36 @@ export interface PostMetrics {
   clicks?: number;
 }
 
+export type CardFormat = "number" | "percent" | "decimal" | "duration_ms" | "duration_min" | "duration_sec";
+export interface ExtraCard {
+  key: string;
+  label: string;
+  value: number;
+  format: CardFormat;
+}
+export type Breakdown = { key: string; label: string } & (
+  | { type: "bar"; rows: { label: string; value: number }[] }
+  | { type: "table"; columns: string[]; records: (string | number)[][] }
+);
+export interface DailyMetrics {
+  date: string;
+  reach: number;
+  impressions: number;
+  engagement: number;
+  profile_views: number;
+}
+export interface PageInsights {
+  /** A metric that could not be read is left out, so the stored value is shown instead of a zero. */
+  totals: Partial<Omit<DailyMetrics, "date">> & { followers?: number };
+  counters?: Record<string, number>;
+  daily: DailyMetrics[];
+  note?: string | null;
+  extra: ExtraCard[];
+  breakdowns: Breakdown[];
+  partial?: boolean;
+  unavailable?: { reason: string; message: string; retry_at: string | null } | null;
+}
+
 export abstract class Provider {
   abstract readonly identifier: string;
   abstract readonly name: string;
@@ -68,6 +98,22 @@ export abstract class Provider {
   async fetchInsights(_connection: Connection, _post: posts): Promise<PostMetrics | null> {
     return null;
   }
+
+  /** Whether account insights work with the permissions this connection asks for. */
+  readonly supportsPageInsights: boolean = false;
+  /** Shown as is when they do not. */
+  readonly pageInsightsRequirement: string = "This platform does not expose page insights with the permissions this app currently holds.";
+  /** Lifetime counters (key to label) shown instead of the shared numbers. */
+  readonly insightsCounters: Record<string, string> = {};
+  /** Numbers of the period shown next to the counters. */
+  readonly insightsPeriodKpis: Record<string, string> = {};
+
+  async fetchPageInsights(_connection: Connection, _from: Date, _to: Date): Promise<PageInsights | null> {
+    return null;
+  }
+
+  /** Runs after a card is saved, for networks where one grant is shared by several cards. */
+  async afterConnect(_account: AccountData): Promise<void> {}
 
   insightsPlatform(): string {
     return this.identifier;

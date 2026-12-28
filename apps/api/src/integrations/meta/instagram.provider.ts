@@ -1,6 +1,7 @@
 import type { posts, Prisma } from "@prisma/client";
 import { IntegrationsService } from "../integrations.service";
-import { AccountData, Authorization, Connection, PostData, PostMetrics, Provider, PublishResult } from "../provider";
+import { AccountData, Authorization, Connection, PageInsights, PostData, PostMetrics, Provider, PublishResult } from "../provider";
+import { instagramPageInsights } from "./instagram.insights";
 import {
   callbackUrl, debugToken, dialogUrl, env, exchangeCode, expiry, extendToken, facebookGraph, get, getAll, Json, Media, metric, MetaApp, must, num, post as send,
   postMedia, requireApp,
@@ -19,6 +20,7 @@ const IG_FIELDS = "id,username,name,profile_picture_url";
 export class InstagramProvider extends Provider {
   readonly identifier: string = "instagram";
   readonly name: string = "Instagram";
+  readonly supportsPageInsights = true;
   protected readonly unifiedScopes: string =
     "instagram_basic,instagram_content_publish,instagram_manage_insights,pages_show_list,pages_read_engagement,business_management";
 
@@ -197,6 +199,12 @@ export class InstagramProvider extends Provider {
       shares: value(shares, "shares"),
       clicks: 0,
     };
+  }
+
+  async fetchPageInsights(connection: Connection, from: Date, to: Date): Promise<PageInsights | null> {
+    if (!connection.access_token) return null;
+    const viaFacebook = (connection.additional_settings as Json | null)?.login === "facebook";
+    return instagramPageInsights(this.base(connection), connection.provider_identifier, connection.access_token, viaFacebook, from, to);
   }
 
   insightsPlatform(): string {

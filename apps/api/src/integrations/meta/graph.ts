@@ -6,6 +6,7 @@ export interface GraphResponse {
   ok: boolean;
   status: number;
   json: Json;
+  headers: Headers;
 }
 
 export const env = (...names: string[]): string => names.map((n) => process.env[n]).find((v) => v) ?? "";
@@ -17,10 +18,10 @@ export function graphVersion(): string {
 
 export const facebookGraph = (): string => `https://graph.facebook.com/${graphVersion()}`;
 
-async function call(url: string, init: RequestInit): Promise<GraphResponse> {
-  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(60_000) });
+export async function call(url: string, init: RequestInit = {}, timeoutMs = 60_000): Promise<GraphResponse> {
+  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   const json = (await res.json().catch(() => ({}))) as Json;
-  return { ok: res.ok, status: res.status, json: json ?? {} };
+  return { ok: res.ok, status: res.status, json: json ?? {}, headers: res.headers };
 }
 
 export function get(url: string, params: Record<string, string | number> = {}): Promise<GraphResponse> {
@@ -32,6 +33,19 @@ export function get(url: string, params: Record<string, string | number> = {}): 
 /** Form encoded: Graph ignores bracketed names such as attached_media[0] inside JSON. */
 export function post(url: string, params: Record<string, string>): Promise<GraphResponse> {
   return call(url, { method: "POST", body: new URLSearchParams(params) });
+}
+
+/** Same calls for the networks that take the token in a header. */
+export const bearer = (token: string | null): { Authorization: string } => ({ Authorization: `Bearer ${token ?? ""}` });
+
+export function getAs(token: string | null, url: string, params: Record<string, string | number> = {}): Promise<GraphResponse> {
+  const target = new URL(url);
+  for (const [k, v] of Object.entries(params)) target.searchParams.set(k, String(v));
+  return call(target.toString(), { headers: bearer(token) });
+}
+
+export function postJson(token: string | null, url: string, body: object): Promise<GraphResponse> {
+  return call(url, { method: "POST", headers: { ...bearer(token), "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
 /** Unwraps a response, or throws the platform's own message (which never holds a token). */

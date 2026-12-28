@@ -15,6 +15,11 @@ export class Cache implements OnModuleDestroy {
     await this.redis.set(`maya:${key}`, JSON.stringify(value ?? null), "EX", Math.max(1, Math.floor(seconds)));
   }
 
+  /** Stores the value only when the key is free; answers whether it did. */
+  async add(key: string, value: unknown, seconds: number): Promise<boolean> {
+    return (await this.redis.set(`maya:${key}`, JSON.stringify(value), "EX", seconds, "NX")) === "OK";
+  }
+
   async forget(key: string): Promise<void> {
     await this.redis.del(`maya:${key}`);
   }

@@ -5,6 +5,9 @@ import { Job, Worker } from "bullmq";
 import { AppModule } from "./app.module";
 import { Db } from "./common/db";
 import { Cache } from "./common/redis";
+import { PageInsightsService } from "./insights/page-insights.service";
+import { UpkeepService } from "./insights/upkeep.service";
+import { MetaGrantCheck } from "./integrations/meta/grant-check";
 import { Publisher } from "./posts/publisher.service";
 import { PublishQueue, QUEUE, VerifyJob } from "./posts/publish.queue";
 
@@ -19,6 +22,18 @@ async function main(): Promise<void> {
     "publish-due": () => publisher.publishDue(),
     "verify-post": (job) => publisher.verify(job.data as VerifyJob),
     "prune-sessions": () => app.get(Db).sessions.deleteMany({ where: { expires_at: { lt: new Date() } } }),
+    "refresh-insights": (job) => app.get(PageInsightsService).backgroundRefresh(job.data.integrationId, job.data.days),
+    "refresh-tokens": () => app.get(UpkeepService).refreshTokens(),
+    "post-metrics": () => app.get(UpkeepService).postMetrics(),
+    "page-metrics": () => app.get(UpkeepService).pageMetrics(),
+    "meta-grants": () => app.get(MetaGrantCheck).runAll(),
+  };
+  const daily: Record<string, string> = {
+    "refresh-tokens": "0 0 * * *",
+    "post-metrics": "15 0 * * *",
+    "prune-sessions": "0 3 * * *",
+    "page-metrics": "30 3 * * *",
+    "meta-grants": "15 4 * * *",
   };
 
   // Off unless switched on: two servers sharing the same data must not both publish it.
@@ -27,7 +42,7 @@ async function main(): Promise<void> {
     await queue.removeJobScheduler("publish-due");
     log.warn("Scheduled publishing is off (PUBLISH_SCHEDULED is not \"true\").");
   }
-  await queue.upsertJobScheduler("prune-sessions", { pattern: "0 3 * * *" });
+  for (const [name, pattern] of Object.entries(daily)) await queue.upsertJobScheduler(name, { pattern });
 
   const worker = new Worker(QUEUE, async (job) => jobs[job.name]?.(job), { connection: app.get(Cache).redis.duplicate(), concurrency: 4 });
   worker.on("failed", (job, error) => log.error(`${job?.name}: ${error.message}`));

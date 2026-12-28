@@ -5,6 +5,7 @@ import { Db } from "../common/db";
 import { ApiError } from "../common/http";
 import { Cache } from "../common/redis";
 import { IntegrationsService, publicIntegration } from "./integrations.service";
+import { META_CARDS, MetaGrantCheck } from "./meta/grant-check";
 import { FacebookPage, mergePages, pagePicture } from "./meta/facebook.provider";
 import type { AccountData, Authorization, Connection } from "./provider";
 import { Registry } from "./registry";
@@ -16,24 +17,33 @@ interface Pending {
   identifier: string;
   accounts: AccountData[];
 }
-export type Outcome = { success?: string; error?: string };
+export type Outcome = { success?: string; error?: string; warning?: string };
 
 /** Turns an authorization into connection cards. */
 @Injectable()
 export class ConnectService {
   private readonly log = new Logger("connect");
 
-  constructor(private readonly db: Db, private readonly cache: Cache, private readonly registry: Registry, private readonly store: IntegrationsService) {}
+  constructor(private readonly db: Db, private readonly cache: Cache, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly grants: MetaGrantCheck) {}
 
   async complete(organizationId: string, userId: string, identifier: string, params: Record<string, string>): Promise<Outcome> {
     const provider = this.registry.get(identifier);
     const { accounts, systemUser, ...data }: Authorization = await provider.handleCallback(params);
-    if (accounts && systemUser) return this.stage(organizationId, userId, identifier, accounts);
-    if (FACEBOOK.includes(identifier)) {
+    let outcome: Outcome;
+    if (accounts && systemUser) outcome = await this.stage(organizationId, userId, identifier, accounts);
+    else if (FACEBOOK.includes(identifier)) {
       await this.syncFacebookSiblings(organizationId, identifier, data);
-      return this.facebookPages(organizationId, identifier, data);
-    }
-    return this.upsert(organizationId, identifier, accounts ?? [data]);
+      outcome = await this.facebookPages(organizationId, identifier, data);
+    } else outcome = await this.upsert(organizationId, identifier, accounts ?? [data]);
+    if (!META_CARDS.includes(identifier)) return outcome;
+    // Only advice: it must never make a good connection look failed.
+    const broken = await this.grants.run(organizationId).catch(() => []);
+    if (!broken.length) return outcome;
+    const names = broken.map((c) => `${this.registry.has(c.identifier) ? this.registry.get(c.identifier).name : c.identifier} · ${c.name}`).join(", ");
+    const warning =
+      `This Meta login removed access for: ${names}. Their cards are marked "Needs reconnect". ` +
+      'Connect any Meta card again and tick those Pages and Instagram accounts too, or choose "All current and future" Pages and Instagram accounts.';
+    return { ...outcome, warning };
   }
 
   async pending(organizationId: string, userId: string) {
@@ -101,6 +111,7 @@ export class ConnectService {
         await this.store.create(organizationId, identifier, account);
         added.push(displayName(account));
       }
+      await this.registry.get(identifier).afterConnect(account);
     }
     const parts = [added.length && `${label} connected for ${added.join(", ")}.`, refreshed.length && `Reconnected: ${refreshed.join(", ")}.`];
     return { success: parts.filter(Boolean).join(" ") };

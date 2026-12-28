@@ -1,6 +1,7 @@
 import type { posts, Prisma } from "@prisma/client";
 import { IntegrationsService } from "../integrations.service";
-import { AccountData, Authorization, Connection, PostData, PostMetrics, Provider, PublishResult } from "../provider";
+import { AccountData, Authorization, Connection, PageInsights, PostData, PostMetrics, Provider, PublishResult } from "../provider";
+import { facebookPageInsights } from "./facebook.insights";
 import {
   callbackUrl, debugToken, dialogUrl, env, exchangeCode, extendToken, facebookGraph, get, getAll, GraphResponse, Json, Media, metric, MetaApp, must, num,
   post as send, postMedia, requireApp,
@@ -36,6 +37,7 @@ export function selectedPage(settings: Settings): FacebookPage | undefined {
 export class FacebookProvider extends Provider {
   readonly identifier: string = "facebook";
   readonly name: string = "Facebook Page";
+  readonly supportsPageInsights = true;
   protected readonly scopes: string = "pages_manage_posts,pages_read_engagement,pages_show_list,read_insights";
 
   constructor(private readonly store: IntegrationsService) {
@@ -176,6 +178,11 @@ export class FacebookProvider extends Provider {
       shares: num(activity.share),
       clicks: num(metric(data, "post_clicks")),
     };
+  }
+
+  async fetchPageInsights(connection: Connection, from: Date, to: Date): Promise<PageInsights | null> {
+    const page = selectedPage(settingsOf(connection));
+    return page?.access_token ? facebookPageInsights(page.id, page.access_token, from, to) : null;
   }
 
   insightsPlatform(): string {

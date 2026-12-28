@@ -8,12 +8,16 @@ import { createDb, Db } from "./common/db";
 import { ErrorFilter } from "./common/http";
 import { Cache } from "./common/redis";
 import { HealthController } from "./health.controller";
+import { PageInsightsController } from "./insights/page-insights.controller";
+import { PageInsightsService } from "./insights/page-insights.service";
+import { UpkeepService } from "./insights/upkeep.service";
 import { MailService } from "./mail/mail.service";
 import { MediaController } from "./media/media.controller";
 import { MediaService } from "./media/media.service";
 import { AnalyticsController } from "./posts/analytics.controller";
 import { ConnectService } from "./integrations/connect.service";
 import { IntegrationsController } from "./integrations/integrations.controller";
+import { MetaGrantCheck } from "./integrations/meta/grant-check";
 import { createProviders } from "./integrations/providers";
 import { IntegrationsService } from "./integrations/integrations.service";
 import { PROVIDERS, Registry } from "./integrations/registry";
@@ -43,6 +47,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     PostsController,
     AnalyticsController,
     IntegrationsController,
+    PageInsightsController,
   ],
   providers: [
     { provide: Db, useFactory: createDb },
@@ -53,9 +58,12 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     NotificationService,
     MediaService,
     IntegrationsService,
-    { provide: PROVIDERS, useFactory: createProviders, inject: [IntegrationsService] },
+    { provide: PROVIDERS, useFactory: createProviders, inject: [IntegrationsService, Db, Cache] },
     Registry,
+    MetaGrantCheck,
     ConnectService,
+    PageInsightsService,
+    UpkeepService,
     PublishQueue,
     Publisher,
     { provide: APP_GUARD, useClass: AuthGuard },
