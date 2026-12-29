@@ -42,7 +42,7 @@ function Mine() {
     const { employee, leaves, used } = data;
     return (
         <div className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <KpiCard accent="neutral" label={tr('Annual leave left', 'المتبقي من الإجازة السنوية')} value={employee.leave_days - used} hint={tr(`of ${employee.leave_days} days`, `من ${employee.leave_days} يومًا`)} />
                 <KpiCard accent="neutral" label={tr('Used this year', 'المستخدم هذا العام')} value={used} />
                 <KpiCard accent="neutral" label={tr('Waiting for an answer', 'بانتظار الرد')} value={leaves.filter((l: Row) => l.status === 'pending').length} />
@@ -68,7 +68,7 @@ function Leaves() {
     const decide = (l: Row, status: string) => void run(l.id + status, () => post(`/api/hr/leaves/${l.id}/decide`, { status })).then(reload);
     const add = () => dialogs.form(tr('Enter a leave', 'تسجيل إجازة'), { fields: [{ name: 'employee_id', label: ['Employee', 'الموظف'], type: 'ref', from: 'employees', required: true }, ...LEAVE_FIELDS], save: (body) => post('/api/hr/leaves', body), onDone: reload });
     return (
-        <div className="grid items-start gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
             <Panel className="lg:col-span-2" title={tr('Requests', 'الطلبات')} action={<Button size="sm" onClick={add}><CalendarPlus size={15} />{tr('Enter a leave', 'تسجيل إجازة')}</Button>}>
                 {!data.leaves.length ? <p className="text-body-sm text-carbon-500">{tr('No leaves yet.', 'لا توجد إجازات بعد.')}</p> : (
                     <ul className="divide-y divide-carbon-100 text-body-sm">
@@ -100,7 +100,7 @@ function Candidate({ row, onBack, onChanged }: { row: Row; onBack: () => void; o
     return (
         <>
             <Back onClick={onBack} />
-            <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <Panel title={<span dir="auto">{data.name}</span>} sub={label(STAGES, data.stage)} action={!data.employee_id && <Button size="sm" loading={busy === 'hire'} onClick={() => void run('hire', () => post(`/api/hr/candidates/${data.id}/hire`), tr('Added to the employees.', 'أُضيف إلى الموظفين.')).then(changed)}><UserPlus size={15} />{tr('Hire', 'تعيين')}</Button>}>
                     <p dir="ltr" className="text-body-sm text-carbon-600 rtl:text-right">{[data.email, data.phone].filter(Boolean).join(' · ')}</p>
                     <pre dir="auto" className="mt-4 max-h-96 overflow-auto whitespace-pre-wrap font-sans text-body-sm leading-relaxed text-carbon-700">{data.resume || tr('No CV text yet. Edit the candidate and paste it.', 'لا يوجد نص للسيرة الذاتية. عدّل المرشح وألصقه.')}</pre>

@@ -33,12 +33,12 @@ function Body() {
                 <KpiCard accent="neutral" icon={Coins} label={tr('Estimated cost', 'التكلفة التقديرية')} value={<span dir="ltr" className="block text-lg sm:text-2xl rtl:text-end">{usd(data.cost)}</span>} hint={data.unpriced ? tr(`${data.unpriced} requests without a known price`, `${data.unpriced} طلب بلا سعر معروف`) : undefined} />
             </div>
             <Panel title={tr('Requests by day', 'الطلبات يوميًا')}><Columns title={tr('Requests by day', 'الطلبات يوميًا')} series={[tr('Requests', 'الطلبات')]} rows={data.daily.map((d: Row) => ({ name: day(d.day), values: [d.calls] }))} format={(n) => num(n)} /></Panel>
-            <div className="grid items-start gap-5 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                 <Panel title={tr('By section', 'حسب القسم')}><Bars rows={data.by_feature.map((f: Row) => ({ name: label(FEATURES, f.name), value: f.calls, text: `${calls(f.calls)} · ${usd(f.cost)}` }))} empty={tr('No AI was used in this period.', 'لم يُستخدم الذكاء الاصطناعي في هذه الفترة.')} /></Panel>
                 <Panel title={tr('By person', 'حسب الشخص')}><Bars rows={data.by_person.map((f: Row) => ({ name: f.name === '-' ? tr('Automatic', 'تلقائي') : f.name, value: f.calls, text: calls(f.calls) }))} empty="—" /></Panel>
                 <Panel title={tr('By model', 'حسب النموذج')}><Bars rows={data.by_model.map((f: Row) => ({ name: f.name, value: f.calls, text: calls(f.calls) }))} empty="—" /></Panel>
             </div>
-            <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <Panel title={tr('Monthly limit', 'الحد الشهري')} sub={data.monthly_limit === null ? tr(`${calls(data.month_calls)} this month, no limit.`, `${calls(data.month_calls)} هذا الشهر، بلا حد.`) : tr(`${num(data.month_calls)} of ${num(data.monthly_limit)} this month.`, `${num(data.month_calls)} من ${num(data.monthly_limit)} هذا الشهر.`)}>
                     <Form key={data.monthly_limit} keepEmpty initial={{ ai_monthly_limit: data.monthly_limit }} fields={[{ name: 'ai_monthly_limit', label: ['Stop AI after this many requests a month', 'أوقف الذكاء الاصطناعي بعد هذا العدد من الطلبات شهريًا'], type: 'number', step: '1', hint: ['Empty means no limit.', 'اتركه فارغًا لعدم وضع حد.'] }]} save={(body) => axios.put('/api/business-settings', body)} onDone={() => { notice(tr('Saved.', 'تم الحفظ.')); reload(); }} />
                 </Panel>

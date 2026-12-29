@@ -6,7 +6,7 @@ const fits = async (page, name) => {
   await page.screenshot({ path: `screens/phone-ar-${name}.jpg`, type: "jpeg", quality: 60 });
   const wide = await page.evaluate(() => {
     const d = document.querySelector('[role="dialog"]');
-    return [document.documentElement, ...(d ? [d, d.lastElementChild] : [])].map((e) => e.scrollWidth - e.clientWidth);
+    return [document.documentElement, ...document.querySelectorAll("main"), ...(d ? [d, d.lastElementChild] : [])].map((e) => e.scrollWidth - e.clientWidth);
   });
   expect(Math.max(...wide), `${name} is wider than the phone`).toBeLessThanOrEqual(1);
 };

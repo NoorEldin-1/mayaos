@@ -13,7 +13,7 @@ const together = (page, times, path, body = {}) =>
   }, [times, path, body]);
 const upload = (page, file) => page.locator('main input[type="file"]').setInputFiles(file);
 const fits = async (page, name) => {
-  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const wide = await page.evaluate(() => Math.max(...[document.documentElement, ...document.querySelectorAll("main")].map((e) => e.scrollWidth - e.clientWidth)));
   expect(wide, `${name} is wider than the screen`).toBeLessThanOrEqual(1);
 };
 

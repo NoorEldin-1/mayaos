@@ -31,7 +31,7 @@ async function visit(page, where, path) {
     await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => undefined);
     const { extra, text, at } = await page.evaluate(() => {
       const root = document.documentElement;
-      return { extra: root.scrollWidth - root.clientWidth, text: document.body.innerText.trim().length, at: location.pathname };
+      return { extra: Math.max(...[root, ...document.querySelectorAll("main")].map((e) => e.scrollWidth - e.clientWidth)), text: document.body.innerText.trim().length, at: location.pathname };
     });
     if (at !== path.split("#")[0]) report(`ended at ${at}`);
     if (text < 40) report("the page is empty");

@@ -95,11 +95,11 @@ export function SitePage({ slug }: { slug: string }) {
                     {content.form && <a href="#contact" className="mt-8 inline-flex h-12 items-center rounded-lg bg-carbon-900 px-6 font-semibold text-carbon-0 hover:bg-carbon-800">{content.cta || tr('Contact us', 'تواصل معنا')}</a>}
                 </section>
                 {content.sections.map((s: Row, i: number) => (
-                    <section key={i} className="grid gap-3 border-t border-carbon-200 py-10 md:grid-cols-3 md:gap-8">
+                    <section key={i} className="grid grid-cols-1 gap-3 border-t border-carbon-200 py-10 md:grid-cols-3 md:gap-8">
                         <h2 className="text-balance font-display text-2xl font-bold">{s.heading}</h2>
                         <div className="space-y-4 md:col-span-2">
                             {s.body && <p className="whitespace-pre-wrap text-pretty leading-relaxed text-carbon-700">{s.body}</p>}
-                            {s.items?.length > 0 && <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">{s.items.map((x: string, n: number) => <li key={n} className="border-t border-carbon-100 pt-2 font-medium">{x}</li>)}</ul>}
+                            {s.items?.length > 0 && <ul className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">{s.items.map((x: string, n: number) => <li key={n} className="border-t border-carbon-100 pt-2 font-medium">{x}</li>)}</ul>}
                         </div>
                     </section>
                 ))}

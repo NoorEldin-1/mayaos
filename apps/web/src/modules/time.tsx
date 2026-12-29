@@ -73,7 +73,7 @@ function Timer() {
                 <Button variant="secondary" className="ms-auto" onClick={add}><Plus size={16} />{tr('Add by hand', 'إضافة يدوية')}</Button>
             </div>
             {!list.data ? <Loading error={list.error} reload={list.reload} /> : !list.data.entries.length ? <Empty text={tr('No time in these days. Start the timer when you begin working.', 'لا يوجد وقت مسجل في هذه الأيام. شغّل المؤقت عند بدء العمل.')} /> : (
-                <div className="grid items-start gap-5 lg:grid-cols-3">
+                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                     <Panel className="lg:col-span-2" title={tr('Entries', 'التسجيلات')}>
                         <ul className="divide-y divide-carbon-100 text-body-sm">
                             {list.data.entries.map((e: Row) => (

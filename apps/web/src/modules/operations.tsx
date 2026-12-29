@@ -32,7 +32,7 @@ function Today() {
                 <KpiCard accent="neutral" icon={CheckCircle2} label={tr('Runs this week', 'عمليات هذا الأسبوع')} value={data.runs_week.done ?? 0} hint={data.runs_week.failed ? tr(`${data.runs_week.failed} failed`, `${data.runs_week.failed} فشلت`) : undefined} />
                 <KpiCard accent="neutral" icon={Send} label={tr('Posts in the queue', 'منشورات مجدولة')} value={data.posts_queued} href="/calendar" />
             </div>
-            <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <Panel title={tr('Needs attention', 'يحتاج انتباهك')} bodyClassName="p-2">
                     {!data.attention.length ? <p className="flex items-center gap-2 p-3 text-body-sm text-carbon-600"><CheckCircle2 size={18} className="text-success" />{tr('Nothing is waiting for you.', 'لا يوجد ما ينتظرك.')}</p> : (
                         <ul>

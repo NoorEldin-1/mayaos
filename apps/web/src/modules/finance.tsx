@@ -22,7 +22,7 @@ function Overview({ go }: { go: (tab: string) => void }) {
     const cash = (n: number) => money(n, data.currency);
     return (
         <div className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <KpiCard accent="neutral" icon={Wallet} label={tr('Income this month', 'دخل هذا الشهر')} value={cash(data.this_month.income)} hint={tr('Paid invoices', 'الفواتير المدفوعة')} />
                 <KpiCard accent="neutral" icon={ArrowDownUp} label={tr('Expenses this month', 'مصروفات هذا الشهر')} value={cash(data.this_month.expenses)} />
                 <KpiCard accent="neutral" icon={TrendingUp} label={tr('Waiting to be paid', 'بانتظار السداد')} value={cash(data.outstanding)} />
@@ -34,7 +34,7 @@ function Overview({ go }: { go: (tab: string) => void }) {
                     ? <Columns title={tr('Income and expenses by month', 'الدخل والمصروفات شهريًا')} series={[tr('Income', 'الدخل'), tr('Expenses', 'المصروفات')]} rows={data.months.map((m: Row) => ({ name: month(m.month), values: [m.income, m.expenses] }))} format={cash} />
                     : <Empty text={tr('Paid invoices and expenses draw this chart.', 'الفواتير المدفوعة والمصروفات ترسم هذا الشكل.')} action={<Button size="sm" onClick={() => go('invoices')}>{tr('Go to invoices', 'إلى الفواتير')}</Button>} />}
             </Panel>
-            <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <Panel title={tr('Cash forecast', 'توقع النقدية')} sub={tr('Sent invoices + open deals by their chance − usual monthly expenses.', 'الفواتير المرسلة + الصفقات المفتوحة حسب احتمالها − متوسط المصروفات الشهرية.')} bodyClassName="overflow-x-auto p-5">
                     <table className="w-full text-body-sm tabular-nums">
                         <thead><tr className="text-xs text-carbon-500"><td />{data.forecast.map((f: Row) => <th key={f.days} scope="col" className="pb-2 text-end font-medium">{tr(`${f.days} days`, `${f.days} يومًا`)}</th>)}</tr></thead>

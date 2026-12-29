@@ -35,7 +35,7 @@ function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
     return (
         <>
             <Back onClick={onBack} />
-            <div className="grid items-start gap-5 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                 <Panel className="lg:col-span-2" title={<span dir="auto">#{ticket.number} {ticket.subject}</span>}>
                     {conversation.length > 0 && (
                         <details open className="mb-5 rounded-xl bg-carbon-50 p-4 text-body-sm">

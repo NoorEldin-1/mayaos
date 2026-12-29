@@ -62,7 +62,7 @@ function Chat() {
     const messages: Row[] = [...(thread?.messages ?? []), ...(sent ? [{ role: 'user', content: sent }] : [])];
     const ideas = [tr('What needs my attention today?', 'ما الذي يحتاج انتباهي اليوم؟'), tr('Which deals are close to being won?', 'ما الصفقات القريبة من الإغلاق؟'), tr('Add a task to call the supplier tomorrow', 'أضف مهمة للاتصال بالمورد غدًا'), tr('Write a draft post about our best product', 'اكتب مسودة منشور عن أفضل منتج لدينا')];
     return (
-        <div className="grid items-start gap-5 lg:grid-cols-4">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-4">
             <aside className="space-y-2 lg:order-2">
                 <Button variant="secondary" className="w-full" onClick={() => { voice.stop(); setThread(null); }}><Plus size={16} />{tr('New conversation', 'محادثة جديدة')}</Button>
                 <ul className="max-h-72 space-y-1 overflow-y-auto">
@@ -79,7 +79,7 @@ function Chat() {
                     {!messages.length && (
                         <div className="py-6 text-center">
                             <p className="mx-auto max-w-md text-pretty text-body-sm text-carbon-600">{tr('Ask about anything in your workspace, or ask for a change. It never changes anything before you confirm.', 'اسأل عن أي شيء في مساحة عملك أو اطلب تغييرًا. لا يغيّر شيئًا قبل أن تؤكد.')}</p>
-                            <div className="mt-5 grid gap-2 sm:grid-cols-2">{ideas.map((i) => <button key={i} type="button" onClick={() => void say(i)} className="rounded-xl border border-carbon-200 px-4 py-3 text-start text-body-sm hover:border-carbon-300 hover:bg-carbon-50">{i}</button>)}</div>
+                            <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">{ideas.map((i) => <button key={i} type="button" onClick={() => void say(i)} className="rounded-xl border border-carbon-200 px-4 py-3 text-start text-body-sm hover:border-carbon-300 hover:bg-carbon-50">{i}</button>)}</div>
                         </div>
                     )}
                     {messages.map((m, i) => <div key={i} className={cn('w-fit max-w-[90%] rounded-2xl px-4 py-3 text-body-sm', m.role === 'user' ? 'ms-auto bg-carbon-900 text-carbon-0' : 'bg-carbon-100 text-carbon-900')}><p dir="auto" className="whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">{m.content}</p></div>)}

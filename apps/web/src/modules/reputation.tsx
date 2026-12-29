@@ -43,7 +43,7 @@ function Overview() {
                 <KpiCard accent={data.moods.negative ? 'error' : 'neutral'} icon={MessageSquareWarning} label={tr('Negative', 'سلبي')} value={data.moods.negative} hint={tr('Last 90 days', 'آخر 90 يومًا')} />
                 <KpiCard accent="neutral" icon={AlertTriangle} label={tr('Negative, no reply', 'سلبي بلا رد')} value={data.unanswered} />
             </div>
-            <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <Panel title={tr('Mood by week', 'المزاج أسبوعيًا')}><Columns title={tr('Mood by week', 'المزاج أسبوعيًا')} series={[tr('Positive', 'إيجابي'), tr('Negative', 'سلبي')]} rows={data.weeks.map((w: Row) => ({ name: day(w.from), values: [w.positive, w.negative] }))} format={(n) => num(n)} /></Panel>
                 <Panel title={tr('What people talk about', 'ما يتحدث عنه الناس')}>
                     {!data.topics.length ? <p className="text-body-sm text-carbon-500">{tr('Topics appear after the feedback is read.', 'تظهر المواضيع بعد قراءة الآراء.')}</p> : <ul className="space-y-3 text-body-sm">{data.topics.map((t: Row) => <li key={t.name} className="flex items-center justify-between gap-3"><span dir="auto" className="min-w-0 truncate">{t.name}</span><span className="flex shrink-0 items-center gap-2 tabular-nums text-carbon-600">{t.total}{t.negative > 0 && <Badge tone="bad">{tr(`${t.negative} negative`, `${t.negative} سلبي`)}</Badge>}</span></li>)}</ul>}

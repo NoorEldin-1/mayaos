@@ -87,7 +87,7 @@ function Step({ step, trigger, channels, onChange }: { step: Row; trigger: strin
             )}
             {step.type === 'label' && <select aria-label={tr('Label', 'التصنيف')} value={step.label} onChange={(e) => onChange({ label: e.target.value })} className={cn(inputClass, 'h-10')}>{LABELS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>}
             {step.type === 'task' && (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="space-y-1 text-xs text-carbon-500">{tr('Assigned to', 'مسندة إلى')}<Picker from="member" value={step.assignee_id ?? ''} onChange={(v) => onChange({ assignee_id: v })} /></label>
                     <label className="space-y-1 text-xs text-carbon-500">{tr('Due after (days)', 'الموعد بعد (أيام)')}<input required type="number" min={0} max={365} value={step.due_days} onChange={(e) => onChange({ due_days: e.target.value })} className={cn(inputClass, 'h-10')} /></label>
                 </div>
@@ -201,7 +201,7 @@ function List({ onEdit }: { onEdit: (row: Row) => void }) {
             {admin ? (
                 <section>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-body font-bold">{data.automations.length ? tr('Start from an example', 'ابدأ من مثال') : tr('No automations yet. Start from an example', 'لا توجد أتمتة بعد. ابدأ من مثال')}</h2><Button onClick={() => onEdit({ name: '', trigger: 'message.received', config: {}, steps: [], active: true })}><Plus size={16} />{tr('Empty automation', 'أتمتة فارغة')}</Button></div>
-                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {TEMPLATES.map((x) => <li key={x.name[0]}><button type="button" onClick={() => onEdit({ ...x.make(lang === 'ar'), name: say(x.name), active: true })} className="flex size-full flex-col rounded-2xl border border-carbon-200 bg-card p-4 text-start hover:border-carbon-300 hover:bg-carbon-50"><span className="font-semibold">{say(x.name)}</span><span className="mt-1 text-body-sm text-carbon-600">{say(x.about)}</span></button></li>)}
                     </ul>
                 </section>

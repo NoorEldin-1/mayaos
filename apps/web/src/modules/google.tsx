@@ -37,7 +37,7 @@ export default function Google() {
                     <Panel title={tr('Measure now', 'قِس الآن')} sub={tr('Reviews 35%, search 25%, profile 25%, local 15%. A part without data counts as zero.', 'التقييمات 35%، محركات البحث 25%، الملف التجاري 25%، البحث المحلي 15%. والجزء الذي بلا بيانات يُحسب صفرًا.')}>
                         <UrlForm initial={last?.url ?? data.website ?? ''} submit={tr('Measure', 'قِس')} busy={busy === 'score'} onSubmit={(url) => void run('score', () => post('/api/google/score', { url, language: lang })).then(reload)} />
                     </Panel>
-                    <div className="grid items-start gap-5 lg:grid-cols-3">
+                    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                         <div className="space-y-5 lg:col-span-2">
                             {!last ? <Empty icon={<Search size={20} />} text={tr('Tick what your Google profile has, add your Google reviews in Reputation Intelligence, then measure.', 'علّم على ما يتوفر في ملفك على جوجل، وأضف تقييمات جوجل في قسم ذكاء السمعة، ثم قِس.')} /> : (
                                 <>

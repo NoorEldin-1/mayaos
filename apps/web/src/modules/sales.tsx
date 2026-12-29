@@ -65,7 +65,7 @@ function Deal({ id, contacts, currency, onBack, onChanged }: { id: string; conta
     return (
         <>
             <Back onClick={onBack} />
-            <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <div className="space-y-5">
                     <Panel title={<span dir="auto">{deal.title}</span>} action={<Button size="sm" variant="secondary" onClick={() => dialogs.form(tr('Edit deal', 'تعديل الصفقة'), { fields: DEAL, initial: deal, keepEmpty: true, save: (body) => patch(`/api/records/deals/${id}`, body), onDone: changed })}>{tr('Edit', 'تعديل')}</Button>}>
                         <dl className="grid grid-cols-2 gap-4 text-body-sm">
@@ -111,7 +111,7 @@ function Pipeline({ currency, onChanged }: { currency: string; onChanged: () => 
     return (
         <div className="space-y-4">
             <div className="flex justify-end">{button}</div>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {STAGES.map(([stage, name]) => {
                     const inside = rows.filter((d) => d.stage === stage);
                     // Closed deals pile up; the latest are enough here.
@@ -161,10 +161,10 @@ function Contacts({ onChanged }: { onChanged: () => void }) {
         return (
             <>
                 <Back onClick={() => setOpen(null)} />
-                <div className="grid items-start gap-5 lg:grid-cols-2">
+                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                     <Panel title={<span dir="auto">{open.name}</span>} sub={open.company}>
                         <dl className="space-y-3 text-body-sm">
-                            <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Email', 'البريد')}</dt><dd className="min-w-0 truncate">{open.email ? <a dir="ltr" className="underline underline-offset-2" href={`mailto:${open.email}`}>{open.email}</a> : '—'}</dd></div>
+                            <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Email', 'البريد')}</dt><dd className="min-w-0 text-end [overflow-wrap:anywhere]">{open.email ? <a dir="ltr" className="underline underline-offset-2" href={`mailto:${open.email}`}>{open.email}</a> : '—'}</dd></div>
                             <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Phone', 'الهاتف')}</dt><dd>{open.phone ? <a dir="ltr" className="underline underline-offset-2" href={`tel:${open.phone}`}>{open.phone}</a> : '—'}</dd></div>
                             <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Source', 'المصدر')}</dt><dd>{label(SOURCES, open.source)}</dd></div>
                         </dl>
@@ -208,7 +208,7 @@ export default function Sales() {
                     {tab === 'contacts' && <Contacts onChanged={reload} />}
                     {tab === 'forecast' && (!summary ? <Loading /> : (
                         <div className="space-y-5">
-                            <div className="grid gap-4 sm:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 <KpiCard accent="neutral" icon={Handshake} label={tr('Open deals', 'صفقات مفتوحة')} value={money(summary.open.value, currency)} hint={tr(`${summary.open.count} deals`, `${summary.open.count} صفقة`)} />
                                 <KpiCard accent="neutral" icon={Trophy} label={tr('Won this month', 'مكسوبة هذا الشهر')} value={money(summary.won_this_month, currency)} />
                                 <KpiCard accent="neutral" icon={Percent} label={tr('Win rate', 'نسبة الفوز')} value={summary.win_rate === null ? '—' : `${summary.win_rate}%`} hint={tr('Of closed deals', 'من الصفقات المغلقة')} />

@@ -17,7 +17,7 @@ function Call({ call, onBack }: { call: Row; onBack: () => void }) {
     return (
         <>
             <Back onClick={onBack} />
-            <div className="grid items-start gap-5 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                 <Panel className="lg:col-span-2" title={tr('What was said', 'نص المكالمة')}>
                     <ol className="space-y-3">
                         {call.transcript.map((t: Row, i: number) => (
@@ -53,7 +53,7 @@ function Setup() {
     if (!settings) return <Loading />;
     const save = (body: Row) => axios.put('/api/business-settings', body);
     return (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
             <Panel title={tr('Call page', 'صفحة الاتصال')} sub={tr('Customers open the link and talk from the browser. Put it on your website, in your bio or behind a QR code.', 'يفتح العملاء الرابط ويتحدثون من المتصفح. ضعه في موقعك أو نبذتك أو خلف رمز QR.')}>
                 <div className="space-y-4">
                     {settings.call_enabled && <ShareLink path={`/call/${settings.slug}`} />}

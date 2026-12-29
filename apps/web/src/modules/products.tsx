@@ -112,7 +112,7 @@ function Stock({ levels, reload }: { levels: Row[]; reload: () => void }) {
                             const low = g.low_stock_at !== null && total <= g.low_stock_at;
                             return (
                                 <tr key={g.id} className="border-b border-carbon-100 last:border-0">
-                                    <th scope="row" dir="auto" className="px-5 py-3 text-start font-medium">{g.name}</th>
+                                    <th scope="row" className="px-5 py-3 text-start font-medium"><div dir="auto" className="min-w-32 max-w-md [overflow-wrap:anywhere]">{g.name}</div></th>
                                     {places.map((w) => <td key={w.id} className="px-3 py-3 text-end tabular-nums text-carbon-600">{num(at(g.id, w.id))}</td>)}
                                     <td className="px-5 py-3 text-end tabular-nums"><span className="inline-flex items-center gap-2">{low && <Badge tone="warn">{tr('Low', 'منخفض')}</Badge>}<b>{num(total)}</b></span></td>
                                 </tr>
@@ -121,7 +121,7 @@ function Stock({ levels, reload }: { levels: Row[]; reload: () => void }) {
                     </tbody>
                 </table>
             </Panel>
-            <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <Panel title={tr('Last moves', 'آخر الحركات')}>
                     {!moves.data.moves.length ? <p className="text-body-sm text-carbon-500">{tr('Nothing moved yet.', 'لا توجد حركات بعد.')}</p> : (
                         <ul className="space-y-3 text-body-sm">

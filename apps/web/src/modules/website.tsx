@@ -68,7 +68,7 @@ function Audit() {
                 <UrlForm submit={tr('Check', 'افحص')} busy={busy === 'audit'} onSubmit={(url) => void run('audit', () => post('/api/website/audit', { url, language: lang })).then((r) => { if (r) { setPicked(r.id); reload(); } })} />
             </Panel>
             {!data ? <Loading error={error} reload={reload} /> : !audit ? <Empty icon={<Globe size={20} />} text={tr('Write your website address above to get its score and what to fix first.', 'اكتب عنوان موقعك بالأعلى لتعرف درجته وما يجب إصلاحه أولًا.')} /> : (
-                <div className="grid items-start gap-5 lg:grid-cols-3">
+                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                     <Panel className="lg:col-span-2" title={tr('What we found', 'نتيجة الفحص')} sub={<span dir="ltr">{audit.url}</span>}><Checks checks={audit.checks} /></Panel>
                     <div className="space-y-5">
                         <Panel title={tr('Score', 'الدرجة')}>
@@ -111,7 +111,7 @@ function Editor({ row, onBack }: { row: Row; onBack: () => void }) {
     return (
         <>
             <Back onClick={onBack} />
-            <div className="grid items-start gap-5 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                 <Panel className="lg:col-span-2" title={tr('Page text', 'نص الصفحة')} bodyClassName="space-y-5 p-5">
                     <label className="block space-y-1.5 text-sm font-medium">{tr('Title', 'العنوان')}<input dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} className={cn(inputClass, 'h-10 font-normal')} /></label>
                     <label className="block space-y-1.5 text-sm font-medium">{tr('Line under the title', 'السطر تحت العنوان')}<textarea dir="auto" rows={2} value={content.tagline ?? ''} onChange={(e) => set({ tagline: e.target.value })} className={cn(area, 'font-normal')} /></label>

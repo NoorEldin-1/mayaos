@@ -36,7 +36,7 @@ function Document({ id, onBack }: { id: string; onBack: () => void }) {
     return (
         <>
             <Back onClick={onBack} />
-            <div className="grid items-start gap-5 lg:grid-cols-5">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-5">
                 <Panel className="lg:col-span-3" title={<span dir="auto">{data.title}</span>} sub={[label(KINDS, data.kind), data.party].filter(Boolean).join(' · ')} action={<Button size="sm" variant="secondary" onClick={() => dialogs.form(tr('Document details', 'بيانات المستند'), { fields: DETAILS, initial: data, keepEmpty: true, save: (body) => patch(`/api/records/documents/${id}`, body), onDone: reload })}>{tr('Details', 'البيانات')}</Button>}>
                     <textarea dir="auto" aria-label={tr('Document text', 'نص المستند')} rows={24} value={text ?? data.content} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-3 leading-7')} />
                     <div className="mt-3 flex justify-end"><Button disabled={!changed} loading={busy === 'save'} onClick={() => void run('save', () => patch(`/api/records/documents/${id}`, { content: text }), tr('Saved.', 'تم الحفظ.')).then((r) => { if (r) { setText(null); reload(); } })}>{tr('Save text', 'حفظ النص')}</Button></div>

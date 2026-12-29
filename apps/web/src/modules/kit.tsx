@@ -391,7 +391,7 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
     };
     return (
         <form onSubmit={(e) => void onSubmit(e)} className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {fields.map((f) => <FieldBox key={f.name} field={f} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
             </div>
             {children}
@@ -586,7 +586,7 @@ export function Records({ resource, columns, fields, add, empty, filters = [], q
                             <tbody>
                                 {rows.map((row) => (
                                     <tr key={row.id} className="border-b border-carbon-100 last:border-0 hover:bg-carbon-50">
-                                        {columns.map((c, i) => <td key={c.key} className={cn('px-4 py-3 text-carbon-600', i === 0 && 'max-w-xs', c.end && 'text-end tabular-nums')}>{i === 0 ? title(row) : <div className={cn('max-w-xs break-words', c.end && 'ms-auto')}>{cell(c, row)}</div>}</td>)}
+                                        {columns.map((c, i) => <td key={c.key} className={cn('px-4 py-3 text-carbon-600', i === 0 && 'max-w-xs', c.end && 'text-end tabular-nums')}>{i === 0 ? <div className="min-w-40">{title(row)}</div> : <div className={cn('max-w-xs break-words', c.end && 'ms-auto')}>{cell(c, row)}</div>}</td>)}
                                         <td className="px-2 py-2">{buttons(row)}</td>
                                     </tr>
                                 ))}
