@@ -104,6 +104,9 @@ const AR: Record<string, string> = {
     'The line is busy. Please try again later.': 'الخط مشغول. حاول لاحقًا.',
     'The total is too large.': 'الإجمالي أكبر من المسموح.',
     'The server is busy. Please try again in a moment.': 'الخادم مشغول الآن. حاول بعد لحظات.',
+    'There is nothing in this file to import.': 'لا يوجد في الملف ما يمكن استيراده.',
+    'This file was already imported.': 'سبق استيراد هذا الملف.',
+    'No row in this file can be imported.': 'لا يمكن استيراد أي صف من هذا الملف.',
     'The file is empty.': 'الملف فارغ.',
     'This is too large. Send it in smaller parts.': 'الحجم كبير. أرسله على أجزاء أصغر.',
     'Write your name.': 'اكتب اسمك.',
@@ -350,6 +353,7 @@ const AR: Record<string, string> = {
     'The kind of a product cannot change. Add a new one instead.': 'لا يمكن تغيير نوع المنتج. أضف منتجًا جديدًا بدلًا من ذلك.',
 };
 const PATTERNS: [RegExp, string][] = [
+    [/^Up to (\d+) rows at a time\.$/, 'الحد الأقصى $1 صف في المرة الواحدة.'],
     [/^(\d+) records are filed here\.$/, 'يوجد $1 سجل في هذا التصنيف.'],
     [/^Categories go (\d+) levels deep\.$/, 'التصنيفات حتى $1 مستويات فقط.'],
     [/^(\d+) were already sold\.$/, 'بيع منها $1 بالفعل.'],

@@ -3,6 +3,7 @@
 import { BriefcaseBusiness, CircleCheck, MapPin, Video } from 'lucide-react';
 import KpiCard from '@components/UI/KpiCard';
 import { useModalStore } from '@stores/useModalStore';
+import { CatalogImport } from '../import/catalog';
 import { Badge, Option, Row, useRun, useWords } from '../kit';
 import { useItemAdditions } from './additions';
 import { useFiles } from './files';
@@ -30,7 +31,7 @@ export function ServicesTab() {
     return (
         <CatalogList
             noun="service" file="services" defs={defs} sorts={SORTS} start={{ sort: 'updatedAt', dir: 'desc' }} hint={tr('Name or description', 'الاسم أو الوصف')} hide={['cat']}
-            add={tr('Add a service', 'إضافة خدمة')} onAdd={(reload) => edit(reload)} canStatus onChanged={() => void load('categories', 'tags')} lines={(items) => files.services(items, defs)}
+            add={tr('Add a service', 'إضافة خدمة')} onAdd={(reload) => edit(reload)} onImport={(reload) => open(tr('Import services', 'استيراد الخدمات'), <CatalogImport entity="service" onDone={reload} />, true)} canStatus onChanged={() => void load('categories', 'tags')} lines={(items) => files.services(items, defs)}
             empty={tr('No services yet. Add what you do for customers: sessions, jobs or visits.', 'لا توجد خدمات بعد. أضف ما تقدمه للعملاء: جلسات أو أعمال أو زيارات.')}
             deleteText={(name) => tr(`Delete “${name}”? Past orders keep it, but it can no longer be sold.`, `هل تريد حذف «${name}»؟ تبقى في الطلبات السابقة ولا يمكن بيعها بعد ذلك.`)}
             kpis={(k) => (

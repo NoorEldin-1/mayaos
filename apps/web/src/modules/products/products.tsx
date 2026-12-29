@@ -7,6 +7,7 @@ import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import { useModalStore } from '@stores/useModalStore';
 import { Badge, FieldBox, Option, Row, useIsAdmin, useRun, useWords } from '../kit';
+import { CatalogImport } from '../import/catalog';
 import { messageOf } from '../messages';
 import { useItemAdditions } from './additions';
 import { useFiles } from './files';
@@ -88,7 +89,7 @@ export function ProductsTab({ go, onStock }: { go: (tab: string) => void; onStoc
             <div hidden={Boolean(variants)}>
                 <CatalogList
                     noun="product" file="products" defs={defs} sorts={SORTS} start={{ sort: 'updatedAt', dir: 'desc' }} hint={tr('Name, code or barcode', 'الاسم أو الكود أو الباركود')} hide={['sku', 'stockStatus', 'binId', 'dtype', 'sold']}
-                    add={tr('Add a product', 'إضافة منتج')} onAdd={(reload) => edit(reload)} canStatus onChanged={changed} lines={(items) => files.products(items, defs)}
+                    add={tr('Add a product', 'إضافة منتج')} onAdd={(reload) => edit(reload)} onImport={(reload) => open(tr('Import products', 'استيراد المنتجات'), <CatalogImport entity="product" onDone={reload} />, true)} canStatus onChanged={changed} lines={(items) => files.products(items, defs)}
                     empty={tr('Nothing in the catalog yet. Add what you sell; orders, calls and your website use it.', 'الكتالوج فارغ. أضف ما تبيعه، فالطلبات والمكالمات وصفحتك تعتمد عليه.')}
                     deleteText={(name) => tr(`Delete “${name}”? Past orders keep it, but it can no longer be sold.`, `هل تريد حذف «${name}»؟ يبقى في الطلبات السابقة ولا يمكن بيعه بعد ذلك.`)}
                     kpis={(k) => (

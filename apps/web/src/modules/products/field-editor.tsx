@@ -22,13 +22,14 @@ const freshKey = (label: string, taken: string[]): string => {
     return key;
 };
 
-export function FieldEditor({ entity, field, preset = {}, onDone }: { entity: string; field?: Def; preset?: Partial<Def>; onDone: () => void }) {
+/** With `onCancel` it is a part of another window, and leaves that one open. */
+export function FieldEditor({ entity, field, preset = {}, onDone, onCancel }: { entity: string; field?: Def; preset?: Partial<Def>; onDone: (key: string) => void; onCancel?: () => void }) {
     const { tr, say, lang } = useWords();
     const { label: nameOf, group } = useFieldWords();
     const { close, leave, touch } = useModalStore();
     const load = useCatalog((s) => s.load);
     const start = { type: 'text', visible: true, showInTable: false, isFilterable: false, isSearchable: false, required: false, knowledgeIndexed: false, isVariantAxis: false, ...preset, ...field };
-    const [v, setV] = useState<Row>({ ...start, en: field?.label.en ?? '', ar: field?.label.ar ?? '', helpEn: field?.helpText?.en ?? '', helpAr: field?.helpText?.ar ?? '', key: field?.key ?? '' });
+    const [v, setV] = useState<Row>({ ...start, en: (field ?? preset).label?.en ?? '', ar: (field ?? preset).label?.ar ?? '', helpEn: field?.helpText?.en ?? '', helpAr: field?.helpText?.ar ?? '', key: field?.key ?? '' });
     const [options, setOptions] = useState<(Choice & { fresh?: boolean })[]>(field?.options ?? (CHOICE.includes(start.type) ? [{ value: '', label: { en: '', ar: '' }, archived: false, fresh: true }] : []));
     const [keyTyped, setKeyTyped] = useState(false);
     const [keyTaken, setKeyTaken] = useState('');
@@ -78,10 +79,10 @@ export function FieldEditor({ entity, field, preset = {}, onDone }: { entity: st
         try {
             // What belongs to the platform is refused if it is even mentioned.
             if (field) await catalog('fields.update', { id: field.id, helpText, ...seen, ...(tier === 'system' ? {} : usual), ...(own ? mine : {}) });
-            else await catalog('fields.create', { entityType: entity, key, helpText, ...seen, ...usual, ...mine });
+            const made = field ? null : await catalog('fields.create', { entityType: entity, key, helpText, ...seen, ...usual, ...mine });
             await load('fields');
-            close();
-            onDone();
+            if (!onCancel) close();
+            onDone(made?.field?.key ?? key);
         } catch (problem) {
             if (refusal(problem).reason_code === 'field_key_duplicate') setKeyTaken(key);
             setError(messageOf(problem, lang));
@@ -137,7 +138,7 @@ export function FieldEditor({ entity, field, preset = {}, onDone }: { entity: st
             {error && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{error}</p>}
             <div className="flex flex-wrap items-center justify-end gap-2">
                 {field && <span className="me-auto text-xs text-carbon-500">{group(field.group)} · {say(TYPES[field.type] ?? [field.type, field.type])}</span>}
-                <Button type="button" variant="ghost" onClick={leave}>{tr('Cancel', 'إلغاء')}</Button>
+                <Button type="button" variant="ghost" onClick={onCancel ?? leave}>{tr('Cancel', 'إلغاء')}</Button>
                 <Button type="submit" loading={busy} disabled={lost || Boolean(own && !field && keyTaken && keyTaken === key)}>{tr('Save', 'حفظ')}</Button>
             </div>
         </form>

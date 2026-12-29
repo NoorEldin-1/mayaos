@@ -16,6 +16,7 @@
     "plugins": [{ "name": "next" }],
     "paths": {
       "@/*": ["./src/*"],
+      "@shared/*": ["../api/src/shared/*"],
       "@components/*": ["./src/Components/*"],
       "@hooks/*": ["./src/Hooks/*"],
       "@stores/*": ["./src/Stores/*"]

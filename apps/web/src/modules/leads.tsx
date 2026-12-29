@@ -1,7 +1,7 @@
 'use client';
 
 /** People who may buy: the list, and the page of one of them. */
-import { ArrowRightLeft, FileText, MessageCircle, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, FileText, MessageCircle, Sparkles, Trash2, Upload } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
@@ -9,6 +9,7 @@ import Tabs from '@components/UI/Tabs';
 import { cn } from '@/lib/utils';
 import { sales } from './customer';
 import { Back, Badge, Bars, Field, inputClass, Loading, Option, Records, Row, Tone, useApi, useDialogs, useRun, useWords, Words } from './kit';
+import { LeadImport } from './import/leads';
 import { HEAT, LEAD_STATUS, leadCode, SOURCES } from './shared';
 import type { Target } from './proposal';
 
@@ -72,6 +73,7 @@ export function useLine() {
 export function Leads({ summary, onChanged, open, setOpen, offer, openDeal }: { summary: Row | null; onChanged: () => void; open: string | null; setOpen: (id: string | null) => void; offer: (target: Target) => void; openDeal: (id: string) => void }) {
     const { tr, label, num } = useWords();
     const { notice } = useRun();
+    const dialogs = useDialogs();
     const [low, setLow] = useState(false);
     if (open) return <Lead id={open} onBack={() => setOpen(null)} onChanged={onChanged} offer={offer} openDeal={openDeal} />;
     const sources: Row[] = summary?.leads.sources ?? [];
@@ -96,7 +98,12 @@ export function Leads({ summary, onChanged, open, setOpen, offer, openDeal }: { 
                     { key: 'lead_status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={TONE[r.lead_status] ?? 'neutral'}>{label(LEAD_STATUS, r.lead_status)}</Badge> },
                 ]}
                 actions={(r) => <Button variant="ghost" size="sm" className="px-2" aria-label={`${tr('Message', 'مراسلة')} ${r.name}`} onClick={() => message(r)}><MessageCircle size={15} /></Button>}
-                toolbar={() => <Button variant="secondary" aria-pressed={low} onClick={() => setLow(!low)}>{low ? tr('Lowest score first', 'الأقل تقييمًا أولًا') : tr('Highest score first', 'الأعلى تقييمًا أولًا')}</Button>}
+                toolbar={(reload) => (
+                    <>
+                        <Button variant="secondary" className="px-3" aria-label={tr('Import a CSV', 'استيراد CSV')} title={tr('Import a CSV', 'استيراد CSV')} onClick={() => dialogs.open(tr('Import leads', 'استيراد العملاء المحتملين'), <LeadImport onDone={reload} />, true)}><Upload size={16} /></Button>
+                        <Button variant="secondary" aria-pressed={low} onClick={() => setLow(!low)}>{low ? tr('Lowest score first', 'الأقل تقييمًا أولًا') : tr('Highest score first', 'الأعلى تقييمًا أولًا')}</Button>
+                    </>
+                )}
             />
             {sources.length > 0 && (
                 <Panel title={tr('Where they come from', 'من أين يأتون')}>

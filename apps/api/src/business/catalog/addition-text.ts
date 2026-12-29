@@ -1,5 +1,5 @@
 /** Reads an add-on written as words: "screen guard 25 SAR" is a name and a price. One rule for the form, the file and the search. */
-const CURRENCY = String.raw`(?:ريال|ريالا?ت?|ر\.?\s?س|SAR|SR|﷼)`;
+const CURRENCY = String.raw`(?:ريال|ريالا?ت?|ر\.?\s?س|SAR|SR|﷼|جنيهات|جنيه|ج\.?\s?م|درهم|دينار|دولار|يورو|EGP|AED|KWD|QAR|BHD|OMR|JOD|USD|EUR|GBP|\$|€|£)`;
 
 const tidy = (raw: string | null | undefined): string =>
   (raw ?? "").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0)).replace(/[\s\u00a0]+/gu, " ").trim();

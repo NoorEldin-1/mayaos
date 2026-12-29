@@ -2,11 +2,12 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import Button from '@components/UI/Button';
+import { cn } from '@/lib/utils';
 import { useTranslation } from '@hooks/useTranslation';
 import { useModalStore } from '@stores/useModalStore';
 
 export default function Modal() {
-    const { isOpen, title, content, close, leave, stay, asking } = useModalStore();
+    const { isOpen, title, content, wide, close, leave, stay, asking } = useModalStore();
     const { lang } = useTranslation();
     const backdropRef = useRef<HTMLDivElement>(null);
 
@@ -39,7 +40,7 @@ export default function Modal() {
         >
             <div
                 // Height is capped to the viewport; the body scrolls, so tall content never overflows.
-                className="relative mx-4 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-carbon-200 bg-card shadow-modal animate-in fade-in-0 zoom-in-95 duration-150"
+                className={cn('relative mx-4 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-carbon-200 bg-card shadow-modal animate-in fade-in-0 zoom-in-95 duration-150', wide ? 'max-w-3xl' : 'max-w-lg')}
                 role="dialog"
                 aria-modal="true"
             >

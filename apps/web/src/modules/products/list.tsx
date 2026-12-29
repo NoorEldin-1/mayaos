@@ -1,7 +1,7 @@
 'use client';
 
 /** The list of products, of services and of warehouses: one way to search, filter, sort, choose, change and export. */
-import { ArrowDownUp, Download, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowDownUp, Download, Plus, Search, SlidersHorizontal, Upload } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
@@ -107,6 +107,7 @@ interface Props {
     kpis: (k: Row) => ReactNode;
     add: string;
     onAdd: (reload: () => void) => void;
+    onImport?: (reload: () => void) => void;
     empty: string;
     menu: (row: Row, reload: () => void) => Item[];
     canStatus?: boolean;
@@ -120,7 +121,7 @@ interface Props {
     note?: ReactNode;
 }
 
-export function CatalogList({ noun, defs, cells, hide = [], sorts, start, hint, kpis, add, onAdd, empty, menu, canStatus, more, lines, file, deleteText, instead, onChanged, note }: Props) {
+export function CatalogList({ noun, defs, cells, hide = [], sorts, start, hint, kpis, add, onAdd, onImport, empty, menu, canStatus, more, lines, file, deleteText, instead, onChanged, note }: Props) {
     const { tr, lang, say, num } = useWords();
     const { label, choice } = useFieldWords();
     const { options, tags } = useCatalog();
@@ -226,6 +227,7 @@ export function CatalogList({ noun, defs, cells, hide = [], sorts, start, hint, 
                     <Button variant="secondary" className="rounded-s-none border-s-0 px-2.5" aria-label={sort.dir === 'asc' ? tr('Smallest first', 'الأصغر أولًا') : tr('Largest first', 'الأكبر أولًا')} title={sort.dir === 'asc' ? tr('Smallest first', 'الأصغر أولًا') : tr('Largest first', 'الأكبر أولًا')} onClick={() => { setSort({ ...sort, dir: sort.dir === 'asc' ? 'desc' : 'asc' }); setPage(1); }}><ArrowDownUp size={16} className={cn(sort.dir === 'asc' && '-scale-y-100')} /></Button>
                 </div>
                 <Button variant="secondary" className="px-3" disabled={!rows.length} loading={busy === 'csv'} aria-label={tr('Export as CSV', 'تصدير CSV')} title={tr('Export as CSV', 'تصدير CSV')} onClick={() => void save()}><Download size={16} /></Button>
+                {onImport && <Button variant="secondary" className="px-3" aria-label={tr('Import a CSV', 'استيراد CSV')} title={tr('Import a CSV', 'استيراد CSV')} onClick={() => onImport(changed)}><Upload size={16} /></Button>}
                 {addButton}
                 {others.length > 0 && <Menu label={tr('More actions', 'إجراءات أخرى')} items={others} />}
             </div>

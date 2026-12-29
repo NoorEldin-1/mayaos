@@ -27,7 +27,8 @@ const config: NextConfig = {
   // For the few pages whose head is written on the server.
   env: { API_BUILD_URL: api },
   // AI answers and ads reports take longer than the default 30 seconds.
-  experimental: { proxyTimeout: 300_000 },
+  // The reader of CSV files is shared with the API, and lives there.
+  experimental: { proxyTimeout: 300_000, externalDir: true },
   rewrites: async () => ({
     beforeFiles: API_PATHS.map((source) => ({ source, destination: `${api}${source}` })),
     afterFiles: [],

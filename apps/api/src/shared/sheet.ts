@@ -63,7 +63,8 @@ export function readSheet(text: string): Sheet {
   const lines: number[] = [];
   rest.forEach((cells, at) => {
     if (!cells.some(Boolean)) return;
-    rows.push(Object.fromEntries(used.map(({ i }, k) => [headers[k], cells[i] ?? ""])));
+    // Our own files put a mark before a cell that would run as a formula, such as a phone number with a plus.
+    rows.push(Object.fromEntries(used.map(({ i }, k) => [headers[k], (cells[i] ?? "").replace(/^'(?=[=+\-@])/, "")])));
     lines.push(at + 2);
   });
   return { headers, rows, lines };
