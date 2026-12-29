@@ -83,7 +83,7 @@ describe("Sales, finance and stock in depth", () => {
     await add(b, "contacts", { name: "Now", follow_up_on: theirs(0) });
     await add(b, "contacts", { name: "Later", follow_up_on: theirs(1) });
     expect((await b.get("/api/sales/follow-ups").expect(200)).body.contacts).toMatchObject([{ name: "Now" }]);
-    const { attention } = (await b.get("/api/operations/overview").expect(200)).body;
+    const { attention } = (await b.get("/api/operations").expect(200)).body;
     expect(attention.find((a: { key: string }) => a.key === "follow_ups")).toMatchObject({ count: 1 });
   });
 
