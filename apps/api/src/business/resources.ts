@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import type { Role } from "../auth/context";
-import { ApiError, found, invalid } from "../common/http";
+import { ApiError, found, invalid, literal } from "../common/http";
 import type { Events } from "./events";
 import { Actor, addDays, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
 
@@ -43,7 +43,7 @@ export interface Resource {
 }
 
 /** Numbers without gaps or repeats, one series per workspace and table. */
-export async function nextNumber(tx: Tx, model: "orders" | "finance_invoices" | "support_tickets", organizationId: string): Promise<number> {
+export async function nextNumber(tx: Tx, model: "orders" | "finance_invoices" | "support_tickets" | "sales_quotes" | "purchase_orders", organizationId: string): Promise<number> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${model}:${organizationId}`}))`;
   const last = await (tx[model] as typeof tx.orders).aggregate({ where: { organization_id: organizationId }, _max: { number: true } });
   return (last._max.number ?? 0) + 1;
@@ -60,17 +60,41 @@ export function affordable(total: number): number {
   return total;
 }
 
+/** Takes the customer's name from the contact when none was written. */
+async function nameCustomer(tx: Tx, next: Row, old: Row | null, me: Actor): Promise<void> {
+  if (next.customer_name) return;
+  if (old && !next.contact_id) {
+    delete next.customer_name;
+    return;
+  }
+  const contact = next.contact_id && (await tx.crm_contacts.findFirst({ where: { id: next.contact_id, organization_id: me.org.id } }));
+  if (!contact) throw invalid({ customer_name: "Choose a customer or write their name." });
+  next.customer_name = contact.company || contact.name;
+}
+
+/** The next date of something that repeats. The 31st becomes the last day of a shorter month, then the 31st again. */
+export function following(date: Date, every: string, anchorDay: number): Date {
+  if (every === "week") return addDays(date, 7);
+  const months = every === "year" ? 12 : every === "quarter" ? 3 : 1;
+  const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months + 1, 0));
+  return new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), Math.min(anchorDay, last.getUTCDate())));
+}
+
 /** Hours a customer waits for a first answer. */
 export const SLA_HOURS: Record<string, number> = { urgent: 4, high: 8, normal: 24, low: 72 };
 export const slaFrom = (priority: string | undefined, start = new Date()): Date => new Date(start.getTime() + (SLA_HOURS[priority ?? "normal"] ?? 24) * 3_600_000);
 
+export const LOST_REASONS = ["price", "competitor", "timing", "no_answer", "no_need", "other"] as const;
 const priority = z.enum(["low", "normal", "high", "urgent"]).optional();
 
 export const RESOURCES: Record<string, Resource> = {
   contacts: {
     model: "crm_contacts", label: "name", search: ["name", "company", "email", "phone"], filters: ["status", "source"],
-    schema: z.object({ name: text(), company: maybe(), email, phone: maybe(50), status: z.enum(["lead", "customer", "inactive"]).optional(), source: z.string().max(50).optional(), notes: maybe(5000) }),
-    links: [["crm_deals", "contact_id", "clear"], ["crm_activities", "contact_id", "delete"], ["orders", "contact_id", "clear"], ["finance_invoices", "contact_id", "clear"], ["support_tickets", "contact_id", "clear"], ["calls", "contact_id", "clear"]],
+    schema: z.object({ name: text(), company: maybe(), email, phone: maybe(50), status: z.enum(["lead", "customer", "inactive"]).optional(), source: z.string().max(50).optional(), notes: maybe(5000), follow_up_on: day.nullish() }),
+    links: [
+      ["crm_deals", "contact_id", "clear"], ["crm_activities", "contact_id", "delete"], ["orders", "contact_id", "clear"], ["finance_invoices", "contact_id", "clear"], ["support_tickets", "contact_id", "clear"], ["calls", "contact_id", "clear"],
+      ["sales_quotes", "contact_id", "clear"], ["finance_recurring", "contact_id", "clear"],
+    ],
     after: async (events, row, old, me) => {
       if (!old) await events.emit(me.org.id, "lead.created", { contact_id: row.id, conversation_id: row.conversation_id, name: row.name, text: row.notes, email: row.email, phone: row.phone });
     },
@@ -79,10 +103,15 @@ export const RESOURCES: Record<string, Resource> = {
     model: "crm_deals", label: "title", search: ["title", "notes"], filters: ["stage", "owner_id", "contact_id"], refs: { contact_id: "crm_contacts", owner_id: "member" },
     schema: z.object({
       title: text(), contact_id: id.nullish(), value: amount.optional(), stage: z.enum(["new", "qualified", "proposal", "negotiation", "won", "lost"]).optional(),
-      expected_close: day.nullish(), owner_id: id.nullish(), notes: maybe(5000),
+      expected_close: day.nullish(), owner_id: id.nullish(), notes: maybe(5000), lost_reason: z.enum(LOST_REASONS).nullish(),
     }),
-    links: [["crm_activities", "deal_id", "delete"]],
-    before: async (_tx, data, old) => (data.stage && data.stage !== old?.stage ? { ...data, closed_at: ["won", "lost"].includes(data.stage) ? new Date() : null } : data),
+    links: [["crm_activities", "deal_id", "delete"], ["sales_quotes", "deal_id", "clear"]],
+    before: async (_tx, data, old) => ({
+      ...data,
+      ...(data.stage && data.stage !== old?.stage ? { closed_at: ["won", "lost"].includes(data.stage) ? new Date() : null } : {}),
+      // Only a lost deal has a reason for it.
+      ...((data.stage ?? old?.stage) === "lost" ? {} : { lost_reason: null }),
+    }),
     after: async (events, row, old, me) => {
       if (row.stage === "won" && old?.stage !== "won") await events.emit(me.org.id, "deal.won", { deal_id: row.id, contact_id: row.contact_id, title: row.title, name: row.title, amount: Number(row.value) });
     },
@@ -143,13 +172,46 @@ export const RESOURCES: Record<string, Resource> = {
   },
   products: {
     model: "products", label: "name", search: ["name", "sku", "description"], filters: ["kind", "active"], write: "ADMIN", order: [{ name: "asc" }],
-    schema: z.object({ name: text(), sku: maybe(100), kind: z.enum(["product", "service"]).optional(), price: amount.optional(), cost: amount.nullish(), low_stock_at: z.coerce.number().int().min(0).max(1e6).nullish(), description: maybe(5000), active: z.boolean().optional() }),
+    schema: z.object({ name: text(), sku: maybe(100), kind: z.enum(["product", "service"]).optional(), price: amount.optional(), cost: amount.nullish(), low_stock_at: z.coerce.number().int().min(0).max(1e6).nullish(), description: maybe(5000), active: z.boolean().optional(), supplier_id: id.nullish() }),
+    refs: { supplier_id: "suppliers" },
     links: [["stock_moves", "product_id", "delete"]],
   },
   warehouses: {
     model: "warehouses", label: "name", search: ["name"], write: "ADMIN", order: [{ created_at: "asc" }],
     schema: z.object({ name: text(), location: maybe() }),
-    links: [["stock_moves", "warehouse_id", "delete"], ["orders", "warehouse_id", "clear"]],
+    links: [["stock_moves", "warehouse_id", "delete"], ["orders", "warehouse_id", "clear"], ["purchase_orders", "warehouse_id", "clear"]],
+  },
+  suppliers: {
+    model: "suppliers", label: "name", search: ["name", "contact_person", "email", "phone"], read: "ADMIN", write: "ADMIN", order: [{ name: "asc" }],
+    schema: z.object({ name: text(), contact_person: maybe(), email, phone: maybe(50), notes: maybe(5000) }),
+    links: [["products", "supplier_id", "clear"], ["purchase_orders", "supplier_id", "clear"]],
+  },
+  purchases: {
+    model: "purchase_orders", label: "number", search: ["notes"], filters: ["status", "supplier_id"], read: "ADMIN", write: "ADMIN", refs: { supplier_id: "suppliers", warehouse_id: "warehouses" },
+    schema: z.object({ supplier_id: id.nullish(), warehouse_id: id.nullish(), items: z.array(z.object({ product_id: id, quantity: z.coerce.number().int().positive().max(1e6), cost: amount.nullish() })).min(1, "Add at least one product.").max(100), expected_on: day.nullish(), notes: maybe(5000) }),
+    before: async (tx, data, old, me) => {
+      if (old && old.status !== "draft") throw new ApiError(422, "Only a draft purchase can be changed.");
+      const next = { ...data };
+      if (data.items) {
+        const products = await tx.products.findMany({ where: { organization_id: me.org.id, id: { in: data.items.map((i: Row) => i.product_id) } } });
+        // One line for each product, so what arrived can be counted against it.
+        const merged = new Map<string, Row>();
+        for (const i of data.items as Row[]) {
+          const product = products.find((p) => p.id === i.product_id);
+          if (!product) throw invalid({ items: "A selected product no longer exists." });
+          if (product.kind === "service") throw invalid({ items: "Services have no stock." });
+          const line = merged.get(product.id);
+          merged.set(product.id, { product_id: product.id, name: product.name, quantity: (line?.quantity ?? 0) + i.quantity, cost: i.cost ?? Number(product.cost ?? 0), received: 0 });
+        }
+        next.items = [...merged.values()];
+        next.total = affordable(round2(next.items.reduce((sum: number, i: Row) => sum + round2(i.quantity * i.cost), 0)));
+      }
+      if (!old) next.number = await nextNumber(tx, "purchase_orders", me.org.id);
+      return next;
+    },
+    beforeDelete: (row) => {
+      if (row.status !== "draft") throw new ApiError(422, "Close this purchase instead: it was already ordered.");
+    },
   },
   orders: {
     model: "orders", label: "number", search: ["notes"], filters: ["status", "contact_id"], refs: { contact_id: "crm_contacts", warehouse_id: "warehouses" },
@@ -180,11 +242,7 @@ export const RESOURCES: Record<string, Resource> = {
       if (old && old.status !== "draft") throw new ApiError(422, "Only a draft invoice can be changed.");
       const settings = await settingsOf(tx as never, me.org.id);
       const next = { ...data };
-      if (!next.customer_name && (data.contact_id || !old)) {
-        const contact = data.contact_id && (await tx.crm_contacts.findFirst({ where: { id: data.contact_id, organization_id: me.org.id } }));
-        if (!contact) throw invalid({ customer_name: "Choose a customer or write their name." });
-        next.customer_name = contact.company || contact.name;
-      } else if (!next.customer_name) delete next.customer_name;
+      await nameCustomer(tx, next, old, me);
       next.tax_rate = data.tax_rate ?? Number(old?.tax_rate ?? settings.tax_rate);
       Object.assign(next, invoiceTotals(data.items ?? old!.items, next.tax_rate));
       const issued = data.issued_on ?? old?.issued_on ?? today();
@@ -196,7 +254,63 @@ export const RESOURCES: Record<string, Resource> = {
     beforeDelete: (row) => {
       if (row.status !== "draft") throw new ApiError(422, "Void this invoice instead: it was already sent.");
     },
-    links: [["orders", "invoice_id", "clear"]],
+    links: [["orders", "invoice_id", "clear"], ["sales_quotes", "invoice_id", "clear"]],
+  },
+  quotes: {
+    model: "sales_quotes", label: "number", search: ["title", "customer_name", "notes"], filters: ["status", "contact_id", "deal_id"], refs: { contact_id: "crm_contacts", deal_id: "crm_deals" },
+    schema: z.object({ title: text(), contact_id: id.nullish(), deal_id: id.nullish(), customer_name: maybe(), items: lines, tax_rate: z.coerce.number().min(0).max(100).optional(), valid_until: day.optional(), notes: maybe(5000) }),
+    before: async (tx, data, old, me) => {
+      if (old && old.status !== "draft") throw new ApiError(422, "Only a draft quote can be changed.");
+      const settings = await settingsOf(tx as never, me.org.id);
+      const next = { ...data };
+      if (!old && !next.contact_id && next.deal_id) next.contact_id = (await tx.crm_deals.findFirst({ where: { id: next.deal_id, organization_id: me.org.id } }))?.contact_id;
+      await nameCustomer(tx, next, old, me);
+      next.tax_rate = data.tax_rate ?? Number(old?.tax_rate ?? settings.tax_rate);
+      Object.assign(next, invoiceTotals(data.items ?? old!.items, next.tax_rate));
+      return { ...next, valid_until: data.valid_until ?? old?.valid_until ?? addDays(today(), 14), ...(old ? {} : { currency: settings.currency, number: await nextNumber(tx, "sales_quotes", me.org.id) }) };
+    },
+    beforeDelete: (row) => {
+      if (row.status === "accepted") throw new ApiError(422, "The customer accepted this quote, so it stays in the records.");
+    },
+  },
+  recurring: {
+    model: "finance_recurring", label: "title", search: ["title", "customer_name", "vendor"], filters: ["kind", "active"], read: "ADMIN", write: "ADMIN", order: [{ active: "desc" }, { next_on: "asc" }], refs: { contact_id: "crm_contacts" },
+    schema: z.object({
+      kind: z.enum(["invoice", "expense"]).optional(), title: text(), contact_id: id.nullish(), customer_name: maybe(), items: lines.nullish(), tax_rate: z.coerce.number().min(0).max(100).optional(), category: maybe(100), vendor: maybe(),
+      amount: amount.optional(), every: z.enum(["week", "month", "quarter", "year"]).optional(), next_on: day, ends_on: day.nullish(), send: z.boolean().optional(), active: z.boolean().optional(),
+    }),
+    before: async (tx, data, old, me) => {
+      const next: Row = { ...data };
+      const all: Row = { kind: "invoice", ...old, ...data };
+      if (all.kind === "invoice") {
+        if (!all.items?.length) throw invalid({ items: "Add at least one line." });
+        await nameCustomer(tx, next, old, me);
+        next.tax_rate = data.tax_rate ?? Number(old?.tax_rate ?? (await settingsOf(tx as never, me.org.id)).tax_rate);
+        next.amount = invoiceTotals(all.items, next.tax_rate).total;
+      } else {
+        if (!all.category) throw invalid({ category: "Choose a category for this expense." });
+        if (!Number(all.amount)) throw invalid({ amount: "Write the amount." });
+      }
+      if (data.next_on && data.next_on.getTime() !== old?.next_on.getTime()) {
+        // The reader's day may still be yesterday here.
+        if (data.next_on < addDays(today(), -1)) throw invalid({ next_on: "Choose today or a later day." });
+        next.anchor_day = data.next_on.getUTCDate();
+      } else if (data.active && !old?.active) {
+        // What was paused is not billed for the time it slept.
+        next.next_on = old!.next_on;
+        while (next.next_on < today()) next.next_on = following(next.next_on, all.every, old!.anchor_day);
+      }
+      if (all.ends_on && all.ends_on < (next.next_on ?? all.next_on)) throw invalid({ ends_on: "The end date is before the next date." });
+      return next;
+    },
+  },
+  budgets: {
+    model: "finance_budgets", label: "category", search: ["category"], read: "ADMIN", write: "ADMIN", order: [{ category: "asc" }],
+    schema: z.object({ category: text(100), amount: amount.refine((n) => n > 0, "Write the amount.") }),
+    before: async (tx, data, old, me) => {
+      if (data.category && (await tx.finance_budgets.count({ where: { organization_id: me.org.id, id: { not: old?.id ?? "" }, category: { equals: literal(data.category), mode: "insensitive" } } }))) throw invalid({ category: "This category already has a budget." });
+      return { ...data, ...(data.amount !== undefined ? { alerted_month: null } : {}) };
+    },
   },
   expenses: {
     model: "finance_expenses", label: "category", search: ["category", "vendor", "notes"], filters: ["category"], read: "ADMIN", write: "ADMIN", order: [{ spent_on: "desc" }],

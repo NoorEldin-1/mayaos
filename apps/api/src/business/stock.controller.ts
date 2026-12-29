@@ -118,28 +118,37 @@ export class StockController {
     return goods;
   }
 
-  private async warehouse(id: string | null | undefined, me: Actor): Promise<string> {
-    if (id) return found(await this.db.warehouses.findFirst({ where: { id, organization_id: me.org.id } }), "Warehouse not found.").id;
-    const first = await this.db.warehouses.findFirst({ where: { organization_id: me.org.id }, orderBy: { created_at: "asc" } });
-    return (first ?? (await this.db.warehouses.create({ data: { organization_id: me.org.id, name: "Main" } }))).id;
+  private warehouse(id: string | null | undefined, me: Actor): Promise<string> {
+    return warehouseOf(this.db, me.org.id, id);
   }
 
   /** Only the move that crosses the line warns, not every sale after it. */
-  private async warnLow(me: Actor, taken: { id: string; taken: number }[]): Promise<void> {
-    for (const { id, taken: quantity } of taken) {
-      const product = await this.db.products.findFirst({ where: { id, organization_id: me.org.id } });
-      if (!product || product.low_stock_at === null) continue;
-      const { _sum } = await this.db.stock_moves.aggregate({ where: { product_id: id, organization_id: me.org.id }, _sum: { quantity: true } });
-      const left = _sum.quantity ?? 0;
-      if (left > product.low_stock_at || left + quantity <= product.low_stock_at) continue;
-      await this.events.tellAdmins(me.org.id, "stock_low", `Low stock: ${product.name} (${left} left)`, "/products");
-      await this.events.emit(me.org.id, "stock.low", { product_id: id, name: product.name, title: product.name, amount: left });
-    }
+  private warnLow(me: Actor, taken: { id: string; taken: number }[]): Promise<void> {
+    return warnLow(this.db, this.events, me.org.id, taken);
   }
 }
 
+export async function warnLow(db: Db, events: Events, organizationId: string, taken: { id: string; taken: number }[]): Promise<void> {
+  for (const { id, taken: quantity } of taken) {
+    const product = await db.products.findFirst({ where: { id, organization_id: organizationId } });
+    if (!product || product.low_stock_at === null) continue;
+    const { _sum } = await db.stock_moves.aggregate({ where: { product_id: id, organization_id: organizationId }, _sum: { quantity: true } });
+    const left = _sum.quantity ?? 0;
+    if (left > product.low_stock_at || left + quantity <= product.low_stock_at) continue;
+    await events.tellAdmins(organizationId, "stock_low", `Low stock: ${product.name} (${left} left)`, "/products");
+    await events.emit(organizationId, "stock.low", { product_id: id, name: product.name, title: product.name, amount: left });
+  }
+}
+
+/** The warehouse asked for, else the first one, made when there is none. */
+export async function warehouseOf(db: Db, organizationId: string, id: string | null | undefined): Promise<string> {
+  if (id) return found(await db.warehouses.findFirst({ where: { id, organization_id: organizationId } }), "Warehouse not found.").id;
+  const first = await db.warehouses.findFirst({ where: { organization_id: organizationId }, orderBy: { created_at: "asc" } });
+  return (first ?? (await db.warehouses.create({ data: { organization_id: organizationId, name: "Main" } }))).id;
+}
+
 /** Locks the products first, so two sales cannot both take the last piece. */
-async function lockedLevels(tx: Prisma.TransactionClient, organizationId: string, products: string[], warehouse: string): Promise<Map<string, number>> {
+export async function lockedLevels(tx: Prisma.TransactionClient, organizationId: string, products: string[], warehouse: string): Promise<Map<string, number>> {
   if (!products.length) return new Map();
   await tx.$queryRaw`SELECT id FROM products WHERE id = ANY(${[...products].sort()}) ORDER BY id FOR UPDATE`;
   const rows = await tx.stock_moves.groupBy({ by: ["product_id"], where: { organization_id: organizationId, warehouse_id: warehouse, product_id: { in: products } }, _sum: { quantity: true } });

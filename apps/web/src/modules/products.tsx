@@ -6,11 +6,12 @@ import Panel from '@components/UI/Panel';
 import { router } from '@/lib/inertia';
 import { Badge, Empty, Field, Loading, Option, post, Records, Row, Section, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
 import { Lines } from './lines';
+import { Insights, Purchases, StockTools, Suppliers } from './purchasing';
 import { useSettings } from './shared';
 
 const KINDS: readonly Option[] = [['product', ['Product', 'منتج']], ['service', ['Service', 'خدمة']]];
 const REASONS: readonly Option[] = [['purchase', ['Purchase (in)', 'شراء (وارد)']], ['return', ['Return (in)', 'مرتجع (وارد)']], ['damage', ['Damage (out)', 'تالف (صادر)']], ['adjustment', ['Count correction (+ or −)', 'تصحيح جرد (+ أو −)']]];
-const MOVE_NAMES: readonly Option[] = [...REASONS, ['sale', ['Sale', 'بيع']]];
+const MOVE_NAMES: readonly Option[] = [...REASONS, ['sale', ['Sale', 'بيع']], ['transfer', ['Between warehouses', 'نقل بين المستودعات']], ['count', ['Shelf count', 'جرد']]];
 const STATUS: readonly Option[] = [['draft', ['Draft', 'مسودة']], ['confirmed', ['Confirmed', 'مؤكد']], ['fulfilled', ['Delivered', 'تم التسليم']], ['cancelled', ['Cancelled', 'ملغي']]];
 const TONE: Record<string, Tone> = { draft: 'neutral', confirmed: 'info', fulfilled: 'good', cancelled: 'bad' };
 const PRODUCT: Field[] = [
@@ -21,6 +22,7 @@ const PRODUCT: Field[] = [
     { name: 'cost', label: ['Cost', 'التكلفة'], type: 'number', half: true },
     { name: 'low_stock_at', label: ['Warn when stock reaches', 'نبّهني عندما يصل المخزون إلى'], type: 'number', step: '1', hint: ['For products only.', 'للمنتجات فقط.'] },
     { name: 'description', label: ['Description', 'الوصف'], type: 'textarea', hint: ['The AI Call Center and Website read this.', 'يقرأه مركز الاتصال الذكي وصفحة الموقع.'] },
+    { name: 'supplier_id', label: ['Supplier', 'المورد'], type: 'ref', from: 'suppliers' },
     { name: 'active', label: ['Offered for sale', 'معروض للبيع'], type: 'switch' },
 ];
 
@@ -98,7 +100,7 @@ function Stock({ levels, reload }: { levels: Row[]; reload: () => void }) {
     if (!goods.length) return <Empty text={tr('Add a product in the catalog first; its stock appears here.', 'أضف منتجًا في الكتالوج أولًا، وسيظهر مخزونه هنا.')} />;
     return (
         <div className="space-y-5">
-            {admin && <div className="flex justify-end"><Button onClick={move}><PackagePlus size={16} />{tr('Stock in or out', 'حركة مخزون')}</Button></div>}
+            {admin && <div className="flex flex-wrap justify-end gap-2"><StockTools goods={goods} places={places} at={at} onDone={changed} /><Button onClick={move}><PackagePlus size={16} />{tr('Stock in or out', 'حركة مخزون')}</Button></div>}
             <Panel title={tr('On hand', 'المتاح الآن')} bodyClassName="relative overflow-x-auto">
                 <table className="w-full text-body-sm">
                     <thead><tr className="border-b border-carbon-100 text-xs text-carbon-500">
@@ -158,8 +160,8 @@ export default function Products() {
     const levels: Row[] = data?.levels ?? [];
     const total = (id: string) => levels.filter((l) => l.product_id === id).reduce((s, l) => s + l.quantity, 0);
     return (
-        <Section module="products" tabs={[{ key: 'catalog', label: ['Catalog', 'الكتالوج'] }, { key: 'stock', label: ['Stock', 'المخزون'] }, { key: 'orders', label: ['Orders', 'الطلبات'] }]}>
-            {(tab) => (
+        <Section module="products" tabs={[{ key: 'catalog', label: ['Catalog', 'الكتالوج'] }, { key: 'stock', label: ['Stock', 'المخزون'] }, { key: 'orders', label: ['Orders', 'الطلبات'] }, { key: 'purchases', label: ['Purchases', 'المشتريات'], admin: true }, { key: 'suppliers', label: ['Suppliers', 'الموردون'], admin: true }, { key: 'insights', label: ['Insights', 'التحليل'], admin: true }]}>
+            {(tab, go) => (
                 <>
                     {tab === 'catalog' && (
                         <Records
@@ -178,6 +180,9 @@ export default function Products() {
                     )}
                     {tab === 'stock' && (data ? <Stock levels={levels} reload={reload} /> : <Loading error={error} reload={reload} />)}
                     {tab === 'orders' && <Orders currency={currency} onStock={reload} />}
+                    {tab === 'purchases' && <Purchases currency={currency} onStock={reload} />}
+                    {tab === 'suppliers' && <Suppliers />}
+                    {tab === 'insights' && <Insights go={go} />}
                 </>
             )}
         </Section>

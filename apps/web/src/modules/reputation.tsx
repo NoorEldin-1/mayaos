@@ -6,7 +6,7 @@ import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
-import { readCsv } from './finance';
+import { readCsv } from './csv';
 import { Back, Badge, Columns, Empty, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
 
 const PLACES: readonly Option[] = [

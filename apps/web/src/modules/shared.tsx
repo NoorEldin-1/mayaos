@@ -14,7 +14,7 @@ export const PRIORITY: readonly Option[] = [
 
 export const SOURCES: readonly Option[] = [
     ['manual', ['Added by hand', 'إضافة يدوية']], ['website', ['Website', 'الموقع']], ['call', ['Call', 'مكالمة']], ['whatsapp', ['WhatsApp', 'واتساب']],
-    ['messenger', ['Messenger', 'ماسنجر']], ['instagram_dm', ['Instagram', 'إنستجرام']], ['referral', ['Referral', 'توصية']], ['automation', ['Automation', 'أتمتة']], ['other', ['Other', 'أخرى']],
+    ['messenger', ['Messenger', 'ماسنجر']], ['instagram_dm', ['Instagram', 'إنستجرام']], ['referral', ['Referral', 'توصية']], ['import', ['Imported file', 'ملف مستورد']], ['automation', ['Automation', 'أتمتة']], ['other', ['Other', 'أخرى']],
 ];
 
 export const CONTACT_STATUS: readonly Option[] = [['lead', ['Lead', 'عميل محتمل']], ['customer', ['Customer', 'عميل']], ['inactive', ['Inactive', 'غير نشط']]];
@@ -26,6 +26,7 @@ export const CONTACT_FIELDS: Field[] = [
     { name: 'phone', label: ['Phone', 'الهاتف'], type: 'tel', half: true },
     { name: 'status', label: ['Status', 'الحالة'], type: 'select', options: CONTACT_STATUS, half: true },
     { name: 'source', label: ['Source', 'المصدر'], type: 'select', options: SOURCES, half: true },
+    { name: 'follow_up_on', label: ['Follow up on', 'موعد المتابعة'], type: 'date', hint: ['They appear in Follow-up on that day.', 'يظهر في تبويب المتابعة في ذلك اليوم.'] },
     { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea' },
 ];
 
@@ -35,5 +36,5 @@ export const ENTITIES: Record<string, Words> = {
     employees: ['employee', 'موظف'], leaves: ['leave', 'إجازة'], jobs: ['job', 'وظيفة'], candidates: ['candidate', 'مرشح'], products: ['product', 'منتج'],
     warehouses: ['warehouse', 'مستودع'], orders: ['order', 'طلب'], invoices: ['invoice', 'فاتورة'], expenses: ['expense', 'مصروف'], bank: ['bank line', 'حركة بنكية'],
     documents: ['document', 'مستند'], tickets: ['ticket', 'تذكرة'], articles: ['article', 'مقال'], calls: ['call', 'مكالمة'], reviews: ['review', 'رأي'],
-    pages: ['page', 'صفحة'], automations: ['automation', 'أتمتة'],
+    pages: ['page', 'صفحة'], automations: ['automation', 'أتمتة'], quotes: ['quote', 'عرض سعر'], recurring: ['repeating item', 'بند متكرر'], budgets: ['budget', 'ميزانية'], suppliers: ['supplier', 'مورد'], purchases: ['purchase', 'أمر شراء'],
 };

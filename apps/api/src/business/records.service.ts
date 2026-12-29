@@ -10,7 +10,13 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 const table = (db: unknown, model: string) => (db as Record<string, any>)[model]; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const SWITCHES = ["active", "published", "replied"];
-const NUMBERED = ["orders", "finance_invoices", "support_tickets"];
+const NUMBERED = ["orders", "finance_invoices", "support_tickets", "sales_quotes", "purchase_orders"];
+/** A plain null is not a value a JSON column takes. */
+const JSON_COLUMNS = ["review", "items"];
+const writable = (values: Row): Row => {
+  for (const c of JSON_COLUMNS) if (values[c] === null) values[c] = Prisma.DbNull;
+  return values;
+};
 
 /** Listing, reading and changing the rows of every business section, always inside one workspace. */
 @Injectable()
@@ -48,7 +54,7 @@ export class RecordsService {
     await this.checkRefs(r, data, me);
     const row = await this.db.$transaction(async (tx) => {
       const values = { ...(r.before ? await r.before(tx, data, null, me) : data), ...extra };
-      return table(tx, r.model).create({ data: { ...values, organization_id: me.org.id } });
+      return table(tx, r.model).create({ data: { ...writable(values), organization_id: me.org.id } });
     });
     await this.done("created", name, r, row, null, me);
     return shown(row);
@@ -60,9 +66,7 @@ export class RecordsService {
     await this.checkRefs(r, data, me);
     const [row, old] = await this.db.$transaction(async (tx) => {
       const before = found(await table(tx, r.model).findFirst({ where: { id, organization_id: me.org.id } })) as Row;
-      const values = r.before ? await r.before(tx, data, before, me) : data;
-      // A plain null is not a value a JSON column takes.
-      if (values.review === null) values.review = Prisma.DbNull;
+      const values = writable(r.before ? await r.before(tx, data, before, me) : data);
       return [await table(tx, r.model).update({ where: { id }, data: values }), before] as [Row, Row];
     });
     await this.done("updated", name, r, row, old, me);

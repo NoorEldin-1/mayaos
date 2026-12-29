@@ -1,13 +1,16 @@
+import type { Prisma } from "@prisma/client";
 import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
 import { z } from "zod";
 import { limitAi } from "../ai/ai.controller";
 import { AiService } from "../ai/ai.service";
 import { Db } from "../common/db";
-import { parse } from "../common/http";
+import { randomString } from "../common/crypto";
+import { ApiError, cut, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
+import { Events } from "./events";
 import { RecordsService } from "./records.service";
-import { resource } from "./resources";
-import { Actor, FACTS, LANGUAGE, Me, monthOf, round2, settingsOf } from "./support";
+import { RESOURCES, resource } from "./resources";
+import { Actor, addDays, FACTS, hasRole, LANGUAGE, Me, monthOf, parseCsv, round2, settingsOf, today } from "./support";
 
 /** Chance of winning at each stage; the forecast multiplies by it. */
 export const CHANCE: Record<string, number> = { new: 0.1, qualified: 0.3, proposal: 0.5, negotiation: 0.7, won: 1, lost: 0 };
@@ -15,7 +18,7 @@ const lang = z.enum(["ar", "en"]).default("ar");
 
 @Controller("api/sales")
 export class SalesController {
-  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly ai: AiService, private readonly cache: Cache) {}
+  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events) {}
 
   @Get("summary")
   async summary(@Me() me: Actor) {
@@ -51,8 +54,8 @@ export class SalesController {
   @HttpCode(200)
   async importInbox(@Me() me: Actor) {
     const result = await this.cache.withLock(`import-inbox:${me.org.id}`, 60, async () => {
-      const known = await this.db.crm_contacts.findMany({ where: { organization_id: me.org.id, conversation_id: { not: null } }, select: { conversation_id: true } });
-      const rows = await this.db.conversations.findMany({ where: { organization_id: me.org.id, id: { notIn: known.map((k) => k.conversation_id!) } }, take: 1000 });
+      const known = await this.db.crm_contacts.findMany({ where: { organization_id: me.org.id, conversation_id: { not: null } }, select: { conversation_id: true, merged_conversations: true } });
+      const rows = await this.db.conversations.findMany({ where: { organization_id: me.org.id, id: { notIn: known.flatMap((k) => [k.conversation_id!, ...((k.merged_conversations ?? []) as string[])]) } }, take: 1000 });
       const { count } = await this.db.crm_contacts.createMany({
         data: rows.map((c) => ({
           organization_id: me.org.id, conversation_id: c.id, source: c.channel, name: c.contact_name || (c.channel === "whatsapp" ? c.contact_id : `${c.channel} ${c.contact_id.slice(-6)}`),
@@ -62,6 +65,192 @@ export class SalesController {
       return count;
     });
     return { imported: result ?? 0 };
+  }
+
+  /** One customer in every section. Money is only for admins, as in Finance. */
+  @Get("contacts/:id")
+  async contact(@Param("id") id: string, @Me() me: Actor) {
+    const contact = await this.records.get("contacts", id, me);
+    const mine = { organization_id: me.org.id, contact_id: id };
+    const latest = { where: mine, orderBy: { created_at: "desc" as const }, take: 50 };
+    const [deals, quotes, orders, tickets, calls, activities, conversation, settings] = await Promise.all([
+      this.db.crm_deals.findMany({ ...latest, select: { id: true, title: true, stage: true, value: true, created_at: true } }),
+      this.db.sales_quotes.findMany({ ...latest, select: { id: true, number: true, title: true, status: true, total: true, currency: true, valid_until: true, created_at: true } }),
+      this.db.orders.findMany({ ...latest, select: { id: true, number: true, status: true, total: true, created_at: true } }),
+      this.db.support_tickets.findMany({ ...latest, select: { id: true, number: true, subject: true, status: true, created_at: true } }),
+      this.db.calls.findMany({ ...latest, select: { id: true, summary: true, outcome: true, created_at: true } }),
+      this.db.crm_activities.findFirst({ where: mine, orderBy: { created_at: "desc" }, select: { created_at: true } }),
+      contact.conversation_id ? this.db.conversations.findFirst({ where: { id: contact.conversation_id, organization_id: me.org.id }, select: { last_message_at: true } }) : null,
+      settingsOf(this.db, me.org.id),
+    ]);
+    let money: { paid: number; left: number; invoices: object[] } | null = null;
+    if (hasRole(me.role, "ADMIN")) {
+      const invoices = await this.db.finance_invoices.findMany({ where: { ...mine, status: { in: ["sent", "paid"] } }, orderBy: { issued_on: "desc" }, take: 500, select: { id: true, number: true, status: true, total: true, paid_amount: true, currency: true, due_on: true } });
+      const counted = invoices.filter((i) => i.currency === settings.currency);
+      money = { paid: round2(counted.reduce((s, i) => s + Number(i.paid_amount), 0)), left: round2(counted.reduce((s, i) => s + Number(i.total) - Number(i.paid_amount), 0)), invoices: invoices.slice(0, 50) };
+    }
+    const recent = (d: Date | null | undefined, days: number) => Boolean(d && d > addDays(new Date(), -days));
+    // Points anyone can check: what is known about them, what they did, and how lately.
+    const reasons = (
+      [
+        ["reachable", 15, Boolean(contact.phone || contact.email)],
+        ["company", 5, Boolean(contact.company)],
+        ["wrote_first", 15, !["manual", "import", "other"].includes(contact.source)],
+        ["open_deal", 20, deals.some((d) => !["won", "lost"].includes(d.stage))],
+        ["bought", 20, contact.status === "customer" || deals.some((d) => d.stage === "won") || orders.some((o) => ["confirmed", "fulfilled"].includes(o.status))],
+        ["quote_waiting", 10, quotes.some((q) => q.status === "sent")],
+        ["active", 15, recent(activities?.created_at, 14) || recent(conversation?.last_message_at, 14) || recent(calls[0]?.created_at, 14)],
+      ] as const
+    ).filter(([, , yes]) => yes).map(([key, points]) => ({ key, points }));
+    return { contact, currency: settings.currency, score: { value: reasons.reduce((s, r) => s + r.points, 0), reasons }, deals, quotes, orders, tickets, calls, money };
+  }
+
+  /** Who waits for a call, which deals went quiet, and which passed their date. */
+  @Get("follow-ups")
+  async followUps(@Me() me: Actor) {
+    const own = { organization_id: me.org.id };
+    const [contacts, deals, quotes] = await Promise.all([
+      this.db.crm_contacts.findMany({ where: { ...own, follow_up_on: { lte: today() } }, orderBy: { follow_up_on: "asc" }, take: 100, select: { id: true, name: true, company: true, phone: true, follow_up_on: true } }),
+      this.db.crm_deals.findMany({ where: { ...own, stage: { notIn: ["won", "lost"] } }, orderBy: { updated_at: "asc" }, take: 500, select: { id: true, title: true, stage: true, value: true, expected_close: true, updated_at: true } }),
+      this.db.sales_quotes.findMany({ where: { ...own, status: "sent" }, orderBy: { valid_until: "asc" }, take: 100, select: { id: true, number: true, title: true, customer_name: true, valid_until: true, viewed_at: true, total: true, currency: true } }),
+    ]);
+    const talked = new Map((await this.db.crm_activities.groupBy({ by: ["deal_id"], where: { ...own, deal_id: { in: deals.map((d) => d.id) } }, _max: { created_at: true } })).map((a) => [a.deal_id, a._max.created_at!]));
+    const touched = deals.map((d) => ({ ...d, last: new Date(Math.max(d.updated_at.getTime(), talked.get(d.id)?.getTime() ?? 0)) }));
+    const late = touched.filter((d) => d.expected_close && d.expected_close < today());
+    return { contacts, late, quiet: touched.filter((d) => d.last < addDays(new Date(), -14) && !late.includes(d)), quotes };
+  }
+
+  @Get("performance")
+  async performance(@Me() me: Actor) {
+    const own = { organization_id: me.org.id };
+    const [deals, contacts, settings] = await Promise.all([
+      this.db.crm_deals.findMany({ where: own, select: { stage: true, value: true, owner_id: true, contact_id: true, lost_reason: true, created_at: true, closed_at: true } }),
+      this.db.crm_contacts.findMany({ where: own, select: { id: true, source: true } }),
+      settingsOf(this.db, me.org.id),
+    ]);
+    const users = await this.db.users.findMany({ where: { id: { in: [...new Set(deals.flatMap((d) => d.owner_id ?? []))] }, deleted_at: undefined }, select: { id: true, name: true } });
+    const source = new Map(contacts.map((c) => [c.id, c.source]));
+    const people = new Map<string, number>();
+    for (const c of contacts) people.set(c.source, (people.get(c.source) ?? 0) + 1);
+    const group = (key: (d: (typeof deals)[number]) => string | null) => {
+      const rows = new Map<string, { open: number; won: number; lost: number; value: number }>();
+      for (const d of deals) {
+        const k = key(d);
+        if (!k) continue;
+        const r = rows.get(k) ?? { open: 0, won: 0, lost: 0, value: 0 };
+        if (d.stage === "won") rows.set(k, { ...r, won: r.won + 1, value: round2(r.value + Number(d.value)) });
+        else rows.set(k, { ...r, [d.stage === "lost" ? "lost" : "open"]: r[d.stage === "lost" ? "lost" : "open"] + 1 });
+      }
+      return rows;
+    };
+    const bySource = group((d) => (d.contact_id ? (source.get(d.contact_id) ?? null) : null));
+    const lost = new Map<string, number>();
+    for (const d of deals) if (d.stage === "lost") lost.set(d.lost_reason ?? "unsaid", (lost.get(d.lost_reason ?? "unsaid") ?? 0) + 1);
+    const won = deals.filter((d) => d.stage === "won" && d.closed_at);
+    return {
+      currency: settings.currency,
+      days_to_win: won.length ? Math.round(won.reduce((s, d) => s + (d.closed_at!.getTime() - d.created_at.getTime()), 0) / won.length / 86_400_000) : null,
+      sources: [...people].map(([name, count]) => ({ name, contacts: count, ...(bySource.get(name) ?? { open: 0, won: 0, lost: 0, value: 0 }) })).sort((a, b) => b.value - a.value || b.contacts - a.contacts),
+      owners: [...group((d) => d.owner_id)].map(([id, r]) => ({ name: users.find((u) => u.id === id)?.name ?? "-", ...r })).sort((a, b) => b.value - a.value),
+      lost: [...lost].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+    };
+  }
+
+  /** Columns: name, company, email, phone, notes. People already here, by email or phone, are left alone. */
+  @Post("import")
+  @HttpCode(200)
+  async import(@Body() body: unknown, @Me() me: Actor) {
+    const { csv } = parse(z.object({ csv: z.string("The file is empty.").min(1).max(1_500_000, "This is too large. Send it in smaller parts.") }), body);
+    const rows = parseCsv(csv);
+    if (!rows.length) throw invalid({ csv: "The file is empty." });
+    if (rows.length > 5001) throw invalid({ csv: "Import at most 5,000 lines at a time." });
+    const column = (pattern: RegExp) => rows[0].findIndex((c) => pattern.test(c));
+    const at = { company: column(/company|organi[sz]ation|شركة|جهة/i), email: column(/e-?mail|بريد|ايميل|إيميل/i), phone: column(/phone|mobile|tel|هاتف|موبايل|تليفون|جوال/i), notes: column(/note|comment|ملاحظ/i), name: -1 };
+    at.name = rows[0].findIndex((c, i) => /name|اسم/i.test(c) && i !== at.company);
+    if (at.name < 0) throw invalid({ csv: "The first line needs a column named name." });
+    const result = await this.cache.withLock(`import-contacts:${me.org.id}`, 60, async () => {
+      const known = await this.db.crm_contacts.findMany({ where: { organization_id: me.org.id }, select: { email: true, phone: true } });
+      const seen = new Set(known.flatMap(marks));
+      let skipped = 0;
+      let repeated = 0;
+      const data = rows.slice(1).flatMap((row) => {
+        const name = cut(row[at.name] ?? "", 255);
+        if (!name) {
+          skipped++;
+          return [];
+        }
+        const email = z.email().safeParse(row[at.email]).success ? cut(row[at.email], 255) : null;
+        const person = { name, email, phone: cut(row[at.phone] ?? "", 50) || null };
+        if (marks(person).some((m) => seen.has(m))) {
+          repeated++;
+          return [];
+        }
+        for (const m of marks(person)) seen.add(m);
+        return [{ ...person, organization_id: me.org.id, source: "import", company: cut(row[at.company] ?? "", 255) || null, notes: cut(row[at.notes] ?? "", 5000) || null }];
+      });
+      const { count } = await this.db.crm_contacts.createMany({ data });
+      return { imported: count, repeated, skipped };
+    });
+    if (!result) throw new ApiError(409, "Another import is running. Try again in a moment.");
+    return result;
+  }
+
+  /** People who share an email or a phone number. */
+  @Get("duplicates")
+  async duplicates(@Me() me: Actor) {
+    const rows = await this.db.crm_contacts.findMany({ where: { organization_id: me.org.id }, orderBy: { created_at: "asc" }, take: 10_000, select: { id: true, name: true, company: true, email: true, phone: true, source: true, created_at: true } });
+    const groups = new Map<string, typeof rows>();
+    for (const r of rows) for (const m of marks(r)) groups.set(m, [...(groups.get(m) ?? []), r]);
+    const used = new Set<string>();
+    const found = [...groups.values()].filter((g) => g.length > 1).map((g) => g.filter((r) => !used.has(r.id) && used.add(r.id))).filter((g) => g.length > 1);
+    return { groups: found.slice(0, 50) };
+  }
+
+  /** Moves everything of one contact to another, fills what was empty, and deletes the first. */
+  @Post("contacts/:id/merge")
+  @HttpCode(200)
+  async merge(@Param("id") id: string, @Body() body: unknown, @Me() me: Actor) {
+    const { from } = parse(z.object({ from: z.string().max(64) }), body);
+    if (from === id) throw new ApiError(422, "Choose two different contacts.");
+    const own = { organization_id: me.org.id };
+    await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM crm_contacts WHERE id = ANY(${[id, from].sort()}) ORDER BY id FOR UPDATE`;
+      const [keep, gone] = await Promise.all([id, from].map((x) => tx.crm_contacts.findFirst({ where: { ...own, id: x } })));
+      if (!keep || !gone) throw new ApiError(404, "Not found.");
+      for (const [table, field] of RESOURCES.contacts.links!) await (tx as unknown as Record<string, { updateMany(a: object): Promise<unknown> }>)[table].updateMany({ where: { ...own, [field]: from }, data: { [field]: id } });
+      const conversations = [...((keep.merged_conversations ?? []) as string[]), ...((gone.merged_conversations ?? []) as string[]), ...(gone.conversation_id ? [gone.conversation_id] : [])].filter((c) => c !== (keep.conversation_id ?? gone.conversation_id));
+      await tx.crm_contacts.delete({ where: { id: from } });
+      await tx.crm_contacts.update({
+        where: { id },
+        data: {
+          company: keep.company ?? gone.company, email: keep.email ?? gone.email, phone: keep.phone ?? gone.phone, conversation_id: keep.conversation_id ?? gone.conversation_id, follow_up_on: keep.follow_up_on ?? gone.follow_up_on,
+          status: [keep.status, gone.status].includes("customer") ? "customer" : keep.status, notes: cut([keep.notes, gone.notes].filter(Boolean).join("\n\n"), 5000) || null, merged_conversations: conversations as Prisma.InputJsonArray,
+        },
+      });
+    });
+    await this.events.record(me.org.id, me.user.id, "merged", "contacts", id, (await this.records.get("contacts", id, me)).name);
+    return this.records.get("contacts", id, me);
+  }
+
+  /** Makes the address the customer answers at. From here on the quote no longer changes. */
+  @Post("quotes/:id/send")
+  @HttpCode(200)
+  async send(@Param("id") id: string, @Me() me: Actor) {
+    const quote = await this.records.own(resource("quotes"), id, me);
+    if (quote.status === "draft" && quote.valid_until < today()) throw new ApiError(422, "The quote ends before today. Change its date first.");
+    const { count } = await this.db.sales_quotes.updateMany({ where: { id, status: "draft" }, data: { status: "sent", slug: quote.slug ?? randomString(24) } });
+    if (count) {
+      await this.events.record(me.org.id, me.user.id, "quote_sent", "quotes", id, `#${quote.number}`);
+      if (quote.deal_id) await this.db.crm_deals.updateMany({ where: { id: quote.deal_id, organization_id: me.org.id, stage: { in: ["new", "qualified"] } }, data: { stage: "proposal" } });
+    }
+    return this.records.get("quotes", id, me);
+  }
+
+  /** The same lines in a new draft, for an offer that changed or ended. */
+  @Post("quotes/:id/copy")
+  async copy(@Param("id") id: string, @Me() me: Actor) {
+    const q = await this.records.own(resource("quotes"), id, me);
+    return this.records.create("quotes", { title: q.title, contact_id: q.contact_id, deal_id: q.deal_id, customer_name: q.customer_name, items: q.items, tax_rate: Number(q.tax_rate), notes: q.notes }, me);
   }
 
   @Post("deals/:id/advice")
@@ -84,3 +273,9 @@ export class SalesController {
     return { next_step: String(data.next_step ?? ""), why: String(data.why ?? ""), message: String(data.message ?? "") };
   }
 }
+
+/** What tells two rows are the same person. Numbers are compared by their last nine digits, so +20 and 0 are the same. */
+const marks = ({ email, phone }: { email: string | null; phone: string | null }): string[] => {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  return [...(email ? [`@${email.toLowerCase()}`] : []), ...(digits.length >= 8 ? [`#${digits.slice(-9)}`] : [])];
+};

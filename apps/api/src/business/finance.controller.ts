@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
 import { z } from "zod";
 import { MinRole } from "../auth/context";
-import { sha256 } from "../common/crypto";
+import { randomString, sha256 } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, cut, found, invalid, parse, pick } from "../common/http";
+import { BillingService } from "./billing.service";
 import { Events } from "./events";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
@@ -15,7 +16,7 @@ const NEXT: Record<string, string[]> = { draft: ["sent"], sent: ["paid", "void"]
 @MinRole("ADMIN")
 @Controller("api/finance")
 export class FinanceController {
-  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly events: Events, private readonly billing: BillingService) {}
 
   @Get("summary")
   async summary(@Me() me: Actor) {
@@ -24,8 +25,8 @@ export class FinanceController {
     const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1));
     const own = { organization_id: me.org.id };
     const [paid, sent, expenses, deals, other] = await Promise.all([
-      this.db.finance_invoices.findMany({ where: { ...own, currency, status: "paid", paid_on: { gte: from } }, select: { total: true, paid_on: true } }),
-      this.db.finance_invoices.findMany({ where: { ...own, currency, status: "sent" }, select: { total: true, due_on: true } }),
+      this.db.finance_payments.findMany({ where: { ...own, currency, paid_on: { gte: from } }, select: { amount: true, paid_on: true } }),
+      this.db.finance_invoices.findMany({ where: { ...own, currency, status: "sent" }, select: { total: true, paid_amount: true, due_on: true } }),
       this.db.finance_expenses.findMany({ where: { ...own, spent_on: { gte: from } }, select: { amount: true, spent_on: true, category: true } }),
       this.db.crm_deals.findMany({ where: { ...own, stage: { notIn: ["won", "lost"] }, expected_close: { gte: now } }, select: { value: true, stage: true, expected_close: true } }),
       this.db.finance_invoices.count({ where: { ...own, currency: { not: currency }, status: { in: ["sent", "paid"] } } }),
@@ -33,10 +34,11 @@ export class FinanceController {
     const months = Array.from({ length: 12 }, (_, i) => monthOf(new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + i, 1))));
     const add = (rows: { amount: unknown }[]) => round2(rows.reduce((s, r) => s + Number(r.amount), 0));
     const series = months.map((month) => {
-      const income = add(paid.filter((p) => monthOf(p.paid_on!) === month).map((p) => ({ amount: p.total })));
+      const income = add(paid.filter((p) => monthOf(p.paid_on) === month));
       const spent = add(expenses.filter((e) => monthOf(e.spent_on) === month));
       return { month, income, expenses: spent, profit: round2(income - spent) };
     });
+    const left = (rows: typeof sent) => round2(rows.reduce((s, r) => s + Number(r.total) - Number(r.paid_amount), 0));
     // The usual monthly cost: the average of the last three full months that had any.
     const recent = series.slice(-4, -1).filter((m) => m.expenses > 0);
     const monthly = recent.length ? recent.reduce((s, m) => s + m.expenses, 0) / recent.length : series.at(-1)!.expenses;
@@ -46,11 +48,11 @@ export class FinanceController {
       currency,
       months: series,
       this_month: series.at(-1),
-      outstanding: add(sent.map((s) => ({ amount: s.total }))),
-      overdue: { count: sent.filter((s) => s.due_on < now).length, value: add(sent.filter((s) => s.due_on < now).map((s) => ({ amount: s.total }))) },
+      outstanding: left(sent),
+      overdue: { count: sent.filter((s) => s.due_on < now).length, value: left(sent.filter((s) => s.due_on < now)) },
       forecast: [30, 60, 90].map((days) => {
         const until = addDays(now, days);
-        const invoices = add(sent.filter((s) => s.due_on <= until).map((s) => ({ amount: s.total })));
+        const invoices = left(sent.filter((s) => s.due_on <= until));
         const pipeline = round2(deals.filter((d) => d.expected_close! <= until).reduce((s, d) => s + Number(d.value) * CHANCE[d.stage], 0));
         const costs = round2((monthly * days) / 30);
         return { days, invoices, deals: pipeline, expenses: costs, net: round2(invoices + pipeline - costs) };
@@ -67,10 +69,108 @@ export class FinanceController {
     const invoice = await this.records.own(resource("invoices"), id, me);
     if (!NEXT[invoice.status].includes(status)) throw new ApiError(422, `A ${invoice.status} invoice cannot become ${status}.`);
     if (invoice.status === "paid" && (await this.db.bank_transactions.count({ where: { organization_id: me.org.id, invoice_id: id } }))) throw new ApiError(422, "This invoice is matched to a bank line. Unmatch it first.");
-    const { count } = await this.db.finance_invoices.updateMany({ where: { id, status: invoice.status }, data: { status, paid_on: status === "paid" ? today() : null } });
-    if (!count) throw new ApiError(409, "Someone else changed this invoice. Refresh the page.");
+    if (status === "paid") await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, { paid_on: today(), method: "other" }));
+    else if (invoice.status === "paid") await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id));
+    else {
+      if (Number(invoice.paid_amount) > 0) throw new ApiError(422, "Remove the payments of this invoice first.");
+      const { count } = await this.db.finance_invoices.updateMany({ where: { id, status: invoice.status, paid_amount: 0 }, data: { status } });
+      if (!count) throw new ApiError(409, "Someone else changed this invoice. Refresh the page.");
+    }
     await this.events.record(me.org.id, me.user.id, `invoice_${status}`, "invoices", id, `#${invoice.number}`);
     return this.records.get("invoices", id, me);
+  }
+
+  @Get("invoices/:id/payments")
+  async payments(@Param("id") id: string, @Me() me: Actor) {
+    await this.records.own(resource("invoices"), id, me);
+    return { payments: await this.db.finance_payments.findMany({ where: { invoice_id: id, organization_id: me.org.id }, orderBy: [{ paid_on: "asc" }, { created_at: "asc" }] }) };
+  }
+
+  @Post("invoices/:id/payments")
+  async pay(@Param("id") id: string, @Body() body: unknown, @Me() me: Actor) {
+    const data = parse(
+      z.object({
+        amount: z.coerce.number().positive().max(MAX_MONEY).transform(round2), method: z.enum(["cash", "bank", "card", "wallet", "cheque", "other"]).default("cash"), note: z.string().max(500).nullish(),
+        paid_on: z.string().refine((v) => parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!).refine((d) => d <= addDays(today(), 1), "This day has not come yet."),
+      }),
+      body,
+    );
+    const invoice = await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, data));
+    await this.events.record(me.org.id, me.user.id, invoice.status === "paid" ? "invoice_paid" : "payment_added", "invoices", id, `#${invoice.number}`);
+    return this.records.get("invoices", id, me);
+  }
+
+  @Delete("invoices/:id/payments/:payment")
+  async unpay(@Param("id") id: string, @Param("payment") payment: string, @Me() me: Actor) {
+    const row = found(await this.db.finance_payments.findFirst({ where: { id: payment, invoice_id: id, organization_id: me.org.id } }));
+    if (row.bank_id) throw new ApiError(422, "This payment came from a bank line. Unmatch it in the bank.");
+    const invoice = await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id, { id: payment }));
+    await this.events.record(me.org.id, me.user.id, "payment_removed", "invoices", id, `#${invoice.number}`);
+    return this.records.get("invoices", id, me);
+  }
+
+  /** The address the customer opens the invoice at. It stays the same once made. */
+  @Post("invoices/:id/share")
+  @HttpCode(200)
+  async share(@Param("id") id: string, @Me() me: Actor) {
+    const invoice = await this.records.own(resource("invoices"), id, me);
+    if (!["sent", "paid"].includes(invoice.status)) throw new ApiError(422, "Mark the invoice as sent first.");
+    await this.db.finance_invoices.updateMany({ where: { id, slug: null }, data: { slug: randomString(24) } });
+    return { slug: (await this.records.own(resource("invoices"), id, me)).slug as string };
+  }
+
+  /** One year by month and category, what customers owe by age, and the budgets of this month. */
+  @Get("reports")
+  async reports(@Me() me: Actor, @Query("year") asked?: string) {
+    const year = /^2[01]\d\d$/.test(String(asked)) ? Number(asked) : today().getUTCFullYear();
+    const { currency } = await settingsOf(this.db, me.org.id);
+    const own = { organization_id: me.org.id };
+    const inYear = { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
+    const [payments, expenses, open, budgets] = await Promise.all([
+      this.db.finance_payments.findMany({ where: { ...own, currency, paid_on: inYear }, select: { amount: true, paid_on: true } }),
+      this.db.finance_expenses.findMany({ where: { ...own, spent_on: inYear }, select: { amount: true, spent_on: true, category: true } }),
+      this.db.finance_invoices.findMany({ where: { ...own, currency, status: "sent" }, select: { customer_name: true, total: true, paid_amount: true, due_on: true } }),
+      this.billing.budgets(me.org.id),
+    ]);
+    const months = Array.from({ length: 12 }, (_, m) => {
+      const income = round2(payments.filter((p) => p.paid_on.getUTCMonth() === m).reduce((s, p) => s + Number(p.amount), 0));
+      const spent = round2(expenses.filter((e) => e.spent_on.getUTCMonth() === m).reduce((s, e) => s + Number(e.amount), 0));
+      return { month: `${year}-${String(m + 1).padStart(2, "0")}`, income, expenses: spent, profit: round2(income - spent) };
+    });
+    const categories = new Map<string, number>();
+    for (const e of expenses) categories.set(e.category, round2((categories.get(e.category) ?? 0) + Number(e.amount)));
+    const ages = { current: 0, days30: 0, days60: 0, days90: 0, older: 0 };
+    const debtors = new Map<string, { value: number; days: number }>();
+    for (const i of open) {
+      const left = Number(i.total) - Number(i.paid_amount);
+      const days = Math.floor((today().getTime() - i.due_on.getTime()) / DAY);
+      const age = days <= 0 ? "current" : days <= 30 ? "days30" : days <= 60 ? "days60" : days <= 90 ? "days90" : "older";
+      ages[age] = round2(ages[age] + left);
+      const d = debtors.get(i.customer_name) ?? { value: 0, days: 0 };
+      debtors.set(i.customer_name, { value: round2(d.value + left), days: Math.max(d.days, days) });
+    }
+    const total = (key: "income" | "expenses") => round2(months.reduce((s, m) => s + m[key], 0));
+    return {
+      year, currency, months, income: total("income"), expenses: total("expenses"), profit: round2(total("income") - total("expenses")),
+      categories: [...categories].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value),
+      ages, debtors: [...debtors].map(([name, d]) => ({ name, ...d })).filter((d) => d.value > 0).sort((a, b) => b.value - a.value).slice(0, 20), budgets,
+    };
+  }
+
+  /** Everything billed to a customer and paid by them, with the balance after each line. */
+  @Get("statement/:contact")
+  async statement(@Param("contact") contactId: string, @Me() me: Actor) {
+    const contact = await this.records.own(resource("contacts"), contactId, me);
+    const { currency } = await settingsOf(this.db, me.org.id);
+    const own = { organization_id: me.org.id };
+    const invoices = await this.db.finance_invoices.findMany({ where: { ...own, currency, contact_id: contactId, status: { in: ["sent", "paid"] } }, select: { id: true, number: true, total: true, issued_on: true } });
+    const payments = await this.db.finance_payments.findMany({ where: { ...own, invoice_id: { in: invoices.map((i) => i.id) } }, select: { invoice_id: true, amount: true, paid_on: true } });
+    let balance = 0;
+    const lines = [
+      ...invoices.map((i) => ({ date: i.issued_on, kind: "invoice", number: i.number, billed: Number(i.total), paid: 0 })),
+      ...payments.map((p) => ({ date: p.paid_on, kind: "payment", number: invoices.find((i) => i.id === p.invoice_id)!.number, billed: 0, paid: Number(p.amount) })),
+    ].sort((a, b) => a.date.getTime() - b.date.getTime() || a.paid - b.paid).map((l) => ({ ...l, balance: (balance = round2(balance + l.billed - l.paid)) }));
+    return { customer: contact.company || contact.name, currency, lines, balance };
   }
 
   @Get("bank")
@@ -78,7 +178,7 @@ export class FinanceController {
     const own = { organization_id: me.org.id };
     const [rows, invoices, expenses] = await Promise.all([
       this.db.bank_transactions.findMany({ where: own, orderBy: [{ booked_on: "desc" }, { created_at: "desc" }], take: 300 }),
-      this.db.finance_invoices.findMany({ where: { ...own, status: "sent" }, select: { id: true, number: true, customer_name: true, total: true, due_on: true } }),
+      this.db.finance_invoices.findMany({ where: { ...own, status: "sent" }, select: { id: true, number: true, customer_name: true, total: true, paid_amount: true, due_on: true } }),
       this.db.finance_expenses.findMany({ where: { ...own, spent_on: { gte: addDays(today(), -400) } }, select: { id: true, category: true, vendor: true, amount: true, spent_on: true } }),
     ]);
     const used = new Set((await this.db.bank_transactions.findMany({ where: { ...own, expense_id: { not: null } }, select: { expense_id: true } })).map((r) => r.expense_id));
@@ -86,12 +186,13 @@ export class FinanceController {
       lines: rows.map((row) => {
         if (row.invoice_id || row.expense_id) return { ...row, suggestion: null };
         const value = Number(row.amount);
-        const invoice = value > 0 ? invoices.filter((i) => Number(i.total) === value).sort((a, b) => near(a.due_on, row.booked_on) - near(b.due_on, row.booked_on))[0] : undefined;
+        const invoice = value > 0 ? invoices.filter((i) => leftOf(i) === value).sort((a, b) => near(a.due_on, row.booked_on) - near(b.due_on, row.booked_on))[0] : undefined;
         const expense = value < 0 ? expenses.filter((e) => !used.has(e.id) && Number(e.amount) === -value && near(e.spent_on, row.booked_on) <= 10 * DAY).sort((a, b) => near(a.spent_on, row.booked_on) - near(b.spent_on, row.booked_on))[0] : undefined;
         const suggestion = invoice ? { invoice_id: invoice.id, label: `#${invoice.number} ${invoice.customer_name}` } : expense ? { expense_id: expense.id, label: [expense.category, expense.vendor, isoDay(expense.spent_on)].filter(Boolean).join(" · ") } : null;
         return { ...row, suggestion };
       }),
-      open_invoices: invoices.map((i) => pick(i, ["id", "number", "customer_name", "total"])),
+      // What is left to pay is what a transfer brings.
+      open_invoices: invoices.map((i) => ({ ...pick(i, ["id", "number", "customer_name"]), total: leftOf(i) })),
     };
   }
 
@@ -139,9 +240,9 @@ export class FinanceController {
       if (line.invoice_id || line.expense_id) throw new ApiError(422, "This line is already matched.");
       if (data.invoice_id) {
         const invoice = found(await tx.finance_invoices.findFirst({ where: { ...own, id: data.invoice_id } }), "Invoice not found.");
-        if (Number(invoice.total) !== Number(line.amount)) throw new ApiError(422, "The amounts are not the same.");
-        const { count } = await tx.finance_invoices.updateMany({ where: { id: invoice.id, status: "sent" }, data: { status: "paid", paid_on: line.booked_on } });
-        if (!count) throw new ApiError(422, "Only a sent invoice can be matched.");
+        if (invoice.status !== "sent") throw new ApiError(422, "Only a sent invoice can be matched.");
+        if (leftOf(invoice) !== Number(line.amount)) throw new ApiError(422, "The amounts are not the same.");
+        await this.billing.pay(tx, me.org.id, invoice.id, { amount: Number(line.amount), paid_on: line.booked_on, method: "bank", bank_id: line.id });
         return tx.bank_transactions.update({ where: { id }, data: { invoice_id: invoice.id } });
       }
       if (Number(line.amount) >= 0) throw new ApiError(422, "Money that came in is matched to an invoice.");
@@ -167,12 +268,13 @@ export class FinanceController {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM bank_transactions WHERE id = ${id} FOR UPDATE`;
       const line = found(await tx.bank_transactions.findFirst({ where: { ...own, id } }));
-      if (line.invoice_id) await tx.finance_invoices.updateMany({ where: { ...own, id: line.invoice_id, status: "paid" }, data: { status: "sent", paid_on: null } });
+      if (line.invoice_id) await this.billing.unpay(tx, me.org.id, line.invoice_id, { bank_id: line.id });
       return tx.bank_transactions.update({ where: { id }, data: { invoice_id: null, expense_id: null } });
     });
   }
 }
 
+const leftOf = (i: { total: unknown; paid_amount: unknown }): number => round2(Number(i.total) - Number(i.paid_amount));
 const near = (a: Date, b: Date): number => Math.abs(a.getTime() - b.getTime());
 
 /** "1,250.50", "(300)" and "-300" */

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Db } from "../common/db";
+import { BillingService } from "./billing.service";
 import { CallsService } from "./calls.service";
 import { Events } from "./events";
 import { addDays, isoDay, today } from "./support";
@@ -9,11 +10,13 @@ import { addDays, isoDay, today } from "./support";
 export class RemindersService {
   private readonly log = new Logger("reminders");
 
-  constructor(private readonly db: Db, private readonly events: Events, private readonly calls: CallsService) {}
+  constructor(private readonly db: Db, private readonly events: Events, private readonly calls: CallsService, private readonly billing: BillingService) {}
 
   async run(): Promise<void> {
     // One part that fails must not hide the others.
-    for (const [name, work] of Object.entries({ tasks: () => this.tasks(), invoices: () => this.invoices(), contracts: () => this.contracts(), calls: () => this.calls.closeStale() })) {
+    for (const [name, work] of Object.entries({
+      tasks: () => this.tasks(), recurring: () => this.billing.runRecurring(), invoices: () => this.invoices(), budgets: () => this.billing.alertBudgets(), contracts: () => this.contracts(), calls: () => this.calls.closeStale(),
+    })) {
       await work().catch((e: Error) => this.log.error(`${name}: ${e.message}`));
     }
   }

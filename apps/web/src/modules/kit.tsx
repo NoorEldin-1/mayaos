@@ -285,6 +285,8 @@ export interface Field {
     step?: string;
     /** Two of these share a line. */
     half?: boolean;
+    /** Asked only when this is true for the other answers. */
+    when?: (all: Row) => boolean;
     render?: (value: any, onChange: (value: unknown) => void, all: Row) => ReactNode; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
@@ -370,6 +372,7 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
     const sending = useRef(false);
+    const asked = fields.filter((f) => !f.when || f.when(values));
     const onSubmit = async (e: FormEvent) => {
         e.preventDefault();
         // Enter held down sends the form again before the button is seen as disabled.
@@ -378,11 +381,11 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
         setBusy(true);
         setErrors({});
         try {
-            const data = Object.fromEntries(fields.map((f) => [f.name, toApi(f, values[f.name])] as const).filter(([, v]) => keepEmpty || v !== null));
+            const data = Object.fromEntries(asked.map((f) => [f.name, toApi(f, values[f.name])] as const).filter(([, v]) => keepEmpty || v !== null));
             onDone?.(await save(data));
         } catch (error) {
             const found = fieldErrors(error, lang);
-            const shown = fields.some((f) => found[f.name]);
+            const shown = asked.some((f) => found[f.name]);
             setErrors(shown ? found : { form: messageOf(error, lang) });
         } finally {
             sending.current = false;
@@ -392,7 +395,7 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
     return (
         <form onSubmit={(e) => void onSubmit(e)} className="space-y-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {fields.map((f) => <FieldBox key={f.name} field={f} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
+                {asked.map((f) => <FieldBox key={f.name} field={f} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
             </div>
             {children}
             {errors.form && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{errors.form}</p>}

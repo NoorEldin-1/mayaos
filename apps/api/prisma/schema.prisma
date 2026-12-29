@@ -766,6 +766,8 @@ model crm_contacts {
   status String @default("lead")
   notes String?
   conversation_id String?
+  follow_up_on DateTime? @db.Date
+  merged_conversations Json?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -783,6 +785,7 @@ model crm_deals {
   owner_id String?
   notes String?
   closed_at DateTime?
+  lost_reason String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -926,6 +929,7 @@ model products {
   low_stock_at Int?
   description String?
   active Boolean @default(true)
+  supplier_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -995,11 +999,15 @@ model finance_invoices {
   paid_on DateTime? @db.Date
   notes String?
   reminded_at DateTime?
+  paid_amount Decimal @default(0) @db.Decimal(14, 2)
+  slug String?
+  recurring_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
   @@unique([organization_id, number])
+  @@unique([slug])
 }
 
 model finance_expenses {
@@ -1259,4 +1267,123 @@ model agent_threads {
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+}
+
+model sales_quotes {
+  id String @id @default(uuid())
+  organization_id String
+  number Int
+  contact_id String?
+  deal_id String?
+  customer_name String
+  title String
+  items Json
+  subtotal Decimal @default(0) @db.Decimal(14, 2)
+  tax_rate Decimal @default(0) @db.Decimal(5, 2)
+  tax Decimal @default(0) @db.Decimal(14, 2)
+  total Decimal @default(0) @db.Decimal(14, 2)
+  currency String
+  status String @default("draft")
+  valid_until DateTime @db.Date
+  notes String?
+  slug String?
+  viewed_at DateTime?
+  decided_at DateTime?
+  decided_by String?
+  decline_reason String?
+  invoice_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, number])
+  @@unique([slug])
+}
+
+model finance_payments {
+  id String @id @default(uuid())
+  organization_id String
+  invoice_id String
+  amount Decimal @db.Decimal(14, 2)
+  currency String
+  paid_on DateTime @db.Date
+  method String @default("cash")
+  note String?
+  bank_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@index([invoice_id])
+}
+
+model finance_recurring {
+  id String @id @default(uuid())
+  organization_id String
+  kind String @default("invoice")
+  title String
+  contact_id String?
+  customer_name String?
+  items Json?
+  tax_rate Decimal @default(0) @db.Decimal(5, 2)
+  category String?
+  vendor String?
+  amount Decimal @default(0) @db.Decimal(14, 2)
+  every String @default("month")
+  anchor_day Int @default(1)
+  next_on DateTime @db.Date
+  ends_on DateTime? @db.Date
+  send Boolean @default(false)
+  active Boolean @default(true)
+  last_on DateTime? @db.Date
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model finance_budgets {
+  id String @id @default(uuid())
+  organization_id String
+  category String
+  amount Decimal @db.Decimal(14, 2)
+  alerted_month String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, category])
+}
+
+model suppliers {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  contact_person String?
+  email String?
+  phone String?
+  notes String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model purchase_orders {
+  id String @id @default(uuid())
+  organization_id String
+  number Int
+  supplier_id String?
+  warehouse_id String?
+  items Json
+  total Decimal @default(0) @db.Decimal(14, 2)
+  status String @default("draft")
+  expected_on DateTime? @db.Date
+  notes String?
+  receipts Int @default(0)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, number])
 }

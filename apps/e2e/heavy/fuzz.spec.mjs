@@ -40,9 +40,10 @@ test("records: every field, every wrong value", async ({ open }) => {
   const person = await make("employees", { name: "Base" });
   const product = await make("products", { name: "Base", price: 5 });
   const warehouse = await make("warehouses", { name: "Base" });
+  const supplier = await make("suppliers", { name: "Base" });
   const BASE = {
-    contacts: { name: "x", company: "x", email: "x@example.com", phone: "1", status: "lead", source: "x", notes: "x" },
-    deals: { title: "x", contact_id: contact.id, value: 1, stage: "new", expected_close: day(1), owner_id: null, notes: "x" },
+    contacts: { name: "x", company: "x", email: "x@example.com", phone: "1", status: "lead", source: "x", notes: "x", follow_up_on: day() },
+    deals: { title: "x", contact_id: contact.id, value: 1, stage: "new", expected_close: day(1), owner_id: null, notes: "x", lost_reason: "price" },
     activities: { contact_id: contact.id, deal_id: deal.id, kind: "note", content: "x" },
     tasks: { title: "x", notes: "x", due_at: `${day(1)}T10:00:00Z`, assignee_id: null, status: "todo", priority: "low" },
     shifts: { employee_id: person.id, starts_at: "2027-01-01T08:00:00Z", ends_at: "2027-01-01T09:00:00Z", note: "x" },
@@ -54,6 +55,11 @@ test("records: every field, every wrong value", async ({ open }) => {
     orders: { contact_id: contact.id, warehouse_id: warehouse.id, items: [{ product_id: product.id, quantity: 1, price: 1 }], notes: "x" },
     invoices: { contact_id: contact.id, customer_name: "x", items: [{ description: "x", quantity: 1, unit_price: 1 }], tax_rate: 14, issued_on: day(), due_on: day(5), notes: "x" },
     expenses: { spent_on: day(), category: "x", vendor: "x", amount: 1, notes: "x" },
+    quotes: { title: "x", contact_id: contact.id, deal_id: deal.id, customer_name: "x", items: [{ description: "x", quantity: 1, unit_price: 1 }], tax_rate: 14, valid_until: day(5), notes: "x" },
+    recurring: { kind: "invoice", title: "x", contact_id: contact.id, customer_name: "x", items: [{ description: "x", quantity: 1, unit_price: 1 }], tax_rate: 14, category: "x", vendor: "x", amount: 1, every: "month", next_on: day(3), ends_on: day(90), send: true, active: true },
+    budgets: { category: "Base", amount: 5 },
+    suppliers: { name: "x", contact_person: "x", email: "x@example.com", phone: "1", notes: "x" },
+    purchases: { supplier_id: supplier.id, warehouse_id: warehouse.id, items: [{ product_id: product.id, quantity: 1, cost: 1 }], expected_on: day(5), notes: "x" },
     documents: { title: "x", kind: "nda", party: "x", content: "x", status: "draft", starts_on: day(), ends_on: day(5), value: 1 },
     articles: { title: "x", body: "x", published: true },
     reviews: { source: "google", author: "x", rating: 5, content: "x", posted_at: day(), url: "https://example.com", reply: "x", replied: false },
@@ -77,10 +83,10 @@ test("records: every field, every wrong value", async ({ open }) => {
   expect(failures).toEqual([]);
 
   // What was accepted must not have spoiled any page that reads it.
-  const reads = ["/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
+  const reads = ["/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/finance/reports", "/api/sales/follow-ups", "/api/sales/performance", "/api/sales/duplicates", `/api/sales/contacts/${contact.id}`, "/api/stock/insights", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
   const after = await storm(page, [...reads, ...Object.keys(BASE).map((n) => `/api/records/${n}?all=1`)].map((p) => ["GET", p]));
   expect(after.failures).toEqual([]);
-  for (const place of ["/sales", "/sales#contacts", "/sales#forecast", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
+  for (const place of ["/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/finance#recurring", "/finance#budgets", "/finance#reports", "/products#purchases", "/products#insights", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
     await go(page, place);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
@@ -118,6 +124,12 @@ test("actions: every button's request with wrong data", async ({ open }) => {
   const ticket = await api(page, "POST", "/api/support/tickets", { subject: "Target" });
   await api(page, "POST", "/api/finance/bank/import", { csv: `date,text,amount\n${day()},TARGET,-5` });
   const line = (await api(page, "GET", "/api/finance/bank")).lines[0];
+  const sent = await make("invoices", { customer_name: "Target", items: [{ description: "x", quantity: 1, unit_price: 1e9 }] });
+  await api(page, "POST", `/api/finance/invoices/${sent.id}/status`, { status: "sent" });
+  const [here, there] = [await make("warehouses", { name: "Here" }), await make("warehouses", { name: "There" })];
+  const purchase = await make("purchases", { items: [{ product_id: product.id, quantity: 1e6, cost: 1 }] });
+  await api(page, "POST", `/api/stock/purchases/${purchase.id}/order`);
+  const [one, two] = [await make("contacts", { name: "One" }), await make("contacts", { name: "Two" })];
   const step = { type: "notify", text: "x" };
   const ACTIONS = [
     ["POST", "/api/stock/moves", { product_id: product.id, warehouse_id: null, quantity: 1, reason: "purchase", note: "x" }],
@@ -129,6 +141,13 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     ["POST", `/api/finance/invoices/${invoice.id}/status`, { status: "void" }],
     ["POST", "/api/finance/bank/import", { csv: `date,text,amount\n${day()},x,1` }],
     ["POST", `/api/finance/bank/${line.id}/match`, { invoice_id: null, expense_id: null, category: null }],
+    ["POST", `/api/finance/invoices/${sent.id}/payments`, { amount: 1, method: "cash", note: "x", paid_on: day() }],
+    ["POST", "/api/stock/transfer", { product_id: product.id, from: here.id, to: there.id, quantity: 1, note: "x" }],
+    ["POST", "/api/stock/count", { warehouse_id: here.id, counts: [{ product_id: product.id, counted: 1 }] }],
+    ["POST", `/api/stock/purchases/${purchase.id}/receive`, { items: [{ product_id: product.id, quantity: 1 }], expense: true }],
+    ["POST", "/api/stock/reorder", { items: [{ product_id: product.id, quantity: 1 }] }],
+    ["POST", "/api/sales/import", { csv: "name\nx" }],
+    ["POST", `/api/sales/contacts/${one.id}/merge`, { from: two.id }],
     ["POST", "/api/reputation/import", { csv: "text\nx", source: "google" }],
     ["POST", "/api/support/tickets", { subject: "x", body: "x", priority: "low", contact_name: "x", contact_email: "x@example.com", contact_id: null, conversation_id: null }],
     ["PATCH", `/api/records/tickets/${ticket.id}`, { subject: "x", status: "open", priority: "low", assignee_id: null }],

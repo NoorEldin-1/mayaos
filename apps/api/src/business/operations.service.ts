@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { Db } from "../common/db";
 import { PublishQueue } from "../posts/publish.queue";
+import { BillingService } from "./billing.service";
 import { ReputationService } from "./reputation.service";
 import { Actor, addDays, hasRole, today } from "./support";
 
@@ -13,7 +14,7 @@ export interface Attention {
 
 @Injectable()
 export class OperationsService {
-  constructor(private readonly db: Db, private readonly queue: PublishQueue, private readonly reputation: ReputationService) {}
+  constructor(private readonly db: Db, private readonly queue: PublishQueue, private readonly reputation: ReputationService, private readonly billing: BillingService) {}
 
   /** Everything that waits for a person, from every section this person may see. */
   async overview(me: Actor) {
@@ -32,6 +33,9 @@ export class OperationsService {
       count("messages_unread", "/inbox", "medium", this.db.conversations.count({ where: { ...own, unread_count: { gt: 0 } } })),
       count("stock_low", "/products", "medium", this.lowStock(me.org.id)),
       count("invoices_late", "/finance", "high", admin ? this.db.finance_invoices.count({ where: { ...own, status: "sent", due_on: { lt: today() } } }) : none),
+      count("budgets_over", "/finance#budgets", "medium", admin ? this.billing.budgets(me.org.id).then((b) => b.filter((x) => x.spent > x.amount).length) : none),
+      count("purchases_late", "/products#purchases", "medium", admin ? this.db.purchase_orders.count({ where: { ...own, status: "ordered", expected_on: { lt: today() } } }) : none),
+      count("follow_ups", "/sales#follow-up", "medium", this.db.crm_contacts.count({ where: { ...own, follow_up_on: { lte: today() } } })),
       count("contracts_ending", "/legal-advisor", "medium", admin ? this.db.legal_documents.count({ where: { ...own, status: "active", ends_on: { gte: today(), lte: addDays(now, 30) } } }) : none),
       count("leaves_waiting", "/hr", "medium", admin ? this.db.hr_leaves.count({ where: { ...own, status: "pending" } }) : none),
       count("reputation_crisis", "/reputation-intelligence", "high", this.reputation.summary(me.org.id).then((s) => Number(s.crisis))),
@@ -46,7 +50,7 @@ export class OperationsService {
 
   /** What the team and the system did lately. Admin sections stay with admins. */
   async activity(me: Actor) {
-    const hidden = hasRole(me.role, "ADMIN") ? [] : ["employees", "jobs", "candidates", "invoices", "expenses", "documents", "bank", "leaves"];
+    const hidden = hasRole(me.role, "ADMIN") ? [] : ["employees", "jobs", "candidates", "invoices", "expenses", "documents", "bank", "leaves", "recurring", "budgets", "suppliers", "purchases"];
     const rows = await this.db.activity_log.findMany({ where: { organization_id: me.org.id, entity: { notIn: hidden } }, orderBy: { created_at: "desc" }, take: 40 });
     const users = await this.db.users.findMany({ where: { id: { in: rows.flatMap((r) => r.user_id ?? []) }, deleted_at: undefined }, select: { id: true, name: true } });
     return rows.map((r) => ({ id: r.id, action: r.action, entity: r.entity, label: r.label, created_at: r.created_at, user_name: users.find((u) => u.id === r.user_id)?.name ?? null }));

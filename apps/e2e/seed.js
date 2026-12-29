@@ -34,7 +34,7 @@ async function main() {
 /** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
 async function heavy() {
   const password = hashSync("correct-horse", 6);
-  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey"]) {
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy"]) {
     const org = await db.organizations.create({ data: { name: `Studio ${key}` } });
     for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"]]) {
       const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false } });
@@ -78,7 +78,15 @@ async function business(org, user) {
   await db.orders.create({ data: { ...own, number: 1, contact_id: sara.id, items: [{ product_id: beans.id, name: beans.name, quantity: 2, price: 650 }], total: 1300 } });
   const invoice = (number, status, extra) => db.finance_invoices.create({ data: { ...own, number, status, contact_id: sara.id, customer_name: "Nile Studio", currency: "EGP", items: [{ description: "Coffee supply", quantity: 2, unit_price: 5000 }], subtotal: 10000, tax_rate: 14, tax: 1400, total: 11400, issued_on: day(-40), due_on: day(-10), ...extra } });
   await invoice(1, "sent", {});
-  await invoice(2, "paid", { paid_on: day(-15) });
+  const paid = await invoice(2, "paid", { paid_on: day(-15), paid_amount: 11400, slug: "smokeinvoice" });
+  await db.finance_payments.create({ data: { ...own, invoice_id: paid.id, amount: 11400, currency: "EGP", paid_on: day(-15), method: "bank" } });
+  const quote = (number, status, extra) => db.sales_quotes.create({ data: { ...own, number, status, title: "Monthly coffee supply", contact_id: sara.id, customer_name: sara.name, currency: "EGP", items: [{ description: "Beans, roasted every week", quantity: 10, unit_price: 650 }], subtotal: 6500, tax_rate: 14, tax: 910, total: 7410, valid_until: day(10), ...extra } });
+  await quote(1, "sent", { slug: "smokequote" });
+  await quote(2, "declined", { slug: "smokequote2", decided_at: hours(-5), decline_reason: "السعر أعلى من المتوقع" });
+  await db.finance_recurring.create({ data: { ...own, kind: "expense", title: "Shop rent", category: "Rent", amount: 7000, every: "month", next_on: day(9), anchor_day: 1 } });
+  await db.finance_budgets.create({ data: { ...own, category: "Ads", amount: 1000 } });
+  const roaster = await db.suppliers.create({ data: { ...own, name: "محمصة النيل", phone: "+20 122 000 0000" } });
+  await db.purchase_orders.create({ data: { ...own, number: 1, supplier_id: roaster.id, status: "ordered", expected_on: day(-1), items: [{ product_id: beans.id, name: beans.name, quantity: 20, cost: 400, received: 5 }], total: 8000, receipts: 1 } });
   await db.finance_expenses.create({ data: { ...own, spent_on: day(-12), category: "Rent", vendor: "Building", amount: 7000 } });
   await db.bank_transactions.create({ data: { ...own, booked_on: day(-1), description: "TRANSFER NILE STUDIO", amount: 11400, fingerprint: "1" } });
   await db.legal_documents.create({ data: { ...own, title: "Supply agreement", kind: "service", party: "Nile Studio", content: "1. The supplier delivers every month.", status: "active", ends_on: day(20) } });

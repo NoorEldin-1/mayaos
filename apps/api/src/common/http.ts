@@ -90,6 +90,11 @@ export class ErrorFilter implements ExceptionFilter {
       res.status(404).json({ message: "Not found." });
       return;
     }
+    // The same thing was saved twice at the same moment.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      res.status(409).json({ message: "This already exists. Refresh the page." });
+      return;
+    }
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2024", "P2028", "P2034"].includes(error.code)) {
       this.log.warn(`Database busy: ${error.message}`);
       res.status(503).json({ message: "The server is busy. Please try again in a moment." });

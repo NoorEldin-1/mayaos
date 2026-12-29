@@ -11,7 +11,7 @@ import { Form, inputClass, Loading, post, Row, useApi, useWords } from './kit';
 import { messageOf } from './messages';
 import { useVoice } from './voice';
 
-function Frame({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
+export function Frame({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
     return (
         <div className="min-h-dvh bg-carbon-0 text-carbon-900 [overflow-wrap:anywhere]">
             <Head title={title} />
@@ -24,12 +24,12 @@ function Frame({ title, children, wide }: { title: string; children: ReactNode; 
     );
 }
 
-function Missing({ error }: { error: string | null }) {
+export function Missing({ error }: { error: string | null }) {
     const { tr } = useWords();
     return <Frame title="MayaOS">{error ? <p className="py-16 text-center text-body text-carbon-600">{tr('This page is not available.', 'هذه الصفحة غير متاحة.')}</p> : <Loading />}</Frame>;
 }
 
-function Thanks({ text }: { text: string }) {
+export function Thanks({ text }: { text: string }) {
     return <p role="status" className="flex items-start gap-3 rounded-2xl border border-success-border bg-success-bg p-5 text-body-sm"><CheckCircle2 size={20} className="mt-0.5 shrink-0 text-success" />{text}</p>;
 }
 

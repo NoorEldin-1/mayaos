@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, ArrowDownUp, Landmark, Printer, TrendingUp, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowDownUp, Landmark, TrendingUp, Wallet } from 'lucide-react';
 import { ChangeEvent, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
@@ -8,7 +8,10 @@ import Panel from '@components/UI/Panel';
 import { useOrganization } from '@hooks/useOrganization';
 import { cn } from '@/lib/utils';
 import { Back, Badge, Bars, Columns, Empty, Field, inputClass, isoToday, Loading, Option, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
+import { readCsv } from './csv';
 import { Lines } from './lines';
+import { Budgets, Payments, Recurring, Reports } from './finance-more';
+import { Paper, PrintButton } from './paper';
 import { useSettings } from './shared';
 
 const STATUS: readonly Option[] = [['draft', ['Draft', 'مسودة']], ['sent', ['Sent', 'مرسلة']], ['paid', ['Paid', 'مدفوعة']], ['void', ['Void', 'ملغاة']]];
@@ -56,54 +59,23 @@ function Overview({ go }: { go: (tab: string) => void }) {
     );
 }
 
-/** The invoice as the customer sees it. Printing gives a PDF. */
-function Invoice({ row, onBack }: { row: Row; onBack: () => void }) {
-    const { tr, money, day, label, num } = useWords();
+/** The invoice as the customer sees it, with its payments and link. Printing gives a PDF. */
+function Invoice({ row: first, onBack }: { row: Row; onBack: () => void }) {
+    const { tr, day, label } = useWords();
     const org = useOrganization();
-    const cash = (n: number) => money(n, row.currency);
-    const print = () => {
-        const page = window.open('', '_blank', 'width=800,height=900');
-        const source = document.getElementById('invoice');
-        if (!page || !source) return;
-        const root = page.document.documentElement;
-        root.lang = document.documentElement.lang;
-        root.dir = document.documentElement.dir;
-        page.document.title = `${tr('Invoice', 'فاتورة')} ${row.number}`;
-        const style = page.document.createElement('style');
-        style.textContent = 'body{font:14px/1.6 system-ui,sans-serif;color:#141414;padding:40px;max-width:760px;margin:auto}h2{font-size:26px;margin:0}table{width:100%;border-collapse:collapse;margin:28px 0}th,td{padding:10px 6px;border-bottom:1px solid #ddd;text-align:start}.e{text-align:end}dl{display:grid;grid-template-columns:auto auto;gap:4px 24px;justify-content:start}dd{margin:0}header{display:flex;justify-content:space-between;gap:24px}';
-        page.document.head.append(style);
-        page.document.body.append(page.document.importNode(source, true));
-        page.focus();
-        page.print();
-    };
+    const [row, setRow] = useState(first);
     return (
         <>
-            <div className="flex items-start justify-between gap-3"><Back onClick={onBack} /><Button variant="secondary" size="sm" onClick={print}><Printer size={15} />{tr('Print or save as PDF', 'طباعة أو حفظ PDF')}</Button></div>
-            <Panel bodyClassName="p-5 sm:p-8">
-                <div id="invoice">
-                    <header className="flex flex-wrap justify-between gap-6">
-                        <div><h2 className="font-display text-2xl font-bold">{tr('Invoice', 'فاتورة')} #{row.number}</h2><p dir="auto" className="text-carbon-600">{org?.name}</p></div>
-                        <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-body-sm">
-                            <dt className="text-carbon-500">{tr('Customer', 'العميل')}</dt><dd dir="auto" className="font-medium">{row.customer_name}</dd>
-                            <dt className="text-carbon-500">{tr('Date', 'التاريخ')}</dt><dd>{day(row.issued_on)}</dd>
-                            <dt className="text-carbon-500">{tr('Due', 'الاستحقاق')}</dt><dd>{day(row.due_on)}</dd>
-                            <dt className="text-carbon-500">{tr('Status', 'الحالة')}</dt><dd>{label(STATUS, row.status)}</dd>
-                        </dl>
-                    </header>
-                    <div className="relative mt-8 overflow-x-auto">
-                        <table className="w-full text-body-sm">
-                            <thead><tr className="border-b border-carbon-200 text-xs text-carbon-500"><th className="py-2 text-start font-medium">{tr('Description', 'الوصف')}</th><th className="e px-2 py-2 text-end font-medium">{tr('Qty', 'الكمية')}</th><th className="e px-2 py-2 text-end font-medium">{tr('Price', 'السعر')}</th><th className="e py-2 text-end font-medium">{tr('Total', 'الإجمالي')}</th></tr></thead>
-                            <tbody>
-                                {row.items.map((i: Row, n: number) => <tr key={n} className="border-b border-carbon-100 tabular-nums"><td dir="auto" className="py-2">{i.description}</td><td className="e px-2 py-2 text-end">{num(i.quantity, 2)}</td><td className="e px-2 py-2 text-end">{cash(i.unit_price)}</td><td className="e py-2 text-end">{cash(i.quantity * i.unit_price)}</td></tr>)}
-                                <tr className="tabular-nums"><td colSpan={3} className="e pt-4 text-end text-carbon-500">{tr('Subtotal', 'المجموع')}</td><td className="e pt-4 text-end">{cash(row.subtotal)}</td></tr>
-                                <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Tax', 'الضريبة')} {num(row.tax_rate, 2)}%</td><td className="e text-end">{cash(row.tax)}</td></tr>
-                                <tr className="text-body font-bold tabular-nums"><td colSpan={3} className="e py-2 text-end">{tr('Total', 'الإجمالي')}</td><td className="e py-2 text-end"><b>{cash(row.total)}</b></td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    {row.notes && <p dir="auto" className="mt-6 whitespace-pre-wrap text-body-sm text-carbon-600">{row.notes}</p>}
-                </div>
-            </Panel>
+            <div className="flex items-start justify-between gap-3"><Back onClick={onBack} /><PrintButton id="invoice" title={`${tr('Invoice', 'فاتورة')} ${row.number}`} /></div>
+            <div className="space-y-5">
+                <Panel bodyClassName="p-5 sm:p-8">
+                    <Paper
+                        title={tr('Invoice', 'فاتورة')} business={org?.name} row={row}
+                        facts={[[tr('Customer', 'العميل'), row.customer_name], [tr('Date', 'التاريخ'), day(row.issued_on)], [tr('Due', 'الاستحقاق'), day(row.due_on)], [tr('Status', 'الحالة'), label(STATUS, row.status)]]}
+                    />
+                </Panel>
+                {['sent', 'paid'].includes(row.status) && <Payments row={row} onChange={setRow} />}
+            </div>
         </>
     );
 }
@@ -134,7 +106,7 @@ function Invoices({ settings }: { settings: Row | null }) {
             columns={[
                 { key: 'number', label: ['Invoice', 'الفاتورة'], render: (r) => `#${r.number}` },
                 { key: 'customer_name', label: ['Customer', 'العميل'], render: (r) => <span dir="auto">{r.customer_name}</span> },
-                { key: 'status', label: ['Status', 'الحالة'], render: (r) => (late(r) ? <Badge tone="bad">{tr('Overdue', 'متأخرة')}</Badge> : <Badge tone={TONE[r.status]}>{label(STATUS, r.status)}</Badge>) },
+                { key: 'status', label: ['Status', 'الحالة'], render: (r) => (late(r) ? <Badge tone="bad">{tr('Overdue', 'متأخرة')}</Badge> : r.status === 'sent' && r.paid_amount > 0 ? <Badge tone="info">{tr('Partly paid', 'مدفوعة جزئيًا')}</Badge> : <Badge tone={TONE[r.status]}>{label(STATUS, r.status)}</Badge>) },
                 { key: 'due_on', label: ['Due', 'الاستحقاق'], render: (r) => day(r.due_on) },
                 { key: 'total', label: ['Total', 'الإجمالي'], end: true, render: (r) => money(r.total, r.currency) },
             ]}
@@ -142,7 +114,7 @@ function Invoices({ settings }: { settings: Row | null }) {
                 <>
                     {r.status === 'draft' && <Button size="sm" loading={busy === `${r.id}sent`} onClick={() => set(r, 'sent', reload)}>{tr('Mark as sent', 'تم الإرسال')}</Button>}
                     {r.status === 'sent' && <Button size="sm" loading={busy === `${r.id}paid`} onClick={() => set(r, 'paid', reload)}>{tr('Mark as paid', 'تم الدفع')}</Button>}
-                    {r.status === 'sent' && <Button size="sm" variant="ghost" loading={busy === `${r.id}void`} onClick={() => set(r, 'void', reload)}>{tr('Void', 'إلغاء')}</Button>}
+                    {r.status === 'sent' && !r.paid_amount && <Button size="sm" variant="ghost" loading={busy === `${r.id}void`} onClick={() => set(r, 'void', reload)}>{tr('Void', 'إلغاء')}</Button>}
                     {r.status === 'paid' && <Button size="sm" variant="ghost" loading={busy === `${r.id}sent`} onClick={() => set(r, 'sent', reload)}>{tr('Undo payment', 'تراجع عن الدفع')}</Button>}
                 </>
             )}
@@ -157,19 +129,6 @@ const EXPENSE: Field[] = [
     { name: 'vendor', label: ['Paid to', 'المدفوع له'], half: true },
     { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea', rows: 2 },
 ];
-
-/** Reads a CSV file as text; Arabic files from older Excel are not in UTF-8. */
-export async function readCsv(file: File): Promise<string> {
-    const bytes = await file.arrayBuffer();
-    const [a, b] = new Uint8Array(bytes);
-    // "Unicode text" from Excel.
-    if (a === 0xff && b === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
-    try {
-        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    } catch {
-        return new TextDecoder('windows-1256').decode(bytes);
-    }
-}
 
 function Bank({ currency }: { currency: string }) {
     const { tr, money, day } = useWords();
@@ -233,7 +192,7 @@ function Bank({ currency }: { currency: string }) {
 export default function Finance() {
     const { money, day } = useWords();
     return (
-        <Section admin module="finance" tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'invoices', label: ['Invoices', 'الفواتير'] }, { key: 'expenses', label: ['Expenses', 'المصروفات'] }, { key: 'bank', label: ['Bank', 'البنك'] }]}>
+        <Section admin module="finance" tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'invoices', label: ['Invoices', 'الفواتير'] }, { key: 'expenses', label: ['Expenses', 'المصروفات'] }, { key: 'bank', label: ['Bank', 'البنك'] }, { key: 'recurring', label: ['Repeating', 'المتكررة'] }, { key: 'budgets', label: ['Budgets', 'الميزانيات'] }, { key: 'reports', label: ['Reports', 'التقارير'] }]}>
             {(tab, go) => <Body tab={tab} go={go} money={money} day={day} />}
         </Section>
     );
@@ -244,6 +203,9 @@ function Body({ tab, go, money, day }: { tab: string; go: (tab: string) => void;
     if (tab === 'overview') return <Overview go={go} />;
     if (tab === 'invoices') return <Invoices settings={settings} />;
     if (tab === 'bank') return <Bank currency={currency} />;
+    if (tab === 'recurring') return <Recurring settings={settings} />;
+    if (tab === 'budgets') return <Budgets currency={currency} />;
+    if (tab === 'reports') return <Reports />;
     return (
         <Records
             resource="expenses" fields={EXPENSE} defaults={{ spent_on: isoToday() }} add={['Add an expense', 'إضافة مصروف']}

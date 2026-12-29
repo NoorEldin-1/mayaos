@@ -6,7 +6,9 @@ import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
-import { Back, Badge, Bars, Empty, Field, Form, inputClass, Loading, Option, patch, post, Records, Row, Section, useApi, useDialogs, useRun, useWords } from './kit';
+import { Back, Badge, Bars, Empty, Field, Form, inputClass, Loading, Option, isoToday, patch, post, Records, Row, Section, useApi, useDialogs, useRun, useWords } from './kit';
+import { Customer, DuplicatesButton, FollowUps, ImportContacts, LOST, Performance } from './customer';
+import { QUOTE_FIELDS, QuoteBadge, Quotes } from './quotes';
 import { CONTACT_FIELDS, CONTACT_STATUS, SOURCES, useSettings } from './shared';
 
 const STAGES: readonly Option[] = [
@@ -19,7 +21,8 @@ const DEAL: Field[] = [
     { name: 'owner_id', label: ['Owner', 'المسؤول'], type: 'member', half: true },
     { name: 'value', label: ['Value', 'القيمة'], type: 'number', half: true },
     { name: 'expected_close', label: ['Expected close', 'الإغلاق المتوقع'], type: 'date', half: true },
-    { name: 'stage', label: ['Stage', 'المرحلة'], type: 'select', options: STAGES },
+    { name: 'stage', label: ['Stage', 'المرحلة'], type: 'select', options: STAGES, half: true },
+    { name: 'lost_reason', label: ['If lost, why?', 'إن خسرتها، لماذا؟'], type: 'select', options: LOST, half: true, when: (v) => v.stage === 'lost' },
     { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea' },
 ];
 
@@ -53,6 +56,29 @@ function Timeline({ by, id }: { by: 'contact_id' | 'deal_id'; id: string }) {
     );
 }
 
+/** Offers sent for a deal. Accepting one wins it. */
+function DealQuotes({ deal }: { deal: Row }) {
+    const { tr, money } = useWords();
+    const dialogs = useDialogs();
+    const { settings } = useSettings();
+    const { notice } = useRun();
+    const { data, reload } = useApi<Row>(`/api/records/quotes?all=1&deal_id=${deal.id}`);
+    const add = () =>
+        dialogs.form(tr('New quote', 'عرض سعر جديد'), {
+            fields: QUOTE_FIELDS.filter((f) => f.name !== 'deal_id'),
+            initial: { title: deal.title, contact_id: deal.contact_id, items: [{ description: deal.title, quantity: 1, unit_price: deal.value }], tax_rate: settings?.tax_rate, valid_until: isoToday(14) },
+            save: (body) => post('/api/records/quotes', { ...body, deal_id: deal.id }),
+            onDone: () => { reload(); notice(tr('Saved as a draft. Send it from the Quotes tab.', 'حُفظ كمسودة. أرسله من تبويب عروض الأسعار.')); },
+        });
+    return (
+        <Panel title={tr('Quotes', 'عروض الأسعار')} action={<Button size="sm" variant="secondary" onClick={add}>{tr('New quote', 'عرض سعر جديد')}</Button>}>
+            {!data?.data.length ? <p className="text-body-sm text-carbon-500">{tr('No quotes for this deal yet.', 'لا توجد عروض لهذه الصفقة بعد.')}</p> : (
+                <ul className="divide-y divide-carbon-100 text-body-sm">{data.data.map((q: Row) => <li key={q.id} className="flex items-center justify-between gap-3 py-2"><span className="tabular-nums">#{q.number} · {money(q.total, q.currency)}</span><QuoteBadge row={q} /></li>)}</ul>
+            )}
+        </Panel>
+    );
+}
+
 function Deal({ id, contacts, currency, onBack, onChanged }: { id: string; contacts: Row[]; currency: string; onBack: () => void; onChanged: () => void }) {
     const { tr, money, day, label, lang } = useWords();
     const { data: deal, error, reload } = useApi<Row>(`/api/records/deals/${id}`);
@@ -73,6 +99,7 @@ function Deal({ id, contacts, currency, onBack, onChanged }: { id: string; conta
                             <div><dt className="text-carbon-500">{tr('Stage', 'المرحلة')}</dt><dd className="mt-0.5"><Badge tone={deal.stage === 'won' ? 'good' : deal.stage === 'lost' ? 'bad' : 'neutral'}>{label(STAGES, deal.stage)}</Badge></dd></div>
                             <div><dt className="text-carbon-500">{tr('Contact', 'العميل')}</dt><dd dir="auto" className="mt-0.5">{contact?.name ?? '—'}</dd></div>
                             <div><dt className="text-carbon-500">{tr('Expected close', 'الإغلاق المتوقع')}</dt><dd className="mt-0.5">{day(deal.expected_close)}</dd></div>
+                            {deal.stage === 'lost' && <div><dt className="text-carbon-500">{tr('Why it was lost', 'سبب الخسارة')}</dt><dd className="mt-0.5">{label(LOST, deal.lost_reason ?? '')}</dd></div>}
                         </dl>
                         {deal.notes && <p dir="auto" className="mt-4 whitespace-pre-wrap border-t border-carbon-100 pt-4 text-body-sm text-carbon-700">{deal.notes}</p>}
                     </Panel>
@@ -86,6 +113,7 @@ function Deal({ id, contacts, currency, onBack, onChanged }: { id: string; conta
                         )}
                         <Button variant="secondary" loading={busy === 'advice'} onClick={() => void run('advice', () => post(`/api/sales/deals/${id}/advice`, { language: lang })).then((r) => r && setAdvice(r))}><Lightbulb size={16} />{tr('Suggest the next step', 'اقترح الخطوة التالية')}</Button>
                     </Panel>
+                    <DealQuotes deal={deal} />
                 </div>
                 <Timeline by="deal_id" id={id} />
             </div>
@@ -93,13 +121,12 @@ function Deal({ id, contacts, currency, onBack, onChanged }: { id: string; conta
     );
 }
 
-function Pipeline({ currency, onChanged }: { currency: string; onChanged: () => void }) {
+function Pipeline({ currency, onChanged, open, setOpen }: { currency: string; onChanged: () => void; open: string | null; setOpen: (id: string | null) => void }) {
     const { tr, say, money, day } = useWords();
     const dialogs = useDialogs();
     const { run, notice } = useRun();
     const deals = useApi<Row>('/api/records/deals?all=1');
     const contacts = useApi<Row>('/api/records/contacts?all=1');
-    const [open, setOpen] = useState<string | null>(null);
     const rows: Row[] = deals.data?.data ?? [];
     const changed = () => { deals.reload(); onChanged(); };
     const add = () => dialogs.form(tr('Add a deal', 'إضافة صفقة'), { fields: DEAL, save: (body) => post('/api/records/deals', body), onDone: changed });
@@ -153,31 +180,13 @@ function Pipeline({ currency, onChanged }: { currency: string; onChanged: () => 
     );
 }
 
-function Contacts({ onChanged }: { onChanged: () => void }) {
+function Contacts({ onChanged, open, setOpen }: { onChanged: () => void; open: string | null; setOpen: (id: string | null) => void }) {
     const { tr, label } = useWords();
     const { busy, run, notice } = useRun();
-    const [open, setOpen] = useState<Row | null>(null);
-    if (open) {
-        return (
-            <>
-                <Back onClick={() => setOpen(null)} />
-                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-                    <Panel title={<span dir="auto">{open.name}</span>} sub={open.company}>
-                        <dl className="space-y-3 text-body-sm">
-                            <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Email', 'البريد')}</dt><dd className="min-w-0 text-end [overflow-wrap:anywhere]">{open.email ? <a dir="ltr" className="underline underline-offset-2" href={`mailto:${open.email}`}>{open.email}</a> : '—'}</dd></div>
-                            <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Phone', 'الهاتف')}</dt><dd className="min-w-0 text-end [overflow-wrap:anywhere]">{open.phone ? <a dir="ltr" className="underline underline-offset-2" href={`tel:${open.phone}`}>{open.phone}</a> : '—'}</dd></div>
-                            <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Source', 'المصدر')}</dt><dd>{label(SOURCES, open.source)}</dd></div>
-                        </dl>
-                        {open.notes && <p dir="auto" className="mt-4 whitespace-pre-wrap border-t border-carbon-100 pt-4 text-body-sm text-carbon-700">{open.notes}</p>}
-                    </Panel>
-                    <Timeline by="contact_id" id={open.id} />
-                </div>
-            </>
-        );
-    }
+    if (open) return <Customer id={open} onBack={() => setOpen(null)} timeline={<Timeline by="contact_id" id={open} />} />;
     return (
         <Records
-            resource="contacts" fields={CONTACT_FIELDS} add={['Add a contact', 'إضافة عميل']} onOpen={setOpen} onChanged={onChanged}
+            resource="contacts" fields={CONTACT_FIELDS} add={['Add a contact', 'إضافة عميل']} onOpen={(r) => setOpen(r.id)} onChanged={onChanged}
             empty={['No contacts yet. Add one, or bring in everyone who wrote to you in the inbox.', 'لا يوجد عملاء بعد. أضف عميلًا، أو استورد كل من راسلك في صندوق الوارد.']}
             filters={[{ name: 'status', label: ['Status', 'الحالة'], options: CONTACT_STATUS }, { name: 'source', label: ['Source', 'المصدر'], options: SOURCES }]}
             columns={[
@@ -188,9 +197,13 @@ function Contacts({ onChanged }: { onChanged: () => void }) {
                 { key: 'source', label: ['Source', 'المصدر'], render: (r) => label(SOURCES, r.source) },
             ]}
             toolbar={(reload) => (
+                <>
                 <Button variant="secondary" loading={busy === 'import'} onClick={() => void run('import', async () => post<{ imported: number }>('/api/sales/import-inbox')).then((r) => { if (r) { notice(tr(`${r.imported} contacts added from the inbox.`, `أُضيف ${r.imported} من صندوق الوارد.`)); reload(); } })}>
                     <Inbox size={16} />{tr('From the inbox', 'من صندوق الوارد')}
                 </Button>
+                <ImportContacts onDone={reload} />
+                <DuplicatesButton onDone={reload} />
+                </>
             )}
         />
     );
@@ -200,12 +213,17 @@ export default function Sales() {
     const { tr, money, month } = useWords();
     const { currency } = useSettings();
     const { data: summary, reload } = useApi<Row>('/api/sales/summary');
+    const [contact, setContact] = useState<string | null>(null);
+    const [deal, setDeal] = useState<string | null>(null);
     return (
-        <Section module="sales" tabs={[{ key: 'pipeline', label: ['Pipeline', 'الصفقات'] }, { key: 'contacts', label: ['Contacts', 'العملاء'] }, { key: 'forecast', label: ['Forecast', 'التوقعات'] }]}>
-            {(tab) => (
+        <Section module="sales" tabs={[{ key: 'pipeline', label: ['Pipeline', 'الصفقات'] }, { key: 'contacts', label: ['Contacts', 'العملاء'] }, { key: 'follow-up', label: ['Follow-up', 'المتابعة'] }, { key: 'quotes', label: ['Quotes', 'عروض الأسعار'] }, { key: 'forecast', label: ['Forecast', 'التوقعات'] }, { key: 'performance', label: ['Performance', 'الأداء'] }]}>
+            {(tab, go) => (
                 <>
-                    {tab === 'pipeline' && <Pipeline currency={currency} onChanged={reload} />}
-                    {tab === 'contacts' && <Contacts onChanged={reload} />}
+                    {tab === 'pipeline' && <Pipeline currency={currency} onChanged={reload} open={deal} setOpen={setDeal} />}
+                    {tab === 'contacts' && <Contacts onChanged={reload} open={contact} setOpen={setContact} />}
+                    {tab === 'follow-up' && <FollowUps currency={currency} openContact={(id) => { setContact(id); go('contacts'); }} openDeal={(id) => { setDeal(id); go('pipeline'); }} />}
+                    {tab === 'quotes' && <Quotes onChanged={reload} />}
+                    {tab === 'performance' && <Performance currency={currency} />}
                     {tab === 'forecast' && (!summary ? <Loading /> : (
                         <div className="space-y-5">
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

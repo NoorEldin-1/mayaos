@@ -5,13 +5,13 @@ import { chromium } from "playwright";
 const BASE = "http://localhost:3000";
 const PUBLIC = [
   "/", "/pricing", "/agent", "/tools", "/compare", "/enterprise", "/hiring", "/blog", "/news", "/terms-of-service", "/privacy-policy", "/features", "/about", "/contact",
-  "/docs", "/status", "/data-deletion-instructions", "/help/smoketest", "/s/smoketest", "/call/smoketest", "/register", "/forgot-password", "/login",
+  "/docs", "/status", "/data-deletion-instructions", "/help/smoketest", "/s/smoketest", "/call/smoketest", "/quote/smokequote", "/quote/smokequote2", "/invoice/smokeinvoice", "/register", "/forgot-password", "/login",
 ];
 const PRIVATE = [
   "/dashboard", "/calendar", "/inbox", "/marketing", "/strategy", "/analytics", "/media", "/ads", "/ads-manager", "/tiktok-ads-manager", "/linkedin-ads-manager",
   "/twitter-ads-manager", "/google-ads-manager", "/integrations", "/profile", "/billing", "/settings", "/settings/team", "/admin", "/admin/users", "/posts/ctestpost1",
-  "/operations-hub", "/operations-hub#settings", "/sales", "/sales#contacts", "/sales#forecast", "/hr", "/hr#leaves", "/hr#hiring", "/hr#me", "/finance", "/finance#invoices", "/finance#expenses", "/finance#bank",
-  "/products", "/products#stock", "/products#orders", "/time", "/time#tasks", "/time#shifts", "/legal-advisor", "/support", "/support#articles", "/support#help", "/call-center", "/call-center#setup",
+  "/operations-hub", "/operations-hub#settings", "/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/hr", "/hr#leaves", "/hr#hiring", "/hr#me", "/finance", "/finance#invoices", "/finance#expenses", "/finance#bank", "/finance#recurring", "/finance#budgets", "/finance#reports",
+  "/products", "/products#stock", "/products#orders", "/products#purchases", "/products#suppliers", "/products#insights", "/time", "/time#tasks", "/time#shifts", "/legal-advisor", "/support", "/support#articles", "/support#help", "/call-center", "/call-center#setup",
   "/website", "/website#pages", "/smart-automations", "/smart-automations#runs", "/reputation-intelligence", "/reputation-intelligence#reviews", "/google-scoring", "/usage", "/ai-agent",
 ];
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 360, height: 640 } };
