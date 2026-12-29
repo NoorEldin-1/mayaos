@@ -36,5 +36,5 @@ export const ENTITIES: Record<string, Words> = {
     employees: ['employee', 'موظف'], leaves: ['leave', 'إجازة'], jobs: ['job', 'وظيفة'], candidates: ['candidate', 'مرشح'], products: ['product', 'منتج'],
     warehouses: ['warehouse', 'مستودع'], orders: ['order', 'طلب'], invoices: ['invoice', 'فاتورة'], expenses: ['expense', 'مصروف'], bank: ['bank line', 'حركة بنكية'],
     documents: ['document', 'مستند'], tickets: ['ticket', 'تذكرة'], articles: ['article', 'مقال'], calls: ['call', 'مكالمة'], reviews: ['review', 'رأي'],
-    pages: ['page', 'صفحة'], automations: ['automation', 'أتمتة'], quotes: ['quote', 'عرض سعر'], recurring: ['repeating item', 'بند متكرر'], budgets: ['budget', 'ميزانية'], suppliers: ['supplier', 'مورد'], purchases: ['purchase', 'أمر شراء'],
+    pages: ['page', 'صفحة'], automations: ['automation', 'أتمتة'], quotes: ['quote', 'عرض سعر'], recurring: ['repeating item', 'بند متكرر'], budgets: ['budget', 'ميزانية'], suppliers: ['supplier', 'مورد'], purchases: ['purchase', 'أمر شراء'], projects: ['project', 'مشروع'], shifts: ['shift', 'وردية'], comments: ['comment', 'تعليق'], papers: ['paper', 'وثيقة'], appraisals: ['review', 'تقييم'], macros: ['ready reply', 'رد جاهز'], templates: ['template', 'نموذج'], obligations: ['date', 'موعد'],
 };

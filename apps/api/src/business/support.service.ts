@@ -4,6 +4,7 @@ import { Db } from "../common/db";
 import { cut } from "../common/http";
 import { Events } from "./events";
 import { nextNumber, slaFrom } from "./resources";
+import { settingsOf } from "./support";
 
 export interface NewTicket {
   subject: string;
@@ -22,9 +23,10 @@ export class SupportService {
   constructor(private readonly db: Db, private readonly events: Events) {}
 
   async open(org: Pick<organizations, "id">, { body, ...data }: NewTicket, userId: string | null, options: { quiet?: boolean } = {}): Promise<support_tickets> {
+    const { sla_hours } = await settingsOf(this.db, org.id);
     const ticket = await this.db.$transaction(async (tx) => {
       const row = await tx.support_tickets.create({
-        data: { ...data, subject: cut(data.subject, 255), organization_id: org.id, number: await nextNumber(tx, "support_tickets", org.id), due_at: slaFrom(data.priority) },
+        data: { ...data, subject: cut(data.subject, 255), organization_id: org.id, number: await nextNumber(tx, "support_tickets", org.id), due_at: slaFrom(data.priority, sla_hours) },
       });
       if (body) await tx.support_messages.create({ data: { organization_id: org.id, ticket_id: row.id, author: "customer", body } });
       return row;

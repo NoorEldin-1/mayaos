@@ -749,6 +749,8 @@ model business_settings {
   call_transfer String?
   ai_monthly_limit Int?
   google_checklist Json?
+  sla_hours Json?
+  onboarding Json?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -818,6 +820,10 @@ model work_tasks {
   source String?
   completed_at DateTime?
   reminded_at DateTime?
+  project_id String?
+  checklist Json @default("[]")
+  repeat String?
+  repeated Boolean @default(false)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -833,6 +839,8 @@ model time_entries {
   billable Boolean @default(false)
   started_at DateTime
   ended_at DateTime?
+  project_id String?
+  invoice_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -865,6 +873,7 @@ model hr_employees {
   status String @default("active")
   user_id String?
   leave_days Int @default(21)
+  onboarding Json @default("[]")
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -894,10 +903,13 @@ model hr_jobs {
   department String?
   description String?
   status String @default("open")
+  published Boolean @default(false)
+  slug String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@unique([slug])
 }
 
 model hr_candidates {
@@ -912,6 +924,8 @@ model hr_candidates {
   score Int?
   assessment Json?
   employee_id String?
+  source String @default("manual")
+  link String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -1055,10 +1069,18 @@ model legal_documents {
   value Decimal? @db.Decimal(14, 2)
   review Json?
   reminded_at DateTime?
+  slug String?
+  sent_at DateTime?
+  viewed_at DateTime?
+  signed_at DateTime?
+  signed_by String?
+  signed_hash String?
+  renews_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@unique([slug])
 }
 
 model support_tickets {
@@ -1077,11 +1099,18 @@ model support_tickets {
   due_at DateTime?
   first_reply_at DateTime?
   solved_at DateTime?
+  tags Json @default("[]")
+  merged_into String?
+  rate_slug String?
+  rating Int?
+  rating_note String?
+  rated_at DateTime?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
   @@unique([organization_id, number])
+  @@unique([rate_slug])
 }
 
 model support_messages {
@@ -1386,4 +1415,162 @@ model purchase_orders {
 
   @@index([organization_id, created_at])
   @@unique([organization_id, number])
+}
+
+model time_projects {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  contact_id String?
+  budget_hours Decimal? @db.Decimal(10, 2)
+  rate Decimal? @db.Decimal(14, 2)
+  status String @default("active")
+  notes String?
+  alerted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model work_comments {
+  id String @id @default(uuid())
+  organization_id String
+  task_id String
+  user_id String
+  body String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@index([task_id])
+}
+
+model hr_attendance {
+  id String @id @default(uuid())
+  organization_id String
+  employee_id String
+  day DateTime @db.Date
+  in_at DateTime
+  out_at DateTime?
+  late_minutes Int @default(0)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([employee_id, day])
+}
+
+model hr_payslips {
+  id String @id @default(uuid())
+  organization_id String
+  employee_id String
+  month String
+  base Decimal @db.Decimal(14, 2)
+  lines Json @default("[]")
+  unpaid_days Int @default(0)
+  unpaid Decimal @default(0) @db.Decimal(14, 2)
+  net Decimal @db.Decimal(14, 2)
+  status String @default("draft")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([employee_id, month])
+}
+
+model hr_papers {
+  id String @id @default(uuid())
+  organization_id String
+  employee_id String
+  title String
+  number String?
+  url String?
+  expires_on DateTime? @db.Date
+  reminded_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model hr_appraisals {
+  id String @id @default(uuid())
+  organization_id String
+  employee_id String
+  period String
+  scores Json @default("{}")
+  good String?
+  improve String?
+  goals String?
+  shared Boolean @default(false)
+  user_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model support_macros {
+  id String @id @default(uuid())
+  organization_id String
+  title String
+  body String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model support_searches {
+  id String @id @default(uuid())
+  organization_id String
+  query String
+  count Int @default(1)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, query])
+}
+
+model legal_versions {
+  id String @id @default(uuid())
+  organization_id String
+  document_id String
+  number Int
+  content String
+  user_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([document_id, number])
+}
+
+model legal_templates {
+  id String @id @default(uuid())
+  organization_id String
+  title String
+  kind String @default("contract")
+  content String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model legal_obligations {
+  id String @id @default(uuid())
+  organization_id String
+  document_id String
+  title String
+  due_on DateTime @db.Date
+  done Boolean @default(false)
+  reminded_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@index([document_id])
 }

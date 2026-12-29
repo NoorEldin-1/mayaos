@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
+import { ContractLife, Dates, Templates } from './contract';
 import { Back, Badge, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
 
 const KINDS: readonly Option[] = [
@@ -24,7 +25,7 @@ const DETAILS: Field[] = [
     { name: 'ends_on', label: ['Ends', 'ينتهي'], type: 'date', half: true, hint: ['Admins are reminded 30 days before.', 'يصل تذكير للمديرين قبلها بـ30 يومًا.'] },
 ];
 
-function Document({ id, onBack }: { id: string; onBack: () => void }) {
+function Document({ id, onBack, onOpen }: { id: string; onBack: () => void; onOpen: (id: string) => void }) {
     const { tr, label, lang } = useWords();
     const { data, error, reload } = useApi<Row>(`/api/records/documents/${id}`);
     const { busy, run } = useRun();
@@ -38,10 +39,11 @@ function Document({ id, onBack }: { id: string; onBack: () => void }) {
             <Back onClick={onBack} />
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-5">
                 <Panel className="lg:col-span-3" title={<span dir="auto">{data.title}</span>} sub={[label(KINDS, data.kind), data.party].filter(Boolean).join(' · ')} action={<Button size="sm" variant="secondary" onClick={() => dialogs.form(tr('Document details', 'بيانات المستند'), { fields: DETAILS, initial: data, keepEmpty: true, save: (body) => patch(`/api/records/documents/${id}`, body), onDone: reload })}>{tr('Details', 'البيانات')}</Button>}>
-                    <textarea dir="auto" aria-label={tr('Document text', 'نص المستند')} rows={24} value={text ?? data.content} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-3 leading-7')} />
+                    <textarea dir="auto" aria-label={tr('Document text', 'نص المستند')} rows={24} readOnly={Boolean(data.slug)} value={text ?? data.content} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-3 leading-7')} />
                     <div className="mt-3 flex justify-end"><Button disabled={!changed} loading={busy === 'save'} onClick={() => void run('save', () => patch(`/api/records/documents/${id}`, { content: text }), tr('Saved.', 'تم الحفظ.')).then((r) => { if (r) { setText(null); reload(); } })}>{tr('Save text', 'حفظ النص')}</Button></div>
                 </Panel>
-                <Panel className="lg:col-span-2" title={tr('Review', 'المراجعة')} sub={tr('Points out what to ask a lawyer about. It is not legal advice.', 'توضح ما يستحق سؤال محامٍ عنه، وليست استشارة قانونية.')}>
+                <div className="space-y-5 lg:col-span-2">
+                <Panel title={tr('Review', 'المراجعة')} sub={tr('Points out what to ask a lawyer about. It is not legal advice.', 'توضح ما يستحق سؤال محامٍ عنه، وليست استشارة قانونية.')}>
                     {review && (
                         <div dir="auto" className="mb-5 space-y-5 text-body-sm">
                             <p className="text-carbon-700">{review.summary}</p>
@@ -62,6 +64,8 @@ function Document({ id, onBack }: { id: string; onBack: () => void }) {
                     <Button variant="secondary" disabled={changed} loading={busy === 'review'} onClick={() => void run('review', () => post(`/api/legal/documents/${id}/review`, { language: lang })).then(reload)}><ScanSearch size={16} />{review ? tr('Review again', 'مراجعة مرة أخرى') : tr('Review this document', 'راجع هذا المستند')}</Button>
                     {changed && <p className="mt-2 text-xs text-carbon-500">{tr('Save the text first.', 'احفظ النص أولًا.')}</p>}
                 </Panel>
+                <ContractLife document={data} onChange={() => { setText(null); reload(); }} onOpen={onOpen} />
+                </div>
             </div>
         </>
     );
@@ -82,8 +86,8 @@ export default function Legal() {
             submit: tr('Draft', 'صياغة'), save: (body) => post('/api/legal/draft', { ...body, language: lang }), onDone: (r: Row) => setOpen(r.id),
         });
     return (
-        <Section admin module="legal-advisor">
-            {() => (open ? <Document key={open} id={open} onBack={() => setOpen(null)} /> : (
+        <Section admin module="legal-advisor" tabs={[{ key: 'documents', label: ['Documents', 'المستندات'] }, { key: 'templates', label: ['Templates', 'النماذج'] }, { key: 'dates', label: ['Dates', 'المواعيد'] }]}>
+            {(tab, go) => (open ? <Document key={open} id={open} onBack={() => setOpen(null)} onOpen={setOpen} /> : tab === 'templates' ? <Templates kinds={KINDS} onOpen={(id) => { setOpen(id); go('documents'); }} /> : tab === 'dates' ? <Dates onOpen={(id) => { setOpen(id); go('documents'); }} /> : (
                 <Records
                     resource="documents" onOpen={(r) => setOpen(r.id)} add={['Add a document', 'إضافة مستند']}
                     fields={[...DETAILS, { name: 'content', label: ['Text', 'النص'], type: 'textarea', rows: 8, required: true }]}
@@ -95,6 +99,7 @@ export default function Legal() {
                         { key: 'kind', label: ['Type', 'النوع'], render: (r) => label(KINDS, r.kind) },
                         { key: 'party', label: ['Other party', 'الطرف الآخر'], render: (r) => <span dir="auto">{r.party ?? '—'}</span> },
                         { key: 'status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={r.status === 'active' ? 'good' : 'neutral'}>{label(STATUS, r.status)}</Badge> },
+                        { key: 'signed_at', label: ['Signing', 'التوقيع'], render: (r) => (r.signed_at ? <Badge tone="good">{tr('Signed', 'موقّع')}</Badge> : r.slug ? <Badge tone="info">{tr('Waiting', 'بانتظار التوقيع')}</Badge> : '—') },
                         { key: 'ends_on', label: ['Ends', 'ينتهي'], render: (r) => <span className="inline-flex flex-wrap items-center gap-2">{day(r.ends_on)}{ending(r) && <Badge tone="warn">{tr('Soon', 'قريبًا')}</Badge>}</span> },
                         { key: 'review', label: ['Review', 'المراجعة'], render: (r) => (r.review ? <span className="inline-flex items-center gap-1"><FilePlus2 size={14} />{tr(`${r.review.risks.length} points`, `${r.review.risks.length} ملاحظة`)}</span> : '—') },
                     ]}

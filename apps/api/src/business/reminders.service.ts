@@ -15,7 +15,7 @@ export class RemindersService {
   async run(): Promise<void> {
     // One part that fails must not hide the others.
     for (const [name, work] of Object.entries({
-      tasks: () => this.tasks(), recurring: () => this.billing.runRecurring(), invoices: () => this.invoices(), budgets: () => this.billing.alertBudgets(), contracts: () => this.contracts(), calls: () => this.calls.closeStale(),
+      tasks: () => this.tasks(), recurring: () => this.billing.runRecurring(), invoices: () => this.invoices(), budgets: () => this.billing.alertBudgets(), contracts: () => this.contracts(), obligations: () => this.obligations(), papers: () => this.papers(), projects: () => this.projects(), calls: () => this.calls.closeStale(),
     })) {
       await work().catch((e: Error) => this.log.error(`${name}: ${e.message}`));
     }
@@ -37,6 +37,35 @@ export class RemindersService {
       await this.db.finance_invoices.update({ where: { id: i.id }, data: { reminded_at: new Date() } });
       await this.events.tellAdmins(i.organization_id, "invoice_overdue", `Invoice #${i.number} (${i.customer_name}) is overdue`, "/finance");
       await this.events.emit(i.organization_id, "invoice.overdue", { invoice_id: i.id, contact_id: i.contact_id, name: i.customer_name, title: `#${i.number}`, amount: Number(i.total) });
+    }
+  }
+
+  private async obligations(): Promise<void> {
+    const rows = await this.db.legal_obligations.findMany({ where: { done: false, reminded_at: null, due_on: { lte: addDays(today(), 7) } }, take: 500 });
+    for (const o of rows) {
+      await this.db.legal_obligations.update({ where: { id: o.id }, data: { reminded_at: new Date() } });
+      await this.events.tellAdmins(o.organization_id, "obligation_due", `"${o.title}" is due on ${isoDay(o.due_on)}`, "/legal-advisor#dates");
+    }
+  }
+
+  private async papers(): Promise<void> {
+    const rows = await this.db.hr_papers.findMany({ where: { reminded_at: null, expires_on: { lte: addDays(today(), 30) } }, take: 500 });
+    for (const p of rows) {
+      await this.db.hr_papers.update({ where: { id: p.id }, data: { reminded_at: new Date() } });
+      const person = await this.db.hr_employees.findFirst({ where: { id: p.employee_id } });
+      if (person?.status === "active") await this.events.tellAdmins(p.organization_id, "paper_ending", `${p.title} of ${person.name} ends on ${isoDay(p.expires_on!)}`, "/hr#papers");
+    }
+  }
+
+  /** Once, when a project has used four fifths of its hours. */
+  private async projects(): Promise<void> {
+    const rows = await this.db.time_projects.findMany({ where: { status: "active", alerted_at: null, budget_hours: { gt: 0 } }, take: 500 });
+    for (const p of rows) {
+      const entries = await this.db.time_entries.findMany({ where: { project_id: p.id, ended_at: { not: null } }, select: { started_at: true, ended_at: true } });
+      const hours = entries.reduce((s, e) => s + (e.ended_at!.getTime() - e.started_at.getTime()), 0) / 3_600_000;
+      if (hours < Number(p.budget_hours) * 0.8) continue;
+      await this.db.time_projects.update({ where: { id: p.id }, data: { alerted_at: new Date() } });
+      await this.events.tellAdmins(p.organization_id, "project_hours", `${p.name} used ${Math.round(hours)} of its ${Number(p.budget_hours)} hours`, "/time#projects");
     }
   }
 

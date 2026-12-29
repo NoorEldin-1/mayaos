@@ -8,6 +8,7 @@ import { Db } from "../common/db";
 import { ApiError, found, invalid, parse, pick } from "../common/http";
 import { Cache } from "../common/redis";
 import { Events } from "./events";
+import { monthRange, PeopleService } from "./hr-more.service";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
 import { Actor, DAY, FACTS, LANGUAGE, MAX_MONEY, Me, parseDay, round2 } from "./support";
@@ -18,15 +19,21 @@ const leave = z.object({ kind: z.enum(["annual", "sick", "unpaid", "other"]), fr
 
 @Controller("api/hr")
 export class HrController {
-  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly events: Events, private readonly ai: AiService, private readonly cache: Cache) {}
+  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly events: Events, private readonly ai: AiService, private readonly cache: Cache, private readonly people: PeopleService) {}
 
   /** What every person may see: their own file, without anyone else's. */
   @Get("me")
   async mine(@Me() me: Actor) {
     const employee = await this.db.hr_employees.findFirst({ where: { organization_id: me.org.id, user_id: me.user.id } });
     if (!employee) return { employee: null, leaves: [], used: 0 };
-    const leaves = await this.db.hr_leaves.findMany({ where: { organization_id: me.org.id, employee_id: employee.id }, orderBy: { from_date: "desc" }, take: 50 });
-    return { employee: pick(employee, ["id", "name", "job_title", "department", "start_date", "leave_days"]), leaves, used: usedDays(leaves) };
+    const own = { organization_id: me.org.id, employee_id: employee.id };
+    const [leaves, attendance, payslips, appraisals] = await Promise.all([
+      this.db.hr_leaves.findMany({ where: own, orderBy: { from_date: "desc" }, take: 50 }),
+      this.db.hr_attendance.findMany({ where: own, orderBy: { in_at: "desc" }, take: 14 }),
+      this.db.hr_payslips.findMany({ where: { ...own, status: "paid" }, orderBy: { month: "desc" }, take: 24 }),
+      this.db.hr_appraisals.findMany({ where: { ...own, shared: true }, orderBy: { created_at: "desc" }, take: 20 }),
+    ]);
+    return { employee: pick(employee, ["id", "name", "job_title", "department", "start_date", "leave_days", "onboarding"]), leaves, used: usedDays(leaves), attendance, payslips, appraisals };
   }
 
   @Post("me/leaves")
@@ -79,15 +86,20 @@ export class HrController {
   @HttpCode(200)
   async payroll(@Body() body: unknown, @Me() me: Actor) {
     const { month } = parse(z.object({ month: z.string().regex(/^2[01]\d{2}-(0[1-9]|1[0-2])$/, "Choose a month.") }), body);
-    const end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0));
-    const people = await this.db.hr_employees.findMany({ where: { organization_id: me.org.id, status: "active", salary: { gt: 0 }, OR: [{ start_date: null }, { start_date: { lte: end } }] }, select: { salary: true } });
-    if (!people.length) throw new ApiError(422, "No active employee has a salary for this month.");
-    const amount = round2(people.reduce((s, p) => s + Number(p.salary), 0));
-    if (amount > MAX_MONEY) throw new ApiError(422, "The total is too large.");
-    const { count } = await this.db.finance_expenses.createMany({ data: [{ organization_id: me.org.id, spent_on: end, category: "Salaries", amount, notes: `${people.length} employees`, reference: `payroll:${month}` }], skipDuplicates: true });
-    if (!count) throw new ApiError(422, "The salaries of this month are already in the expenses.");
+    const { to } = monthRange(month);
+    const result = await this.db.$transaction(async (tx) => {
+      if (await tx.finance_expenses.count({ where: { organization_id: me.org.id, reference: `payroll:${month}` } })) throw new ApiError(422, "The salaries of this month are already in the expenses.");
+      const slips = await this.people.prepare(tx, me.org.id, month);
+      if (!slips.length) throw new ApiError(422, "No active employee has a salary for this month.");
+      const amount = round2(slips.reduce((s, p) => s + Number(p.net), 0));
+      if (amount > MAX_MONEY) throw new ApiError(422, "The total is too large.");
+      const { count } = await tx.finance_expenses.createMany({ data: [{ organization_id: me.org.id, spent_on: to, category: "Salaries", amount, notes: `${slips.length} employees`, reference: `payroll:${month}` }], skipDuplicates: true });
+      if (!count) throw new ApiError(422, "The salaries of this month are already in the expenses.");
+      await tx.hr_payslips.updateMany({ where: { organization_id: me.org.id, month }, data: { status: "paid" } });
+      return { amount, employees: slips.length };
+    });
     await this.events.record(me.org.id, me.user.id, "payroll_posted", "expenses", null, month);
-    return { amount, employees: people.length };
+    return result;
   }
 
   @MinRole("ADMIN")

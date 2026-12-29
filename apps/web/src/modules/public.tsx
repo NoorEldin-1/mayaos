@@ -44,6 +44,13 @@ export function HelpPage({ slug }: { slug: string }) {
     }, [typed]);
     const url = `/api/public/help/${encodeURIComponent(slug)}`;
     const { data, error } = useApi<Row>(`${url}?q=${encodeURIComponent(q)}`);
+    const nothing = data && !data.articles.length && q.length > 2;
+    // Counted once they stop typing, so half a word is not taken for a question.
+    useEffect(() => {
+        if (!nothing) return;
+        const wait = setTimeout(() => void post(`${url}/missed`, { q }).catch(() => undefined), 1500);
+        return () => clearTimeout(wait);
+    }, [nothing, q, url]);
     if (!data) return <Missing error={error} />;
     return (
         <Frame title={data.name}>

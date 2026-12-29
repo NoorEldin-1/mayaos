@@ -40,6 +40,20 @@ export class PublicController {
     return { ok: true };
   }
 
+  /** Someone looked for this and found nothing. */
+  @Post("help/:slug/missed")
+  @HttpCode(200)
+  async missed(@Param("slug") slug: string, @Body() body: unknown, @Req() req: Request) {
+    const { org } = await this.business(slug, "help_enabled");
+    const { q } = parse(z.object({ q: z.string().min(3).max(100) }), body);
+    await limitVisitor(this.cache, req, "missed", 30);
+    const query = cut(q.toLowerCase().replace(/\s+/g, " "), 100);
+    const { count } = await this.db.support_searches.updateMany({ where: { organization_id: org.id, query }, data: { count: { increment: 1 } } });
+    // A stranger must not fill the list without end.
+    if (!count && (await this.db.support_searches.count({ where: { organization_id: org.id } })) < 500) await this.db.support_searches.createMany({ data: [{ organization_id: org.id, query }], skipDuplicates: true });
+    return { ok: true };
+  }
+
   @Post("help/:slug/tickets")
   async ticket(@Param("slug") slug: string, @Body() body: unknown, @Req() req: Request) {
     const { org } = await this.business(slug, "help_enabled");

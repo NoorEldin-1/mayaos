@@ -1,20 +1,26 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, Play, Plus, Square, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Play, Plus, Square, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
+import { Board, CommentsButton, Projects, Timesheet } from './projects';
+import { Steps, stepsDone } from './steps';
 import { Badge, Bars, Empty, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
 
 const STATUS: readonly Option[] = [['todo', ['To do', 'لم تبدأ']], ['doing', ['In progress', 'قيد التنفيذ']], ['done', ['Done', 'منتهية']]];
 const PRIORITY: readonly Option[] = [['normal', ['Normal', 'عادية']], ['high', ['High', 'مرتفعة']], ['low', ['Low', 'منخفضة']]];
+const REPEAT: readonly Option[] = [['', ['Never', 'بلا تكرار']], ['day', ['Every day', 'كل يوم']], ['week', ['Every week', 'كل أسبوع']], ['month', ['Every month', 'كل شهر']]];
 const TASK: Field[] = [
     { name: 'title', label: ['Task', 'المهمة'], required: true },
     { name: 'due_at', label: ['Due', 'الموعد النهائي'], type: 'moment', half: true },
     { name: 'assignee_id', label: ['Assigned to', 'مسندة إلى'], type: 'member', half: true },
     { name: 'priority', label: ['Priority', 'الأولوية'], type: 'select', options: PRIORITY, half: true },
     { name: 'status', label: ['Status', 'الحالة'], type: 'select', options: STATUS, half: true },
+    { name: 'project_id', label: ['Project', 'المشروع'], type: 'ref', from: 'projects', half: true },
+    { name: 'repeat', label: ['Repeats', 'التكرار'], type: 'select', options: REPEAT, half: true },
+    { name: 'checklist', label: ['Steps', 'الخطوات'], type: 'custom', render: (v, set) => <Steps value={v} onChange={set} /> },
     { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea' },
 ];
 
@@ -62,7 +68,8 @@ function Timer() {
                 ) : (
                     <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void run('start', () => post('/api/time/start', { description: text || null, project: project || null })).then(changed); }}>
                         <input dir="auto" value={text} onChange={(e) => setText(e.target.value)} aria-label={tr('What are you working on?', 'على ماذا تعمل الآن؟')} placeholder={tr('What are you working on?', 'على ماذا تعمل الآن؟')} className={cn(inputClass, 'h-10 flex-[2] basis-56')} />
-                        <input dir="auto" value={project} onChange={(e) => setProject(e.target.value)} aria-label={tr('Project or client', 'المشروع أو العميل')} placeholder={tr('Project or client', 'المشروع أو العميل')} className={cn(inputClass, 'h-10 flex-1 basis-36')} />
+                        <input dir="auto" value={project} onChange={(e) => setProject(e.target.value)} list="my-projects" aria-label={tr('Project or client', 'المشروع أو العميل')} placeholder={tr('Project or client', 'المشروع أو العميل')} className={cn(inputClass, 'h-10 flex-1 basis-36')} />
+                        <datalist id="my-projects">{(current.data?.projects ?? []).map((p: Row) => <option key={p.id} value={p.name} />)}</datalist>
                         <Button type="submit" loading={busy === 'start'}><Play size={14} />{tr('Start', 'ابدأ')}</Button>
                     </form>
                 )}
@@ -98,22 +105,33 @@ function Tasks() {
     const { tr, moment, label } = useWords();
     const { data: team } = useApi<Row>('/api/team');
     const { busy, run } = useRun();
+    const dialogs = useDialogs();
+    const [board, setBoard] = useState(false);
+    const people: Row[] = team?.members ?? [];
     const late = (r: Row) => r.status !== 'done' && r.due_at && new Date(r.due_at) < new Date();
     const TONE: Record<string, Tone> = { todo: 'neutral', doing: 'info', done: 'good' };
+    const choice = (
+        <div role="group" aria-label={tr('View', 'العرض')} className="mb-4 flex w-fit rounded-lg border border-carbon-200 p-0.5">{([[false, tr('List', 'قائمة')], [true, tr('Board', 'لوحة')]] as const).map(([value, name]) => <button key={name} type="button" aria-pressed={board === value} onClick={() => setBoard(value)} className={cn('h-8 rounded-md px-3 text-sm font-medium', board === value ? 'bg-carbon-900 text-carbon-0' : 'text-carbon-600')}>{name}</button>)}</div>
+    );
+    const edit = (task: Row, reload: () => void) => dialogs.form(tr('Edit', 'تعديل'), { fields: TASK, initial: task, keepEmpty: true, save: (body) => patch(`/api/records/tasks/${task.id}`, { ...body, checklist: body.checklist ?? [] }), onDone: reload });
+    if (board) return <>{choice}<Board status={STATUS} people={people} onOpen={edit} /></>;
     return (
+        <>
+        {choice}
         <Records
             resource="tasks" fields={TASK} add={['Add a task', 'إضافة مهمة']}
             empty={['No tasks yet. Give one a deadline and its owner is reminded before it.', 'لا توجد مهام بعد. حدد موعدًا للمهمة وسيصل تذكير لصاحبها قبله.']}
             filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }, { name: 'assignee_id', label: ['Person', 'الشخص'], options: (team?.members ?? []).map((m: Row) => [m.user.id, [m.user.name, m.user.name]] as const) }]}
             columns={[
-                { key: 'title', label: ['Task', 'المهمة'], render: (r) => <span className={cn(r.status === 'done' && 'text-carbon-500 line-through')}>{r.title}</span> },
+                { key: 'title', label: ['Task', 'المهمة'], render: (r) => <span className={cn(r.status === 'done' && 'text-carbon-500 line-through')}>{r.title}{r.checklist.length > 0 && <span className="font-normal text-carbon-500"> · {stepsDone(r.checklist)}</span>}</span> },
                 { key: 'assignee_id', label: ['Person', 'الشخص'], render: (r) => <span dir="auto">{team?.members.find((m: Row) => m.user.id === r.assignee_id)?.user.name ?? '—'}</span> },
                 { key: 'due_at', label: ['Due', 'الموعد'], render: (r) => <span className="inline-flex flex-wrap items-center gap-2">{moment(r.due_at)}{late(r) && <Badge tone="bad">{tr('Late', 'متأخرة')}</Badge>}</span> },
                 { key: 'priority', label: ['Priority', 'الأولوية'], render: (r) => (r.priority === 'high' ? <Badge tone="warn">{label(PRIORITY, r.priority)}</Badge> : label(PRIORITY, r.priority)) },
                 { key: 'status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={TONE[r.status]}>{label(STATUS, r.status)}</Badge> },
             ]}
-            actions={(r, reload) => r.status !== 'done' && <Button size="sm" variant="secondary" loading={busy === r.id} onClick={() => void run(r.id, () => patch(`/api/records/tasks/${r.id}`, { status: 'done' })).then(reload)}>{tr('Done', 'تمت')}</Button>}
+            actions={(r, reload) => <><CommentsButton task={r} people={people} />{r.status !== 'done' && <Button size="sm" variant="secondary" loading={busy === r.id} onClick={() => void run(r.id, () => patch(`/api/records/tasks/${r.id}`, { status: 'done' })).then(reload)}>{tr('Done', 'تمت')}</Button>}</>}
         />
+        </>
     );
 }
 
@@ -124,6 +142,7 @@ function Shifts() {
     const { tr, clock, day, lang } = useWords();
     const admin = useIsAdmin();
     const dialogs = useDialogs();
+    const { busy, run, notice } = useRun();
     // The week starts on Sunday, the first working day in most of the region.
     const [from, setFrom] = useState(() => isoToday(-new Date().getDay()));
     const { data, error, reload } = useApi<Row>(`/api/time/shifts?from=${from}`);
@@ -148,7 +167,8 @@ function Shifts() {
                 <Button variant="secondary" className="px-3" aria-label={tr('Previous week', 'الأسبوع السابق')} onClick={() => setFrom(plus(from, -7))}><ChevronLeft size={16} className="rtl:-scale-x-100" /></Button>
                 <span className="text-body-sm font-medium tabular-nums">{day(from)} – {day(days[6])}</span>
                 <Button variant="secondary" className="px-3" aria-label={tr('Next week', 'الأسبوع التالي')} onClick={() => setFrom(plus(from, 7))}><ChevronRight size={16} className="rtl:-scale-x-100" /></Button>
-                {admin && <Button className="ms-auto" onClick={() => edit()}><Plus size={16} />{tr('Add a shift', 'إضافة وردية')}</Button>}
+                {admin && <Button variant="secondary" className="ms-auto" loading={busy === 'copy'} onClick={() => void run('copy', () => post<Row>('/api/time/shifts/copy', { from: new Date(`${from}T00:00`).toISOString() })).then((r) => { if (r) { notice(tr(`${r.copied} shifts copied, ${r.skipped} left out.`, `نُسخت ${r.copied} وردية، وتُركت ${r.skipped}.`)); reload(); } })}><Copy size={16} />{tr('Copy last week', 'نسخ الأسبوع الماضي')}</Button>}
+                {admin && <Button onClick={() => edit()}><Plus size={16} />{tr('Add a shift', 'إضافة وردية')}</Button>}
             </div>
             <div className="relative overflow-x-auto rounded-2xl border border-carbon-200 bg-card">
                 <table className="w-full min-w-[760px] table-fixed text-xs">
@@ -179,8 +199,8 @@ function Shifts() {
 
 export default function Time() {
     return (
-        <Section module="time" tabs={[{ key: 'timer', label: ['Timer', 'المؤقت'] }, { key: 'tasks', label: ['Tasks', 'المهام'] }, { key: 'shifts', label: ['Shifts', 'الورديات'] }]}>
-            {(tab) => <>{tab === 'timer' && <Timer />}{tab === 'tasks' && <Tasks />}{tab === 'shifts' && <Shifts />}</>}
+        <Section module="time" tabs={[{ key: 'timer', label: ['Timer', 'المؤقت'] }, { key: 'tasks', label: ['Tasks', 'المهام'] }, { key: 'shifts', label: ['Shifts', 'الورديات'] }, { key: 'projects', label: ['Projects', 'المشاريع'] }, { key: 'timesheet', label: ['Week sheet', 'كشف الأسبوع'] }]}>
+            {(tab) => <>{tab === 'timer' && <Timer />}{tab === 'tasks' && <Tasks />}{tab === 'shifts' && <Shifts />}{tab === 'projects' && <Projects />}{tab === 'timesheet' && <Timesheet />}</>}
         </Section>
     );
 }

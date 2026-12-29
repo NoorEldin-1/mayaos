@@ -1,9 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Post } from "@nestjs/common";
 import { z } from "zod";
 import { limitAi } from "../ai/ai.controller";
 import { AiService } from "../ai/ai.service";
+import { MinRole } from "../auth/context";
+import { randomString } from "../common/crypto";
 import { Db } from "../common/db";
-import { ApiError, found, parse } from "../common/http";
+import { ApiError, cut, found, parse } from "../common/http";
 import { Cache } from "../common/redis";
 import { MailService } from "../mail/mail.service";
 import { OutboundService } from "../messaging/outbound.service";
@@ -25,15 +27,16 @@ export class SupportController {
   @Get("summary")
   async summary(@Me() me: Actor) {
     const own = { organization_id: me.org.id };
-    const [open, late, unassigned, solved, answered] = await Promise.all([
+    const [open, late, unassigned, solved, answered, tagged] = await Promise.all([
       this.db.support_tickets.count({ where: { ...own, status: { notIn: DONE } } }),
       this.db.support_tickets.count({ where: { ...own, status: { notIn: DONE }, first_reply_at: null, due_at: { lt: new Date() } } }),
       this.db.support_tickets.count({ where: { ...own, status: { notIn: DONE }, assignee_id: null } }),
       this.db.support_tickets.count({ where: { ...own, solved_at: { gte: addDays(new Date(), -30) } } }),
       this.db.support_tickets.findMany({ where: { ...own, first_reply_at: { not: null }, created_at: { gte: addDays(new Date(), -30) } }, select: { created_at: true, first_reply_at: true } }),
+      this.db.support_tickets.findMany({ where: { ...own, NOT: { tags: { equals: [] } } }, orderBy: { created_at: "desc" }, take: 1000, select: { tags: true } }),
     ]);
     const wait = answered.reduce((s, t) => s + (t.first_reply_at!.getTime() - t.created_at.getTime()), 0);
-    return { open, late, unassigned, solved_30_days: solved, first_reply_minutes: answered.length ? Math.round(wait / answered.length / 60_000) : null };
+    return { open, late, unassigned, solved_30_days: solved, first_reply_minutes: answered.length ? Math.round(wait / answered.length / 60_000) : null, tags: [...new Set(tagged.flatMap((t) => t.tags as string[]))].sort() };
   }
 
   @Post("tickets")
@@ -95,6 +98,91 @@ export class SupportController {
     if (!data.note) await this.db.support_tickets.update({ where: { id }, data: { first_reply_at: ticket.first_reply_at ?? new Date(), ...(ticket.status === "open" ? { status: "pending" } : {}) } });
     await this.events.record(me.org.id, me.user.id, data.note ? "noted" : "replied", "tickets", id, `#${ticket.number}`);
     return { message, delivered };
+  }
+
+  /** The same person wrote twice: one ticket keeps all the messages. */
+  @Post("tickets/:id/merge")
+  @HttpCode(200)
+  async merge(@Param("id") id: string, @Body() body: unknown, @Me() me: Actor) {
+    const { from } = parse(z.object({ from: z.string().max(64) }), body);
+    if (from === id) throw new ApiError(422, "Choose two different tickets.");
+    const own = { organization_id: me.org.id };
+    const [into, other] = [await this.records.own(resource("tickets"), id, me), await this.records.own(resource("tickets"), from, me)];
+    if (into.merged_into) throw new ApiError(422, "This ticket was already merged.");
+    await this.db.$transaction(async (tx) => {
+      const { count } = await tx.support_tickets.updateMany({ where: { ...own, id: from, merged_into: null }, data: { merged_into: id, status: "closed", solved_at: null, conversation_id: null } });
+      if (!count) throw new ApiError(422, "This ticket was already merged.");
+      await tx.support_messages.updateMany({ where: { ...own, ticket_id: from }, data: { ticket_id: id } });
+      await tx.calls.updateMany({ where: { ...own, ticket_id: from }, data: { ticket_id: id } });
+      await tx.support_messages.create({ data: { ...own, ticket_id: id, author: "note", user_id: me.user.id, body: `← #${other.number} ${other.subject}` } });
+      await tx.support_tickets.update({ where: { id }, data: { conversation_id: into.conversation_id ?? other.conversation_id, contact_id: into.contact_id ?? other.contact_id, contact_name: into.contact_name ?? other.contact_name, contact_email: into.contact_email ?? other.contact_email } });
+    });
+    await this.events.record(me.org.id, me.user.id, "merged", "tickets", id, `#${into.number}`);
+    return this.records.get("tickets", id, me);
+  }
+
+  /** A page where the customer says how it went. */
+  @Post("tickets/:id/ask-rating")
+  @HttpCode(200)
+  async askRating(@Param("id") id: string, @Me() me: Actor) {
+    const ticket = await this.records.own(resource("tickets"), id, me);
+    if (!DONE.includes(ticket.status) || ticket.merged_into) throw new ApiError(422, "Solve the ticket first.");
+    await this.db.support_tickets.updateMany({ where: { id, rate_slug: null }, data: { rate_slug: randomString(20) } });
+    return this.records.get("tickets", id, me);
+  }
+
+  /** The last 30 days of each person, from real tickets. */
+  @MinRole("ADMIN")
+  @Get("team")
+  async team(@Me() me: Actor) {
+    const rows = await this.db.support_tickets.findMany({ where: { organization_id: me.org.id, merged_into: null, created_at: { gte: addDays(new Date(), -30) } }, take: 10_000 });
+    const users = await this.db.users.findMany({ where: { id: { in: [...new Set(rows.flatMap((r) => r.assignee_id ?? []))] }, deleted_at: undefined }, select: { id: true, name: true } });
+    const numbers = (list: typeof rows) => {
+      const answered = list.filter((t) => t.first_reply_at);
+      const rated = list.filter((t) => t.rating !== null);
+      const average = (n: number[]) => (n.length ? n.reduce((s, x) => s + x, 0) / n.length : null);
+      const wait = average(answered.map((t) => (t.first_reply_at!.getTime() - t.created_at.getTime()) / 60_000));
+      const stars = average(rated.map((t) => t.rating!));
+      return {
+        tickets: list.length, solved: list.filter((t) => DONE.includes(t.status)).length, first_reply_minutes: wait === null ? null : Math.round(wait),
+        on_time: answered.length ? Math.round((answered.filter((t) => !t.due_at || t.first_reply_at! <= t.due_at).length / answered.length) * 100) : null, rating: stars === null ? null : Math.round(stars * 10) / 10, rated: rated.length,
+      };
+    };
+    const tags = new Map<string, number>();
+    for (const t of rows) for (const tag of t.tags as string[]) tags.set(tag, (tags.get(tag) ?? 0) + 1);
+    return {
+      all: numbers(rows),
+      people: users.map((u) => ({ name: u.name, ...numbers(rows.filter((r) => r.assignee_id === u.id)) })).sort((a, b) => b.solved - a.solved),
+      tags: [...tags].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 12),
+      comments: rows.filter((t) => t.rated_at && t.rating_note).sort((a, b) => +b.rated_at! - +a.rated_at!).slice(0, 10).map((t) => ({ id: t.id, number: t.number, rating: t.rating, note: t.rating_note })),
+    };
+  }
+
+  /** What visitors looked for on the help page and did not find. */
+  @Get("gaps")
+  async gaps(@Me() me: Actor) {
+    return { gaps: await this.db.support_searches.findMany({ where: { organization_id: me.org.id }, orderBy: [{ count: "desc" }, { updated_at: "desc" }], take: 20, select: { id: true, query: true, count: true } }) };
+  }
+
+  @Delete("gaps/:id")
+  async closeGap(@Param("id") id: string, @Me() me: Actor) {
+    await this.db.support_searches.deleteMany({ where: { id, organization_id: me.org.id } });
+    return { message: "Deleted." };
+  }
+
+  /** A first version of an article from a ticket that was answered. A person reads it before it is saved. */
+  @Post("tickets/:id/article")
+  @HttpCode(200)
+  async article(@Param("id") id: string, @Body() body: unknown, @Me() me: Actor) {
+    const { language } = parse(z.object({ language: z.enum(["ar", "en"]).default("ar") }), body);
+    const { ticket, messages, conversation } = await this.show(id, me);
+    if (!messages.some((m) => m.author === "team") && !conversation.some((m) => m.direction === "out")) throw new ApiError(422, "Answer the customer first; the article is written from your answer.");
+    await limitAi(this.cache, me.user.id);
+    const answer = await this.ai.json(
+      `You turn an answered support ticket into a help article for every customer. Take the answer from the team's messages only. Leave out names, phone numbers, order numbers and anything about this one customer. ${FACTS} Write in ${LANGUAGE[language]}. Respond ONLY as JSON: {"title":"the question as a customer would ask it","body":"the answer"}`,
+      JSON.stringify({ subject: ticket.subject, messages: [...conversation.map((m) => ({ from: m.direction === "in" ? "customer" : "team", text: m.body })), ...messages.map((m) => ({ from: m.author, text: m.body }))] }),
+    );
+    return { title: cut(String(answer.title || ticket.subject), 255), body: cut(String(answer.body ?? ""), 20_000) };
   }
 
   @Post("tickets/:id/suggest")

@@ -30,6 +30,8 @@ export const hasRole = (role: string, needed: Role = "USER"): boolean => (RANK[r
 export const round2 = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
 export const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
 export const monthOf = (date: Date): string => date.toISOString().slice(0, 7);
+/** The calendar day in the workspace's own time zone, kept as midnight UTC like every other day here. */
+export const zonedDay = (at: Date, timezone: string): Date => new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at)}T00:00:00.000Z`);
 export const today = (): Date => new Date(`${isoDay(new Date())}T00:00:00.000Z`);
 export const addDays = (date: Date, days: number): Date => new Date(date.getTime() + days * DAY);
 

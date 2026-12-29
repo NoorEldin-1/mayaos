@@ -41,15 +41,24 @@ test("records: every field, every wrong value", async ({ open }) => {
   const product = await make("products", { name: "Base", price: 5 });
   const warehouse = await make("warehouses", { name: "Base" });
   const supplier = await make("suppliers", { name: "Base" });
+  const project = await make("projects", { name: "Base" });
+  const task = await make("tasks", { title: "Base" });
+  const document = await make("documents", { title: "Base", content: "x" });
   const BASE = {
     contacts: { name: "x", company: "x", email: "x@example.com", phone: "1", status: "lead", source: "x", notes: "x", follow_up_on: day() },
     deals: { title: "x", contact_id: contact.id, value: 1, stage: "new", expected_close: day(1), owner_id: null, notes: "x", lost_reason: "price" },
     activities: { contact_id: contact.id, deal_id: deal.id, kind: "note", content: "x" },
-    tasks: { title: "x", notes: "x", due_at: `${day(1)}T10:00:00Z`, assignee_id: null, status: "todo", priority: "low" },
+    tasks: { title: "x", notes: "x", due_at: `${day(1)}T10:00:00Z`, assignee_id: null, status: "todo", priority: "low", project_id: project.id, repeat: "week", checklist: [{ title: "x", done: false }] },
+    projects: { name: "x", contact_id: contact.id, budget_hours: 5, rate: 5, status: "active", notes: "x" },
+    papers: { employee_id: person.id, title: "x", number: "x", url: "https://example.com", expires_on: day(5) },
+    appraisals: { employee_id: person.id, period: "x", scores: { quality: 5 }, good: "x", improve: "x", goals: "x", shared: true },
+    macros: { title: "x", body: "x" },
+    templates: { title: "x", kind: "nda", content: "x" },
+    obligations: { document_id: document.id, title: "x", due_on: day(5), done: false },
     shifts: { employee_id: person.id, starts_at: "2027-01-01T08:00:00Z", ends_at: "2027-01-01T09:00:00Z", note: "x" },
-    employees: { name: "x", email: "x@example.com", phone: "1", job_title: "x", department: "x", start_date: day(), salary: 1, status: "active", user_id: null, leave_days: 5 },
-    jobs: { title: "x", department: "x", description: "x", status: "open" },
-    candidates: { job_id: job.id, name: "x", email: "x@example.com", phone: "1", resume: "x", stage: "applied" },
+    employees: { name: "x", email: "x@example.com", phone: "1", job_title: "x", department: "x", start_date: day(), salary: 1, status: "active", user_id: null, leave_days: 5, onboarding: [{ title: "x", done: true }] },
+    jobs: { title: "x", department: "x", description: "x", status: "open", published: true },
+    candidates: { job_id: job.id, name: "x", email: "x@example.com", phone: "1", resume: "x", link: "https://example.com", stage: "applied" },
     products: { name: "x", sku: "x", kind: "product", price: 1, cost: 1, low_stock_at: 1, description: "x", active: true },
     warehouses: { name: "x", location: "x" },
     orders: { contact_id: contact.id, warehouse_id: warehouse.id, items: [{ product_id: product.id, quantity: 1, price: 1 }], notes: "x" },
@@ -64,7 +73,7 @@ test("records: every field, every wrong value", async ({ open }) => {
     articles: { title: "x", body: "x", published: true },
     reviews: { source: "google", author: "x", rating: 5, content: "x", posted_at: day(), url: "https://example.com", reply: "x", replied: false },
   };
-  const requests = [];
+  const requests = NASTY.flatMap((value) => [["POST", "/api/records/comments", { task_id: task.id, body: value }], ["POST", "/api/records/comments", { task_id: value, body: "x" }], ["POST", "/api/records/tasks", { title: "x", checklist: [{ title: value, done: value }] }], ["POST", "/api/records/appraisals", { employee_id: person.id, period: "x", scores: { quality: value } }]]);
   for (const [name, base] of Object.entries(BASE)) {
     // Shifts of one person may not overlap, so this one stands apart.
     const { id } = await make(name, name === "shifts" ? { ...base, starts_at: "2027-02-01T08:00:00Z", ends_at: "2027-02-01T09:00:00Z" } : base);
@@ -83,10 +92,10 @@ test("records: every field, every wrong value", async ({ open }) => {
   expect(failures).toEqual([]);
 
   // What was accepted must not have spoiled any page that reads it.
-  const reads = ["/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/finance/reports", "/api/sales/follow-ups", "/api/sales/performance", "/api/sales/duplicates", `/api/sales/contacts/${contact.id}`, "/api/stock/insights", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
+  const reads = ["/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/finance/reports", "/api/sales/follow-ups", "/api/sales/performance", "/api/sales/duplicates", `/api/sales/contacts/${contact.id}`, "/api/stock/insights", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/hr/attendance", "/api/hr/payslips", "/api/time/projects", "/api/support/team", "/api/support/gaps", `/api/legal/documents/${document.id}/more`, "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
   const after = await storm(page, [...reads, ...Object.keys(BASE).map((n) => `/api/records/${n}?all=1`)].map((p) => ["GET", p]));
   expect(after.failures).toEqual([]);
-  for (const place of ["/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/finance#recurring", "/finance#budgets", "/finance#reports", "/products#purchases", "/products#insights", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
+  for (const place of ["/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/finance#recurring", "/finance#budgets", "/finance#reports", "/products#purchases", "/products#insights", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/time#projects", "/time#timesheet", "/hr#attendance", "/hr#payslips", "/hr#papers", "/hr#reviews", "/support#macros", "/support#team", "/legal-advisor#templates", "/legal-advisor#dates", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
     await go(page, place);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
@@ -130,6 +139,12 @@ test("actions: every button's request with wrong data", async ({ open }) => {
   const purchase = await make("purchases", { items: [{ product_id: product.id, quantity: 1e6, cost: 1 }] });
   await api(page, "POST", `/api/stock/purchases/${purchase.id}/order`);
   const [one, two] = [await make("contacts", { name: "One" }), await make("contacts", { name: "Two" })];
+  const employee = await make("employees", { name: "Paid", salary: 100 });
+  await api(page, "POST", "/api/hr/payslips/prepare", { month: "2026-10" });
+  const slip = (await api(page, "GET", "/api/hr/payslips?month=2026-10")).payslips.find((p) => p.employee_id === employee.id);
+  const project = await make("projects", { name: "Target", rate: 5 });
+  const paper = await make("documents", { title: "Target", content: "x" });
+  const other = await api(page, "POST", "/api/support/tickets", { subject: "Other" });
   const step = { type: "notify", text: "x" };
   const ACTIONS = [
     ["POST", "/api/stock/moves", { product_id: product.id, warehouse_id: null, quantity: 1, reason: "purchase", note: "x" }],
@@ -138,6 +153,15 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     ["POST", "/api/hr/leaves", { employee_id: person.id, kind: "sick", from_date: day(30), to_date: day(31), reason: "x" }],
     ["POST", "/api/hr/me/leaves", { kind: "sick", from_date: day(30), to_date: day(31), reason: "x" }],
     ["POST", "/api/hr/payroll", { month: "2026-11" }],
+    ["POST", "/api/hr/attendance", { employee_id: person.id, in_at: `${day(-1)}T08:00:00Z`, out_at: `${day(-1)}T09:00:00Z` }],
+    ["POST", "/api/hr/payslips/prepare", { month: "2026-09" }],
+    ["PATCH", `/api/hr/payslips/${slip.id}`, { lines: [{ kind: "bonus", label: "x", amount: 1 }] }],
+    ["POST", "/api/hr/onboarding/standard", { steps: ["x"] }],
+    ["POST", "/api/time/shifts/copy", { from: `${day()}T00:00:00Z` }],
+    ["POST", `/api/time/projects/${project.id}/invoice`, { x: 1 }],
+    ["POST", `/api/legal/documents/${paper.id}/renew`, { ends_on: day(9) }],
+    ["POST", `/api/support/tickets/${ticket.id}/merge`, { from: other.id }],
+    ["POST", `/api/support/tickets/${ticket.id}/article`, { language: "en" }],
     ["POST", `/api/finance/invoices/${invoice.id}/status`, { status: "void" }],
     ["POST", "/api/finance/bank/import", { csv: `date,text,amount\n${day()},x,1` }],
     ["POST", `/api/finance/bank/${line.id}/match`, { invoice_id: null, expense_id: null, category: null }],
@@ -150,11 +174,11 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     ["POST", `/api/sales/contacts/${one.id}/merge`, { from: two.id }],
     ["POST", "/api/reputation/import", { csv: "text\nx", source: "google" }],
     ["POST", "/api/support/tickets", { subject: "x", body: "x", priority: "low", contact_name: "x", contact_email: "x@example.com", contact_id: null, conversation_id: null }],
-    ["PATCH", `/api/records/tickets/${ticket.id}`, { subject: "x", status: "open", priority: "low", assignee_id: null }],
+    ["PATCH", `/api/records/tickets/${ticket.id}`, { subject: "x", status: "open", priority: "low", assignee_id: null, tags: ["x"] }],
     ["POST", `/api/support/tickets/${ticket.id}/reply`, { body: "x", note: true }],
     ["POST", "/api/automations", { name: "x", trigger: "lead.created", config: { contains: "x", hour: 1, weekday: 1 }, steps: [step], active: false }],
     ["PUT", "/api/google/checklist", { claimed: true, phone: true }],
-    ["PUT", "/api/business-settings", { currency: "EGP", tax_rate: 14, country: "x", timezone: "UTC", about: "x", help_enabled: true, call_enabled: true, call_greeting: "x", call_instructions: "x", call_transfer: "1", ai_monthly_limit: 100 }],
+    ["PUT", "/api/business-settings", { currency: "EGP", tax_rate: 14, country: "x", timezone: "UTC", about: "x", help_enabled: true, call_enabled: true, call_greeting: "x", call_instructions: "x", call_transfer: "1", ai_monthly_limit: 100, sla_hours: { urgent: 1, high: 2, normal: 3, low: 4 } }],
   ];
   const requests = ACTIONS.flatMap(([method, path, base]) => [
     ...Object.keys(base).flatMap((field) => NASTY.map((value) => [method, path, { ...base, [field]: value }])),
@@ -162,7 +186,7 @@ test("actions: every button's request with wrong data", async ({ open }) => {
   ]);
   for (const s of [{ type: "nothing" }, { type: "ai_text" }, { type: "post", integration_id: "x", content: "x", publish: true, use_image: true }, { type: "reply", text: "x" }, { type: "label", label: "x" }, { type: "task", title: "x", assignee_id: "x", due_days: 1 }, { type: "task", title: "x", due_days: 1e9 }, null, "x"]) requests.push(["POST", "/api/automations", { name: "x", trigger: "lead.created", config: {}, steps: [s] }]);
   requests.push(["POST", "/api/automations", { name: "x", trigger: "lead.created", config: {}, steps: Array(11).fill(step) }]);
-  for (const id of ["x", "%00"]) for (const path of [`stock/orders/${id}/confirm`, `stock/orders/${id}/nothing`, `stock/orders/${id}/invoice/create`, `finance/invoices/${id}/status`, `finance/bank/${id}/match`, `finance/bank/${id}/unmatch`, `hr/leaves/${id}/decide`, `hr/candidates/${id}/hire`, `automations/${id}/run`, `automations/runs/${id}/retry`, `automations/${id}/active`, `support/tickets/${id}/reply`]) requests.push(["POST", `/api/${path}`, { status: "sent", active: true, body: "x" }]);
+  for (const id of ["x", "%00"]) for (const path of [`stock/orders/${id}/confirm`, `stock/orders/${id}/nothing`, `stock/orders/${id}/invoice/create`, `finance/invoices/${id}/status`, `finance/bank/${id}/match`, `finance/bank/${id}/unmatch`, `hr/leaves/${id}/decide`, `hr/candidates/${id}/hire`, `automations/${id}/run`, `automations/runs/${id}/retry`, `automations/${id}/active`, `support/tickets/${id}/reply`, `support/tickets/${id}/merge`, `support/tickets/${id}/ask-rating`, `time/projects/${id}/invoice`, `legal/documents/${id}/send`, `legal/documents/${id}/withdraw`, `legal/documents/${id}/renew`]) requests.push(["POST", `/api/${path}`, { status: "sent", active: true, body: "x" }]);
   const { failures, seen } = await storm(page, requests);
   console.log(`${requests.length} requests`, seen);
   expect(failures).toEqual([]);
@@ -181,6 +205,11 @@ test("public pages: wrong data from strangers", async ({ open }) => {
   const page = await open("fuzz");
   await go(page, "/support");
   const { slug } = await api(page, "PUT", "/api/business-settings", { help_enabled: true, call_enabled: true });
+  const job = await api(page, "POST", "/api/records/jobs", { title: "Public", published: true });
+  const paper = await api(page, "POST", "/api/records/documents", { title: "Public", content: "x" }).then((d) => api(page, "POST", `/api/legal/documents/${d.id}/send`));
+  const solved = await api(page, "POST", "/api/support/tickets", { subject: "Public" });
+  await api(page, "PATCH", `/api/records/tickets/${solved.id}`, { status: "solved" });
+  const { rate_slug } = await api(page, "POST", `/api/support/tickets/${solved.id}/ask-rating`);
   const visitor = await open(null, { ip: "203.0.113.88" });
   for (const s of [...REFUSALS, 401, 419]) visitor.allowed.add(s);
   await visitor.goto(`/help/${slug}`);
@@ -191,6 +220,8 @@ test("public pages: wrong data from strangers", async ({ open }) => {
     ...NASTY.map((value) => ["POST", `/api/public/call/${slug}/start`, { language: value }]),
     ...NASTY.flatMap((value) => [["POST", "/api/public/calls/x/say", { token: value, text: "x" }], ["POST", "/api/public/calls/%00/end", { token: value }]]),
     ...["", "%00", "%25", "_", "%5C", "%F0%9F", "x".repeat(5000)].flatMap((q) => [["GET", `/api/public/help/${slug}?q=${q}`], ["GET", `/api/public/help/${slug}?q[]=${q}`], ["GET", `/api/public/help/${slug}?q[a]=${q}`], ["GET", `/api/public/site/${q || "x"}`]]),
+    ...NASTY.flatMap((v) => [["POST", `/api/public/help/${slug}/missed`, { q: v }], ["POST", `/api/public/job/${job.slug}/apply`, { name: v, email: "x@example.com", resume: "x" }], ["POST", `/api/public/job/${job.slug}/apply`, { name: "x", email: v, resume: v, phone: v, link: v }], ["POST", `/api/public/contract/${paper.slug}/sign`, { name: v, agree: v, mark: v }], ["POST", `/api/public/contract/${paper.slug}/sign`, { name: "x", agree: true, mark: v }], ["POST", `/api/public/rate/${rate_slug}`, { rating: v, note: v }]]),
+    ...["contract", "job", "rate", "quote", "invoice"].flatMap((p) => ["%00", "x", "null", "%F0%9F", "x".repeat(3000)].map((s) => ["GET", `/api/public/${p}/${s}`])),
     // Nothing of the workspace itself is open to strangers.
   ];
   const { failures, seen } = await storm(visitor, requests);

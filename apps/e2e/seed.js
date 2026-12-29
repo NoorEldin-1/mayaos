@@ -34,7 +34,7 @@ async function main() {
 /** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
 async function heavy() {
   const password = hashSync("correct-horse", 6);
-  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy"]) {
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "desk", "deed"]) {
     const org = await db.organizations.create({ data: { name: `Studio ${key}` } });
     for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"]]) {
       const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false } });
@@ -63,13 +63,18 @@ async function business(org, user) {
   for (const [title, stage, value] of [["Office coffee plan", "new", 12000], ["Opening event for a hundred and twenty people downtown", "proposal", 45500], ["توريد شهري للمكتب", "won", 8000]]) {
     await db.crm_deals.create({ data: { ...own, title, stage, value, contact_id: sara.id, expected_close: day(20), closed_at: stage === "won" ? new Date() : null } });
   }
-  const ali = await db.hr_employees.create({ data: { ...own, name: "Ali Hassan", job_title: "Barista", department: "Shop", salary: 9000, user_id: user.id, start_date: day(-300) } });
+  const ali = await db.hr_employees.create({ data: { ...own, name: "Ali Hassan", job_title: "Barista", department: "Shop", salary: 9000, user_id: user.id, start_date: day(-300), onboarding: [{ title: "Sign the contract", done: true }, { title: "استلام الزي", done: false }] } });
   await db.hr_employees.create({ data: { ...own, name: "منى السيد", job_title: "محاسبة", department: "الإدارة", salary: 14000 } });
   await db.hr_leaves.create({ data: { ...own, employee_id: ali.id, kind: "annual", from_date: day(3), to_date: day(5), reason: "Family trip" } });
-  const job = await db.hr_jobs.create({ data: { ...own, title: "Shop manager", department: "Shop", description: "Runs the shop" } });
-  await db.hr_candidates.create({ data: { ...own, job_id: job.id, name: "Laila Samir", resume: "Five years in retail" } });
+  const job = await db.hr_jobs.create({ data: { ...own, title: "Shop manager", department: "Shop", description: "Runs the shop", published: true, slug: "smokejob" } });
+  await db.hr_candidates.create({ data: { ...own, job_id: job.id, name: "Laila Samir", resume: "Five years in retail", source: "page", link: "https://example.com/cv" } });
+  const nile = await db.time_projects.create({ data: { ...own, name: "Nile Studio", budget_hours: 20, rate: 300 } });
+  await db.hr_attendance.create({ data: { ...own, employee_id: ali.id, day: day(0), in_at: hours(-3), late_minutes: 12 } });
+  await db.hr_payslips.create({ data: { ...own, employee_id: ali.id, month: day(0).toISOString().slice(0, 7), base: 9000, lines: [{ kind: "bonus", label: "موسم رمضان", amount: 500 }], net: 9500 } });
+  await db.hr_papers.create({ data: { ...own, employee_id: ali.id, title: "Health certificate", number: "A-120", expires_on: day(12) } });
+  await db.hr_appraisals.create({ data: { ...own, employee_id: ali.id, period: "2026", scores: { quality: 5, speed: 4, teamwork: 4, initiative: 3 }, good: "Careful with every cup", goals: "Train two people", shared: true } });
   await db.time_shifts.create({ data: { ...own, employee_id: ali.id, starts_at: hours(1), ends_at: hours(7) } });
-  await db.time_entries.create({ data: { ...own, user_id: user.id, description: "Design the menu", project: "Nile Studio", billable: true, started_at: hours(-5), ended_at: hours(-3) } });
+  await db.time_entries.create({ data: { ...own, user_id: user.id, description: "Design the menu", project: "Nile Studio", project_id: nile.id, billable: true, started_at: hours(-5), ended_at: hours(-3) } });
   await db.work_tasks.create({ data: { ...own, title: "Call the supplier", assignee_id: user.id, due_at: hours(-2), priority: "high" } });
   const main = await db.warehouses.create({ data: { ...own, name: "Main" } });
   const beans = await db.products.create({ data: { ...own, name: "Arabica beans 1 kg", price: 650, cost: 400, low_stock_at: 10 } });
@@ -89,7 +94,16 @@ async function business(org, user) {
   await db.purchase_orders.create({ data: { ...own, number: 1, supplier_id: roaster.id, status: "ordered", expected_on: day(-1), items: [{ product_id: beans.id, name: beans.name, quantity: 20, cost: 400, received: 5 }], total: 8000, receipts: 1 } });
   await db.finance_expenses.create({ data: { ...own, spent_on: day(-12), category: "Rent", vendor: "Building", amount: 7000 } });
   await db.bank_transactions.create({ data: { ...own, booked_on: day(-1), description: "TRANSFER NILE STUDIO", amount: 11400, fingerprint: "1" } });
-  await db.legal_documents.create({ data: { ...own, title: "Supply agreement", kind: "service", party: "Nile Studio", content: "1. The supplier delivers every month.", status: "active", ends_on: day(20) } });
+  await db.legal_documents.create({ data: { ...own, title: "Supply agreement", kind: "service", party: "Nile Studio", content: "1. The supplier delivers every month.", status: "active", ends_on: day(20) } }).then(async (d) => {
+    await db.legal_versions.create({ data: { ...own, document_id: d.id, number: 1, content: "1. The supplier delivers every week.", user_id: user.id } });
+    await db.legal_obligations.create({ data: { ...own, document_id: d.id, title: "دفع القسط الأول", due_on: day(4) } });
+  });
+  await db.legal_documents.create({ data: { ...own, title: "Confidentiality agreement", kind: "nda", party: "Nile Studio", content: "1. Both parties keep secrets.\n2. This lasts two years.", slug: "smokecontract", sent_at: hours(-20) } });
+  await db.legal_templates.create({ data: { ...own, title: "Service agreement", kind: "service", content: "Between us and {{customer}} for {{price}}." } });
+  await db.support_macros.create({ data: { ...own, title: "Delivery time", body: "Hello {{name}}, delivery takes two days." } });
+  await db.support_searches.create({ data: { ...own, query: "سياسة الاسترجاع", count: 4 } });
+  await db.support_tickets.create({ data: { ...own, number: 2, subject: "Wrong beans", channel: "manual", contact_name: "Hany", status: "solved", solved_at: hours(-2), first_reply_at: hours(-3), created_at: hours(-4), assignee_id: user.id, tags: ["order", "beans"], rate_slug: "smokerate" } });
+  await db.support_tickets.create({ data: { ...own, number: 3, subject: "Cold coffee", channel: "manual", contact_name: "Dina", status: "solved", solved_at: hours(-2), first_reply_at: hours(-3), created_at: hours(-4), assignee_id: user.id, tags: ["order"], rating: 3, rating_note: "الرد كان سريع", rated_at: hours(-1) } });
   await db.support_tickets.create({ data: { ...own, number: 1, subject: "Where is my order?", channel: "help", contact_name: "Sara", due_at: hours(-1) } }).then((t) => db.support_messages.create({ data: { ...own, ticket_id: t.id, author: "customer", body: "It should have arrived yesterday." } }));
   await db.support_articles.create({ data: { ...own, title: "How long does delivery take?", body: "Two days inside Cairo.", published: true } });
   await db.calls.create({ data: { ...own, token_hash: "x", caller_name: "Omar", phone: "+201000000001", status: "ended", outcome: "lead", summary: "Asked about monthly supply.", transcript: [{ from: "agent", text: "Welcome" }, { from: "caller", text: "I want coffee every month" }] } });

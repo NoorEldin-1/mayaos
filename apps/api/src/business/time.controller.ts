@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
 import { z } from "zod";
 import { Db } from "../common/db";
-import { ApiError, found, invalid, parse } from "../common/http";
+import { ApiError, found, invalid, literal, parse } from "../common/http";
 import { Cache } from "../common/redis";
 import { Actor, addDays, DAY, hasRole, Me, moment, parseDay } from "./support";
 
@@ -13,13 +13,17 @@ export class TimeController {
 
   @Get("current")
   async current(@Me() me: Actor) {
-    return { entry: await this.running(me) };
+    const [entry, projects] = await Promise.all([
+      this.running(me),
+      this.db.time_projects.findMany({ where: { organization_id: me.org.id, status: "active" }, select: { id: true, name: true }, orderBy: { name: "asc" }, take: 200 }),
+    ]);
+    return { entry, projects };
   }
 
   /** Starting a new timer stops the one that runs. */
   @Post("start")
   async start(@Body() body: unknown, @Me() me: Actor) {
-    const data = parse(z.object(about), body);
+    const data = await this.linked(parse(z.object(about), body), me);
     const entry = await this.cache.withLock(`timer:${me.org.id}:${me.user.id}`, 10, async () => {
       await this.stopRunning(me);
       return this.db.time_entries.create({ data: { ...data, organization_id: me.org.id, user_id: me.user.id, started_at: new Date() } });
@@ -60,7 +64,7 @@ export class TimeController {
 
   @Post("entries")
   async add(@Body() body: unknown, @Me() me: Actor) {
-    const data = parse(z.object({ ...about, started_at: moment, ended_at: moment }), body);
+    const data = await this.linked(parse(z.object({ ...about, started_at: moment, ended_at: moment }), body), me);
     if (data.ended_at <= data.started_at) throw invalid({ ended_at: "The end must be after the start." });
     if (data.ended_at.getTime() - data.started_at.getTime() > DAY) throw invalid({ ended_at: "One entry cannot be longer than 24 hours." });
     return this.db.time_entries.create({ data: { ...data, organization_id: me.org.id, user_id: me.user.id } });
@@ -68,6 +72,7 @@ export class TimeController {
 
   @Delete("entries/:id")
   async remove(@Param("id") id: string, @Me() me: Actor) {
+    if (await this.db.time_entries.count({ where: { id, organization_id: me.org.id, invoice_id: { not: null } } })) throw new ApiError(422, "These hours are on an invoice.");
     const { count } = await this.db.time_entries.deleteMany({ where: { id, organization_id: me.org.id, ...(hasRole(me.role, "ADMIN") ? {} : { user_id: me.user.id }) } });
     if (!count) throw new ApiError(404, "Not found.");
     return { message: "Deleted." };
@@ -86,6 +91,13 @@ export class TimeController {
       this.db.hr_leaves.findMany({ where: { ...own, status: "approved", from_date: { lt: end }, to_date: { gte: start } }, select: { employee_id: true, from_date: true, to_date: true } }),
     ]);
     return { shifts, employees, leaves };
+  }
+
+  /** Hours written with the name of a project belong to it, whatever the capitals. */
+  private async linked<T extends { project?: string | null }>(data: T, me: Actor): Promise<T & { project_id?: string }> {
+    const name = data.project?.trim();
+    const project = name ? await this.db.time_projects.findFirst({ where: { organization_id: me.org.id, name: { equals: literal(name), mode: "insensitive" } } }) : null;
+    return project ? { ...data, project: project.name, project_id: project.id } : data;
   }
 
   private running(me: Actor) {

@@ -5,8 +5,10 @@ import { useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
-import { Back, Badge, Empty, Field, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
+import { Back, Badge, Empty, Field, isoToday, Loading, Option, patch, post, Records, Row, Section, ShareLink, Tone, useApi, useDialogs, useRun, useWords } from './kit';
+import { Appraisals, Attendance, MyWork, Papers, Payslips } from './people';
 import { useSettings } from './shared';
+import { Steps, stepsDone } from './steps';
 
 const KINDS: readonly Option[] = [['annual', ['Annual', 'سنوية']], ['sick', ['Sick', 'مرضية']], ['unpaid', ['Unpaid', 'بدون راتب']], ['other', ['Other', 'أخرى']]];
 const LEAVE: readonly Option[] = [['pending', ['Waiting', 'قيد الانتظار']], ['approved', ['Approved', 'معتمدة']], ['rejected', ['Rejected', 'مرفوضة']]];
@@ -25,7 +27,16 @@ const EMPLOYEE: Field[] = [
     { name: 'leave_days', label: ['Annual leave days', 'أيام الإجازة السنوية'], type: 'number', step: '1', half: true, required: true },
     { name: 'user_id', label: ['MayaOS account', 'حساب MayaOS'], type: 'member', half: true, hint: ['Lets them ask for leave themselves.', 'يتيح له طلب الإجازة بنفسه.'] },
     { name: 'status', label: ['Status', 'الحالة'], type: 'select', options: [['active', ['Active', 'نشط']], ['left', ['Left', 'ترك العمل']]], half: true },
+    { name: 'onboarding', label: ['First steps', 'خطوات البداية'], type: 'custom', render: (v, set) => <FirstSteps value={v} onChange={set} /> },
 ];
+
+/** What a new person needs in the first days. The list can be kept for everyone who comes after. */
+function FirstSteps({ value, onChange }: { value: Row[] | ''; onChange: (steps: Row[]) => void }) {
+    const { tr } = useWords();
+    const { busy, run } = useRun();
+    const steps = (value || []).map((s) => s.title.trim()).filter(Boolean);
+    return <><Steps value={value} onChange={onChange} />{steps.length > 0 && <Button type="button" size="sm" variant="ghost" className="mt-2" loading={busy === 'keep'} onClick={() => void run('keep', () => post('/api/hr/onboarding/standard', { steps }), tr('New employees will start with this list.', 'سيبدأ الموظفون الجدد بهذه القائمة.'))}>{tr('Use this list for new employees', 'استخدام القائمة للموظفين الجدد')}</Button>}</>;
+}
 const LEAVE_FIELDS: Field[] = [
     { name: 'kind', label: ['Type', 'النوع'], type: 'select', options: KINDS },
     { name: 'from_date', label: ['First day', 'أول يوم'], type: 'date', required: true, half: true },
@@ -34,6 +45,7 @@ const LEAVE_FIELDS: Field[] = [
 ];
 
 function Mine() {
+    const { currency } = useSettings();
     const { tr, day, label } = useWords();
     const { data, error, reload } = useApi<Row>('/api/hr/me');
     const dialogs = useDialogs();
@@ -54,6 +66,7 @@ function Mine() {
                     </ul>
                 )}
             </Panel>
+            <MyWork data={data} currency={currency} reload={reload} />
         </div>
     );
 }
@@ -103,6 +116,7 @@ function Candidate({ row, onBack, onChanged }: { row: Row; onBack: () => void; o
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <Panel title={<span dir="auto">{data.name}</span>} sub={label(STAGES, data.stage)} action={!data.employee_id && <Button size="sm" loading={busy === 'hire'} onClick={() => void run('hire', () => post(`/api/hr/candidates/${data.id}/hire`), tr('Added to the employees.', 'أُضيف إلى الموظفين.')).then(changed)}><UserPlus size={15} />{tr('Hire', 'تعيين')}</Button>}>
                     <p dir="ltr" className="text-body-sm text-carbon-600 rtl:text-right">{[data.email, data.phone].filter(Boolean).join(' · ')}</p>
+                    {data.link && <a href={data.link} target="_blank" rel="noopener noreferrer" dir="ltr" className="mt-1 block text-body-sm underline underline-offset-2 [overflow-wrap:anywhere] rtl:text-right">{data.link}</a>}
                     <pre dir="auto" className="mt-4 max-h-96 overflow-auto whitespace-pre-wrap font-sans text-body-sm leading-relaxed text-carbon-700">{data.resume || tr('No CV text yet. Edit the candidate and paste it.', 'لا يوجد نص للسيرة الذاتية. عدّل المرشح وألصقه.')}</pre>
                 </Panel>
                 <Panel title={tr('Fit for the job', 'الملاءمة للوظيفة')} sub={tr('Advice only: it reads skills and experience, never the name. The decision is yours.', 'للاستئناس فقط: يقرأ المهارات والخبرة دون الاسم. القرار لك.')}>
@@ -133,6 +147,7 @@ function Hiring() {
         { name: 'department', label: ['Department', 'القسم'], half: true },
         { name: 'description', label: ['Description', 'الوصف'], type: 'textarea', rows: 8 },
         { name: 'status', label: ['Status', 'الحالة'], type: 'select', options: [['open', ['Open', 'مفتوحة']], ['closed', ['Closed', 'مغلقة']]] },
+        { name: 'published', label: ['Open a page where people apply', 'فتح صفحة للتقديم'], type: 'switch' },
     ];
     if (person) return <Candidate row={person} onBack={() => setPerson(null)} onChanged={() => undefined} />;
     if (job) {
@@ -140,18 +155,21 @@ function Hiring() {
             <>
                 <Back onClick={() => setJob(null)} />
                 <h2 dir="auto" className="mb-4 text-balance font-display text-xl font-bold">{job.title}</h2>
+                {job.published && job.status === 'open' && <div className="mb-5 max-w-xl"><ShareLink path={`/job/${job.slug}`} /></div>}
                 <Records
                     resource="candidates" query={`job_id=${job.id}`} defaults={{ job_id: job.id }} add={['Add a candidate', 'إضافة مرشح']} onOpen={setPerson}
                     fields={[
                         { name: 'name', label: ['Name', 'الاسم'], required: true },
                         { name: 'email', label: ['Email', 'البريد الإلكتروني'], type: 'email', half: true },
                         { name: 'phone', label: ['Phone', 'الهاتف'], type: 'tel', half: true },
+                        { name: 'link', label: ['Link to CV or work', 'رابط السيرة أو الأعمال'], type: 'url' },
                         { name: 'resume', label: ['CV text', 'نص السيرة الذاتية'], type: 'textarea', rows: 8 },
                     ]}
                     empty={['No candidates yet. Add one and paste the CV to compare it with the job.', 'لا يوجد مرشحون بعد. أضف مرشحًا وألصق سيرته لمقارنتها بالوظيفة.']}
                     filters={[{ name: 'stage', label: ['Stage', 'المرحلة'], options: STAGES }]}
                     columns={[
                         { key: 'name', label: ['Name', 'الاسم'] },
+                        { key: 'source', label: ['Came from', 'المصدر'], render: (r) => (r.source === 'page' ? tr('Job page', 'صفحة الوظيفة') : tr('Added by hand', 'إضافة يدوية')) },
                         { key: 'score', label: ['Fit', 'الملاءمة'], end: true, render: (r) => (r.score === null ? '—' : `${r.score}/100`) },
                         { key: 'stage', label: ['Stage', 'المرحلة'], render: (r) => <Badge tone={r.stage === 'hired' ? 'good' : r.stage === 'rejected' ? 'bad' : 'neutral'}>{label(STAGES, r.stage)}</Badge> },
                     ]}
@@ -203,12 +221,16 @@ export default function Hr() {
     return (
         <Section
             module="hr"
-            tabs={[{ key: 'employees', label: ['Employees', 'الموظفون'], admin: true }, { key: 'leaves', label: ['Leaves', 'الإجازات'], admin: true }, { key: 'hiring', label: ['Hiring', 'التوظيف'], admin: true }, { key: 'me', label: ['My file', 'ملفي'] }]}
+            tabs={[{ key: 'employees', label: ['Employees', 'الموظفون'], admin: true }, { key: 'attendance', label: ['Attendance', 'الحضور'], admin: true }, { key: 'payslips', label: ['Payslips', 'القسائم'], admin: true }, { key: 'leaves', label: ['Leaves', 'الإجازات'], admin: true }, { key: 'hiring', label: ['Hiring', 'التوظيف'], admin: true }, { key: 'papers', label: ['Papers', 'الوثائق'], admin: true }, { key: 'reviews', label: ['Reviews', 'التقييمات'], admin: true }, { key: 'me', label: ['My file', 'ملفي'] }]}
         >
             {(tab) => (
                 <>
                     {tab === 'me' && <Mine />}
                     {tab === 'leaves' && <Leaves />}
+                    {tab === 'attendance' && <Attendance />}
+                    {tab === 'payslips' && <Payslips currency={currency} />}
+                    {tab === 'papers' && <Papers />}
+                    {tab === 'reviews' && <Appraisals />}
                     {tab === 'hiring' && <Hiring />}
                     {tab === 'employees' && (
                         <Records
@@ -220,7 +242,7 @@ export default function Hr() {
                                 { key: 'name', label: ['Name', 'الاسم'] },
                                 { key: 'job_title', label: ['Job title', 'المسمى'], render: (r) => <span dir="auto">{r.job_title ?? '—'}</span> },
                                 { key: 'department', label: ['Department', 'القسم'], render: (r) => <span dir="auto">{r.department ?? '—'}</span> },
-                                { key: 'start_date', label: ['Since', 'منذ'], render: (r) => day(r.start_date) },
+                                { key: 'start_date', label: ['Since', 'منذ'], render: (r) => <>{day(r.start_date)}{r.onboarding.some((s: Row) => !s.done) && <span className="block text-xs text-carbon-500">{tr('First steps', 'خطوات البداية')} {stepsDone(r.onboarding)}</span>}</> },
                                 { key: 'salary', label: ['Salary', 'الراتب'], end: true, render: (r) => (r.salary === null ? '—' : money(r.salary, currency)) },
                                 { key: 'status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={r.status === 'active' ? 'good' : 'neutral'}>{r.status === 'active' ? tr('Active', 'نشط') : tr('Left', 'ترك العمل')}</Badge> },
                             ]}

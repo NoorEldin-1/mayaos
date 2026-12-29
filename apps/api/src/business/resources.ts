@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import type { Role } from "../auth/context";
+import { randomString } from "../common/crypto";
 import { ApiError, found, invalid, literal } from "../common/http";
 import type { Events } from "./events";
 import { Actor, addDays, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
@@ -12,6 +13,8 @@ const amount = z.coerce.number().min(0).max(MAX_MONEY).transform(round2);
 const day = z.string().refine((v) => /^\d{4}-\d{2}-\d{2}/.test(v) && parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!);
 const email = z.email("The email field must be a valid email address.").max(255).nullish();
 const id = z.string().max(64);
+const url = z.url("The link is not valid.").max(2048).startsWith("http", "The link is not valid.").nullish();
+const star = z.coerce.number().int().min(1).max(5);
 const lines = z.array(z.object({ description: text(500), quantity: z.coerce.number().positive().max(1e6), unit_price: amount })).min(1, "Add at least one line.").max(100);
 const orderLines = z.array(z.object({ product_id: id, quantity: z.coerce.number().int().positive().max(1e6), price: amount.nullish() })).min(1, "Add at least one product.").max(100);
 
@@ -82,10 +85,41 @@ export function following(date: Date, every: string, anchorDay: number): Date {
 
 /** Hours a customer waits for a first answer. */
 export const SLA_HOURS: Record<string, number> = { urgent: 4, high: 8, normal: 24, low: 72 };
-export const slaFrom = (priority: string | undefined, start = new Date()): Date => new Date(start.getTime() + (SLA_HOURS[priority ?? "normal"] ?? 24) * 3_600_000);
+/** The workspace may set its own hours. */
+export const slaFrom = (priority: string | undefined, own: unknown, start = new Date()): Date => {
+  const hours = { ...SLA_HOURS, ...(own as Record<string, number> | null) };
+  return new Date(start.getTime() + (hours[priority ?? "normal"] ?? 24) * 3_600_000);
+};
+
+const REPEAT = ["day", "week", "month"] as const;
+/** The next turn of a task, never in the past. */
+function nextTurn(due: Date, every: string): Date {
+  let next = due;
+  let n = 0;
+  do {
+    n++;
+    if (every === "month") {
+      next = new Date(due);
+      next.setUTCDate(1);
+      next.setUTCMonth(due.getUTCMonth() + n);
+      next.setUTCDate(Math.min(due.getUTCDate(), new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate()));
+    } else next = addDays(due, n * (every === "week" ? 7 : 1));
+  } while (next <= new Date() && n < 5000);
+  return next;
+}
+const checklist = z.array(z.object({ title: text(), done: z.boolean().default(false) })).max(50);
 
 export const LOST_REASONS = ["price", "competitor", "timing", "no_answer", "no_need", "other"] as const;
 const priority = z.enum(["low", "normal", "high", "urgent"]).optional();
+
+async function taskChange(data: Row, old: Row | null): Promise<Row> {
+  return {
+    ...data,
+    ...(data.status && data.status !== old?.status ? { completed_at: data.status === "done" ? new Date() : null } : {}),
+    // A new deadline deserves a new reminder.
+    ...(data.due_at !== undefined ? { reminded_at: null } : {}),
+  };
+}
 
 export const RESOURCES: Record<string, Resource> = {
   contacts: {
@@ -93,7 +127,7 @@ export const RESOURCES: Record<string, Resource> = {
     schema: z.object({ name: text(), company: maybe(), email, phone: maybe(50), status: z.enum(["lead", "customer", "inactive"]).optional(), source: z.string().max(50).optional(), notes: maybe(5000), follow_up_on: day.nullish() }),
     links: [
       ["crm_deals", "contact_id", "clear"], ["crm_activities", "contact_id", "delete"], ["orders", "contact_id", "clear"], ["finance_invoices", "contact_id", "clear"], ["support_tickets", "contact_id", "clear"], ["calls", "contact_id", "clear"],
-      ["sales_quotes", "contact_id", "clear"], ["finance_recurring", "contact_id", "clear"],
+      ["sales_quotes", "contact_id", "clear"], ["finance_recurring", "contact_id", "clear"], ["time_projects", "contact_id", "clear"],
     ],
     after: async (events, row, old, me) => {
       if (!old) await events.emit(me.org.id, "lead.created", { contact_id: row.id, conversation_id: row.conversation_id, name: row.name, text: row.notes, email: row.email, phone: row.phone });
@@ -122,16 +156,46 @@ export const RESOURCES: Record<string, Resource> = {
     before: async (_tx, data, old, me) => (old ? data : { ...data, user_id: me.user.id }),
   },
   tasks: {
-    model: "work_tasks", label: "title", search: ["title", "notes"], filters: ["status", "assignee_id", "priority"], order: [{ due_at: { sort: "asc", nulls: "last" } }, { created_at: "desc" }], refs: { assignee_id: "member" },
-    schema: z.object({ title: text(), notes: maybe(5000), due_at: moment.nullish(), assignee_id: id.nullish(), status: z.enum(["todo", "doing", "done"]).optional(), priority: z.enum(["low", "normal", "high"]).optional() }),
-    before: async (_tx, data, old) => ({
-      ...data,
-      ...(data.status && data.status !== old?.status ? { completed_at: data.status === "done" ? new Date() : null } : {}),
-      // A new deadline deserves a new reminder.
-      ...(data.due_at !== undefined ? { reminded_at: null } : {}),
+    model: "work_tasks", label: "title", search: ["title", "notes"], filters: ["status", "assignee_id", "priority"], order: [{ due_at: { sort: "asc", nulls: "last" } }, { created_at: "desc" }], refs: { assignee_id: "member", project_id: "time_projects" },
+    schema: z.object({
+      title: text(), notes: maybe(5000), due_at: moment.nullish(), assignee_id: id.nullish(), status: z.enum(["todo", "doing", "done"]).optional(), priority: z.enum(["low", "normal", "high"]).optional(),
+      project_id: id.nullish(), checklist: checklist.optional(), repeat: z.enum(REPEAT).nullish(),
     }),
+    links: [["work_comments", "task_id", "delete"]],
+    before: async (tx, data, old, me) => {
+      const next = await taskChange(data, old);
+      const all: Row = { ...old, ...data };
+      // Finishing a task that repeats opens its next turn, once.
+      if (old && data.status === "done" && old.status !== "done" && all.repeat && !old.repeated) {
+        const { count } = await tx.work_tasks.updateMany({ where: { id: old.id, repeated: false }, data: { repeated: true } });
+        if (count) {
+          await tx.work_tasks.create({
+            data: { organization_id: me.org.id, title: all.title, notes: all.notes, assignee_id: all.assignee_id, priority: all.priority, project_id: all.project_id, repeat: all.repeat, due_at: nextTurn(all.due_at ?? new Date(), all.repeat), checklist: (all.checklist as Row[]).map((c) => ({ title: c.title, done: false })) },
+          });
+        }
+      }
+      return next;
+    },
     after: async (events, row, old, me) => {
       if (row.assignee_id && row.assignee_id !== old?.assignee_id && row.assignee_id !== me.user.id) await events.tell(me.org.id, row.assignee_id, "task_assigned", `New task: ${row.title}`, "/time#tasks");
+    },
+  },
+  comments: {
+    model: "work_comments", label: "body", search: ["body"], filters: ["task_id"], order: [{ created_at: "asc" }], refs: { task_id: "work_tasks" }, closed: ["update", "delete"],
+    schema: z.object({ task_id: id, body: text(3000) }),
+    before: async (_tx, data, _old, me) => ({ ...data, user_id: me.user.id }),
+  },
+  projects: {
+    model: "time_projects", label: "name", search: ["name", "notes"], filters: ["status"], write: "ADMIN", order: [{ status: "asc" }, { name: "asc" }], refs: { contact_id: "crm_contacts" },
+    schema: z.object({ name: text(), contact_id: id.nullish(), budget_hours: z.coerce.number().positive().max(1e6).transform(round2).nullish(), rate: amount.nullish(), status: z.enum(["active", "done"]).optional(), notes: maybe(5000) }),
+    links: [["time_entries", "project_id", "clear"], ["work_tasks", "project_id", "clear"]],
+    before: async (tx, data, old, me) => {
+      if (!data.name) return data;
+      const own = { organization_id: me.org.id };
+      if (await tx.time_projects.count({ where: { ...own, id: { not: old?.id ?? "" }, name: { equals: literal(data.name), mode: "insensitive" } } })) throw invalid({ name: "There is already a project with this name." });
+      // The hours carry the name too, for those written before the project existed.
+      if (old && old.name !== data.name) await tx.time_entries.updateMany({ where: { ...own, project_id: old.id }, data: { project: data.name } });
+      return data;
     },
   },
   shifts: {
@@ -153,22 +217,35 @@ export const RESOURCES: Record<string, Resource> = {
     model: "hr_employees", label: "name", search: ["name", "email", "job_title", "department"], filters: ["status", "department"], read: "ADMIN", write: "ADMIN", order: [{ name: "asc" }], refs: { user_id: "member" },
     schema: z.object({
       name: text(), email, phone: maybe(50), job_title: maybe(), department: maybe(), start_date: day.nullish(), salary: amount.nullish(),
-      status: z.enum(["active", "left"]).optional(), user_id: id.nullish(), leave_days: z.coerce.number().int().min(0).max(365).optional(),
+      status: z.enum(["active", "left"]).optional(), user_id: id.nullish(), leave_days: z.coerce.number().int().min(0).max(365).optional(), onboarding: checklist.optional(),
     }),
-    links: [["hr_leaves", "employee_id", "delete"], ["time_shifts", "employee_id", "delete"], ["hr_candidates", "employee_id", "clear"]],
+    links: [["hr_attendance", "employee_id", "delete"], ["hr_payslips", "employee_id", "delete"], ["hr_papers", "employee_id", "delete"], ["hr_appraisals", "employee_id", "delete"], ["hr_leaves", "employee_id", "delete"], ["time_shifts", "employee_id", "delete"], ["hr_candidates", "employee_id", "clear"]],
     before: async (tx, data, old, me) => {
       if (data.user_id && (await tx.hr_employees.count({ where: { organization_id: me.org.id, user_id: data.user_id, id: { not: old?.id ?? "" } } }))) throw invalid({ user_id: "This account already belongs to another employee." });
+      // New people start with the workspace's own list of first steps.
+      if (!old && !data.onboarding) return { ...data, onboarding: (((await settingsOf(tx as never, me.org.id)).onboarding as string[] | null) ?? []).map((title) => ({ title, done: false })) };
       return data;
     },
   },
   jobs: {
     model: "hr_jobs", label: "title", search: ["title", "department"], filters: ["status"], read: "ADMIN", write: "ADMIN",
-    schema: z.object({ title: text(), department: maybe(), description: maybe(10_000), status: z.enum(["open", "closed"]).optional() }),
+    schema: z.object({ title: text(), department: maybe(), description: maybe(10_000), status: z.enum(["open", "closed"]).optional(), published: z.boolean().optional() }),
+    before: async (_tx, data, old) => ({ ...data, ...(data.published && !old?.slug ? { slug: randomString(12, "abcdefghijkmnpqrstuvwxyz23456789") } : {}) }),
     links: [["hr_candidates", "job_id", "delete"]],
   },
   candidates: {
     model: "hr_candidates", label: "name", search: ["name", "email"], filters: ["job_id", "stage"], read: "ADMIN", write: "ADMIN", refs: { job_id: "hr_jobs" },
-    schema: z.object({ job_id: id, name: text(), email, phone: maybe(50), resume: maybe(20_000), stage: z.enum(["applied", "screening", "interview", "offer", "hired", "rejected"]).optional() }),
+    schema: z.object({ job_id: id, name: text(), email, phone: maybe(50), link: url, resume: maybe(20_000), stage: z.enum(["applied", "screening", "interview", "offer", "hired", "rejected"]).optional() }),
+  },
+  papers: {
+    model: "hr_papers", label: "title", search: ["title", "number"], filters: ["employee_id"], read: "ADMIN", write: "ADMIN", order: [{ expires_on: { sort: "asc", nulls: "last" } }], refs: { employee_id: "hr_employees" },
+    schema: z.object({ employee_id: id, title: text(), number: maybe(100), url, expires_on: day.nullish() }),
+    before: async (_tx, data) => ({ ...data, ...(data.expires_on !== undefined ? { reminded_at: null } : {}) }),
+  },
+  appraisals: {
+    model: "hr_appraisals", label: "period", search: ["period"], filters: ["employee_id"], read: "ADMIN", write: "ADMIN", refs: { employee_id: "hr_employees" },
+    schema: z.object({ employee_id: id, period: text(100), scores: z.object({ quality: star, speed: star, teamwork: star, initiative: star }).partial().optional(), good: maybe(3000), improve: maybe(3000), goals: maybe(3000), shared: z.boolean().optional() }),
+    before: async (_tx, data, old, me) => (old ? data : { ...data, user_id: me.user.id }),
   },
   products: {
     model: "products", label: "name", search: ["name", "sku", "description"], filters: ["kind", "active"], write: "ADMIN", order: [{ name: "asc" }],
@@ -254,7 +331,7 @@ export const RESOURCES: Record<string, Resource> = {
     beforeDelete: (row) => {
       if (row.status !== "draft") throw new ApiError(422, "Void this invoice instead: it was already sent.");
     },
-    links: [["orders", "invoice_id", "clear"], ["sales_quotes", "invoice_id", "clear"]],
+    links: [["orders", "invoice_id", "clear"], ["sales_quotes", "invoice_id", "clear"], ["time_entries", "invoice_id", "clear"]],
   },
   quotes: {
     model: "sales_quotes", label: "number", search: ["title", "customer_name", "notes"], filters: ["status", "contact_id", "deal_id"], refs: { contact_id: "crm_contacts", deal_id: "crm_deals" },
@@ -323,20 +400,44 @@ export const RESOURCES: Record<string, Resource> = {
       title: text(), kind: z.enum(["contract", "nda", "employment", "service", "lease", "policy", "other"]).optional(), party: maybe(), content: text(60_000),
       status: z.enum(["draft", "active", "ended"]).optional(), starts_on: day.nullish(), ends_on: day.nullish(), value: amount.nullish(),
     }),
-    before: async (_tx, data, old) => {
+    links: [["legal_versions", "document_id", "delete"], ["legal_obligations", "document_id", "delete"], ["legal_documents", "renews_id", "clear"]],
+    beforeDelete: (row) => {
+      if (row.signed_at) throw new ApiError(422, "This document is signed, so it stays as it is.");
+    },
+    before: async (tx, data, old, me) => {
+      const rewritten = Boolean(old && ((data.content && data.content !== old.content) || (data.title && data.title !== old.title)));
+      if (rewritten && old!.slug) throw new ApiError(422, old!.signed_at ? "This document is signed, so it stays as it is." : "This text was sent to be signed. Take it back before you change it.");
+      if (old && data.content && data.content !== old.content) {
+        await tx.$queryRaw`SELECT id FROM legal_documents WHERE id = ${old.id} FOR UPDATE`;
+        const { _max } = await tx.legal_versions.aggregate({ where: { document_id: old.id }, _max: { number: true } });
+        await tx.legal_versions.create({ data: { organization_id: me.org.id, document_id: old.id, number: (_max.number ?? 0) + 1, content: old.content, user_id: me.user.id } });
+      }
       const { starts_on, ends_on } = { ...old, ...data } as Row;
       if (starts_on && ends_on && ends_on < starts_on) throw invalid({ ends_on: "The end date is before the start date." });
       return { ...data, ...(data.ends_on !== undefined ? { reminded_at: null } : {}), ...(old && data.content && data.content !== old.content ? { review: null } : {}) };
     },
   },
+  templates: {
+    model: "legal_templates", label: "title", search: ["title"], read: "ADMIN", write: "ADMIN", order: [{ title: "asc" }],
+    schema: z.object({ title: text(), kind: z.enum(["contract", "nda", "employment", "service", "lease", "policy", "other"]).optional(), content: text(60_000) }),
+  },
+  obligations: {
+    model: "legal_obligations", label: "title", search: ["title"], filters: ["document_id"], read: "ADMIN", write: "ADMIN", order: [{ due_on: "asc" }], refs: { document_id: "legal_documents" },
+    schema: z.object({ document_id: id, title: text(), due_on: day, done: z.boolean().optional() }),
+    before: async (_tx, data) => ({ ...data, ...(data.due_on ? { reminded_at: null } : {}) }),
+  },
+  macros: {
+    model: "support_macros", label: "title", search: ["title", "body"], order: [{ title: "asc" }],
+    schema: z.object({ title: text(), body: text(4000) }),
+  },
   tickets: {
     model: "support_tickets", label: "subject", search: ["subject", "contact_name", "contact_email"], filters: ["status", "priority", "assignee_id"], refs: { assignee_id: "member" }, closed: ["create"],
-    schema: z.object({ subject: text().optional(), status: z.enum(["open", "pending", "solved", "closed"]).optional(), priority, assignee_id: id.nullish() }),
+    schema: z.object({ subject: text().optional(), status: z.enum(["open", "pending", "solved", "closed"]).optional(), priority, assignee_id: id.nullish(), tags: z.array(z.string().trim().min(1).max(40)).max(10).transform((t) => [...new Set(t)]).optional() }),
     links: [["support_messages", "ticket_id", "delete"], ["calls", "ticket_id", "clear"]],
-    before: async (_tx, data, old) => ({
+    before: async (tx, data, old, me) => ({
       ...data,
       ...(data.status && data.status !== old?.status ? { solved_at: ["solved", "closed"].includes(data.status) ? (old?.solved_at ?? new Date()) : null } : {}),
-      ...(data.priority && old && !old.first_reply_at ? { due_at: slaFrom(data.priority, old.created_at) } : {}),
+      ...(data.priority && old && !old.first_reply_at ? { due_at: slaFrom(data.priority, (await settingsOf(tx as never, me.org.id)).sla_hours, old.created_at) } : {}),
     }),
     after: async (events, row, old, me) => {
       if (row.assignee_id && row.assignee_id !== old?.assignee_id && row.assignee_id !== me.user.id) await events.tell(me.org.id, row.assignee_id, "ticket_assigned", `Ticket #${row.number}: ${row.subject}`, "/support");
@@ -351,7 +452,7 @@ export const RESOURCES: Record<string, Resource> = {
     model: "reputation_items", label: "content", search: ["content", "author"], filters: ["source", "sentiment", "replied"], order: [{ posted_at: "desc" }],
     schema: z.object({
       source: z.enum(["google", "facebook", "instagram", "tripadvisor", "trustpilot", "app_store", "other"]), author: maybe(), rating: z.coerce.number().int().min(1).max(5).nullish(),
-      content: text(5000), posted_at: day, url: z.url("The link is not valid.").max(2048).startsWith("http", "The link is not valid.").nullish(), reply: maybe(5000), replied: z.boolean().optional(),
+      content: text(5000), posted_at: day, url, reply: maybe(5000), replied: z.boolean().optional(),
     }).partial({ source: true, posted_at: true }),
     before: async (_tx, data, old) => ({
       ...data,

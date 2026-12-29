@@ -3,12 +3,17 @@ import { AutomationsController } from "./automations.controller";
 import { AutomationsService } from "./automations.service";
 import { BillingService } from "./billing.service";
 import { CallsService } from "./calls.service";
+import { ContractsController } from "./contracts.controller";
+import { ContractsService } from "./contracts.service";
 import { Events } from "./events";
 import { FinanceController } from "./finance.controller";
 import { HrController } from "./hr.controller";
+import { PeopleService } from "./hr-more.service";
 import { LegalController } from "./legal.controller";
 import { OperationsController } from "./operations.controller";
 import { OperationsService } from "./operations.service";
+import { PeopleController } from "./people.controller";
+import { ProjectsController } from "./projects.controller";
 import { PublicController } from "./public.controller";
 import { PurchasingController } from "./purchasing.controller";
 import { QuotesService } from "./quotes.service";
@@ -28,9 +33,9 @@ import { UsageMeter } from "./usage.service";
 import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
-  RecordsController, SalesController, PurchasingController, StockController, FinanceController, HrController, TimeController, LegalController, SupportController,
+  RecordsController, SalesController, PurchasingController, StockController, FinanceController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController,
   WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController,
 ];
 export const businessProviders = [
-  UsageMeter, Events, RecordsService, BillingService, QuotesService, SupportService, CallsService, SiteService, ReputationService, AutomationsService, OperationsService, RemindersService,
+  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, CallsService, SiteService, ReputationService, AutomationsService, OperationsService, RemindersService,
 ];

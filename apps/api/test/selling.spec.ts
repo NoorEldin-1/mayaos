@@ -40,7 +40,7 @@ describe("Sales, finance and stock in depth", () => {
     expect((await b.get("/api/records/invoices").expect(200)).body).toMatchObject({ total: 1, data: [{ total: 114, status: "draft", customer_name: "Sara" }] });
     expect((await b.get(`/api/records/contacts/${contact.id}`).expect(200)).body.status).toBe("customer");
     await b.del(`/api/records/quotes/${quote.id}`).expect(422);
-    expect((await b.post(`/api/sales/quotes/${quote.id}/copy`).expect(200)).body).toMatchObject({ number: 2, status: "draft", total: 114 });
+    expect((await b.post(`/api/sales/quotes/${quote.id}/copy`).expect(201)).body).toMatchObject({ number: 2, status: "draft", total: 114 });
   });
 
   it("refuses a quote that ended, and hides drafts and other addresses", async () => {

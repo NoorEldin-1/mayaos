@@ -32,6 +32,7 @@ export class RecordsService {
       if (!SWITCHES.includes(f)) where[f] = value;
       else if (["true", "false"].includes(value)) where[f] = value === "true";
     }
+    if (name === "tickets" && typeof query.tag === "string" && query.tag) where.tags = { array_contains: [cut(query.tag, 40)] };
     const q = typeof query.q === "string" ? cut(query.q.trim(), 100) : "";
     if (q) where.OR = [...r.search.map((f) => ({ [f]: { contains: literal(q), mode: "insensitive" } })), ...(NUMBERED.includes(r.model) && /^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : [])];
     // Pickers and boards ask for everything at once.

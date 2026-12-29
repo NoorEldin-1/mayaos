@@ -75,6 +75,8 @@ export class FinanceController {
       if (Number(invoice.paid_amount) > 0) throw new ApiError(422, "Remove the payments of this invoice first.");
       const { count } = await this.db.finance_invoices.updateMany({ where: { id, status: invoice.status, paid_amount: 0 }, data: { status } });
       if (!count) throw new ApiError(409, "Someone else changed this invoice. Refresh the page.");
+      // Hours on a void invoice can be billed again.
+      if (status === "void") await this.db.time_entries.updateMany({ where: { organization_id: me.org.id, invoice_id: id }, data: { invoice_id: null } });
     }
     await this.events.record(me.org.id, me.user.id, `invoice_${status}`, "invoices", id, `#${invoice.number}`);
     return this.records.get("invoices", id, me);

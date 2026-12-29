@@ -7,6 +7,7 @@ import { invalid, parse } from "../common/http";
 import { RecordsService } from "./records.service";
 import { Actor, Me, settingsOf } from "./support";
 
+const hours = z.coerce.number().int().min(1).max(720);
 const settings = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/, "Use a three-letter currency code, for example USD."),
   tax_rate: z.coerce.number().min(0).max(100),
@@ -24,6 +25,7 @@ const settings = z.object({
   call_greeting: z.string().max(500).nullable(),
   call_instructions: z.string().max(3000).nullable(),
   call_transfer: z.string().max(100).nullable(),
+  sla_hours: z.object({ urgent: hours, high: hours, normal: hours, low: hours }),
   ai_monthly_limit: z.coerce.number().int().min(0).max(1e6).nullable(),
 }).partial();
 

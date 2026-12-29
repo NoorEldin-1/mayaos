@@ -169,8 +169,13 @@ export class SalesController {
     at.name = rows[0].findIndex((c, i) => /name|اسم/i.test(c) && i !== at.company);
     if (at.name < 0) throw invalid({ csv: "The first line needs a column named name." });
     const result = await this.cache.withLock(`import-contacts:${me.org.id}`, 60, async () => {
-      const known = await this.db.crm_contacts.findMany({ where: { organization_id: me.org.id }, select: { email: true, phone: true } });
-      const seen = new Set(known.flatMap(marks));
+      const known = await this.db.crm_contacts.findMany({ where: { organization_id: me.org.id }, select: { name: true, company: true, email: true, phone: true } });
+      // Someone without a usable email or phone is known by name and company.
+      const told = (c: { name: string; company: string | null; email: string | null; phone: string | null }) => {
+        const own = marks(c);
+        return own.length ? own : [`name:${c.name.trim().toLowerCase()}|${(c.company ?? "").trim().toLowerCase()}`];
+      };
+      const seen = new Set(known.flatMap(told));
       let skipped = 0;
       let repeated = 0;
       const data = rows.slice(1).flatMap((row) => {
@@ -180,13 +185,13 @@ export class SalesController {
           return [];
         }
         const email = z.email().safeParse(row[at.email]).success ? cut(row[at.email], 255) : null;
-        const person = { name, email, phone: cut(row[at.phone] ?? "", 50) || null };
-        if (marks(person).some((m) => seen.has(m))) {
+        const person = { name, email, phone: cut(row[at.phone] ?? "", 50) || null, company: cut(row[at.company] ?? "", 255) || null };
+        if (told(person).some((m) => seen.has(m))) {
           repeated++;
           return [];
         }
-        for (const m of marks(person)) seen.add(m);
-        return [{ ...person, organization_id: me.org.id, source: "import", company: cut(row[at.company] ?? "", 255) || null, notes: cut(row[at.notes] ?? "", 5000) || null }];
+        for (const m of told(person)) seen.add(m);
+        return [{ ...person, organization_id: me.org.id, source: "import", notes: cut(row[at.notes] ?? "", 5000) || null }];
       });
       const { count } = await this.db.crm_contacts.createMany({ data });
       return { imported: count, repeated, skipped };

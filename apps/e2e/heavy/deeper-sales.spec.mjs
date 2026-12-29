@@ -80,7 +80,8 @@ test("one customer in every section, follow-up, import, duplicates, performance"
   await expect(panel(page, "Contact today")).toContainText("Hana Omar");
   await button(panel(page, "Contact today"), "Done").click();
   await expect(page.getByText("Hana Omar")).toHaveCount(0);
-  const lost = await api(page, "POST", "/api/records/deals", { title: "Gone", value: 5 });
+  const hana = (await api(page, "GET", "/api/records/contacts?q=Hana")).data[0];
+  const lost = await api(page, "POST", "/api/records/deals", { title: "Gone", value: 5, contact_id: hana.id });
   await go(page, "/sales");
   await button(page, "Gone").click();
   await button(page, "Edit").click();

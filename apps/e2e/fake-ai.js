@@ -12,6 +12,7 @@ const ANSWERS = [
   ["You draft business documents", (d) => `1. Parties: ${d.first_party} and ${d.second_party ?? "[second party]"}.\n2. Terms: ${d.terms}\n3. Start: [start date]`],
   ["You review a contract", (d, raw) => ({ summary: `Read ${raw.length} letters`, risks: [{ level: "high", clause: "1.", problem: "No end date", suggestion: "Ask for an end date" }, { level: "low", clause: "", problem: "No contact person", suggestion: "" }], missing: ["Termination"], dates: ["Renewal in a year"] })],
   ["Write a public reply", (d) => `Thank you ${d.author ?? "friend"}, we read every word.`],
+  ["You turn an answered support ticket into a help article", (d) => ({ title: `About: ${d.subject}`, body: d.messages.filter((m) => m.from === "team").map((m) => m.text).join(" ") })],
   ["next reply of a support agent", (d) => `Hello ${d.ticket.customer ?? "there"}, about "${d.ticket.subject}": ${d.articles[0]?.body ?? "a colleague will check"}`],
   ["You read customer feedback", (d) => ({ summary: `${d.length} opinions read`, actions: [{ title: "Deliver on time", why: "Several people waited" }] })],
   ["Classify customer texts", (d) => ({ items: d.map((x) => ({ i: x.i, sentiment: /late|cold|rude|متأخر/i.test(x.text) ? "negative" : /best|love|great|ممتاز/i.test(x.text) ? "positive" : "neutral", topic: /deliver|late|متأخر/i.test(x.text) ? "delivery" : "coffee" })) })],

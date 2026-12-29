@@ -8,6 +8,7 @@ import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { Back, Badge, Empty, inputClass, Loading, Option, patch, Picker, post, Records, Row, Section, ShareLink, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
 import { PRIORITY, SOURCES, useSettings } from './shared';
+import { Gaps, Macros, ReadyReplies, Tags, Team, TicketTools } from './care';
 import axios from 'axios';
 
 const STATUS: readonly Option[] = [['open', ['Open', 'مفتوحة']], ['pending', ['Waiting for customer', 'بانتظار العميل']], ['solved', ['Solved', 'محلولة']], ['closed', ['Closed', 'مغلقة']]];
@@ -52,6 +53,7 @@ function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
                         ))}
                     </ol>
                     <div className="mt-5 space-y-2">
+                        <ReadyReplies ticket={ticket} onPick={(text) => setBody((b) => (b.trim() ? `${b.trim()}\n${text}` : text))} />
                         <textarea dir="auto" rows={5} value={body} onChange={(e) => setBody(e.target.value)} aria-label={tr('Write a reply', 'اكتب ردًا')} placeholder={tr('Write a reply', 'اكتب ردًا')} className={cn(inputClass, 'py-2 leading-relaxed')} />
                         {reach ? <p className="text-xs text-carbon-500">{reach}</p> : <p className="flex items-start gap-1.5 text-xs text-carbon-600"><MailWarning size={14} className="mt-0.5 shrink-0 text-warning" />{tr('There is no way to reach this customer from here, so the reply is only kept in the ticket.', 'لا توجد وسيلة للوصول إلى هذا العميل من هنا، لذلك يُحفظ الرد داخل التذكرة فقط.')}</p>}
                         <div className="flex flex-wrap justify-end gap-2">
@@ -71,6 +73,8 @@ function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
                         <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('Came from', 'وردت من')}</dt><dd>{label(CHANNELS, ticket.channel)}</dd></div>
                         <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('First reply due', 'موعد أول رد')}</dt><dd>{ticket.first_reply_at ? tr('Answered', 'تم الرد') : moment(ticket.due_at)}</dd></div>
                     </dl>
+                    <Tags ticket={ticket} onChange={reload} />
+                    <TicketTools ticket={ticket} onChange={reload} />
                 </Panel>
             </div>
         </>
@@ -103,7 +107,7 @@ function Tickets({ onOpen }: { onOpen: (id: string) => void }) {
                 resource="tickets" fields={[]} onOpen={(r) => onOpen(r.id)}
                 empty={['No tickets yet. Customers open them from your help page, and calls and automations open them too.', 'لا توجد تذاكر بعد. يفتحها العملاء من صفحة المساعدة، وكذلك المكالمات والأتمتة.']}
                 toolbar={() => <Button onClick={add}>{tr('Open a ticket', 'فتح تذكرة')}</Button>}
-                filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }, { name: 'priority', label: ['Priority', 'الأولوية'], options: PRIORITY }]}
+                filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }, { name: 'priority', label: ['Priority', 'الأولوية'], options: PRIORITY }, ...(data?.tags.length ? [{ name: 'tag', label: ['Tag', 'الوسم'] as const, options: data.tags.map((t: string) => [t, [t, t]] as const) }] : [])]}
                 columns={[
                     { key: 'subject', label: ['Ticket', 'التذكرة'], render: (r) => `#${r.number} ${r.subject}` },
                     { key: 'contact_name', label: ['Customer', 'العميل'], render: (r) => <span dir="auto">{r.contact_name ?? '—'}</span> },
@@ -136,12 +140,15 @@ export default function Support() {
     const { tr, num } = useWords();
     const [open, setOpen] = useState<string | null>(null);
     return (
-        <Section module="support" tabs={[{ key: 'tickets', label: ['Tickets', 'التذاكر'] }, { key: 'articles', label: ['Articles', 'المقالات'] }, { key: 'help', label: ['Help page', 'صفحة المساعدة'] }]}>
+        <Section module="support" tabs={[{ key: 'tickets', label: ['Tickets', 'التذاكر'] }, { key: 'articles', label: ['Articles', 'المقالات'] }, { key: 'help', label: ['Help page', 'صفحة المساعدة'] }, { key: 'macros', label: ['Ready replies', 'ردود جاهزة'] }, { key: 'team', label: ['Performance', 'الأداء'], admin: true }]}>
             {(tab) => (
                 <>
                     {tab === 'tickets' && (open ? <Ticket id={open} onBack={() => setOpen(null)} /> : <Tickets onOpen={setOpen} />)}
                     {tab === 'help' && <Help />}
+                    {tab === 'macros' && <Macros />}
+                    {tab === 'team' && <Team />}
                     {tab === 'articles' && (
+                        <>
                         <Records
                             resource="articles" defaults={{ published: true }} add={['Write an article', 'كتابة مقال']}
                             fields={[{ name: 'title', label: ['Question or title', 'السؤال أو العنوان'], required: true }, { name: 'body', label: ['Answer', 'الإجابة'], type: 'textarea', rows: 10, required: true }, { name: 'published', label: ['Published', 'منشور'], type: 'switch', hint: ['Shown on the help page and used by AI replies and calls.', 'يظهر في صفحة المساعدة وتستخدمه الردود المقترحة والمكالمات.'] }]}
@@ -152,6 +159,8 @@ export default function Support() {
                                 { key: 'views', label: ['Views', 'المشاهدات'], end: true, render: (r) => num(r.views) },
                             ]}
                         />
+                        <Gaps />
+                        </>
                     )}
                 </>
             )}
