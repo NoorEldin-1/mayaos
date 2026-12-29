@@ -5,7 +5,7 @@ import Button from '@components/UI/Button';
 import { Integration } from '@/Types';
 import { useToastStore } from '@stores/useToastStore';
 import { useTranslation } from '@hooks/useTranslation';
-import { WritePost } from '@/modules/ready';
+import { toHtml, WritePost } from '@/modules/ready';
 import axios from 'axios';
 import clsx from 'clsx';
 import dayjs from 'dayjs';
@@ -37,6 +37,8 @@ const X_MEDIA_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'm4v', 'mov'];
 
 export default function ComposerModal({ integrations, selectedDate, onClose, onSaved }: Props) {
     const [content, setContent]         = useState('');
+    // The editor keeps its own text, so a text written by AI starts a new one.
+    const [written, setWritten]         = useState({ turn: 0, html: '' });
     const [selectedIntegration, setInt] = useState<string>(integrations[0]?.id ?? '');
     const [publishAt, setPublishAt]     = useState(selectedDate ?? dayjs().add(1, 'hour').format('YYYY-MM-DDTHH:mm'));
     const [schedule, setSchedule]       = useState(!!selectedDate);
@@ -234,11 +236,12 @@ export default function ComposerModal({ integrations, selectedDate, onClose, onS
                 </div>
             )}
 
-            <WritePost platform={selectedInt?.identifier} onWrite={setContent} />
+            <WritePost platform={selectedInt?.identifier} onWrite={text => { setContent(text); setWritten(w => ({ turn: w.turn + 1, html: toHtml(text) })); }} />
 
             {/* Editor */}
             <PostEditor
-                content={content}
+                key={written.turn}
+                content={written.html}
                 onChange={(_, text) => setContent(text)}
                 placeholder={t('composer.placeholder')}
                 maxLength={maxLength}

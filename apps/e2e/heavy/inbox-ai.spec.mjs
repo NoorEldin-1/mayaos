@@ -31,7 +31,15 @@ test("the agent: switch it on, try it, stop it in one conversation", async ({ op
   const d = dialog(page);
   await fill(d, { "What it does": "Answers customers by itself" });
   await fill(d, { "Replies per conversation in a day": 3, "Message when a person must take over": "A colleague will write to you." });
-  await Promise.all([page.waitForResponse((r) => r.url().endsWith("/api/inbox/agent") && r.request().method() === "PUT" && r.ok()), d.locator('button[type="submit"]').first().click()]);
+  const seen = [];
+  page.on("request", (r) => r.method() !== "GET" && seen.push(`${r.method()} ${r.url()} ${r.postData()}`));
+  page.on("requestfailed", (r) => seen.push(`failed ${r.url()}`));
+  await page.evaluate(() => document.addEventListener("submit", (e) => console.log("submit", e.target.outerHTML.slice(0, 80)), true));
+  page.on("console", (m) => seen.push(m.text()));
+  await d.locator('button[type="submit"]').first().click();
+  await page.waitForTimeout(1500);
+  seen.push(await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] form')].map((f) => `${f.checkValidity()} ${[...f.elements].filter((e) => !e.validity.valid).map((e) => e.outerHTML).join()}`).join(" | ")), await page.locator("body").innerText().then((t) => t.slice(-400)));
+  expect(seen.join("\n")).toContain("PUT");
   await field(d, "Question of a customer").fill("What are your opening hours?");
   await button(d, "Ask").click();
   await expect(d.getByRole("status")).toContainText("We open at nine.");

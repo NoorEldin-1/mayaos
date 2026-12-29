@@ -53,7 +53,7 @@ test("campaign: results from posts, visits and customers", async ({ open }) => {
   const answer = await visitor.request.get(`${BASE}/go/${c.code}`, { maxRedirects: 0, headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0" } });
   expect(answer.headers().location).toBe(`https://example.com/spring?utm_source=mayaos&utm_campaign=${c.code}`);
   await go(page, "/sales#contacts");
-  await button(page, "Add a contact").click();
+  await button(page, "Add a contact").first().click();
   await submit(page, { Name: "Nadia", Email: "nadia@example.com", "Came through campaign": "Spring" });
   await go(page, "/marketing#campaigns");
   await page.getByText("Spring", { exact: true }).first().click();
@@ -133,5 +133,8 @@ test("composer: write a post with AI from a ready prompt", async ({ open }) => {
   await expect(field(page, "What is the post about?")).not.toHaveValue("");
   await field(page, "What is the post about?").fill("Fresh beans");
   await button(page, "Write").click();
-  await expect(page.locator("textarea").filter({ visible: true }).first()).toHaveValue(/Written: Topic: Fresh beans/);
+  await expect(page.locator(".ProseMirror")).toHaveText("Written: Topic: Fresh beans");
+  await button(page, "Save Draft").click();
+  await go(page, "/marketing#content");
+  await expect(post(page, "Written: Topic: Fresh beans")).toContainText("Draft");
 });

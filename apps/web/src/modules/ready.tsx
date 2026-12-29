@@ -18,6 +18,10 @@ export function ReadyPrompts({ feature, onPick }: { feature: string; onPick: (te
     );
 }
 
+/** Plain text as the paragraphs of the post editor. */
+export const toHtml = (text: string): string =>
+    text.split(/\n+/).map((line) => `<p>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`).join('');
+
 export function WritePost({ platform, onWrite }: { platform?: string; onWrite: (text: string) => void }) {
     const { tr } = useWords();
     const { busy, run } = useRun();

@@ -134,7 +134,16 @@ export function Link({ onClick, ...props }: ComponentProps<typeof NextLink>) {
     const press = (e: MouseEvent<HTMLAnchorElement>) => {
         onClick?.(e);
         const elsewhere = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (props.target && props.target !== '_self');
-        if (!e.defaultPrevented && !elsewhere) expectPage(e.currentTarget.href);
+        if (e.defaultPrevented || elsewhere) return;
+        const to = new URL(e.currentTarget.href);
+        const here = window.location;
+        // Another tab of this page: Next would change the address without the event that the tabs listen to.
+        if (to.hash && to.hash !== here.hash && to.origin === here.origin && to.pathname === here.pathname && to.search === here.search) {
+            e.preventDefault();
+            here.hash = to.hash;
+            return;
+        }
+        expectPage(to.href);
     };
     return <NextLink {...props} onClick={press} />;
 }
