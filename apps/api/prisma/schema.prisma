@@ -829,7 +829,6 @@ model work_tasks {
   checklist Json @default("[]")
   repeat String?
   repeated Boolean @default(false)
-  source String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 

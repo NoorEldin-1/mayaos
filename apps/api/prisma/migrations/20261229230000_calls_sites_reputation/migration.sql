@@ -8,8 +8,6 @@ ALTER TABLE "business_settings" ADD COLUMN "review_links" JSONB;
 
 ALTER TABLE "business_settings" ADD COLUMN "business_info" JSONB;
 
-ALTER TABLE "work_tasks" ADD COLUMN "source" TEXT;
-
 ALTER TABLE "calls" ADD COLUMN "score" INTEGER;
 
 ALTER TABLE "calls" ADD COLUMN "missing" TEXT;
