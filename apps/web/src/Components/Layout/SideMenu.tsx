@@ -24,6 +24,8 @@ function MenuItem({ item, active, collapsed }: { item: NavItem; active: boolean;
     return (
         <Link
             href={item.href}
+            // Fetching ahead asks for every section at once, and a press that met the fetch of the same link was lost.
+            prefetch={false}
             // When the label is hidden it stays available as tooltip + accessible name.
             title={collapsed ? label : undefined}
             aria-label={collapsed ? label : undefined}
