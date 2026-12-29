@@ -5,7 +5,7 @@ import { AiService } from "../ai/ai.service";
 import { aiScope } from "../common/ai-scope";
 import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
-import { found } from "../common/http";
+import { cut, found } from "../common/http";
 import { Cache } from "../common/redis";
 import { MediaService } from "../media/media.service";
 import { LABELS } from "../messaging/messaging";
@@ -76,9 +76,9 @@ export class AutomationsService {
     await aiScope.run({ organizationId: run.organization_id, userId: null, feature: "automations" }, async () => {
       for (const s of automation.steps as unknown as Step[]) {
         try {
-          log.push({ type: s.type, ok: true, detail: (await this.perform(s, automation, vars)).slice(0, 1000) });
+          log.push({ type: s.type, ok: true, detail: cut(await this.perform(s, automation, vars), 1000) });
         } catch (e) {
-          failure = (e as Error).message.slice(0, 500);
+          failure = cut((e as Error).message, 500);
           log.push({ type: s.type, ok: false, detail: failure });
           // Later steps use what earlier ones made.
           break;
@@ -135,7 +135,7 @@ export class AutomationsService {
         const body = fill(s.text).trim();
         if (!body) throw new Error("The reply is empty.");
         if ((await this.cache.hit(`auto-reply:${conversation.id}`, 3600)) > REPLIES_AN_HOUR) throw new Error("Too many automatic replies in one conversation this hour.");
-        const message = await this.outbound.deliver(conversation, { body: body.slice(0, 2000) }, null);
+        const message = await this.outbound.deliver(conversation, { body: cut(body, 2000) }, null);
         if (message.status === "failed") throw new Error(message.error ?? "Send failed.");
         return body;
       }
@@ -146,7 +146,7 @@ export class AutomationsService {
         return s.label;
       }
       case "task": {
-        const title = fill(s.title).slice(0, 255);
+        const title = cut(fill(s.title), 255);
         const task = await this.db.work_tasks.create({ data: { organization_id: org, title, assignee_id: s.assignee_id, due_at: addDays(new Date(), s.due_days), source: name } });
         if (s.assignee_id) await this.events.tell(org, s.assignee_id, "task_assigned", `New task: ${title}`, "/time#tasks");
         return task.title;
@@ -157,19 +157,19 @@ export class AutomationsService {
         const known = conversation && (await this.db.crm_contacts.findFirst({ where: { organization_id: org, conversation_id: conversation.id } }));
         const contact = known ?? (await this.db.crm_contacts.create({
           data: {
-            organization_id: org, name: String(vars.name || conversation?.contact_name || "New lead").slice(0, 255), source: conversation?.channel ?? "automation", conversation_id: conversation?.id,
-            phone: conversation?.channel === "whatsapp" ? conversation.contact_id : null, notes: vars.text ? String(vars.text).slice(0, 2000) : null,
+            organization_id: org, name: cut(String(vars.name || conversation?.contact_name || "New lead"), 255), source: conversation?.channel ?? "automation", conversation_id: conversation?.id,
+            phone: conversation?.channel === "whatsapp" ? conversation.contact_id : null, notes: vars.text ? cut(String(vars.text), 2000) : null,
           },
         }));
         vars.contact_id = contact.id;
         return contact.name;
       }
       case "ticket": {
-        const ticket = await this.support.open({ id: org }, { subject: fill(s.title), body: vars.text ? String(vars.text).slice(0, 5000) : null, channel: "automation", contact_name: vars.name ? String(vars.name) : null, contact_id: vars.contact_id ? String(vars.contact_id) : null, conversation_id: vars.conversation_id ? String(vars.conversation_id) : null }, null, { quiet: true });
+        const ticket = await this.support.open({ id: org }, { subject: fill(s.title), body: vars.text ? cut(String(vars.text), 5000) : null, channel: "automation", contact_name: vars.name ? String(vars.name) : null, contact_id: vars.contact_id ? String(vars.contact_id) : null, conversation_id: vars.conversation_id ? String(vars.conversation_id) : null }, null, { quiet: true });
         return `#${ticket.number}`;
       }
       case "notify": {
-        const message = fill(s.text).slice(0, 500);
+        const message = cut(fill(s.text), 500);
         await this.events.tellAdmins(org, "automation", message, "/smart-automations");
         return message;
       }

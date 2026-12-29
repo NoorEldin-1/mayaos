@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { Db } from "../common/db";
-import { ApiError, found, invalid, pageOf, paginated, parse } from "../common/http";
+import { ApiError, cut, found, invalid, literal, pageOf, paginated, parse } from "../common/http";
 import { Events } from "./events";
 import { Resource, resource } from "./resources";
 import { Actor, hasRole } from "./support";
@@ -23,8 +23,8 @@ export class RecordsService {
       const value = query[f];
       if (typeof value === "string" && value) where[f] = value === "true" ? true : value === "false" ? false : value;
     }
-    const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
-    if (q) where.OR = [...r.search.map((f) => ({ [f]: { contains: q, mode: "insensitive" } })), ...(NUMBERED.includes(r.model) && /^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : [])];
+    const q = typeof query.q === "string" ? cut(query.q.trim(), 100) : "";
+    if (q) where.OR = [...r.search.map((f) => ({ [f]: { contains: literal(q), mode: "insensitive" } })), ...(NUMBERED.includes(r.model) && /^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : [])];
     // Pickers and boards ask for everything at once.
     const size = query.all ? 500 : 50;
     const page = pageOf(query.page);

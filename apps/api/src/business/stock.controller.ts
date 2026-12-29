@@ -95,7 +95,12 @@ export class StockController {
     if (!["confirmed", "fulfilled"].includes(order.status)) throw new ApiError(422, "Confirm the order first.");
     if (!order.contact_id) throw new ApiError(422, "This order has no customer.");
     const invoice = await this.records.create("invoices", { contact_id: order.contact_id, notes: `Order #${order.number}`, items: (order.items as Item[]).map((i) => ({ description: i.name, quantity: i.quantity, unit_price: i.price })) }, me);
-    await this.db.orders.update({ where: { id }, data: { invoice_id: invoice.id } });
+    const { count } = await this.db.orders.updateMany({ where: { id, invoice_id: null }, data: { invoice_id: invoice.id } });
+    if (!count) {
+      // Asked twice at the same moment: keep the first.
+      await this.records.remove("invoices", invoice.id, me);
+      return { invoice_id: (await this.records.own(resource("orders"), id, me)).invoice_id };
+    }
     return { invoice_id: invoice.id as string };
   }
 

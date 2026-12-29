@@ -13,7 +13,7 @@ import { useVoice } from './voice';
 
 function Frame({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
     return (
-        <div className="min-h-dvh bg-carbon-0 text-carbon-900">
+        <div className="min-h-dvh bg-carbon-0 text-carbon-900 [overflow-wrap:anywhere]">
             <Head title={title} />
             <header className="border-b border-carbon-100">
                 <div className={cn('mx-auto flex h-16 items-center justify-between gap-4 px-4 sm:px-6', wide ? 'max-w-4xl' : 'max-w-2xl')}><span dir="auto" className="min-w-0 truncate font-display text-lg font-bold">{title}</span><ThemeLangSwitcher /></div>
@@ -143,7 +143,8 @@ export function CallPage({ slug }: { slug: string }) {
     const [problem, setProblem] = useState('');
     const [transfer, setTransfer] = useState<string | null>(null);
     const last = useRef<HTMLDivElement>(null);
-    useEffect(() => last.current?.scrollIntoView({ block: 'nearest' }), [turns]);
+    // Without braces the promise newer browsers return here would be taken for a clean-up.
+    useEffect(() => { void last.current?.scrollIntoView({ block: 'nearest' }); }, [turns]);
     // Closing the page ends the call, so its summary is written at once.
     useEffect(() => {
         const leave = () => { if (call.current) hangUp(call.current); call.current = null; };

@@ -11,9 +11,18 @@ export default function Modal() {
         const handleKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') close();
         };
-        if (isOpen) document.addEventListener('keydown', handleKey);
-        return () => document.removeEventListener('keydown', handleKey);
+        if (!isOpen) return;
+        document.addEventListener('keydown', handleKey);
+        // The browser's back button leaves the page this window belongs to.
+        window.addEventListener('popstate', close);
+        return () => {
+            document.removeEventListener('keydown', handleKey);
+            window.removeEventListener('popstate', close);
+        };
     }, [isOpen, close]);
+
+    // Whoever leaves the page leaves its window too.
+    useEffect(() => close, [close]);
 
     if (!isOpen) return null;
 
@@ -21,7 +30,9 @@ export default function Modal() {
         <div
             ref={backdropRef}
             className="fixed inset-0 z-50 flex items-center justify-center bg-carbon-950/40 backdrop-blur-[2px] animate-in fade-in-0 duration-150"
-            onClick={(e) => e.target === backdropRef.current && close()}
+            // A slip of the mouse beside a form must not throw away what was typed,
+            // and the second half of a double click must not close what the first one opened.
+            onClick={(e) => e.target === backdropRef.current && e.detail < 2 && !backdropRef.current.querySelector('form') && close()}
         >
             <div
                 // Height is capped to the viewport; the body scrolls, so tall content never overflows.
@@ -31,7 +42,7 @@ export default function Modal() {
             >
                 {/* Header (stays put while the body scrolls) */}
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-carbon-100 px-6 py-4">
-                    <h2 dir="auto" className="font-display text-lg font-bold text-carbon-900">{title}</h2>
+                    <h2 dir="auto" className="min-w-0 break-words font-display text-lg font-bold text-carbon-900">{title}</h2>
                     <button
                         onClick={close}
                         className="flex size-8 items-center justify-center rounded-lg text-carbon-500 hover:bg-carbon-100 hover:text-carbon-900"
@@ -41,7 +52,7 @@ export default function Modal() {
                     </button>
                 </div>
 
-                <div className="overflow-y-auto px-6 py-5">{content}</div>
+                <div className="overflow-y-auto break-words px-6 py-5">{content}</div>
             </div>
         </div>,
         document.body,

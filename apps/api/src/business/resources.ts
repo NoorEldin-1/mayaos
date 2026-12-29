@@ -3,14 +3,13 @@ import { z } from "zod";
 import type { Role } from "../auth/context";
 import { ApiError, found, invalid } from "../common/http";
 import type { Events } from "./events";
-import { Actor, addDays, isoDay, round2, settingsOf, today } from "./support";
+import { Actor, addDays, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
 
 /* Fields left out of a request stay as they are, so no field here has a default: the database has them. */
 const text = (max = 255) => z.string().min(1).max(max);
 const maybe = (max = 255) => z.string().max(max).nullish();
-const amount = z.coerce.number().min(0).max(1e11).transform(round2);
-const day = z.string().refine((v) => /^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v.slice(0, 10))), "The date is not valid.").transform((v) => new Date(`${v.slice(0, 10)}T00:00:00.000Z`));
-const moment = z.string().refine((v) => !Number.isNaN(Date.parse(v)), "The time is not valid.").transform((v) => new Date(v));
+const amount = z.coerce.number().min(0).max(MAX_MONEY).transform(round2);
+const day = z.string().refine((v) => /^\d{4}-\d{2}-\d{2}/.test(v) && parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!);
 const email = z.email("The email field must be a valid email address.").max(255).nullish();
 const id = z.string().max(64);
 const lines = z.array(z.object({ description: text(500), quantity: z.coerce.number().positive().max(1e6), unit_price: amount })).min(1, "Add at least one line.").max(100);
@@ -53,7 +52,12 @@ export async function nextNumber(tx: Tx, model: "orders" | "finance_invoices" | 
 export function invoiceTotals(items: { quantity: number; unit_price: number }[], taxRate: number) {
   const subtotal = round2(items.reduce((sum, i) => sum + round2(i.quantity * i.unit_price), 0));
   const tax = round2((subtotal * taxRate) / 100);
-  return { subtotal, tax, total: round2(subtotal + tax) };
+  return { subtotal, tax, total: affordable(round2(subtotal + tax)) };
+}
+
+export function affordable(total: number): number {
+  if (total > MAX_MONEY) throw invalid({ items: "The total is too large." });
+  return total;
 }
 
 /** Hours a customer waits for a first answer. */
@@ -108,6 +112,7 @@ export const RESOURCES: Record<string, Resource> = {
       const { employee_id, starts_at, ends_at } = { ...old, ...data } as Row;
       if (ends_at <= starts_at) throw invalid({ ends_at: "The shift must end after it starts." });
       if (ends_at - starts_at > 86_400_000) throw invalid({ ends_at: "A shift cannot be longer than 24 hours." });
+      await tx.$queryRaw`SELECT id FROM hr_employees WHERE id = ${employee_id} FOR UPDATE`;
       const where = { organization_id: me.org.id, employee_id };
       if (await tx.time_shifts.count({ where: { ...where, id: { not: old?.id ?? "" }, starts_at: { lt: ends_at }, ends_at: { gt: starts_at } } })) throw invalid({ starts_at: "This person already has a shift at that time." });
       const off = await tx.hr_leaves.count({ where: { ...where, status: "approved", from_date: { lte: ends_at }, to_date: { gte: new Date(`${isoDay(starts_at)}T00:00:00.000Z`) } } });
@@ -159,7 +164,7 @@ export const RESOURCES: Record<string, Resource> = {
           if (!product) throw invalid({ items: "A selected product no longer exists." });
           return { product_id: product.id, name: product.name, quantity: i.quantity, price: i.price ?? Number(product.price) };
         });
-        next.total = round2(next.items.reduce((sum: number, i: Row) => sum + round2(i.quantity * i.price), 0));
+        next.total = affordable(round2(next.items.reduce((sum: number, i: Row) => sum + round2(i.quantity * i.price), 0)));
       }
       if (!old) next.number = await nextNumber(tx, "orders", me.org.id);
       return next;
@@ -245,7 +250,7 @@ export const RESOURCES: Record<string, Resource> = {
     schema: z.object({
       title: text(),
       content: z.object({
-        tagline: maybe(500), cta: maybe(100), form: z.boolean(),
+        tagline: maybe(500), cta: maybe(100), form: z.boolean(), language: z.enum(["ar", "en"]).optional(),
         sections: z.array(z.object({ heading: text(), body: maybe(3000), items: z.array(z.string().max(500)).max(20).nullish() })).max(20),
       }),
       published: z.boolean().optional(),

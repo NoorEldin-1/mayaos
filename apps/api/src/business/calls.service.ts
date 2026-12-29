@@ -5,7 +5,7 @@ import { AiService } from "../ai/ai.service";
 import { aiScope } from "../common/ai-scope";
 import { randomString, safeEqual, sha256 } from "../common/crypto";
 import { Db } from "../common/db";
-import { ApiError, found } from "../common/http";
+import { ApiError, cut, found } from "../common/http";
 import { Cache } from "../common/redis";
 import { Events } from "./events";
 import { SupportService } from "./support.service";
@@ -107,12 +107,12 @@ export class CallsService {
       const known = await this.db.crm_contacts.findFirst({ where: { organization_id: org.id, OR: [...(call.phone ? [{ phone: call.phone }] : []), ...(call.email ? [{ email: call.email }] : [])] } });
       const contact = known ?? (await this.db.crm_contacts.create({ data: { organization_id: org.id, name: who, phone: call.phone, email: z.email().safeParse(call.email).success ? call.email : null, source: "call", notes: result.summary } }));
       contactId = contact.id;
-      await this.db.crm_activities.create({ data: { organization_id: org.id, contact_id: contact.id, kind: "call", content: result.summary || turns.filter((t) => t.from === "caller").map((t) => t.text).join("\n").slice(0, 2000) } });
+      await this.db.crm_activities.create({ data: { organization_id: org.id, contact_id: contact.id, kind: "call", content: result.summary || cut(turns.filter((t) => t.from === "caller").map((t) => t.text).join("\n"), 2000) } });
       if (!known) await this.events.emit(org.id, "lead.created", { contact_id: contact.id, name: who, text: result.summary, phone: call.phone, email: call.email });
     }
     const transfer = call.outcome === "transfer";
     const ticket = transfer || result.wants === "help"
-      ? await this.support.open(org, { subject: `${who}: ${turns.find((t) => t.from === "caller")!.text}`.slice(0, 200), body: result.summary || null, priority: transfer ? "high" : "normal", channel: "call", contact_name: call.caller_name, contact_email: call.email, contact_id: contactId }, null)
+      ? await this.support.open(org, { subject: cut(`${who}: ${turns.find((t) => t.from === "caller")!.text}`, 200), body: result.summary || null, priority: transfer ? "high" : "normal", channel: "call", contact_name: call.caller_name, contact_email: call.email, contact_id: contactId }, null)
       : null;
     if (transfer) await this.events.tellAdmins(org.id, "call_transfer", `${who} asked to talk to a person`, "/call-center");
     await this.db.calls.update({ where: { id: call.id }, data: { summary: result.summary || null, outcome: transfer ? "transfer" : contactId ? "lead" : "answered", ticket_id: ticket?.id, contact_id: contactId } });

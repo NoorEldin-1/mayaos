@@ -105,7 +105,7 @@ function Editor({ row, onBack }: { row: Row; onBack: () => void }) {
     const save = (next = published) =>
         void run(next === published ? 'save' : 'publish', () => patch(`/api/records/pages/${row.id}`, {
             title, published: next,
-            content: { tagline: content.tagline, cta: content.cta, form: Boolean(content.form), sections: content.sections.map((s: Row) => ({ heading: s.heading, body: s.body, items: (s.items ?? []).filter((x: string) => x.trim()) })) },
+            content: { tagline: content.tagline, cta: content.cta, form: Boolean(content.form), language: content.language, sections: content.sections.map((s: Row) => ({ heading: s.heading, body: s.body, items: (s.items ?? []).filter((x: string) => x.trim()) })) },
         }), tr('Saved.', 'تم الحفظ.')).then((r) => r && setPublished(next));
     const area = cn(inputClass, 'py-2 leading-relaxed');
     return (

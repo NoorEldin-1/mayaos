@@ -104,7 +104,7 @@ test("hiring: job, AI description, candidates, comparison, hire", async ({ open 
   await button(page, "No CV").click();
   await expect(button(page, "Compare CV with the job")).toBeDisabled();
   await button(page, "Back").click();
-  await page.getByLabel("Move No CV").selectOption({ label: "Rejected" });
+  await page.getByLabel("Move No CV").filter({ visible: true }).selectOption({ label: "Rejected" });
   await expect(row(page, "No CV").locator("span", { hasText: "Rejected" })).toBeVisible();
   await page.getByRole("combobox", { name: "Stage" }).selectOption({ label: "Applied" });
   await expect(page.locator("tbody tr")).toHaveCount(1);
@@ -117,7 +117,7 @@ test("hiring: job, AI description, candidates, comparison, hire", async ({ open 
   await expect(button(page, "Hire")).toHaveCount(0);
   await button(page, "Back").click();
   await expect(row(page, "Laila Samir")).toContainText("82/100");
-  await expect(page.getByLabel("Move Laila Samir")).toBeDisabled();
+  await expect(page.getByLabel("Move Laila Samir").filter({ visible: true })).toBeDisabled();
   await button(page, "Back").click();
   await page.getByRole("tab", { name: "Employees" }).click();
   await expect(row(page, "Laila Samir")).toContainText("Shop manager");

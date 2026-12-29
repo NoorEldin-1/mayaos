@@ -1,0 +1,182 @@
+// Every field of every section gets every kind of wrong value. The answer may be "no", but never a failure of the server.
+import { api, day, expect, go, test } from "./kit.mjs";
+
+const REFUSALS = [400, 403, 404, 405, 409, 413, 422, 429];
+
+/** Sends all requests, ten at a time, and returns those that made the server fail or gave no answer. */
+const storm = (page, requests) =>
+  page.evaluate(async (list) => {
+    const token = decodeURIComponent(/(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1] ?? "");
+    const failures = [];
+    const seen = {};
+    const next = async () => {
+      for (let r = list.pop(); r; r = list.pop()) {
+        const [method, path, body] = r;
+        // JSON that JSON.stringify cannot write is given as text.
+        const text = typeof body === "string" ? body : JSON.stringify(body);
+        const res = await fetch(path, { method, headers: { "Content-Type": "application/json", Accept: "application/json", "X-XSRF-TOKEN": token }, body: method === "GET" ? undefined : text }).catch((e) => ({ status: String(e) }));
+        seen[res.status] = (seen[res.status] ?? 0) + 1;
+        if (!(res.status < 500)) failures.push(`${res.status} ${method} ${path.slice(0, 120)} ${(text ?? "").slice(0, 160)}`);
+      }
+    };
+    await Promise.all(Array.from({ length: 10 }, next));
+    return { failures: [...new Set(failures)], seen };
+  }, requests);
+
+const NASTY = [
+  null, "", "   ", "\u0000", "a\u0000b", "\ud83d", "x\udc00", "😀".repeat(200), "x".repeat(70_000), "-1", -1, 0, 0.1, 1e15, 1e308, "1e3", "abc", "0x1F", "١٢٣", true, [], {}, [null], [[]], { $gt: "" }, { length: 5 },
+  "0001-01-01", "9999-12-31", "2026-02-30", "2026-13-45T99:99", "+275760-09-13T00:00:00Z", "'; DROP TABLE users; --", "<script>alert(1)</script>", "../../etc/passwd", "__proto__", "javascript:alert(1)",
+];
+
+test("records: every field, every wrong value", async ({ open }) => {
+  test.setTimeout(240_000);
+  const page = await open("fuzz");
+  for (const s of REFUSALS) page.allowed.add(s);
+  await go(page, "/sales");
+  const make = (name, body) => api(page, "POST", `/api/records/${name}`, body);
+  const contact = await make("contacts", { name: "Base" });
+  const deal = await make("deals", { title: "Base", contact_id: contact.id });
+  const job = await make("jobs", { title: "Base" });
+  const person = await make("employees", { name: "Base" });
+  const product = await make("products", { name: "Base", price: 5 });
+  const warehouse = await make("warehouses", { name: "Base" });
+  const BASE = {
+    contacts: { name: "x", company: "x", email: "x@example.com", phone: "1", status: "lead", source: "x", notes: "x" },
+    deals: { title: "x", contact_id: contact.id, value: 1, stage: "new", expected_close: day(1), owner_id: null, notes: "x" },
+    activities: { contact_id: contact.id, deal_id: deal.id, kind: "note", content: "x" },
+    tasks: { title: "x", notes: "x", due_at: `${day(1)}T10:00:00Z`, assignee_id: null, status: "todo", priority: "low" },
+    shifts: { employee_id: person.id, starts_at: "2027-01-01T08:00:00Z", ends_at: "2027-01-01T09:00:00Z", note: "x" },
+    employees: { name: "x", email: "x@example.com", phone: "1", job_title: "x", department: "x", start_date: day(), salary: 1, status: "active", user_id: null, leave_days: 5 },
+    jobs: { title: "x", department: "x", description: "x", status: "open" },
+    candidates: { job_id: job.id, name: "x", email: "x@example.com", phone: "1", resume: "x", stage: "applied" },
+    products: { name: "x", sku: "x", kind: "product", price: 1, cost: 1, low_stock_at: 1, description: "x", active: true },
+    warehouses: { name: "x", location: "x" },
+    orders: { contact_id: contact.id, warehouse_id: warehouse.id, items: [{ product_id: product.id, quantity: 1, price: 1 }], notes: "x" },
+    invoices: { contact_id: contact.id, customer_name: "x", items: [{ description: "x", quantity: 1, unit_price: 1 }], tax_rate: 14, issued_on: day(), due_on: day(5), notes: "x" },
+    expenses: { spent_on: day(), category: "x", vendor: "x", amount: 1, notes: "x" },
+    documents: { title: "x", kind: "nda", party: "x", content: "x", status: "draft", starts_on: day(), ends_on: day(5), value: 1 },
+    articles: { title: "x", body: "x", published: true },
+    reviews: { source: "google", author: "x", rating: 5, content: "x", posted_at: day(), url: "https://example.com", reply: "x", replied: false },
+  };
+  const requests = [];
+  for (const [name, base] of Object.entries(BASE)) {
+    // Shifts of one person may not overlap, so this one stands apart.
+    const { id } = await make(name, name === "shifts" ? { ...base, starts_at: "2027-02-01T08:00:00Z", ends_at: "2027-02-01T09:00:00Z" } : base);
+    for (const field of Object.keys(base)) {
+      for (const value of NASTY) requests.push(["POST", `/api/records/${name}`, { ...base, [field]: value }], ["PATCH", `/api/records/${name}/${id}`, { [field]: value }]);
+      const { [field]: _, ...without } = base;
+      requests.push(["POST", `/api/records/${name}`, without]);
+    }
+    for (const line of ["items"].filter((k) => base[k])) {
+      for (const key of Object.keys(base[line][0])) for (const value of NASTY) requests.push(["POST", `/api/records/${name}`, { ...base, [line]: [{ ...base[line][0], [key]: value }] }]);
+    }
+    for (const body of ["", "{", "null", "[]", "[1]", '"text"', "1", '{"__proto__":{"name":"x"}}', JSON.stringify({ ...base, id, organization_id: "other", created_at: "x" })]) requests.push(["POST", `/api/records/${name}`, body], ["PATCH", `/api/records/${name}/${id}`, body]);
+  }
+  const { failures, seen } = await storm(page, requests);
+  console.log(`${requests.length} requests`, seen);
+  expect(failures).toEqual([]);
+
+  // What was accepted must not have spoiled any page that reads it.
+  const reads = ["/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
+  const after = await storm(page, [...reads, ...Object.keys(BASE).map((n) => `/api/records/${n}?all=1`)].map((p) => ["GET", p]));
+  expect(after.failures).toEqual([]);
+  for (const place of ["/sales", "/sales#contacts", "/sales#forecast", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
+    await go(page, place);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
+  }
+});
+
+test("lists: wrong pages, searches, filters and ids", async ({ open }) => {
+  const page = await open("fuzz");
+  for (const s of REFUSALS) page.allowed.add(s);
+  await go(page, "/sales");
+  const names = ["contacts", "deals", "tasks", "orders", "invoices", "tickets", "calls", "pages", "reviews"];
+  const queries = [
+    "page=-1", "page=0", "page=abc", "page=1e99", "page=99999999999999999999999", "page=1&page=2", "page[]=1", "page[a]=1", "all=", "all=0", "q=%25", "q=_", "q=%5C", "q=%5C%5C%25", "q='", "q=%00", "q=a%00b", "q=%F0%9F", "q=%E0%A4%A",
+    `q=${"x".repeat(5000)}`, "q[]=a", "q[contains]=a", "status=%00", "status=nothing", "status[]=lead", "status[not]=lead", "stage[in][]=new", "contact_id=1", "active=true", "active=maybe", "published=x", "replied=x", "organization_id=x", "__proto__[x]=1",
+  ];
+  const ids = ["%00", "x", "..%2F..", "%F0%9F", "%E0%A4%A", "null", "1'--", "x".repeat(3000)];
+  const requests = names.flatMap((n) => [...queries.map((q) => ["GET", `/api/records/${n}?${q}`]), ...ids.flatMap((id) => [["GET", `/api/records/${n}/${id}`], ["PATCH", `/api/records/${n}/${id}`, {}], ["DELETE", `/api/records/${n}/${id}`, {}]])]);
+  for (const n of ["__proto__", "constructor", "users", "%00", "toString"]) requests.push(["GET", `/api/records/${n}`], ["POST", `/api/records/${n}`, { name: "x" }]);
+  for (const v of ["", "abc", "0026-01-01", "9999-12-31", "2026-02-30", "%00"]) requests.push(["GET", `/api/time/entries?from=${v}&to=${v}`], ["GET", `/api/time/entries?from[]=${v}`], ["GET", `/api/time/shifts?from=${v}`], ["GET", `/api/time/shifts?from[]=${v}`]);
+  for (const v of ["-1", "abc", "1e9", "99999999999999999999", "%00"]) requests.push(["GET", `/api/usage?days=${v}`], ["GET", `/api/usage?days[]=${v}`]);
+  const { failures, seen } = await storm(page, requests);
+  console.log(`${requests.length} requests`, seen);
+  expect(failures).toEqual([]);
+});
+
+test("actions: every button's request with wrong data", async ({ open }) => {
+  test.setTimeout(150_000);
+  const page = await open("fuzz");
+  for (const s of REFUSALS) page.allowed.add(s);
+  await go(page, "/sales");
+  const make = (name, body) => api(page, "POST", `/api/records/${name}`, body);
+  const person = await make("employees", { name: "Target" });
+  const product = await make("products", { name: "Target" });
+  const invoice = await make("invoices", { customer_name: "Target", items: [{ description: "x", quantity: 1, unit_price: 1 }] });
+  const ticket = await api(page, "POST", "/api/support/tickets", { subject: "Target" });
+  await api(page, "POST", "/api/finance/bank/import", { csv: `date,text,amount\n${day()},TARGET,-5` });
+  const line = (await api(page, "GET", "/api/finance/bank")).lines[0];
+  const step = { type: "notify", text: "x" };
+  const ACTIONS = [
+    ["POST", "/api/stock/moves", { product_id: product.id, warehouse_id: null, quantity: 1, reason: "purchase", note: "x" }],
+    ["POST", "/api/time/start", { description: "x", project: "x", billable: true }],
+    ["POST", "/api/time/entries", { description: "x", project: "x", billable: true, started_at: `${day()}T08:00:00Z`, ended_at: `${day()}T09:00:00Z` }],
+    ["POST", "/api/hr/leaves", { employee_id: person.id, kind: "sick", from_date: day(30), to_date: day(31), reason: "x" }],
+    ["POST", "/api/hr/me/leaves", { kind: "sick", from_date: day(30), to_date: day(31), reason: "x" }],
+    ["POST", "/api/hr/payroll", { month: "2026-11" }],
+    ["POST", `/api/finance/invoices/${invoice.id}/status`, { status: "void" }],
+    ["POST", "/api/finance/bank/import", { csv: `date,text,amount\n${day()},x,1` }],
+    ["POST", `/api/finance/bank/${line.id}/match`, { invoice_id: null, expense_id: null, category: null }],
+    ["POST", "/api/reputation/import", { csv: "text\nx", source: "google" }],
+    ["POST", "/api/support/tickets", { subject: "x", body: "x", priority: "low", contact_name: "x", contact_email: "x@example.com", contact_id: null, conversation_id: null }],
+    ["PATCH", `/api/records/tickets/${ticket.id}`, { subject: "x", status: "open", priority: "low", assignee_id: null }],
+    ["POST", `/api/support/tickets/${ticket.id}/reply`, { body: "x", note: true }],
+    ["POST", "/api/automations", { name: "x", trigger: "lead.created", config: { contains: "x", hour: 1, weekday: 1 }, steps: [step], active: false }],
+    ["PUT", "/api/google/checklist", { claimed: true, phone: true }],
+    ["PUT", "/api/business-settings", { currency: "EGP", tax_rate: 14, country: "x", timezone: "UTC", about: "x", help_enabled: true, call_enabled: true, call_greeting: "x", call_instructions: "x", call_transfer: "1", ai_monthly_limit: 100 }],
+  ];
+  const requests = ACTIONS.flatMap(([method, path, base]) => [
+    ...Object.keys(base).flatMap((field) => NASTY.map((value) => [method, path, { ...base, [field]: value }])),
+    ...["", "{", "null", "[]", '"x"'].map((body) => [method, path, body]),
+  ]);
+  for (const s of [{ type: "nothing" }, { type: "ai_text" }, { type: "post", integration_id: "x", content: "x", publish: true, use_image: true }, { type: "reply", text: "x" }, { type: "label", label: "x" }, { type: "task", title: "x", assignee_id: "x", due_days: 1 }, { type: "task", title: "x", due_days: 1e9 }, null, "x"]) requests.push(["POST", "/api/automations", { name: "x", trigger: "lead.created", config: {}, steps: [s] }]);
+  requests.push(["POST", "/api/automations", { name: "x", trigger: "lead.created", config: {}, steps: Array(11).fill(step) }]);
+  for (const id of ["x", "%00"]) for (const path of [`stock/orders/${id}/confirm`, `stock/orders/${id}/nothing`, `stock/orders/${id}/invoice/create`, `finance/invoices/${id}/status`, `finance/bank/${id}/match`, `finance/bank/${id}/unmatch`, `hr/leaves/${id}/decide`, `hr/candidates/${id}/hire`, `automations/${id}/run`, `automations/runs/${id}/retry`, `automations/${id}/active`, `support/tickets/${id}/reply`]) requests.push(["POST", `/api/${path}`, { status: "sent", active: true, body: "x" }]);
+  const { failures, seen } = await storm(page, requests);
+  console.log(`${requests.length} requests`, seen);
+  expect(failures).toEqual([]);
+  // Addresses that must not make the server read its own files or network.
+  for (const url of ["file:///etc/passwd", "http://localhost:4000", "http://169.254.169.254/latest", "http://[::1]/", "javascript:alert(1)", "http://0x7f000001/", "http://user:pass@127.0.0.1", "ftp://example.com", "http://"]) {
+    const answer = await api(page, "POST", "/api/website/audit", { url }).then(() => "read", (e) => e.message);
+    expect(answer, url).toContain("422 ");
+  }
+  await go(page, "/operations-hub");
+  await expect(page.getByRole("heading", { name: "What happened" })).toBeVisible();
+  await go(page, "/smart-automations");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("public pages: wrong data from strangers", async ({ open }) => {
+  const page = await open("fuzz");
+  await go(page, "/support");
+  const { slug } = await api(page, "PUT", "/api/business-settings", { help_enabled: true, call_enabled: true });
+  const visitor = await open(null, { extraHTTPHeaders: { "X-Forwarded-For": "203.0.113.88" } });
+  for (const s of [...REFUSALS, 401, 419]) visitor.allowed.add(s);
+  await visitor.goto(`/help/${slug}`);
+  await expect(visitor.getByRole("heading", { level: 1 })).toBeVisible();
+  const ticket = { name: "x", email: "x@example.com", subject: "x", message: "x" };
+  const requests = [
+    ...Object.keys(ticket).flatMap((field) => NASTY.map((value) => ["POST", `/api/public/help/${slug}/tickets`, { ...ticket, [field]: value }])),
+    ...NASTY.map((value) => ["POST", `/api/public/call/${slug}/start`, { language: value }]),
+    ...NASTY.flatMap((value) => [["POST", "/api/public/calls/x/say", { token: value, text: "x" }], ["POST", "/api/public/calls/%00/end", { token: value }]]),
+    ...["", "%00", "%25", "_", "%5C", "%F0%9F", "x".repeat(5000)].flatMap((q) => [["GET", `/api/public/help/${slug}?q=${q}`], ["GET", `/api/public/help/${slug}?q[]=${q}`], ["GET", `/api/public/help/${slug}?q[a]=${q}`], ["GET", `/api/public/site/${q || "x"}`]]),
+    // Nothing of the workspace itself is open to strangers.
+  ];
+  const { failures, seen } = await storm(visitor, requests);
+  console.log(`${requests.length} requests`, seen);
+  expect(failures).toEqual([]);
+  const closed = await visitor.evaluate(async () => Promise.all(["/api/records/contacts", "/api/operations", "/api/finance/summary", "/api/business-settings", "/api/agent/threads"].map(async (p) => (await fetch(p, { headers: { Accept: "application/json" } })).status)));
+  expect(closed).toEqual([401, 401, 401, 401, 401]);
+});

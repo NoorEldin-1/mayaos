@@ -4,7 +4,7 @@ import type { Request } from "express";
 import { z } from "zod";
 import { Public } from "../auth/context";
 import { Db } from "../common/db";
-import { found, parse, pick } from "../common/http";
+import { cut, found, literal, parse, pick } from "../common/http";
 import { Cache } from "../common/redis";
 import { CallsService } from "./calls.service";
 import { Events } from "./events";
@@ -22,8 +22,8 @@ export class PublicController {
   @Get("help/:slug")
   async help(@Param("slug") slug: string, @Query("q") q?: string) {
     const { org } = await this.business(slug, "help_enabled");
-    const words = (q ?? "").trim().slice(0, 100).split(/\s+/).filter((w) => w.length > 1).slice(0, 6);
-    const match = (w: string) => ({ contains: w, mode: "insensitive" as const });
+    const words = cut(String(q ?? "").trim(), 100).split(/\s+/).filter((w) => w.length > 1).slice(0, 6);
+    const match = (w: string) => ({ contains: literal(w), mode: "insensitive" as const });
     const articles = await this.db.support_articles.findMany({
       where: { organization_id: org.id, published: true, ...(words.length ? { OR: words.flatMap((w) => [{ title: match(w) }, { body: match(w) }]) } : {}) },
       orderBy: { views: "desc" }, take: 30, select: { id: true, title: true, body: true },

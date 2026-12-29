@@ -3,12 +3,12 @@ import { z } from "zod";
 import { MinRole } from "../auth/context";
 import { sha256 } from "../common/crypto";
 import { Db } from "../common/db";
-import { ApiError, found, invalid, parse, pick } from "../common/http";
+import { ApiError, cut, found, invalid, parse, pick } from "../common/http";
 import { Events } from "./events";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
 import { CHANCE } from "./sales.controller";
-import { Actor, addDays, DAY, isoDay, Me, monthOf, parseCsv, parseDay, round2, settingsOf, today } from "./support";
+import { Actor, addDays, DAY, isoDay, MAX_MONEY, Me, monthOf, parseCsv, parseDay, round2, settingsOf, today } from "./support";
 
 const NEXT: Record<string, string[]> = { draft: ["sent"], sent: ["paid", "void"], paid: ["sent"], void: [] };
 
@@ -98,8 +98,9 @@ export class FinanceController {
   @Post("bank/import")
   @HttpCode(200)
   async importBank(@Body() body: unknown, @Me() me: Actor) {
-    const { csv } = parse(z.object({ csv: z.string().min(1).max(1_500_000) }), body);
+    const { csv } = parse(z.object({ csv: z.string("The file is empty.").min(1).max(1_500_000, "This is too large. Send it in smaller parts.") }), body);
     const rows = parseCsv(csv);
+    if (!rows.length) throw invalid({ csv: "The file is empty." });
     if (rows.length > 5001) throw invalid({ csv: "Import at most 5,000 lines at a time." });
     const column = (pattern: RegExp) => rows[0].findIndex((c) => pattern.test(c));
     const hasHeader = !rows[0].some((c) => parseDay(c));
@@ -112,11 +113,11 @@ export class FinanceController {
     const data = rows.slice(hasHeader ? 1 : 0).flatMap((row) => {
       const booked_on = parseDay(row[at.date]);
       const amount = at.amount >= 0 ? money(row[at.amount]) : round2((money(row[at.credit]) ?? 0) - Math.abs(money(row[at.debit]) ?? 0));
-      if (!booked_on || !amount) {
+      if (!booked_on || !amount || Math.abs(amount) > MAX_MONEY) {
         skipped++;
         return [];
       }
-      const description = (row[at.text] ?? "").slice(0, 500) || "-";
+      const description = cut(row[at.text] ?? "", 500) || "-";
       const key = `${isoDay(booked_on)}|${description}|${amount}`;
       const nth = (seen.get(key) ?? 0) + 1;
       seen.set(key, nth);
@@ -133,6 +134,7 @@ export class FinanceController {
     const data = parse(z.object({ invoice_id: z.string().nullish(), expense_id: z.string().nullish(), category: z.string().max(100).nullish() }), body);
     const own = { organization_id: me.org.id };
     const value = await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM bank_transactions WHERE id = ${id} FOR UPDATE`;
       const line = found(await tx.bank_transactions.findFirst({ where: { ...own, id } }));
       if (line.invoice_id || line.expense_id) throw new ApiError(422, "This line is already matched.");
       if (data.invoice_id) {
@@ -150,7 +152,7 @@ export class FinanceController {
         if (await tx.bank_transactions.count({ where: { ...own, expense_id: expenseId } })) throw new ApiError(422, "This expense is already matched.");
       } else {
         if (!data.category) throw invalid({ category: "Choose a category for the new expense." });
-        expenseId = (await tx.finance_expenses.create({ data: { ...own, spent_on: line.booked_on, category: data.category, vendor: line.description.slice(0, 255), amount: -Number(line.amount) } })).id;
+        expenseId = (await tx.finance_expenses.create({ data: { ...own, spent_on: line.booked_on, category: data.category, vendor: cut(line.description, 255), amount: -Number(line.amount) } })).id;
       }
       return tx.bank_transactions.update({ where: { id }, data: { expense_id: expenseId } });
     });
@@ -163,6 +165,7 @@ export class FinanceController {
   async unmatch(@Param("id") id: string, @Me() me: Actor) {
     const own = { organization_id: me.org.id };
     return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM bank_transactions WHERE id = ${id} FOR UPDATE`;
       const line = found(await tx.bank_transactions.findFirst({ where: { ...own, id } }));
       if (line.invoice_id) await tx.finance_invoices.updateMany({ where: { ...own, id: line.invoice_id, status: "paid" }, data: { status: "sent", paid_on: null } });
       return tx.bank_transactions.update({ where: { id }, data: { invoice_id: null, expense_id: null } });

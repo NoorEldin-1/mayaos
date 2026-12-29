@@ -1,6 +1,7 @@
 import type { organizations, users } from "@prisma/client";
 import { createParamDecorator, ExecutionContext } from "@nestjs/common";
 import type { Request } from "express";
+import { z } from "zod";
 import type { Role } from "../auth/context";
 import { sha256 } from "../common/crypto";
 import type { Db } from "../common/db";
@@ -70,15 +71,24 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some(Boolean));
 }
 
+/** Years outside these are slips of the finger, such as 0026. */
+const sensible = (date: Date): boolean => date.getTime() >= Date.UTC(1900, 0, 1) && date.getTime() < Date.UTC(2200, 0, 1);
+
+/** The largest amount of money one row may hold. */
+export const MAX_MONEY = 1e11;
+
+export const moment = z.string().refine((v) => sensible(new Date(v)), "The time is not valid.").transform((v) => new Date(v));
+
 /** 2026-12-29, 29/12/2026 and 29-12-2026. */
 export function parseDay(value: string | undefined): Date | null {
-  const v = (value ?? "").trim();
+  const v = String(value ?? "").trim();
   const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(v);
   const local = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(v);
   const [y, m, d] = iso ? [iso[1], iso[2], iso[3]] : local ? [local[3], local[2], local[1]] : [];
   if (!y || !m || !d) return null;
   const date = new Date(`${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}T00:00:00.000Z`);
-  return Number.isNaN(date.getTime()) ? null : date;
+  // 30 February would become 2 March.
+  return sensible(date) && date.getUTCDate() === Number(d) ? date : null;
 }
 
 export const LANGUAGE: Record<string, string> = { ar: "Arabic", en: "English" };

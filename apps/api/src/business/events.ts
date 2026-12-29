@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { Db } from "../common/db";
+import { cut } from "../common/http";
 import { PublishQueue } from "../posts/publish.queue";
 import { NotificationService } from "../workspace/notifications";
 
@@ -35,7 +36,7 @@ export class Events {
   }
 
   async record(organizationId: string, userId: string | null, action: string, entity: string, entityId?: string | null, label?: string | null): Promise<void> {
-    await this.db.activity_log.create({ data: { organization_id: organizationId, user_id: userId, action, entity, entity_id: entityId, label: label?.slice(0, 200) } });
+    await this.db.activity_log.create({ data: { organization_id: organizationId, user_id: userId, action, entity, entity_id: entityId, label: label && cut(label, 200) } });
   }
 
   async tell(organizationId: string, userId: string, type: string, text: string, url: string): Promise<void> {

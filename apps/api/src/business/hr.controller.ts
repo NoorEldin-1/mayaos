@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
-import type { hr_employees, hr_leaves } from "@prisma/client";
+import type { hr_employees, hr_leaves, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { limitAi } from "../ai/ai.controller";
 import { AiService } from "../ai/ai.service";
@@ -10,7 +10,7 @@ import { Cache } from "../common/redis";
 import { Events } from "./events";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
-import { Actor, DAY, FACTS, LANGUAGE, Me, parseDay, round2 } from "./support";
+import { Actor, DAY, FACTS, LANGUAGE, MAX_MONEY, Me, parseDay, round2 } from "./support";
 
 const language = z.enum(["ar", "en"]).default("ar");
 const dayText = z.string().refine((v) => parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!);
@@ -65,7 +65,7 @@ export class HrController {
     const { status } = parse(z.object({ status: z.enum(["approved", "rejected"]) }), body);
     const row = found(await this.db.hr_leaves.findFirst({ where: { id, organization_id: me.org.id } }));
     const employee = found(await this.db.hr_employees.findFirst({ where: { id: row.employee_id, organization_id: me.org.id } }));
-    if (status === "approved") await this.checkBalance(employee, row);
+    if (status === "approved") await this.checkBalance(this.db, employee, row);
     const { count } = await this.db.hr_leaves.updateMany({ where: { id, status: "pending" }, data: { status, decided_by: me.user.id } });
     if (!count) throw new ApiError(422, "This request was already decided.");
     await this.events.record(me.org.id, me.user.id, `leave_${status}`, "leaves", id, employee.name);
@@ -78,11 +78,12 @@ export class HrController {
   @Post("payroll")
   @HttpCode(200)
   async payroll(@Body() body: unknown, @Me() me: Actor) {
-    const { month } = parse(z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose a month.") }), body);
+    const { month } = parse(z.object({ month: z.string().regex(/^2[01]\d{2}-(0[1-9]|1[0-2])$/, "Choose a month.") }), body);
     const end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0));
     const people = await this.db.hr_employees.findMany({ where: { organization_id: me.org.id, status: "active", salary: { gt: 0 }, OR: [{ start_date: null }, { start_date: { lte: end } }] }, select: { salary: true } });
     if (!people.length) throw new ApiError(422, "No active employee has a salary for this month.");
     const amount = round2(people.reduce((s, p) => s + Number(p.salary), 0));
+    if (amount > MAX_MONEY) throw new ApiError(422, "The total is too large.");
     const { count } = await this.db.finance_expenses.createMany({ data: [{ organization_id: me.org.id, spent_on: end, category: "Salaries", amount, notes: `${people.length} employees`, reference: `payroll:${month}` }], skipDuplicates: true });
     if (!count) throw new ApiError(422, "The salaries of this month are already in the expenses.");
     await this.events.record(me.org.id, me.user.id, "payroll_posted", "expenses", null, month);
@@ -132,23 +133,31 @@ export class HrController {
     if (candidate.employee_id) throw new ApiError(422, "This person is already an employee.");
     const job = await this.db.hr_jobs.findFirst({ where: { id: candidate.job_id, organization_id: me.org.id } });
     const employee = await this.records.create("employees", { name: candidate.name, email: candidate.email, phone: candidate.phone, job_title: job?.title, department: job?.department, start_date: new Date().toISOString() }, me);
-    await this.db.hr_candidates.update({ where: { id }, data: { stage: "hired", employee_id: employee.id } });
+    const { count } = await this.db.hr_candidates.updateMany({ where: { id, employee_id: null }, data: { stage: "hired", employee_id: employee.id } });
+    if (!count) {
+      // Hired twice at the same moment: keep the first.
+      await this.records.remove("employees", employee.id, me);
+      throw new ApiError(422, "This person is already an employee.");
+    }
     return { employee_id: employee.id as string };
   }
 
   private async addLeave(employee: hr_employees, data: z.infer<typeof leave>, me: Actor, status: string): Promise<hr_leaves> {
     if (data.to_date < data.from_date) throw invalid({ to_date: "The last day is before the first day." });
     if (daysOf(data) > 366) throw invalid({ to_date: "A leave cannot be longer than a year." });
-    const clash = await this.db.hr_leaves.count({ where: { employee_id: employee.id, status: { not: "rejected" }, from_date: { lte: data.to_date }, to_date: { gte: data.from_date } } });
-    if (clash) throw invalid({ from_date: "There is already a leave in these days." });
-    await this.checkBalance(employee, data);
-    return this.db.hr_leaves.create({ data: { ...data, organization_id: me.org.id, employee_id: employee.id, status, decided_by: status === "approved" ? me.user.id : null } });
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM hr_employees WHERE id = ${employee.id} FOR UPDATE`;
+      const clash = await tx.hr_leaves.count({ where: { employee_id: employee.id, status: { not: "rejected" }, from_date: { lte: data.to_date }, to_date: { gte: data.from_date } } });
+      if (clash) throw invalid({ from_date: "There is already a leave in these days." });
+      await this.checkBalance(tx, employee, data);
+      return tx.hr_leaves.create({ data: { ...data, organization_id: me.org.id, employee_id: employee.id, status, decided_by: status === "approved" ? me.user.id : null } });
+    });
   }
 
-  private async checkBalance(employee: hr_employees, wanted: { kind: string; from_date: Date; to_date: Date }): Promise<void> {
+  private async checkBalance(db: Prisma.TransactionClient, employee: hr_employees, wanted: { kind: string; from_date: Date; to_date: Date }): Promise<void> {
     if (wanted.kind !== "annual") return;
     const year = wanted.from_date.getUTCFullYear();
-    const left = employee.leave_days - usedDays(await this.db.hr_leaves.findMany({ where: { employee_id: employee.id } }), year);
+    const left = employee.leave_days - usedDays(await db.hr_leaves.findMany({ where: { employee_id: employee.id } }), year);
     if (daysOf(wanted) > left) throw new ApiError(422, `Only ${left} days of annual leave are left.`);
   }
 }

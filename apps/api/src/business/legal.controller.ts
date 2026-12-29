@@ -4,7 +4,7 @@ import { limitAi } from "../ai/ai.controller";
 import { AiService } from "../ai/ai.service";
 import { MinRole } from "../auth/context";
 import { Db } from "../common/db";
-import { parse } from "../common/http";
+import { cut, parse } from "../common/http";
 import { Cache } from "../common/redis";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
@@ -35,7 +35,7 @@ export class LegalController {
       `You draft business documents for a person to review with a lawyer. Write the full ${data.kind} with numbered clauses: parties, subject, obligations, payment if relevant, duration, termination, confidentiality, liability, governing law, disputes, signatures. Put [square brackets] wherever a detail was not given. Do not cite article numbers of laws. ${FACTS} Write in ${LANGUAGE[data.language]}.`,
       JSON.stringify({ title: data.title, first_party: me.org.name, second_party: data.party, terms: data.terms, country: data.country ?? settings.country }),
     );
-    return this.records.create("documents", { title: data.title, kind: data.kind, party: data.party, content: content.slice(0, 60_000) }, me);
+    return this.records.create("documents", { title: data.title, kind: data.kind, party: data.party, content: cut(content, 60_000) }, me);
   }
 
   @Post("documents/:id/review")

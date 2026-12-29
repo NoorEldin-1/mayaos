@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 import { AiService } from "../ai/ai.service";
-import { ApiError } from "../common/http";
+import { ApiError, cut } from "../common/http";
 import { safeFetch } from "../common/ssrf";
 import { FACTS, LANGUAGE } from "./support";
 
@@ -59,8 +59,8 @@ export class SiteService {
     const check = (group: Check["group"], key: string, ok: boolean, weight: number, value?: string | number): Check => ({ group, key, ok, weight, ...(value === undefined ? {} : { value: String(value) }) });
     const checks = [
       check("seo", "https", page.url.startsWith("https:"), 12),
-      check("seo", "title", title.length >= 10 && title.length <= 65, 14, title.slice(0, 120)),
-      check("seo", "description", description.length >= 50 && description.length <= 170, 12, description.slice(0, 200)),
+      check("seo", "title", title.length >= 10 && title.length <= 65, 14, cut(title, 120)),
+      check("seo", "description", description.length >= 50 && description.length <= 170, 12, cut(description, 200)),
       check("seo", "h1", h1 === 1, 8, h1),
       check("seo", "mobile", /<meta[^>]+name=["']?viewport/i.test(html), 12),
       check("seo", "indexable", !/<meta[^>]+name=["']?robots["']?[^>]+noindex/i.test(html), 14),
@@ -89,7 +89,7 @@ export class SiteService {
       return profile.parse(
         await this.ai.json(
           `Read a web page and classify the business behind it, then list up to 6 concrete improvements to the page, most useful first. ${FACTS} Write in ${LANGUAGE[language]}. Respond ONLY as JSON: {"business":"what they do, one sentence","category":"","audience":"","improvements":[""]}`,
-          JSON.stringify({ title, description, text: text.slice(0, 5000), failed_checks: checks.filter((c) => !c.ok).map((c) => c.key) }),
+          JSON.stringify({ title, description, text: cut(text, 5000), failed_checks: checks.filter((c) => !c.ok).map((c) => c.key) }),
         ),
       );
     } catch {
@@ -104,7 +104,7 @@ export class SiteService {
     );
     const content = pageContent.safeParse(answer);
     if (!content.success || !content.data.sections.length) throw new ApiError(502, "The AI answer could not be read. Please try again.");
-    return { title: String(answer.title || "").slice(0, 255), content: { ...content.data, form: true } };
+    return { title: cut(String(answer.title || ""), 255), content: { ...content.data, form: true } };
   }
 }
 

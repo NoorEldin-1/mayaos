@@ -5,7 +5,7 @@ import { limitAi } from "../ai/ai.controller";
 import { AiService } from "../ai/ai.service";
 import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
-import { ApiError, found, parse } from "../common/http";
+import { ApiError, cut, found, parse } from "../common/http";
 import { Cache } from "../common/redis";
 import { OperationsService } from "./operations.service";
 import { RecordsService } from "./records.service";
@@ -56,7 +56,7 @@ export class AgentController {
   @Post("threads")
   async start(@Body() body: unknown, @Me() me: Actor) {
     const data = parse(said, body);
-    const thread = await this.db.agent_threads.create({ data: { organization_id: me.org.id, user_id: me.user.id, title: data.message.slice(0, 80) } });
+    const thread = await this.db.agent_threads.create({ data: { organization_id: me.org.id, user_id: me.user.id, title: cut(data.message, 80) } });
     try {
       return await this.answer(thread, data, me);
     } catch (e) {
@@ -126,7 +126,7 @@ export class AgentController {
       messages.push({ role: "assistant", content: answer.content ?? null, tool_calls: calls });
       for (const call of calls) {
         const result = await this.useTool(String(call.function?.name), String(call.function?.arguments ?? "{}"), me, pending).catch((e: Error) => ({ error: e.message }));
-        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result).slice(0, 12_000) });
+        messages.push({ role: "tool", tool_call_id: call.id, content: cut(JSON.stringify(result), 12_000) });
       }
     }
     const now = new Date().toISOString();
@@ -165,7 +165,7 @@ export class AgentController {
   private async perform(p: Action, me: Actor): Promise<string> {
     if (p.action === "draft_post") {
       const channel = p.data.integration_id ? await this.db.integrations.findFirst({ where: { id: String(p.data.integration_id), organization_id: me.org.id } }) : null;
-      await this.db.posts.create({ data: { id: cuid(), organization_id: me.org.id, integration_id: channel?.id, content: String(p.data.content).slice(0, 10_000), source: "agent", state: "DRAFT", published_at: new Date(Date.now() + 86_400_000) } });
+      await this.db.posts.create({ data: { id: cuid(), organization_id: me.org.id, integration_id: channel?.id, content: cut(String(p.data.content), 10_000), source: "agent", state: "DRAFT", published_at: new Date(Date.now() + 86_400_000) } });
       return "post";
     }
     const name = this.writable(p.resource, me);

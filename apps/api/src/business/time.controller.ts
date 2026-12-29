@@ -3,10 +3,9 @@ import { z } from "zod";
 import { Db } from "../common/db";
 import { ApiError, found, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
-import { Actor, addDays, DAY, hasRole, Me, parseDay } from "./support";
+import { Actor, addDays, DAY, hasRole, Me, moment, parseDay } from "./support";
 
 const about = { description: z.string().max(500).nullish(), project: z.string().max(255).nullish(), billable: z.boolean().optional() };
-const moment = z.string().refine((v) => !Number.isNaN(Date.parse(v)), "The time is not valid.").transform((v) => new Date(v));
 
 @Controller("api/time")
 export class TimeController {

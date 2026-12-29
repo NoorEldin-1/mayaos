@@ -68,6 +68,9 @@ const AR: Record<string, string> = {
     'This call has ended.': 'انتهت المكالمة.',
     'Calls are not available right now.': 'المكالمات غير متاحة الآن.',
     'The line is busy. Please try again later.': 'الخط مشغول. حاول لاحقًا.',
+    'The total is too large.': 'الإجمالي أكبر من المسموح.',
+    'The file is empty.': 'الملف فارغ.',
+    'This is too large. Send it in smaller parts.': 'الحجم كبير. أرسله على أجزاء أصغر.',
     'Write your name.': 'اكتب اسمك.',
     'Write an email or a phone number.': 'اكتب بريدًا أو رقم هاتف.',
     'Too many attempts. Please try again later.': 'محاولات كثيرة. حاول لاحقًا.',
@@ -84,7 +87,24 @@ const PATTERNS: [RegExp, string][] = [
     [/^Import at most ([\d,]+) lines at a time\.$/, 'استورد $1 سطر على الأكثر في المرة الواحدة.'],
 ];
 
+/** What the API says when a value has the wrong size or kind, in words people use. */
+const CHECKS: [RegExp, en: string, ar: string][] = [
+    [/^Too big: expected string to have <=(\d+) characters$/, 'Write at most $1 characters.', 'اكتب $1 حرف على الأكثر.'],
+    [/^Too small: expected number to be >0$/, 'Write a number above 0.', 'اكتب رقمًا أكبر من 0.'],
+    [/^Too small: expected number to be >=(-?\d+)$/, 'Write $1 or more.', 'اكتب $1 أو أكثر.'],
+    [/^Too big: expected number to be <=(-?\d+)$/, 'Write $1 or less.', 'اكتب $1 أو أقل.'],
+    [/^Too big: expected array to have <=(\d+) items$/, 'Add at most $1.', 'أضف $1 على الأكثر.'],
+    [/^Invalid input: expected int, .*$/, 'Write a whole number.', 'اكتب رقمًا صحيحًا بلا كسور.'],
+    [/^Invalid input: expected number, .*$/, 'Write a number.', 'اكتب رقمًا.'],
+    [/^Invalid input: expected string, received (null|undefined)$/, 'This field is required.', 'هذا الحقل مطلوب.'],
+    [/^(Invalid|Too (big|small)).*$/, 'This value is not valid.', 'هذه القيمة غير صحيحة.'],
+];
+
 function localize(message: string, lang: Language): string {
+    for (const [pattern, en, ar] of CHECKS) {
+        const match = pattern.exec(message);
+        if (match) return (lang === 'ar' ? ar : en).replace('$1', () => Number(match[1]).toLocaleString('en'));
+    }
     if (lang !== 'ar') return message;
     if (AR[message]) return AR[message];
     for (const [pattern, text] of PATTERNS) if (pattern.test(message)) return message.replace(pattern, text);
@@ -94,6 +114,7 @@ function localize(message: string, lang: Language): string {
 export function messageOf(error: unknown, lang: Language): string {
     const fallback = lang === 'ar' ? 'حدث خطأ. حاول مرة أخرى.' : 'Something went wrong. Please try again.';
     if (!axios.isAxiosError(error)) return fallback;
+    if (!error.response) return lang === 'ar' ? 'تعذر الوصول إلى الخادم. تأكد من الاتصال ثم حاول مرة أخرى.' : 'The server could not be reached. Check your connection and try again.';
     const body = error.response?.data as { message?: string; errors?: Record<string, string[]> } | undefined;
     return localize(Object.values(body?.errors ?? {})[0]?.[0] ?? body?.message ?? '', lang) || fallback;
 }

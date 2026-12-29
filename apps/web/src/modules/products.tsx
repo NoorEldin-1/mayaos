@@ -136,6 +136,8 @@ function Stock({ levels, reload }: { levels: Row[]; reload: () => void }) {
                 </Panel>
                 <Panel title={tr('Warehouses', 'المستودعات')}>
                     <Records
+                        // The first stock move makes a warehouse by itself.
+                        key={String(places.length > 0)}
                         resource="warehouses" write={admin} add={['Add a warehouse', 'إضافة مستودع']} onChanged={changed}
                         fields={[{ name: 'name', label: ['Name', 'الاسم'], required: true }, { name: 'location', label: ['Place', 'المكان'] }]}
                         columns={[{ key: 'name', label: ['Name', 'الاسم'] }, { key: 'location', label: ['Place', 'المكان'] }]}

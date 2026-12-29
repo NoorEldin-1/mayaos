@@ -4,7 +4,7 @@ import { limitAi } from "../ai/ai.controller";
 import { AiService } from "../ai/ai.service";
 import { sha256 } from "../common/crypto";
 import { Db } from "../common/db";
-import { ApiError, invalid, parse } from "../common/http";
+import { ApiError, cut, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
 import { RecordsService } from "./records.service";
 import { ReputationService } from "./reputation.service";
@@ -34,18 +34,19 @@ export class ReputationController {
   @Post("import")
   @HttpCode(200)
   async import(@Body() body: unknown, @Me() me: Actor) {
-    const { csv, source } = parse(z.object({ csv: z.string().min(1).max(1_500_000), source: z.enum(["google", "facebook", "instagram", "tripadvisor", "trustpilot", "app_store", "other"]) }), body);
+    const { csv, source } = parse(z.object({ csv: z.string("The file is empty.").min(1).max(1_500_000, "This is too large. Send it in smaller parts."), source: z.enum(["google", "facebook", "instagram", "tripadvisor", "trustpilot", "app_store", "other"]) }), body);
     const rows = parseCsv(csv);
+    if (!rows.length) throw invalid({ csv: "The file is empty." });
     if (rows.length > 2001) throw invalid({ csv: "Import at most 2,000 lines at a time." });
     const column = (pattern: RegExp) => rows[0].findIndex((c) => pattern.test(c));
     const at = { date: column(/date|time|تاريخ/i), author: column(/author|name|user|اسم|كاتب/i), rating: column(/rating|star|score|تقييم|نجوم/i), text: column(/text|review|comment|content|نص|تعليق|رأي/i) };
     if (at.text < 0) throw invalid({ csv: "The first line needs a column named text or review." });
     const data = rows.slice(1).flatMap((row) => {
-      const content = row[at.text]?.slice(0, 5000);
+      const content = cut(row[at.text] ?? "", 5000);
       if (!content) return [];
       const rating = Math.round(Number(row[at.rating]));
       const posted_at = parseDay(row[at.date]) ?? new Date();
-      const author = row[at.author]?.slice(0, 255) || null;
+      const author = cut(row[at.author] ?? "", 255) || null;
       return [{ organization_id: me.org.id, source, external_id: sha256(`${parseDay(row[at.date]) ? isoDay(posted_at) : ""}|${author}|${content}`), author, rating: rating >= 1 && rating <= 5 ? rating : null, content, posted_at }];
     });
     const { count } = await this.db.reputation_items.createMany({ data, skipDuplicates: true });
@@ -61,7 +62,7 @@ export class ReputationController {
     await limitAi(this.cache, me.user.id);
     const answer = await this.ai.json(
       `You read customer feedback and tell the owner what to fix first and what to keep. Up to 5 concrete actions, most useful first, each based on what several customers said. ${FACTS} Write in ${LANGUAGE[data.language]}. Respond ONLY as JSON: {"summary":"","actions":[{"title":"","why":""}]}`,
-      JSON.stringify(rows.map((r) => ({ ...r, content: r.content.slice(0, 300) }))),
+      JSON.stringify(rows.map((r) => ({ ...r, content: cut(r.content, 300) }))),
     );
     return z.object({ summary: z.string().catch(""), actions: z.array(z.object({ title: z.string().catch(""), why: z.string().catch("") })).catch([]) }).parse(answer);
   }

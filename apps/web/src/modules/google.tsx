@@ -2,6 +2,7 @@
 
 import axios from 'axios';
 import { Search } from 'lucide-react';
+import { useState } from 'react';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
 import { Empty, Loading, post, Row, Section, useApi, useIsAdmin, useRun, useWords, Words } from './kit';
@@ -22,7 +23,13 @@ export default function Google() {
     const { data, error, reload } = useApi<Row>('/api/google/score');
     const { busy, run } = useRun();
     const last = data?.history[0];
-    const tick = (key: string, on: boolean) => void run('tick', () => axios.put('/api/google/checklist', { ...data!.checklist, [key]: on })).then(reload);
+    // Shown at once; the server's answer follows.
+    const [ticks, setTicks] = useState<Row>({});
+    const tick = (key: string, on: boolean) => {
+        const next = { ...data!.checklist, ...ticks, [key]: on };
+        setTicks(next);
+        void run('tick', () => axios.put('/api/google/checklist', next)).then((saved) => { if (!saved) setTicks({}); reload(); });
+    };
     return (
         <Section module="google-scoring">
             {() => (!data ? <Loading error={error} reload={reload} /> : (
@@ -64,7 +71,7 @@ export default function Google() {
                         </div>
                         <Panel title={tr('Your Google profile', 'ملفك على جوجل')} sub={tr('Tick what is true. Google shows this only to the owner, so it cannot be read for you.', 'علّم على ما هو صحيح. جوجل يعرض هذا للمالك فقط، فلا يمكن قراءته نيابة عنك.')}>
                             <ul className="space-y-3">
-                                {data.items.map((k: string) => <li key={k}><label className="flex items-start gap-2.5 text-body-sm"><input type="checkbox" disabled={!admin || busy === 'tick'} checked={Boolean(data.checklist[k])} onChange={(e) => tick(k, e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-pulse-600" />{say(PROFILE[k])}</label></li>)}
+                                {data.items.map((k: string) => <li key={k}><label className="flex items-start gap-2.5 text-body-sm"><input type="checkbox" disabled={!admin || busy === 'tick'} checked={Boolean(ticks[k] ?? data.checklist[k])} onChange={(e) => tick(k, e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-pulse-600" />{say(PROFILE[k])}</label></li>)}
                             </ul>
                         </Panel>
                     </div>

@@ -86,13 +86,13 @@ test("website check: a real page, a second one, and wrong addresses", async ({ o
   await check("http://127.0.0.1:4000");
   await toast(page, "private/reserved");
   await check("example.com");
-  await expect(panel(page, "What we found")).toContainText("https://example.com/", { timeout: 40_000 });
+  await expect(panel(page, "What we found")).toContainText("https://example.com", { timeout: 40_000 });
   await expect(panel(page, "What we found")).toContainText("Add a meta description");
   await expect(panel(page, "The business")).toContainText("A site named Example Domain");
   await check("https://example.org");
   await expect(panel(page, "Earlier checks")).toContainText("example.org", { timeout: 40_000 });
   await panel(page, "Earlier checks").getByRole("button", { name: /example\.com/ }).click();
-  await expect(panel(page, "What we found")).toContainText("https://example.com/");
+  await expect(panel(page, "What we found")).toContainText("https://example.com");
 });
 
 test("pages: write, edit everything, publish, a visitor becomes a lead, take down, delete", async ({ open }) => {

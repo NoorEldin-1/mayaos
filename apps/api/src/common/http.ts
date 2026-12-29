@@ -1,4 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 
@@ -31,12 +32,18 @@ export function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T
   throw new ApiError(422, result.error.issues[0].message, { errors });
 }
 
+/** Without null characters and broken halves of emoji: the database refuses both. */
+const storable = (text: string): string => text.replace(/\0|\p{Surrogate}/gu, "");
+
+/** The first characters of a text, never half an emoji. */
+export const cut = (text: string, max: number): string => storable(text.slice(0, max));
+
 const RAW_FIELDS = new Set(["password", "password_confirmation", "current_password"]);
 
 function clean(value: unknown, key?: string): unknown {
   if (typeof value === "string") {
     if (key && RAW_FIELDS.has(key)) return value;
-    const trimmed = value.trim();
+    const trimmed = storable(value).trim();
     return trimmed === "" ? null : trimmed;
   }
   if (Array.isArray(value)) return value.map((v) => clean(v));
@@ -47,6 +54,7 @@ function clean(value: unknown, key?: string): unknown {
 /** Trims strings and turns "" into null, as the old backend did before validation. */
 export function normalizeInput(req: Request, _res: Response, next: NextFunction): void {
   if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) req.body = clean(req.body);
+  if (/%00/.test(req.url)) req.url = req.url.replace(/%00/g, "");
   next();
 }
 
@@ -74,7 +82,12 @@ export class ErrorFilter implements ExceptionFilter {
     // Errors raised by Express itself (bad JSON, body too large) carry their own 4xx status.
     const status = (error as { status?: unknown } | null)?.status;
     if (typeof status === "number" && status >= 400 && status < 500) {
-      res.status(status).json({ message: (error as Error).message });
+      res.status(status).json({ message: status === 413 ? "This is too large. Send it in smaller parts." : (error as Error).message });
+      return;
+    }
+    // The row was deleted between reading it and changing it.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      res.status(404).json({ message: "Not found." });
       return;
     }
     this.log.error(error instanceof Error ? error.stack : String(error));
@@ -86,7 +99,10 @@ export function paginated<T>(data: T[], page: number, perPage: number, total: nu
   return { data, current_page: page, per_page: perPage, last_page: Math.max(1, Math.ceil(total / perPage)), total };
 }
 
-export const pageOf = (value: unknown): number => Math.max(1, Number.parseInt(String(value ?? 1), 10) || 1);
+export const pageOf = (value: unknown): number => Math.min(1e6, Math.max(1, Number.parseInt(String(value ?? 1), 10) || 1));
+
+/** Text to look for as it is: % and _ mean "anything" to the database. */
+export const literal = (text: string): string => text.replace(/[\\%_]/g, "\\$&");
 
 export const pick = <T extends object, K extends keyof T>(row: T, keys: readonly K[]): Pick<T, K> =>
   Object.fromEntries(keys.map((k) => [k, row[k]])) as Pick<T, K>;

@@ -25,9 +25,9 @@ test("editor: every step, order, variables, refusals, and a run that does it all
   await label(page, "When").locator("select").selectOption({ label: "Only when I press Run" });
   await expect(button(page, "Save")).toBeDisabled();
   await addStep(page, "Notify the admins");
-  await step(page, "1. Notify the admins").getByLabel("Message").fill("Finished: ");
+  await step(page, "1. Notify the admins").getByLabel("Message", { exact: true }).fill("Finished: ");
   await step(page, "1. Notify the admins").getByRole("button", { name: "Text written by AI" }).click();
-  await expect(page.getByLabel("Message")).toHaveValue("Finished: {{ai_text}}");
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Finished: {{ai_text}}");
   await addStep(page, "Write a text with AI");
   await page.getByLabel("What should it write?").fill("A tip about coffee");
   await button(step(page, "2. Write a text with AI"), "Move up").click();
@@ -98,7 +98,7 @@ test("every trigger starts its automation", async ({ open }) => {
     if (name === "message") await label(page, "Only if the message has one of these words").locator("input").fill("price, سعر");
     if (name === "schedule") await label(page, "Hour").locator("select").selectOption({ label: `${hour}:00` });
     await addStep(page, "Notify the admins");
-    await page.getByLabel("Message").fill(`${name} from {{name}}`);
+    await page.getByLabel("Message", { exact: true }).fill(`${name} from {{name}}`);
     await save(page);
     await expect(row(page, `On ${name}`)).toContainText("On");
   }

@@ -3,7 +3,7 @@
 /** The parts every business section is built from. */
 import axios from 'axios';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Download, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { FormEvent, ReactNode, useCallback, useEffect, useId, useState } from 'react';
+import { FormEvent, ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import AppLayout from '@components/Layout/AppLayout';
 import Button from '@components/UI/Button';
 import PageHeader from '@components/UI/PageHeader';
@@ -128,7 +128,7 @@ export function Section({ module, tabs = [], admin, actions, children }: { modul
     return (
         <AppLayout>
             <Head title={title} />
-            <div className="mx-auto max-w-6xl">
+            <div className="mx-auto max-w-6xl break-words">
                 <PageHeader title={title} subtitle={t(`module.${module}.mission`)} actions={admin && !isAdmin ? undefined : actions} />
                 {admin && !isAdmin ? (
                     <Empty icon={<Lock size={20} />} text={tr('Only admins of this workspace can open this section.', 'هذا القسم متاح لمديري مساحة العمل فقط.')} />
@@ -369,8 +369,12 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
     const [values, setValues] = useState<Row>(() => Object.fromEntries(fields.map((f) => [f.name, toInput(f, initial[f.name] ?? (f.type === 'select' ? f.options![0][0] : undefined))])));
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
+    const sending = useRef(false);
     const onSubmit = async (e: FormEvent) => {
         e.preventDefault();
+        // Enter held down sends the form again before the button is seen as disabled.
+        if (sending.current) return;
+        sending.current = true;
         setBusy(true);
         setErrors({});
         try {
@@ -381,6 +385,7 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
             const shown = fields.some((f) => found[f.name]);
             setErrors(shown ? found : { form: messageOf(error, lang) });
         } finally {
+            sending.current = false;
             setBusy(false);
         }
     };
@@ -505,12 +510,15 @@ export function Records({ resource, columns, fields, add, empty, filters = [], q
     const [picked, setPicked] = useState<Record<string, string>>({});
     const [page, setPage] = useState(1);
     useEffect(() => {
+        if (typed.trim() === q) return;
         const wait = setTimeout(() => { setQ(typed.trim()); setPage(1); }, 300);
         return () => clearTimeout(wait);
-    }, [typed]);
+    }, [typed, q]);
     const params = [new URLSearchParams({ ...(q ? { q } : {}), ...Object.fromEntries(Object.entries(picked).filter(([, v]) => v)) }).toString(), query].filter(Boolean).join('&');
     const url = `/api/records/${resource}`;
     const { data, error, reload } = useApi<Row>(`${url}?page=${page}&${params}`);
+    // The last row of the last page was deleted: go back to a page that has rows.
+    if (data && page > data.last_page) setPage(data.last_page);
     const changed = () => { reload(); onChanged?.(); };
     const rows: Row[] = data?.data ?? [];
     const name = (row: Row) => String(row.name ?? row.title ?? row.subject ?? (row.number ? `#${row.number}` : (row.category ?? row.author ?? '')));

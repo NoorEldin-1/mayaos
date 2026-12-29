@@ -39,7 +39,8 @@ function Chat() {
     const dialogs = useDialogs();
     const voice = useVoice(lang);
     const end = useRef<HTMLDivElement>(null);
-    useEffect(() => end.current?.scrollIntoView({ block: 'nearest' }), [thread, sent]);
+    // Without braces the promise newer browsers return here would be taken for a clean-up.
+    useEffect(() => { void end.current?.scrollIntoView({ block: 'nearest' }); }, [thread, sent]);
 
     const say = async (message: string) => {
         if (!message.trim() || busy) return;
