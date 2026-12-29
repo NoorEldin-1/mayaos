@@ -27,6 +27,9 @@ jobs:
       - if: matrix.app == 'api'
         run: pnpm --filter api typecheck
       - run: pnpm --filter ${{ matrix.app }} build
+      # The build stops at the first type error; this lists them all.
+      - if: failure() && matrix.app == 'web'
+        run: pnpm --filter web typecheck
   # The real images, started together as on the server, opened in a real browser.
   browser:
     runs-on: ubuntu-latest
