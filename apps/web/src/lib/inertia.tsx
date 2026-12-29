@@ -39,14 +39,22 @@ async function load(flash: Flash = {}): Promise<void> {
  */
 const PATIENCE_MS = 4000;
 let waiting: ReturnType<typeof setTimeout> | undefined;
+let waitingAt = '';
 function expectPage(url: string): void {
     clearTimeout(waiting);
     const { origin, pathname } = window.location;
     const next = new URL(url, window.location.href);
     if (next.origin !== origin || next.pathname === pathname) return;
+    waitingAt = pathname;
     waiting = setTimeout(() => {
         if (window.location.pathname === pathname) window.location.assign(next.href);
     }, PATIENCE_MS);
+}
+
+/** Sends somebody on to the page that fits them, without this one in their history. */
+export function sendOn(next: { replace(url: string): void }, url: string): void {
+    expectPage(url);
+    next.replace(url);
 }
 
 function go(url: string): void {
@@ -172,7 +180,8 @@ export function PageRoot({ children }: { children: ReactNode }) {
     }, [next, signedIn]);
 
     useEffect(() => {
-        clearTimeout(waiting);
+        // A page that sends people on has already started its own wait by now.
+        if (waitingAt !== pathname) clearTimeout(waiting);
         // Next changes the address without the event that the tabs listen to.
         if (!first.current && window.location.hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
         first.current = false;

@@ -3,7 +3,7 @@
 import { ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { LockKeyhole } from 'lucide-react';
-import { afterSignIn, router, usePage } from '@/lib/inertia';
+import { afterSignIn, router, sendOn, usePage } from '@/lib/inertia';
 
 /** The API enforces access; these only send people to the page that fits them. */
 export function SignedIn({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
@@ -14,7 +14,7 @@ export function SignedIn({ children, admin = false }: { children: ReactNode; adm
     const target = verify ? '/email/verify' : !user ? (url === '/dashboard' ? '/login' : `/login?intended=${encodeURIComponent(url)}`) : admin && !user.isSuperAdmin ? '/dashboard' : null;
 
     useEffect(() => {
-        if (target) next.replace(target);
+        if (target) sendOn(next, target);
     }, [target, next]);
     if (target) return null;
     // Their own account stays open to them.
@@ -41,7 +41,7 @@ export function GuestOnly({ children }: { children: ReactNode }) {
     const next = useRouter();
 
     useEffect(() => {
-        if (user) next.replace(afterSignIn());
+        if (user) sendOn(next, afterSignIn());
     }, [user, next]);
     return user ? null : <>{children}</>;
 }

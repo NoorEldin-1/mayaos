@@ -3,7 +3,7 @@
 import { FormEventHandler, useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { Head, useForm, usePage } from '@/lib/inertia';
+import { Head, sendOn, useForm, usePage } from '@/lib/inertia';
 import AuthLayout from '@components/Brand/AuthLayout';
 import InputField from '@components/Brand/InputField';
 import PrimaryButton from '@components/Brand/PrimaryButton';
@@ -22,7 +22,7 @@ export default function TwoFactorChallenge() {
     const { data, setData, post, processing, errors, clearErrors } = useForm({ code: '', recovery_code: '' });
 
     useEffect(() => {
-        if (!waiting) next.replace('/login');
+        if (!waiting) sendOn(next, '/login');
     }, [waiting, next]);
 
     const submit: FormEventHandler = (e) => {
