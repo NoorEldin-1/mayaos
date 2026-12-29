@@ -96,7 +96,7 @@ export function ProductsTab({ go, onStock }: { go: (tab: string) => void; onStoc
                             <KpiCard accent="neutral" icon={Boxes} label={tr('Products', 'المنتجات')} value={num(k.totalSkus)} hint={tr(`${num(k.physicalCount)} physical, ${num(k.digitalCount)} digital`, `${num(k.physicalCount)} مادي و${num(k.digitalCount)} رقمي`)} />
                             <KpiCard accent="neutral" icon={TriangleAlert} label={tr('Low stock', 'مخزون منخفض')} value={num(k.lowStockCount)} hint={tr('At or below the minimum', 'عند الحد الأدنى أو أقل')} />
                             <KpiCard accent="neutral" icon={PackageX} label={tr('Out of stock', 'نفد مخزونها')} value={num(k.outOfStockCount)} hint={tr('Nothing on hand', 'لا يوجد منها شيء')} />
-                            {k.inventoryValue !== null && <KpiCard accent="neutral" icon={Wallet} label={tr('Value of the stock', 'قيمة المخزون')} value={<span className="text-2xl">{money(k.inventoryValue, k.currency)}</span>} hint={tr('Quantity × cost', 'الكمية × التكلفة')} />}
+                            {k.inventoryValue !== null && <KpiCard accent="neutral" icon={Wallet} label={tr('Value of the stock', 'قيمة المخزون')} value={<span className="text-lg sm:text-2xl">{money(k.inventoryValue, k.currency)}</span>} hint={tr('Quantity × cost', 'الكمية × التكلفة')} />}
                         </>
                     )}
                     cells={{

@@ -29,10 +29,13 @@ export function Menu({ label, items, children }: { label: string; items: Item[];
         list.current?.querySelector('button')?.focus();
         const away = (e: Event) => { if (!(e.target instanceof Node && (list.current?.contains(e.target) || button.current?.contains(e.target)))) setAt(null); };
         const gone = () => setAt(null);
+        // The page may still be settling from the scroll that brought the button here: only a button that moves closes its menu.
+        const top = button.current?.getBoundingClientRect().top;
+        const scrolled = (e: Event) => { if (button.current?.getBoundingClientRect().top !== top) away(e); };
         document.addEventListener('pointerdown', away);
-        window.addEventListener('scroll', away, true);
+        window.addEventListener('scroll', scrolled, true);
         window.addEventListener('resize', gone);
-        return () => { document.removeEventListener('pointerdown', away); window.removeEventListener('scroll', away, true); window.removeEventListener('resize', gone); };
+        return () => { document.removeEventListener('pointerdown', away); window.removeEventListener('scroll', scrolled, true); window.removeEventListener('resize', gone); };
     }, [at]);
     const onKey = (e: KeyboardEvent) => {
         const all = [...(list.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
@@ -151,6 +154,6 @@ export function StateBadge({ value }: { value: string }) {
     const { own } = useFieldWords();
     return <Badge tone={value === 'active' ? 'good' : value === 'maintenance' ? 'warn' : 'neutral'}>{own('status', value)}</Badge>;
 }
-export const Code = ({ children }: { children: ReactNode }) => <span dir="ltr" className="font-mono text-xs text-carbon-600">{children}</span>;
+export const Code = ({ children }: { children: ReactNode }) => <span dir="ltr" className="min-w-0 font-mono text-xs text-carbon-600 [overflow-wrap:anywhere]">{children}</span>;
 /** WH1 · R2-S9 */
 export const placeOf = (warehouse?: string | null, bin?: string | null): string => [warehouse, bin].filter(Boolean).join(' · ');

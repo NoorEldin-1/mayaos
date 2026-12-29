@@ -92,7 +92,7 @@ describe("Catalog: products, services, stock and warehouses", () => {
       const { warehouse, bin9 } = await places(h, org.id, "SHOP");
       await chair(b, { warehouseId: warehouse.id, binId: bin9.id, barcode: "777" });
       await chair(b, { name: "Lamp 50%", sku: "LMP-1", balance: 2, price: 10 });
-      await done(b, "product.create", { input: { ...course, sku: "CRS-1", status: "inactive" } });
+      await done(b, "product.create", { input: { ...course, sku: "CRS-1", dtype: "course", status: "inactive" } });
       const names = async (input: object) => (await list(b, input)).items.map((p: Row) => p.name);
       expect(await names({ kind: "digital" })).toEqual(["Course"]);
       expect(await names({ status: "active", sort: "price", dir: "asc" })).toEqual(["Lamp 50%", "Oak Chair"]);

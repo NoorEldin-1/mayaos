@@ -105,7 +105,7 @@ describe("Catalog: fields and variations", () => {
       const weight = await field(b, text("weight"));
       await custom(b, "P-1", { weight: "12.5" });
       const heavy = await custom(b, "P-2", { weight: "heavy" });
-      expect(await done(b, "fields.usage", { id: weight.id, targetType: "decimal" })).toEqual({ populatedCount: 2, convertible: 1, unconvertible: 1, samples: ["heavy"] });
+      expect(await done(b, "fields.usage", { id: weight.id, targetType: "decimal" })).toEqual({ populatedCount: 2, convertible: 1, unconvertible: 1, samples: ["heavy"], conversion: "checked" });
       expect(await refused(b, "fields.update", { id: weight.id, input: { type: "decimal" } }, "field_type_change_unsafe")).toMatchObject({ unconvertible: 1, samples: ["heavy"] });
       expect((await h.db.catalog_fields.findUniqueOrThrow({ where: { id: weight.id } })).type).toBe("text");
       await done(b, "product.update", { id: heavy.id, input: { customFields: { weight: "3" } } });
