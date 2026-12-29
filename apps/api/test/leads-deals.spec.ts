@@ -290,11 +290,11 @@ describe("Leads, deals and offers", () => {
       expect((await b.get("/api/sales/summary").expect(200)).body).toMatchObject({ open: { count: 1, value: 1000, expected: 400 }, win_rate: null, won_this_month: 0 });
       expect((await b.get("/api/records/deals").expect(200)).body.data.map((d: { id: string }) => d.id)).toEqual([mine.id]);
       const { id } = await only();
-      for (const ask of [() => refused(b, "delete_deal", { deal_id: id }, "DEAL_IN_USE"), async () => (await b.delete(`/api/records/deals/${id}`).expect(422)).body]) expect(await ask()).toMatchObject({ reason_code: "DEAL_IN_USE", order_number: 1 });
+      for (const ask of [() => refused(b, "delete_deal", { deal_id: id }, "DEAL_IN_USE"), async () => (await b.del(`/api/records/deals/${id}`).expect(422)).body]) expect(await ask()).toMatchObject({ reason_code: "DEAL_IN_USE", order_number: 1 });
       await refused(b, "auto_score_deal", { deal_id: id }, "DEAL_IN_USE");
       says({ summary: "x" });
       expect((await done(b, "generate_insights")).pipeline_snapshot).toMatchObject({ total_deals: 1, open_deals: 1, won_deals: 0 });
-      await b.delete(`/api/records/deals/${mine.id}`).expect(200);
+      await b.del(`/api/records/deals/${mine.id}`).expect(200);
     });
 
     it("is lost with a cancelled order, goes with a deleted draft, and is not made without the section", async () => {
@@ -305,7 +305,7 @@ describe("Leads, deals and offers", () => {
       const cup = (await h.db.products.findFirst())!;
       const draft = await add(b, "orders", { items: [{ product_id: cup.id, quantity: 1 }] });
       expect(await h.db.crm_deals.count()).toBe(2);
-      await b.delete(`/api/records/orders/${draft.id}`).expect(200);
+      await b.del(`/api/records/orders/${draft.id}`).expect(200);
       expect(await h.db.crm_deals.count()).toBe(1);
       await off(org.id);
       await add(b, "orders", { items: [{ product_id: cup.id, quantity: 1 }] });
