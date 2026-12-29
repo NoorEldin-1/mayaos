@@ -358,9 +358,7 @@ export default function Sales() {
     // Another section may point at one person: /sales?lead=… or /sales?customer=…
     const [linked] = useState(() => {
         const query = new URLSearchParams(window.location.search);
-        const found = { lead: query.get('lead'), customer: query.get('customer') };
-        if (found.lead || found.customer) history.replaceState(null, '', `${window.location.pathname}#${found.lead ? 'leads' : 'contacts'}`);
-        return found;
+        return { lead: query.get('lead'), customer: query.get('customer') };
     });
     const [lead, setLead] = useState(linked.lead);
     const [contact, setContact] = useState(linked.lead ? null : linked.customer);
@@ -369,6 +367,8 @@ export default function Sales() {
     const dialogs = useDialogs();
     const { notice } = useRun();
     useEffect(() => {
+        // Only once the screen stands: React may draw it twice, and the second time must still find the link.
+        if (linked.lead || linked.customer) history.replaceState(null, '', `${window.location.pathname}#${linked.lead ? 'leads' : 'contacts'}`);
         // The link may be old: the person was merged or deleted.
         if (linked.lead) sales('get_lead_detail', { lead_id: linked.lead }).catch(() => { setLead(null); notice(tr('That lead no longer exists.', 'هذا العميل المحتمل لم يعد موجودًا.')); });
         else if (linked.customer) sales('get_customer_detail', { customer_id: linked.customer }).catch(() => { setContact(null); notice(tr('That customer no longer exists.', 'هذا العميل لم يعد موجودًا.')); });
@@ -381,7 +381,7 @@ export default function Sales() {
         </div>
     );
     return (
-        <Section module="sales" actions={actions} tabs={[{ key: 'pipeline', label: ['Pipeline', 'الصفقات'] }, { key: 'leads', label: ['Leads', 'العملاء المحتملون'] }, { key: 'contacts', label: ['Contacts', 'العملاء'] }, { key: 'follow-up', label: ['Follow-up', 'المتابعة'] }, { key: 'quotes', label: ['Quotes', 'عروض الأسعار'] }, { key: 'forecast', label: ['Forecast', 'التوقعات'] }, { key: 'performance', label: ['Performance', 'الأداء'] }]}>
+        <Section module="sales" start={linked.lead ? 'leads' : linked.customer ? 'contacts' : undefined} actions={actions} tabs={[{ key: 'pipeline', label: ['Pipeline', 'الصفقات'] }, { key: 'leads', label: ['Leads', 'العملاء المحتملون'] }, { key: 'contacts', label: ['Contacts', 'العملاء'] }, { key: 'follow-up', label: ['Follow-up', 'المتابعة'] }, { key: 'quotes', label: ['Quotes', 'عروض الأسعار'] }, { key: 'forecast', label: ['Forecast', 'التوقعات'] }, { key: 'performance', label: ['Performance', 'الأداء'] }]}>
             {(tab, go) => target ? <Workspace key={target.deal_id ?? target.contact_id} target={target} currency={currency} onBack={() => setTarget(null)} onChanged={reload} /> : (
                 <>
                     {summary && ((tab === 'pipeline' && !deal) || (tab === 'leads' && !lead)) && <Overview summary={summary} currency={currency} />}
