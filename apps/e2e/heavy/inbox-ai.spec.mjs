@@ -1,5 +1,5 @@
 // The AI in the inbox: the agent, a suggested reply, the reading of a conversation, and WhatsApp templates.
-import { api, button, dialog, expect, field, fill, go, test } from "./kit.mjs";
+import { api, button, dialog, expect, field, fill, go, test, toast } from "./kit.mjs";
 
 const start = async (page) => {
   await go(page, "/inbox");
@@ -31,22 +31,8 @@ test("the agent: switch it on, try it, stop it in one conversation", async ({ op
   const d = dialog(page);
   await fill(d, { "What it does": "Answers customers by itself" });
   await fill(d, { "Replies per conversation in a day": 3, "Message when a person must take over": "A colleague will write to you." });
-  const seen = [];
-  page.on("request", (r) => r.method() !== "GET" && seen.push(`${r.method()} ${r.url()} ${r.postData()}`));
-  page.on("requestfailed", (r) => seen.push(`failed ${r.url()}`));
-  await page.evaluate(() => document.addEventListener("submit", (e) => console.log("submit", e.target.outerHTML.slice(0, 80)), true));
-  page.on("console", (m) => seen.push(m.text()));
-  await page.evaluate(() => {
-    new MutationObserver((list) => list.forEach((x) => x.addedNodes.forEach((n) => console.log("added", n.textContent.slice(0, 200))))).observe(document.body, { childList: true, subtree: true });
-    const { stringify } = JSON;
-    JSON.stringify = (...a) => { try { return stringify(...a); } catch (e) { console.log("stringify", e.stack); throw e; } };
-    const { open } = XMLHttpRequest.prototype;
-    XMLHttpRequest.prototype.open = function (...a) { console.log("xhr", a.join(" ")); return open.apply(this, a); };
-  });
   await d.locator('button[type="submit"]').first().click();
-  await page.waitForTimeout(1500);
-  seen.push(await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] form')].map((f) => `${f.checkValidity()} ${[...f.elements].filter((e) => !e.validity.valid).map((e) => e.outerHTML).join()}`).join(" | ")), await page.locator("body").innerText().then((t) => t.slice(-400)));
-  expect(seen.join("\n")).toContain("PUT");
+  await toast(page, "Saved");
   await field(d, "Question of a customer").fill("What are your opening hours?");
   await button(d, "Ask").click();
   await expect(d.getByRole("status")).toContainText("We open at nine.");

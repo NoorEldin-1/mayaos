@@ -382,7 +382,8 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
         setErrors({});
         try {
             const data = Object.fromEntries(asked.map((f) => [f.name, toApi(f, values[f.name])] as const).filter(([, v]) => keepEmpty || v !== null));
-            onDone?.(await save(data));
+            const saved = await save(data);
+            onDone?.(saved);
         } catch (error) {
             const found = fieldErrors(error, lang);
             const shown = asked.some((f) => found[f.name]);
