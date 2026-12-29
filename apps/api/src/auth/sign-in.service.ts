@@ -69,7 +69,7 @@ export class SignInService {
 
   /** Only wrong tries add up within the minute. The day still counts all of them. */
   async rightCode(userId: string): Promise<void> {
-    await this.cache.forget(`2fa:${userId}`);
+    await this.cache.forget(`hit:2fa:${userId}`);
   }
 
   async passwordChanged(user: users): Promise<void> {
