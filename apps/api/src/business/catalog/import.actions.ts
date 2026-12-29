@@ -100,7 +100,7 @@ async function write(tx: Tx, who: ReturnType<typeof by>, plan: Plan): Promise<vo
   }
   const tagged = plan.items.filter((i) => i.tags);
   if (tagged.length) await tx.catalog_taggables.deleteMany({ where: { ...own, product_id: { in: tagged.map((i) => i.id) } } });
-  for (const data of part(tagged.flatMap((i) => i.tags!.map((tag_id) => ({ ...own, tag_id, product_id: i.id })))) await tx.catalog_taggables.createMany({ data });
+  for (const data of part(tagged.flatMap((i) => i.tags!.map((tag_id) => ({ ...own, tag_id, product_id: i.id }))))) await tx.catalog_taggables.createMany({ data });
   // Only added: what is offered already keeps its price there.
   for (const data of part(plan.items.flatMap((i) => i.offers.map((o, n) => ({ ...own, addition_id: o.id, product_id: i.id, price: o.price, sort_order: 100 + n }))))) await tx.catalog_product_additions.createMany({ data, skipDuplicates: true });
 }
