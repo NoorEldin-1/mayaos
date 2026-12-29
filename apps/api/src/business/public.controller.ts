@@ -89,9 +89,10 @@ export class PublicController {
   @Post("site/:slug/leads")
   async lead(@Param("slug") slug: string, @Body() body: unknown, @Req() req: Request) {
     const page = found(await this.db.site_pages.findFirst({ where: { slug, published: true } }));
-    const data = parse(z.object({ ...person, message: z.string().max(3000).nullish() }).refine((d) => d.email || d.phone, { message: "Write an email or a phone number.", path: ["phone"] }), body);
+    const data = parse(z.object({ ...person, message: z.string().max(3000).nullish(), campaign: z.string().max(100).nullish() }).refine((d) => d.email || d.phone, { message: "Write an email or a phone number.", path: ["phone"] }), body);
     await limitVisitor(this.cache, req, "lead", 5);
-    const contact = await this.db.crm_contacts.create({ data: { organization_id: page.organization_id, name: data.name, email: data.email, phone: data.phone, notes: data.message, source: "website" } });
+    const campaign = data.campaign ? await this.db.marketing_campaigns.findFirst({ where: { code: data.campaign, organization_id: page.organization_id } }) : null;
+    const contact = await this.db.crm_contacts.create({ data: { organization_id: page.organization_id, campaign_id: campaign?.id, name: data.name, email: data.email, phone: data.phone, notes: data.message, source: "website" } });
     await this.count(page, "leads");
     await this.events.tellAdmins(page.organization_id, "lead_created", `New lead from your website: ${data.name}`, "/sales");
     await this.events.emit(page.organization_id, "lead.created", { contact_id: contact.id, name: data.name, email: data.email, phone: data.phone, text: data.message });

@@ -39,8 +39,10 @@ export class Publisher {
   }
 
   private async publishOnce(postId: string): Promise<void> {
-    const post = await this.db.posts.findUnique({ where: { id: postId }, include: { integration: true } });
+    const post = await this.db.posts.findUnique({ where: { id: postId }, include: { integration: true, organization: { select: { suspended_at: true } } } });
     if (!post || post.state !== "QUEUE") return;
+    // It waits in the queue until the workspace is open again.
+    if (post.organization.suspended_at) return;
     const row = post.integration;
     if (!row) return;
     if (row.disabled || row.deleted_at) {

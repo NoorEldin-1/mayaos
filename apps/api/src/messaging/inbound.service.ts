@@ -6,11 +6,14 @@ import { Cache } from "../common/redis";
 import { IntegrationsService } from "../integrations/integrations.service";
 import type { Json } from "../integrations/meta/graph";
 import { Registry } from "../integrations/registry";
+import { PublishQueue } from "../posts/publish.queue";
 import { CHANNELS, isMessaging } from "./messaging";
 
 const DAY = 86_400_000;
 const PULL_SECONDS = 15;
 const PULL_PAUSE_SECONDS = 300;
+/** People write in several short messages: the agent waits for the last one. */
+const AGENT_WAITS_MS = 6000;
 /** A receipt only moves a message forward. */
 const BEFORE: Record<string, string[]> = { delivered: ["sent"], read: ["sent", "delivered"], failed: ["sent"] };
 
@@ -25,7 +28,7 @@ interface Content {
 export class InboundService {
   private readonly log = new Logger("inbound");
 
-  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly cache: Cache, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly cache: Cache, private readonly events: Events, private readonly queue: PublishQueue) {}
 
   async process(payload: Json): Promise<void> {
     if (payload.object === "whatsapp_business_account") return this.whatsapp(payload);
@@ -145,7 +148,7 @@ export class InboundService {
     const at = moment(timestamp);
     // A message that was pulled late must not hide a newer one in the list.
     const newest = !conversation.last_message_at || conversation.last_message_at <= at;
-    await this.db.$transaction([
+    const [message] = await this.db.$transaction([
       this.db.messages.create({
         data: {
           conversation_id: conversation.id, organization_id: conversation.organization_id, direction: "in", provider_message_id: messageId ?? null,
@@ -157,6 +160,8 @@ export class InboundService {
         data: {
           ...(newest ? { last_message_at: at, last_message_preview: preview(content.body ?? title(content.type)) } : {}),
           unread_count: { increment: 1 },
+          // It answered an older message.
+          ai_draft: null,
           // Meta allows free replies for a day after the customer writes.
           window_expires_at: new Date(at.getTime() + DAY),
         },
@@ -165,6 +170,8 @@ export class InboundService {
     // A message found long after it was written gets no automatic answer.
     if (Date.now() - at.getTime() < DAY / 24) {
       await this.events.emit(conversation.organization_id, "message.received", { conversation_id: conversation.id, name: conversation.contact_name, text: content.body, channel: conversation.channel });
+      const agent = await this.db.inbox_agents.findUnique({ where: { organization_id: conversation.organization_id }, select: { mode: true } });
+      if (agent && agent.mode !== "off") await this.queue.queue.add("inbox-agent", { conversationId: conversation.id, messageId: message.id }, { attempts: 1, delay: AGENT_WAITS_MS });
     }
   }
 

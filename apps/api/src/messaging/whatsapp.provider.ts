@@ -89,6 +89,11 @@ export class WhatsAppProvider extends Provider implements Messaging {
 
   /** Text rides along as the caption of the first file that can carry one. */
   async sendMessage(card: Connection, contact: Contact, message: Outgoing): Promise<SendResult> {
+    if (message.template) {
+      const { name, language, values } = message.template;
+      const components = values.length ? [{ type: "body", parameters: values.map((text) => ({ type: "text", text })) }] : [];
+      return this.deliver(card, contact, { type: "template", template: { name, language: { code: language }, ...(components.length ? { components } : {}) } });
+    }
     let text = message.body ?? "";
     let last = NOTHING;
     for (const file of message.attachments ?? []) {
@@ -147,3 +152,16 @@ export class WhatsAppProvider extends Provider implements Messaging {
 }
 
 const wabaOf = (card: Connection): string => String((card.additional_settings as Json | null)?.waba_id ?? "");
+
+/** A template as the inbox needs it. Only the plain kind can be sent: numbered blanks in the body, nothing to fill in anywhere else. */
+export function templatePayload(t: Json) {
+  const parts = (t.components ?? []) as Json[];
+  const body = String(parts.find((c) => c.type === "BODY")?.text ?? "");
+  const blanks = [...new Set([...body.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1].trim()))];
+  const elsewhere = parts.some((c) => (c.type === "HEADER" && c.format && c.format !== "TEXT") || (c.type !== "BODY" && JSON.stringify(c).includes("{{")) || (c.type === "BUTTONS" && ((c.buttons ?? []) as Json[]).some((b) => ["OTP", "FLOW", "CATALOG", "MPM"].includes(b.type))));
+  const numbered = blanks.every((b, i) => blanks.includes(String(i + 1)) && /^\d+$/.test(b));
+  return {
+    id: t.id ?? null, name: String(t.name ?? ""), status: String(t.status ?? "UNKNOWN"), category: String(t.category ?? ""), language: String(t.language ?? ""), body,
+    variables: blanks.length, sendable: Boolean(body) && !elsewhere && numbered && t.category !== "AUTHENTICATION",
+  };
+}

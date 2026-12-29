@@ -6,7 +6,7 @@ import { Db } from "../common/db";
 import { ApiError } from "../common/http";
 import { env, Json } from "../integrations/meta/graph";
 import { currency, signedByPaymob } from "./paymob";
-import { isPlan, paymobCents, Period } from "./plans";
+import { centsOf, isPlan, loadPlans, Period } from "./plans";
 import { signedByStripe } from "./stripe";
 
 const RECEIVED = { received: true };
@@ -52,7 +52,7 @@ export class PaymentWebhooksController {
     // Paymob does not sign the reference, so the signed facts must fit this subscription and be used once.
     const transaction = `paymob:${paid.id}`;
     const fits =
-      Number(paid.amount_cents) === paymobCents(subscription.type, subscription.period as Period) &&
+      Number(paid.amount_cents) === (subscription.amount_cents ?? centsOf((await loadPlans(this.db))[subscription.type], subscription.period as Period)) &&
       paid.currency === currency() &&
       !(new Date(paid.created_at) < subscription.created_at!) &&
       !(await this.db.organizations.findFirst({ where: { payment_id: transaction } }));

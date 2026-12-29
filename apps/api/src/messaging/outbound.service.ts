@@ -14,7 +14,7 @@ export class OutboundService {
   constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService) {}
 
   /** `userId` is null when no person wrote it. A failure is kept on the message, not thrown. */
-  async deliver(conversation: conversations, message: Outgoing, userId: string | null): Promise<messages> {
+  async deliver(conversation: conversations, message: Outgoing, userId: string | null, byAi = false): Promise<messages> {
     const card = await this.db.integrations.findFirst({ where: { id: conversation.integration_id } });
     let result: SendResult = { id: null, error: "Connection unavailable." };
     if (card && !card.disabled) {
@@ -30,8 +30,8 @@ export class OutboundService {
     const files = message.attachments?.length ? message.attachments : null;
     const row = await this.db.messages.create({
       data: {
-        conversation_id: conversation.id, organization_id: conversation.organization_id, direction: "out", provider_message_id: result.id, sender_user_id: userId,
-        type: files ? (files[0].kind ?? "file") : "text", body: message.body ?? null, attachments: files ? (files as Prisma.InputJsonArray) : undefined,
+        conversation_id: conversation.id, organization_id: conversation.organization_id, direction: "out", provider_message_id: result.id, sender_user_id: userId, by_ai: byAi,
+        type: files ? (files[0].kind ?? "file") : message.template ? "template" : "text", body: message.body ?? null, attachments: files ? (files as Prisma.InputJsonArray) : undefined,
         status: result.error ? "failed" : "sent", error: result.error, sent_at: now,
       },
     });

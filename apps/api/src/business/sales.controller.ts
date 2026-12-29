@@ -229,7 +229,7 @@ export class SalesController {
         where: { id },
         data: {
           company: keep.company ?? gone.company, email: keep.email ?? gone.email, phone: keep.phone ?? gone.phone, conversation_id: keep.conversation_id ?? gone.conversation_id, follow_up_on: keep.follow_up_on ?? gone.follow_up_on,
-          status: [keep.status, gone.status].includes("customer") ? "customer" : keep.status, notes: cut([keep.notes, gone.notes].filter(Boolean).join("\n\n"), 5000) || null, merged_conversations: conversations as Prisma.InputJsonArray,
+          status: [keep.status, gone.status].includes("customer") ? "customer" : keep.status, notes: cut([keep.notes, gone.notes].filter(Boolean).join("\n\n"), 5000) || null, campaign_id: keep.campaign_id ?? gone.campaign_id, merged_conversations: conversations as Prisma.InputJsonArray,
         },
       });
     });

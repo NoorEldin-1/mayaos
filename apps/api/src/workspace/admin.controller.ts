@@ -4,11 +4,12 @@ import type { Request, Response } from "express";
 import { PlatformAdmin, User } from "../auth/context";
 import { SessionService } from "../auth/session.service";
 import { Db } from "../common/db";
+import { PlatformService } from "../platform/platform.service";
 import { abortIf, found, pageOf, paginated, pick } from "../common/http";
 
 @Controller("api/admin")
 export class AdminController {
-  constructor(private readonly db: Db, private readonly sessions: SessionService) {}
+  constructor(private readonly db: Db, private readonly sessions: SessionService, private readonly platform: PlatformService) {}
 
   @PlatformAdmin()
   @Get("stats")
@@ -52,15 +53,17 @@ export class AdminController {
     abortIf(target.isSuperAdmin, 422, "Cannot disable another super-admin.");
     await this.db.users.update({ where: { id }, data: { deleted_at: new Date() } });
     await this.sessions.endAllForUser(id);
+    await this.platform.log(admin, "disabled", "users", id, target.email);
     return { message: "User disabled." };
   }
 
   @PlatformAdmin()
   @Post("users/:id/restore")
   @HttpCode(200)
-  async restore(@Param("id") id: string) {
-    found(await this.db.users.findFirst({ where: { id, deleted_at: undefined } }));
+  async restore(@Param("id") id: string, @User() admin: users) {
+    const target = found(await this.db.users.findFirst({ where: { id, deleted_at: undefined } }));
     await this.db.users.update({ where: { id }, data: { deleted_at: null } });
+    await this.platform.log(admin, "restored", "users", id, target.email);
     return { message: "User restored." };
   }
 
@@ -72,6 +75,7 @@ export class AdminController {
     abortIf(target.id === admin.id, 422, "Cannot impersonate yourself.");
     abortIf(target.isSuperAdmin, 422, "Cannot impersonate another super-admin.");
     await this.sessions.start(req, res, { user_id: target.id, impersonator_id: admin.id }, false);
+    await this.platform.log(admin, "impersonated", "users", id, target.email);
     return { message: `Now impersonating ${target.email}` };
   }
 
@@ -82,6 +86,7 @@ export class AdminController {
     const adminId = found(req.ctx.session?.impersonator_id, "Not currently impersonating.");
     const admin = await this.find(adminId);
     await this.sessions.start(req, res, { user_id: admin.id }, false);
+    await this.platform.log(admin, "returned", "users", req.ctx.user?.id, req.ctx.user?.email);
     return { message: `Returned to ${admin.email}` };
   }
 

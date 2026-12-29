@@ -83,6 +83,16 @@ export class MailService {
     await this.send(to, `[#${number}] ${subject}`.replace(/[\r\n]+/g, " "), layout(escapeHtml(organization), [paragraph(escapeHtml(body).replace(/\n/g, "<br>")), muted(`Ticket #${number}`)], "light"));
   }
 
+  /** An email of a workspace to its own customers: its name, its answers address, and a way to stop. */
+  async campaign(to: string, subject: string, html: string, { from, replyTo, unsubscribe }: { from: string; replyTo?: string; unsubscribe?: string }): Promise<void> {
+    if (!this.transport) throw new Error("SMTP_HOST is not set.");
+    const address = /<([^>]+)>/.exec(process.env.MAIL_FROM ?? "")?.[1] ?? process.env.MAIL_FROM ?? "";
+    await this.transport.sendMail({
+      from: { name: from, address }, to, replyTo, subject: subject.replace(/[\r\n]+/g, " "), html,
+      ...(unsubscribe ? { headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+    });
+  }
+
   /** Sends without making the caller wait; a failure is only logged. */
   later(work: Promise<void>): void {
     work.catch((e: Error) => this.log.error(`Email failed: ${e.message}`));

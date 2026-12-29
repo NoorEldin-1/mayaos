@@ -10,6 +10,8 @@ export type Contact = Pick<conversations, "contact_id">;
 export interface Outgoing {
   body?: string | null;
   attachments?: { url: string; kind?: string | null }[] | null;
+  /** An approved WhatsApp template; `body` then holds the text the customer will see. */
+  template?: { name: string; language: string; values: string[] };
 }
 export interface SendResult {
   id: string | null;

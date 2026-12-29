@@ -14,6 +14,8 @@ const API_PATHS = [
   "/stripe/webhook",
   "/paymob/webhook",
   "/data-deletion/:provider/callback",
+  "/go/:code",
+  "/e/:token/:place",
 ];
 
 const config: NextConfig = {

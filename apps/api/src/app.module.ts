@@ -44,6 +44,7 @@ import { WhatsAppController } from "./messaging/whatsapp.controller";
 import { PostsController } from "./posts/posts.controller";
 import { PublishQueue } from "./posts/publish.queue";
 import { Publisher } from "./posts/publisher.service";
+import { platformControllers, platformProviders } from "./platform";
 import { AdminController } from "./workspace/admin.controller";
 import { NotificationController, NotificationService } from "./workspace/notifications";
 import { ProfileController } from "./workspace/profile.controller";
@@ -83,6 +84,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     BillingController,
     PaymentWebhooksController,
     ...businessControllers,
+    ...platformControllers,
   ],
   providers: [
     { provide: Db, useFactory: createDb },
@@ -108,6 +110,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     PublishQueue,
     Publisher,
     ...businessProviders,
+    ...platformProviders,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ErrorFilter },
   ],

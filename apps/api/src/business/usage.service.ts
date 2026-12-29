@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
-import { aiMeter, aiScope, AiCall } from "../common/ai-scope";
+import { aiMeter, aiPolicy, aiScope, AiCall } from "../common/ai-scope";
 import { Db } from "../common/db";
 import { Events } from "./events";
 import { monthOf } from "./support";
@@ -16,6 +16,14 @@ const PRICES: Record<string, [number, number]> = {
   "gpt-5-mini": [0.25, 2],
   "gpt-5": [1.25, 10],
 };
+
+/** The registry of the platform first, then the prices above. */
+async function priceOf(call: AiCall): Promise<number | null> {
+  const row = await aiPolicy.price(call.model);
+  if (call.images && row?.image != null) return call.images * row.image;
+  if (row?.input != null && row.output != null && !call.images) return ((call.input ?? 0) * row.input + (call.output ?? 0) * row.output) / 1_000_000;
+  return costOf(call);
+}
 
 /** Null when the price is not known: a made-up cost is worse than none. */
 export function costOf({ model, input = 0, output = 0, images = 0 }: AiCall): number | null {
@@ -50,6 +58,9 @@ export class UsageMeter implements OnModuleInit {
   private async check(): Promise<void> {
     const scope = aiScope.getStore();
     if (!scope?.organizationId) return;
+    const org = await this.db.organizations.findFirst({ where: { id: scope.organizationId }, select: { suspended_at: true, ai_cap: true } });
+    if (org?.suspended_at) throw new ApiError(403, "This workspace is suspended. Contact support.");
+    if (org?.ai_cap != null && (await this.used(scope.organizationId)).cost >= Number(org.ai_cap)) throw new ApiError(429, "This workspace used all the AI its plan allows this month. Contact support to raise it.");
     const settings = await this.limits(scope.organizationId);
     if (!settings) return;
     const { calls, cost } = await this.used(scope.organizationId);
@@ -90,7 +101,7 @@ export class UsageMeter implements OnModuleInit {
     await this.db.ai_usage.create({
       data: {
         organization_id: scope.organizationId, user_id: scope.userId, feature: scope.feature, model: call.model,
-        input_tokens: call.input ?? 0, output_tokens: call.output ?? 0, images: call.images ?? 0, cost: costOf(call),
+        input_tokens: call.input ?? 0, output_tokens: call.output ?? 0, images: call.images ?? 0, cost: await priceOf(call),
       },
     });
     await this.warn(scope.organizationId);

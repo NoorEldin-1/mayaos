@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { aiMeter } from "../common/ai-scope";
+import { aiMeter, aiPolicy, aiScope } from "../common/ai-scope";
 import { ApiError } from "../common/http";
 import { safeFetch } from "../common/ssrf";
 import { bearer, call, env, getAs, Json, postJson } from "../integrations/meta/graph";
@@ -56,7 +56,7 @@ export class AiService {
         "Match the brand voice, audience, and goals in the brief. Spread posts across different days and times. " +
         'Respond ONLY as JSON of the form: {"posts":[{"channel":"<one of the listed channels>","content":"caption text including relevant hashtags","day_offset":1,"time":"HH:MM","pillar":"the content theme","image_prompt":"a short image description, or empty string if no image"}]}',
       `Brand brief: ${JSON.stringify(brief)}`,
-      env("OPENAI_REASONING_MODEL"),
+      "reasoning",
     );
     const counts = new Map<string, number>();
     return (Array.isArray(data.posts) ? (data.posts as PlanItem[]) : []).filter((p) => {
@@ -71,14 +71,14 @@ export class AiService {
       "You are a social media performance analyst. Given a brand context and a list of published posts with their engagement metrics, identify what is working and what to change. " +
         'Respond ONLY as JSON: {"summary":"2-4 sentence plain-language summary of what performed best (channels, times, themes) and why","recommendations":["concrete next-week change", "..."]}',
       `Context: ${JSON.stringify(context)}\nPosts: ${JSON.stringify(rows)}`,
-      env("OPENAI_REASONING_MODEL"),
+      "reasoning",
     );
     return { summary: String(data.summary ?? "No clear pattern yet."), recommendations: strings(data.recommendations) };
   }
 
   async image(prompt: string): Promise<Buffer> {
     const json = await this.post("/images/generations", {
-      model: env("OPENAI_IMAGE_MODEL") || "gpt-image-2", prompt, n: 1, size: "1024x1024", quality: env("OPENAI_IMAGE_QUALITY") || "medium",
+      model: (await aiPolicy.model("image", featureNow())) || env("OPENAI_IMAGE_MODEL") || "gpt-image-2", prompt, n: 1, size: "1024x1024", quality: env("OPENAI_IMAGE_QUALITY") || "medium",
     });
     const image = json.data?.[0];
     if (image?.b64_json) return Buffer.from(image.b64_json, "base64");
@@ -105,11 +105,12 @@ export class AiService {
 
   /** The text of one post, piece by piece. */
   async *stream(topic: string, platform: string): AsyncGenerator<string> {
+    await aiPolicy.check();
     await aiMeter.check();
     const res = await fetch(`${API}/chat/completions`, {
       method: "POST",
       headers: { ...bearer(this.key()), "Content-Type": "application/json" },
-      body: JSON.stringify({ ...this.chat(`Generate an engaging ${platform} post about the topic. Be concise and impactful.`, topic), stream: true, stream_options: { include_usage: true } }),
+      body: JSON.stringify({ ...(await this.chat(`Generate an engaging ${platform} post about the topic. Be concise and impactful.`, topic)), stream: true, stream_options: { include_usage: true } }),
       signal: AbortSignal.timeout(120_000),
     });
     if (!res.ok || !res.body) throw new ApiError(502, "The AI service did not answer.");
@@ -128,8 +129,8 @@ export class AiService {
     }
   }
 
-  async json(system: string, user: string, model = ""): Promise<Json> {
-    const answer = await this.post("/chat/completions", { ...this.chat(system, user, model), response_format: { type: "json_object" } });
+  async json(system: string, user: string, kind: "text" | "reasoning" = "text"): Promise<Json> {
+    const answer = await this.post("/chat/completions", { ...(await this.chat(system, user, kind)), response_format: { type: "json_object" } });
     try {
       return (JSON.parse(answer.choices?.[0]?.message?.content ?? "{}") as Json) ?? {};
     } catch {
@@ -139,20 +140,35 @@ export class AiService {
 
   /** One step of a conversation in which the model may ask for a tool. */
   async withTools(messages: object[], tools: object[]): Promise<Json> {
-    const answer = await this.post("/chat/completions", { model: this.chat("", "").model, messages, tools });
+    const { model } = await this.chat("", "");
+    const [first, ...rest] = messages as { role: string; content: string }[];
+    const answer = await this.post("/chat/completions", { model, messages: first?.role === "system" ? [{ ...first, content: await this.ruled(first.content) }, ...rest] : messages, tools });
     return (answer.choices?.[0]?.message as Json) ?? {};
   }
 
   async text(system: string, user: string): Promise<string> {
-    return String((await this.post("/chat/completions", this.chat(system, user))).choices?.[0]?.message?.content ?? "").trim();
+    return String((await this.post("/chat/completions", await this.chat(system, user))).choices?.[0]?.message?.content ?? "").trim();
   }
 
-  private chat(system: string, user: string, model = "") {
-    return { model: model || env("OPENAI_MODEL") || "gpt-5.4-mini", messages: [{ role: "system", content: system }, { role: "user", content: user }] };
+  /** Asks a named model for one word; throws what the service says when it does not know it. */
+  async probe(model: string): Promise<void> {
+    await this.post("/chat/completions", { model, messages: [{ role: "user", content: "Answer with the word OK." }] });
+  }
+
+  private async chat(system: string, user: string, kind: "text" | "reasoning" = "text") {
+    const model = (await aiPolicy.model(kind, featureNow())) || (kind === "reasoning" && env("OPENAI_REASONING_MODEL")) || env("OPENAI_MODEL") || "gpt-5.4-mini";
+    return { model, messages: [{ role: "system", content: await this.ruled(system) }, { role: "user", content: user }] };
+  }
+
+  /** The rules of the platform come last, so they win over everything above them. */
+  private async ruled(system: string): Promise<string> {
+    const rules = await aiPolicy.rules(featureNow());
+    return rules.length ? `${system}\n\nRules of the platform, always followed (keep the answer format asked for above):\n${rules.map((r) => `- ${r}`).join("\n")}` : system;
   }
 
   private async post(path: string, body: object): Promise<Json> {
     this.key();
+    await aiPolicy.check();
     await aiMeter.check();
     const res = path.startsWith("/images")
       ? await call(API + path, { method: "POST", headers: { ...bearer(this.key()), "Content-Type": "application/json" }, body: JSON.stringify(body) }, 180_000)
@@ -173,4 +189,5 @@ export class AiService {
   }
 }
 
+const featureNow = (): string => aiScope.getStore()?.feature ?? "other";
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : []);

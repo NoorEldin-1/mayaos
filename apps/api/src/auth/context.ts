@@ -6,6 +6,7 @@ import { safeEqual, sha256 } from "../common/crypto";
 import { aiScope } from "../common/ai-scope";
 import { Db } from "../common/db";
 import { ApiError } from "../common/http";
+import { PlatformService } from "../platform/platform.service";
 import { CSRF_COOKIE, SessionService } from "./session.service";
 
 export type Role = "USER" | "ADMIN" | "SUPERADMIN";
@@ -51,9 +52,12 @@ export const Org = createParamDecorator((_: unknown, c: ExecutionContext): organ
   return org;
 });
 
+/** Signing out, changing the workspace, paying and going back from another account work even then. */
+const ALWAYS = /^\/api\/(auth|billing|admin\/stop-impersonation)(\/|$)/;
+
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector, private readonly db: Db, private readonly sessions: SessionService) {}
+  constructor(private readonly reflector: Reflector, private readonly db: Db, private readonly sessions: SessionService, private readonly platform: PlatformService) {}
 
   async canActivate(c: ExecutionContext): Promise<boolean> {
     const req = c.switchToHttp().getRequest<Request>();
@@ -69,6 +73,8 @@ export class AuthGuard implements CanActivate {
     if (meta<boolean>("public")) return true;
     if (!req.ctx.user) throw new ApiError(401, "Unauthenticated.");
 
+    if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !req.ctx.user.isSuperAdmin && !ALWAYS.test(req.path)) await this.writable(req);
+
     if (meta<boolean>("platformAdmin") && (!req.ctx.user.isSuperAdmin || req.ctx.token)) throw new ApiError(403, "Forbidden.");
     const role = meta<Role>("role");
     if (role) {
@@ -82,6 +88,12 @@ export class AuthGuard implements CanActivate {
       if (!granted.includes("*") && !needed.some((a) => granted.includes(a))) throw new ApiError(403, "Invalid ability provided.");
     }
     return true;
+  }
+
+  private async writable(req: Request): Promise<void> {
+    if (req.ctx.organization?.suspended_at) throw new ApiError(403, "This workspace is suspended. Contact support.");
+    const { maintenance, maintenance_message } = await this.platform.settings();
+    if (maintenance) throw new ApiError(503, maintenance_message || "The platform is being updated. You can look around, but nothing can be saved right now.");
   }
 
   private async byToken(req: Request, bearer: string): Promise<void> {

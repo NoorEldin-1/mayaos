@@ -124,8 +124,8 @@ async function taskChange(data: Row, old: Row | null): Promise<Row> {
 
 export const RESOURCES: Record<string, Resource> = {
   contacts: {
-    model: "crm_contacts", label: "name", search: ["name", "company", "email", "phone"], filters: ["status", "source"],
-    schema: z.object({ name: text(), company: maybe(), email, phone: maybe(50), status: z.enum(["lead", "customer", "inactive"]).optional(), source: z.string().max(50).optional(), notes: maybe(5000), follow_up_on: day.nullish() }),
+    model: "crm_contacts", label: "name", search: ["name", "company", "email", "phone"], filters: ["status", "source", "campaign_id"], refs: { campaign_id: "marketing_campaigns" },
+    schema: z.object({ name: text(), company: maybe(), email, phone: maybe(50), status: z.enum(["lead", "customer", "inactive"]).optional(), source: z.string().max(50).optional(), notes: maybe(5000), follow_up_on: day.nullish(), campaign_id: id.nullish() }),
     links: [
       ["crm_deals", "contact_id", "clear"], ["crm_activities", "contact_id", "delete"], ["orders", "contact_id", "clear"], ["finance_invoices", "contact_id", "clear"], ["support_tickets", "contact_id", "clear"], ["calls", "contact_id", "clear"],
       ["sales_quotes", "contact_id", "clear"], ["finance_recurring", "contact_id", "clear"], ["time_projects", "contact_id", "clear"],
@@ -445,6 +445,43 @@ export const RESOURCES: Record<string, Resource> = {
       if (row.assignee_id && row.assignee_id !== old?.assignee_id && row.assignee_id !== me.user.id) await events.tell(me.org.id, row.assignee_id, "ticket_assigned", `Ticket #${row.number}: ${row.subject}`, "/support");
       if (old && row.solved_at && !old.solved_at) await events.emit(me.org.id, "ticket.solved", { ticket_id: row.id, conversation_id: row.conversation_id, contact_id: row.contact_id, name: row.contact_name, title: row.subject, email: row.contact_email });
     },
+  },
+  campaigns: {
+    model: "marketing_campaigns", label: "name", search: ["name", "notes"], filters: ["status"],
+    schema: z.object({
+      name: text(), goal: z.enum(["awareness", "engagement", "traffic", "leads", "sales"]).optional(), status: z.enum(["planned", "active", "done"]).optional(),
+      starts_on: day.nullish(), ends_on: day.nullish(), budget: amount.nullish(), target: amount.nullish(), landing_url: url, notes: maybe(5000),
+    }),
+    links: [["posts", "campaign_id", "clear"], ["ad_campaigns", "campaign_id", "clear"], ["email_campaigns", "campaign_id", "clear"], ["crm_contacts", "campaign_id", "clear"]],
+    before: async (_tx, data, old) => {
+      const { starts_on, ends_on } = { ...old, ...data } as Row;
+      if (starts_on && ends_on && ends_on < starts_on) throw invalid({ ends_on: "The end date is before the start date." });
+      return { ...data, ...(old ? {} : { code: randomString(8, "abcdefghijkmnpqrstuvwxyz23456789") }) };
+    },
+  },
+  emails: {
+    model: "email_campaigns", label: "name", search: ["name", "subject"], filters: ["status"], read: "ADMIN", write: "ADMIN", refs: { campaign_id: "marketing_campaigns" },
+    schema: z.object({
+      name: text(), subject: text(), preview: maybe(), body: text(20_000), language: z.enum(["ar", "en"]).optional(), campaign_id: id.nullish(),
+      audience: z.object({ status: z.array(text(40)).max(20).nullish(), source: z.array(text(40)).max(40).nullish(), campaign_id: id.nullish() }).optional(),
+    }),
+    links: [["email_sends", "email_id", "delete"]],
+    before: async (_tx, data, old, me) => {
+      // Its links are numbered by their place in the text.
+      if (old && old.status !== "draft") throw new ApiError(422, "Only a draft email can be changed.");
+      return old ? data : { ...data, user_id: me.user.id };
+    },
+    beforeDelete: (row) => {
+      if (["scheduled", "sending"].includes(row.status)) throw new ApiError(422, "Stop this email first.");
+    },
+  },
+  optouts: {
+    model: "email_optouts", label: "email", search: ["email"], read: "ADMIN", write: "ADMIN", closed: ["update", "delete"],
+    schema: z.object({ email: z.email("The email field must be a valid email address.").max(255).transform((v) => v.toLowerCase()), reason: maybe(500) }),
+  },
+  reports: {
+    model: "marketing_reports", label: "title", search: ["title"], closed: ["create"],
+    schema: z.object({ title: text(), summary: maybe(5000) }),
   },
   articles: {
     model: "support_articles", label: "title", search: ["title", "body"], filters: ["published"],

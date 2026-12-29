@@ -10,9 +10,10 @@ import type { Json } from "../integrations/meta/graph";
 import { Registry } from "../integrations/registry";
 import { appUrl } from "../mail/mail.service";
 import { InboundService } from "./inbound.service";
+import { InboxAi } from "./inbox-ai.service";
 import { CHANNELS, isMessaging, LABELS } from "./messaging";
 import { OutboundService } from "./outbound.service";
-import { WhatsAppProvider } from "./whatsapp.provider";
+import { templatePayload, WhatsAppProvider } from "./whatsapp.provider";
 
 const DAY = 86_400_000;
 const FALLBACK_NAMES: Record<string, string> = { instagram: "Instagram user", messenger: "Messenger user" };
@@ -22,7 +23,7 @@ const INLINE = /^(image\/(jpeg|png|gif|webp)|video\/|audio\/)/;
 
 @Controller("api/inbox")
 export class InboxController {
-  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly inbound: InboundService, private readonly outbound: OutboundService) {}
+  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly inbound: InboundService, private readonly outbound: OutboundService, private readonly agent: InboxAi) {}
 
   @Get("accounts")
   async accounts(@Org() org: organizations) {
@@ -43,11 +44,12 @@ export class InboxController {
   async state(@Org() org: organizations, @Query("conversation_id") conversationId?: string) {
     const cards = await this.cards(org.id);
     void this.inbound.pull(cards);
-    const [digest, last] = await Promise.all([
+    const [digest, last, open] = await Promise.all([
       this.db.conversations.aggregate({ where: { integration_id: { in: cards.map((c) => c.id) } }, _max: { last_message_at: true }, _count: { _all: true }, _sum: { unread_count: true } }),
       conversationId ? this.db.messages.findFirst({ where: { conversation_id: conversationId, organization_id: org.id }, orderBy: [{ created_at: "desc" }, { id: "desc" }], select: { id: true } }) : null,
+      conversationId ? this.db.conversations.findFirst({ where: { id: conversationId, organization_id: org.id }, select: { ai_draft: true, ai_handover: true, ai_paused: true } }) : null,
     ]);
-    return { latest: digest._max.last_message_at, total: digest._count._all, unread: digest._sum.unread_count ?? 0, conversation_last_message_id: last?.id ?? null };
+    return { latest: digest._max.last_message_at, total: digest._count._all, unread: digest._sum.unread_count ?? 0, conversation_last_message_id: last?.id ?? null, conversation_ai: open && [open.ai_paused, open.ai_handover, open.ai_draft].join("|") };
   }
 
   @Get("conversations")
@@ -86,6 +88,26 @@ export class InboxController {
     );
     if (!data.body && !data.attachments?.length) throw new ApiError(422, "Nothing to send.");
     const message = await this.outbound.deliver(await this.own(id, org.id), data, user.id);
+    if (message.status !== "failed") await this.agent.personReplied(id);
+    res.status(message.status === "failed" ? 502 : 201).json({ message: messagePayload(message) });
+  }
+
+  /** The only way to write first, or after the 24 hours of WhatsApp are over. */
+  @Post("conversations/:id/template")
+  async template(@Param("id") id: string, @Body() body: unknown, @Org() org: organizations, @User() user: users, @Res() res: Response) {
+    const data = parse(z.object({ name: z.string().max(512), language: z.string().max(20), values: z.array(z.string().max(500)).max(20).default([]) }), body);
+    const conversation = await this.own(id, org.id);
+    const card = await this.card(conversation);
+    const provider = this.registry.get("whatsapp");
+    if (conversation.channel !== "whatsapp" || !card || card.disabled || !(provider instanceof WhatsAppProvider)) throw new ApiError(422, "Templates work in connected WhatsApp conversations only.");
+    const rows = await provider.templates(this.store.open(card)).catch((e: Error) => { throw new ApiError(422, e.message); });
+    const template = rows.map(templatePayload).find((t) => t.name === data.name && t.language === data.language);
+    if (!template || template.status !== "APPROVED" || !template.sendable) throw new ApiError(422, "This template cannot be sent from here.");
+    const values = data.values.map((v) => v.replace(/\s+/g, " ").trim());
+    if (values.length !== template.variables || values.some((v) => !v)) throw new ApiError(422, "Fill in every blank of the template.");
+    const text = template.body.replace(/\{\{(\d+)\}\}/g, (_, n: string) => values[Number(n) - 1] ?? "");
+    const message = await this.outbound.deliver(conversation, { body: text, template: { name: template.name, language: template.language, values } }, user.id);
+    if (message.status !== "failed") await this.agent.personReplied(id);
     res.status(message.status === "failed" ? 502 : 201).json({ message: messagePayload(message) });
   }
 
@@ -162,6 +184,11 @@ function conversationPayload(c: conversations, card?: integrations | null) {
     unread_count: c.unread_count,
     last_message_at: c.last_message_at,
     last_message_preview: c.last_message_preview,
+    ai_paused: c.ai_paused,
+    ai_quiet: !!c.ai_quiet_until && c.ai_quiet_until > new Date(),
+    ai_handover: c.ai_handover,
+    ai_draft: c.ai_draft,
+    insights: c.insights,
     window_open: !!c.window_expires_at && c.window_expires_at > new Date(),
     // The networks do not tell when a customer was last seen: this is when they last wrote.
     last_inbound_at: c.window_expires_at && new Date(c.window_expires_at.getTime() - DAY),
@@ -170,5 +197,5 @@ function conversationPayload(c: conversations, card?: integrations | null) {
 
 function messagePayload(m: messages) {
   const files = ((m.attachments ?? []) as Json[]).map((a, i) => (!a.url && a.id ? { ...a, url: appUrl(`/api/inbox/media/${m.id}/${i}`) } : a));
-  return { id: m.id, direction: m.direction, type: m.type, body: m.body, attachments: files.length ? files : null, status: m.status, error: m.error, created_at: m.sent_at ?? m.created_at };
+  return { id: m.id, direction: m.direction, type: m.type, body: m.body, attachments: files.length ? files : null, status: m.status, error: m.error, by_ai: m.by_ai, created_at: m.sent_at ?? m.created_at };
 }

@@ -11,7 +11,10 @@ import { Cache } from "./common/redis";
 import { PageInsightsService } from "./insights/page-insights.service";
 import { UpkeepService } from "./insights/upkeep.service";
 import { MetaGrantCheck } from "./integrations/meta/grant-check";
+import { EmailCampaigns } from "./marketing/email.service";
 import { InboundService } from "./messaging/inbound.service";
+import { InboxAi } from "./messaging/inbox-ai.service";
+import { StatusService } from "./platform/status.service";
 import { Publisher } from "./posts/publisher.service";
 import { PublishQueue, QUEUE, VerifyJob } from "./posts/publish.queue";
 
@@ -40,6 +43,9 @@ async function main(): Promise<void> {
     "meta-grants": () => app.get(MetaGrantCheck).runAll(),
     "automation-run": (job) => app.get(AutomationsService).execute(job.data.id),
     "automation-tick": () => app.get(AutomationsService).tick(),
+    "inbox-agent": (job) => app.get(InboxAi).answer(job.data.conversationId, job.data.messageId),
+    "email-tick": () => app.get(Cache).withLock("email-tick", 600, () => app.get(EmailCampaigns).tick()),
+    "status-check": () => app.get(StatusService).check(),
     reminders: () => app.get(RemindersService).run(),
   };
   /** Runs once a job has used up its attempts. */
@@ -57,6 +63,8 @@ async function main(): Promise<void> {
     "strategy-weekly": "0 8 * * 1",
     "automation-tick": "0 * * * *",
     reminders: "20 * * * *",
+    "email-tick": "* * * * *",
+    "status-check": "*/5 * * * *",
   };
 
   // Off unless switched on: two servers sharing the same data must not both publish it.

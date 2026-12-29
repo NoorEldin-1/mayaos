@@ -6,6 +6,7 @@ import { randomString, safeEqual } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, invalid } from "../common/http";
 import { appUrl, MailService } from "../mail/mail.service";
+import { PlatformService } from "../platform/platform.service";
 
 const OTP_TTL = 10 * 60_000;
 const OTP_COOLDOWN = 60_000;
@@ -17,7 +18,7 @@ const DUMMY_HASH = hash(randomString(20), ROUNDS);
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly db: Db, private readonly mail: MailService) {}
+  constructor(private readonly db: Db, private readonly mail: MailService, private readonly platform: PlatformService) {}
 
   async login(email: string, password: string): Promise<users> {
     const user = await this.byEmail(email);
@@ -73,6 +74,7 @@ export class AuthService {
     const existing = await this.byEmail(social.email);
     if (existing) return existing;
     if (await this.isTaken(social.email)) return null;
+    await this.assertOpen(social.email);
     const name = social.name || "New User";
     const user = await this.db.users.create({
       data: {
@@ -134,5 +136,13 @@ export class AuthService {
 
   private async assertFree(email: string): Promise<void> {
     if (await this.isTaken(email)) throw invalid({ email: "The email has already been taken." });
+    await this.assertOpen(email);
+  }
+
+  /** People who were invited can always come in. */
+  private async assertOpen(email: string): Promise<void> {
+    if ((await this.platform.settings()).registration_open) return;
+    if (await this.db.organization_invitations.count({ where: { email: { equals: email, mode: "insensitive" }, accepted_at: null, expires_at: { gt: new Date() } } })) return;
+    throw invalid({ email: "New accounts are closed for now. Ask a team that uses MayaOS to invite you." });
   }
 }

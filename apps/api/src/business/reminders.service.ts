@@ -5,6 +5,7 @@ import { CallsService } from "./calls.service";
 import { Events } from "./events";
 import { MonitorService } from "./monitor.service";
 import { OperationsService } from "./operations.service";
+import { ReportsService } from "../marketing/reports.service";
 import { addDays, isoDay, today } from "./support";
 
 /** Hourly: tells people about what is due. Each thing is told once. */
@@ -12,12 +13,12 @@ import { addDays, isoDay, today } from "./support";
 export class RemindersService {
   private readonly log = new Logger("reminders");
 
-  constructor(private readonly db: Db, private readonly events: Events, private readonly calls: CallsService, private readonly billing: BillingService, private readonly monitor: MonitorService, private readonly operations: OperationsService) {}
+  constructor(private readonly db: Db, private readonly events: Events, private readonly calls: CallsService, private readonly billing: BillingService, private readonly monitor: MonitorService, private readonly operations: OperationsService, private readonly reports: ReportsService) {}
 
   async run(): Promise<void> {
     // One part that fails must not hide the others.
     for (const [name, work] of Object.entries({
-      tasks: () => this.tasks(), recurring: () => this.billing.runRecurring(), invoices: () => this.invoices(), budgets: () => this.billing.alertBudgets(), contracts: () => this.contracts(), obligations: () => this.obligations(), papers: () => this.papers(), projects: () => this.projects(), calls: () => this.calls.closeStale(), appointments: () => this.appointments(), sites: () => this.monitor.run(), digest: () => this.operations.digest(),
+      tasks: () => this.tasks(), recurring: () => this.billing.runRecurring(), invoices: () => this.invoices(), budgets: () => this.billing.alertBudgets(), contracts: () => this.contracts(), obligations: () => this.obligations(), papers: () => this.papers(), projects: () => this.projects(), calls: () => this.calls.closeStale(), appointments: () => this.appointments(), sites: () => this.monitor.run(), digest: () => this.operations.digest(), reports: () => this.reports.runScheduled(),
     })) {
       await work().catch((e: Error) => this.log.error(`${name}: ${e.message}`));
     }

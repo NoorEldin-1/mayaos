@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from "@nestjs/common";
+import { Body, Controller, Get, Post, Query } from "@nestjs/common";
 import type { organizations } from "@prisma/client";
 import { z } from "zod";
 import { Org } from "../auth/context";
@@ -6,10 +6,10 @@ import { Db } from "../common/db";
 import { ApiError, found, parse } from "../common/http";
 import { cardPayload, ConnectService } from "../integrations/connect.service";
 import { IntegrationsService } from "../integrations/integrations.service";
-import { graphVersion, Json } from "../integrations/meta/graph";
+import { graphVersion } from "../integrations/meta/graph";
 import type { Connection } from "../integrations/provider";
 import { Registry } from "../integrations/registry";
-import { WhatsAppProvider } from "./whatsapp.provider";
+import { templatePayload, WhatsAppProvider } from "./whatsapp.provider";
 
 const metaId = z.string().regex(/^\d{1,64}$/).nullish();
 const refused = (e: Error): never => {
@@ -34,15 +34,12 @@ export class WhatsAppController {
   }
 
   @Get("inbox/whatsapp/templates")
-  async templates(@Org() org: organizations) {
-    const card = await this.card(org.id);
+  async templates(@Org() org: organizations, @Query("conversation_id") conversationId?: string) {
+    const card = await this.card(org.id, conversationId);
     const rows = await this.provider().templates(card).catch(refused);
     return {
       account: { name: card.name, number: card.username },
-      templates: rows.map((t) => ({
-        id: t.id ?? null, name: t.name ?? "", status: t.status ?? "UNKNOWN", category: t.category ?? "", language: t.language ?? "",
-        body: ((t.components ?? []) as Json[]).find((c) => c.type === "BODY")?.text ?? "",
-      })),
+      templates: rows.map(templatePayload),
     };
   }
 
@@ -65,8 +62,10 @@ export class WhatsAppController {
     return this.registry.get("whatsapp") as WhatsAppProvider;
   }
 
-  private async card(organizationId: string): Promise<Connection> {
-    const row = await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier: "whatsapp", disabled: false }, orderBy: { created_at: "asc" } });
+  /** The number of the conversation, or the first one of the workspace. */
+  private async card(organizationId: string, conversationId?: string): Promise<Connection> {
+    const conversation = conversationId ? found(await this.db.conversations.findFirst({ where: { id: conversationId, organization_id: organizationId, channel: "whatsapp" } }), "Conversation not found.") : null;
+    const row = await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier: "whatsapp", disabled: false, ...(conversation ? { id: conversation.integration_id } : {}) }, orderBy: { created_at: "asc" } });
     return this.store.open(found(row, "No WhatsApp connection found."));
   }
 }

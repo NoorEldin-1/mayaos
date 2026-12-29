@@ -25,20 +25,23 @@ export class UpkeepService {
   }
 
   async postMetrics(): Promise<void> {
-    const posts = await this.db.posts.findMany({
-      where: { state: "PUBLISHED", integration_id: { not: null }, published_at: { gte: new Date(Date.now() - 30 * DAY) } },
-      include: { integration: true },
-    });
-    for (const { integration, ...post } of posts) {
-      if (!integration || integration.disabled || integration.deleted_at || !this.registry.has(integration.identifier)) continue;
-      try {
-        const metrics = await this.registry.get(integration.identifier).fetchInsights(this.store.open(integration), post);
-        if (!metrics) continue;
-        const data = { ...metrics, integration_id: integration.id, fetched_at: new Date() };
-        await this.db.post_metrics.upsert({ where: { post_id: post.id }, create: { ...data, post_id: post.id }, update: data });
-      } catch (e) {
-        this.log.warn(`Metrics failed for post ${post.id}: ${(e as Error).message}`);
-      }
+    const posts = await this.db.posts.findMany({ where: { state: "PUBLISHED", integration_id: { not: null }, published_at: { gte: new Date(Date.now() - 30 * DAY) } }, select: { id: true } });
+    for (const { id } of posts) await this.postMetric(id);
+  }
+
+  /** The numbers of one post. A network that does not answer leaves the old ones. */
+  async postMetric(id: string): Promise<void> {
+    const row = await this.db.posts.findFirst({ where: { id }, include: { integration: true } });
+    if (!row) return;
+    const { integration, ...post } = row;
+    if (!integration || integration.disabled || integration.deleted_at || !this.registry.has(integration.identifier)) return;
+    try {
+      const metrics = await this.registry.get(integration.identifier).fetchInsights(this.store.open(integration), post);
+      if (!metrics) return;
+      const data = { ...metrics, integration_id: integration.id, fetched_at: new Date() };
+      await this.db.post_metrics.upsert({ where: { post_id: post.id }, create: { ...data, post_id: post.id }, update: data });
+    } catch (e) {
+      this.log.warn(`Metrics failed for post ${post.id}: ${(e as Error).message}`);
     }
   }
 

@@ -21,6 +21,15 @@ export const aiMeter: { check: () => Promise<void>; record: (call: AiCall) => Pr
   record: async () => undefined,
 };
 
+/** Filled in by PlatformService: what the owner of the platform decided about the AI. */
+export const aiPolicy: {
+  check: () => Promise<void>;
+  /** Empty when nothing was chosen. */
+  model: (kind: "text" | "reasoning" | "image", feature: string) => Promise<string>;
+  rules: (feature: string) => Promise<string[]>;
+  price: (model: string) => Promise<{ input: number | null; output: number | null; image: number | null } | null>;
+} = { check: async () => undefined, model: async () => "", rules: async () => [], price: async () => null };
+
 const FEATURES: Record<string, string> = {
   ai: "content", strategy: "content", ads: "ads", "meta-ads-manager": "ads", "tiktok-ads": "ads", "linkedin-ads": "ads", "twitter-ads": "ads", "google-ads": "ads",
 };
