@@ -92,6 +92,20 @@ describe("Calls, websites and reputation in depth", () => {
     expect((await b.get("/api/calls/insights").expect(200)).body).toMatchObject({ total: 1, booked: 1, score: 100, missing: [{ question: "Do you deliver?" }] });
   });
 
+  it("calls back whoever hung up without the time they were promised", async () => {
+    const { b } = await h.signedIn();
+    const visitor = await h.browser();
+    const { slug } = (await b.put("/api/business-settings", { call_enabled: true, booking_minutes: 30 }).expect(200)).body;
+    const replies: object[] = [{ reply: "When?", name: "Sam", phone: "+20100333444" }, { reply: "I will book you at two.", action: "end" }, { summary: "None was booked", wants: "buy", answered: true, clear: true, next: false, unbooked: "Friday 14:00" }];
+    const calls = fake(() => answer(replies.shift() ?? {}));
+    const call = (await visitor.post(`/api/public/call/${slug}/start`, { language: "en" }).expect(201)).body;
+    for (const text of ["I am Sam, +20100333444", "Friday at two"]) await visitor.post(`/api/public/calls/${call.id}/say`, { token: call.token, text }).expect(200);
+    expect(JSON.parse(calls[1].body.messages[1].content).caller).toMatchObject({ name: "Sam", phone: "+20100333444" });
+    expect(JSON.parse(calls[2].body.messages[1].content).saved_appointment).toBeNull();
+    expect((await b.get("/api/records/tasks").expect(200)).body.data).toMatchObject([{ title: "Sam · +20100333444", notes: "Friday 14:00", priority: "high" }]);
+    expect(await told("call_back")).toBe(1);
+  });
+
   it("takes a number when it is closed", async () => {
     const { b } = await h.signedIn();
     const visitor = await h.browser();

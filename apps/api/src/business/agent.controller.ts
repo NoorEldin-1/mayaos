@@ -297,7 +297,7 @@ export class AgentController {
       tool("overview", "What needs attention now across the workspace, with counts.", {}),
       tool("report", `Ready numbers of a section. ${Object.entries(REPORTS).filter(([, r]) => hasRole(me.role, r.role)).map(([k, r]) => `${k}: ${r.about}`).join("; ")}.`, { name: { type: "string", enum: Object.keys(REPORTS).filter((k) => hasRole(me.role, REPORTS[k].role)) } }, ["name"]),
       tool("customer_file", "Everything about one customer: deals, quotes, orders, tickets, calls, score. Find the id first with find_records in contacts.", { id: { type: "string" } }, ["id"]),
-      tool("find_records", "Search one section. Returns up to 20 rows and the total.", { resource: { type: "string", enum: readable }, query: { type: "string" }, filters: { type: "object", description: "Exact values, for example {\"status\":\"open\"} or {\"stage\":\"won\"}" } }, ["resource"]),
+      tool("find_records", "Search one section. Returns up to 20 rows and the total; created_at tells which row is the newest.", { resource: { type: "string", enum: readable }, query: { type: "string" }, filters: { type: "object", description: "Exact values, for example {\"status\":\"open\"} or {\"stage\":\"won\"}" } }, ["resource"]),
       tool("describe_record", "The fields a section accepts. Call it before proposing a change.", { resource: what }, ["resource"]),
       tool("list_people", "Team members with their ids, for assigning.", {}),
       tool("list_channels", "Connected social channels with their ids.", {}),

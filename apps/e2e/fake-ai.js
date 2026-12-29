@@ -17,7 +17,7 @@ const ANSWERS = [
   ["You read customer feedback", (d) => ({ summary: `${d.length} opinions read`, actions: [{ title: "Deliver on time", why: "Several people waited" }] })],
   ["Classify customer texts", (d) => ({ items: d.map((x) => ({ i: x.i, sentiment: /late|cold|rude|متأخر/i.test(x.text) ? "negative" : /best|love|great|ممتاز/i.test(x.text) ? "positive" : "neutral", topic: /deliver|late|متأخر/i.test(x.text) ? "delivery" : "coffee" })) })],
   ["You answer the phone", phone],
-  ["Summarize a phone call", (d) => { const all = d.filter((t) => t.from === "caller").map((t) => t.text).join(" "); return { summary: `Caller said: ${all.slice(0, 120)}`, wants: /broken|مكسور/i.test(all) ? "help" : "buy", answered: true, clear: true, next: false, missing: /book/i.test(all) ? "Do you open on Friday?" : null }; }],
+  ["Summarize a phone call", (d) => { const all = d.conversation.filter((t) => t.from === "caller").map((t) => t.text).join(" "); return { summary: `Caller said: ${all.slice(0, 120)}`, wants: /broken|مكسور/i.test(all) ? "help" : "buy", answered: true, clear: true, next: false, missing: /book/i.test(all) ? "Do you open on Friday?" : null }; }],
   ["Read a web page and classify", (d) => ({ business: `A site named ${d.title}`, category: "Example", audience: "Everyone", improvements: ["Add a phone number", "Write a description"] })],
   ["one-page website", (d) => ({ title: `${d.business.name} page`, tagline: "Fresh every week", cta: "Ask us", sections: [{ heading: "What we do", body: d.brief, items: ["Beans", "Training"] }, { heading: "Where we are", body: "Downtown", items: [] }] })],
   ["posts for a Google Business Profile", (d) => ({ posts: [1, 2, 3].map((n) => `Post ${n} from ${d.business}. Visit us today.`) })],
