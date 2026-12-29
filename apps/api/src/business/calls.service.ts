@@ -94,7 +94,7 @@ export class CallsService {
       const [org, settings] = await this.owner(call.organization_id);
       const [articles, products, slots, documents] = await Promise.all([
         this.support.knowledge(org.id),
-        this.db.products.findMany({ where: { organization_id: org.id, active: true }, take: 40, select: { name: true, price: true, description: true } }),
+        this.db.products.findMany({ where: { organization_id: org.id, active: true, deleted_at: null }, take: 40, select: { name: true, price: true, description: true } }),
         this.appointments.free(settings, 120),
         this.scoped(org.id, () => this.documents.search(org.id, text, 3)),
       ]);

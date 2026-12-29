@@ -178,7 +178,7 @@ export class OperationsService {
   }
 
   private async lowStock(organizationId: string): Promise<Waiting[]> {
-    const products = await this.db.products.findMany({ where: { organization_id: organizationId, kind: "product", active: true, low_stock_at: { not: null } }, select: { id: true, name: true, low_stock_at: true } });
+    const products = await this.db.products.findMany({ where: { organization_id: organizationId, kind: "physical", active: true, deleted_at: null, low_stock_at: { not: null } }, select: { id: true, name: true, low_stock_at: true } });
     if (!products.length) return [];
     const levels = await this.db.stock_moves.groupBy({ by: ["product_id"], where: { organization_id: organizationId, product_id: { in: products.map((p) => p.id) } }, _sum: { quantity: true } });
     return products.map((p) => ({ ...p, left: levels.find((l) => l.product_id === p.id)?._sum.quantity ?? 0 })).filter((p) => p.left <= p.low_stock_at!).map((p) => ({ id: p.id, label: `${p.name}: ${p.left}`, at: null }));

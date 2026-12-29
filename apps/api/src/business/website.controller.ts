@@ -42,7 +42,7 @@ export class WebsiteController {
     const data = parse(z.object({ brief: z.string().min(10, "Describe the business in a sentence or two.").max(3000), language }), body);
     await limitAi(this.cache, me.user.id);
     const { about, country } = await settingsOf(this.db, me.org.id);
-    const products = await this.db.products.findMany({ where: { organization_id: me.org.id, active: true }, take: 20, select: { name: true, description: true } });
+    const products = await this.db.products.findMany({ where: { organization_id: me.org.id, active: true, deleted_at: null }, take: 20, select: { name: true, description: true } });
     const page = await this.site.write({ name: me.org.name, about, country, products }, data.brief, data.language);
     const row = await this.db.site_pages.create({ data: { organization_id: me.org.id, slug: randomString(10, "abcdefghijkmnpqrstuvwxyz23456789"), title: page.title || me.org.name, content: { ...page.content, language: data.language } } });
     await this.events.record(me.org.id, me.user.id, "created", "pages", row.id, row.title);
@@ -121,7 +121,7 @@ export class WebsiteController {
     const data = parse(z.object({ topic: z.string().max(1000).nullish(), language }), body);
     await limitAi(this.cache, me.user.id);
     const { about, currency } = await settingsOf(this.db, me.org.id);
-    const products = await this.db.products.findMany({ where: { organization_id: me.org.id, active: true }, take: 20, select: { name: true, price: true, description: true } });
+    const products = await this.db.products.findMany({ where: { organization_id: me.org.id, active: true, deleted_at: null }, take: 20, select: { name: true, price: true, description: true } });
     const answer = await this.ai.json(
       `Write 3 different posts for a Google Business Profile: each 150 to 300 letters, one clear offer or piece of news, and end with what to do next. No hashtags, no phone numbers in the text. ${FACTS} Write in ${LANGUAGE[data.language]}. Respond ONLY as JSON: {"posts":["","",""]}`,
       JSON.stringify({ business: me.org.name, about, currency, products, topic: data.topic }),

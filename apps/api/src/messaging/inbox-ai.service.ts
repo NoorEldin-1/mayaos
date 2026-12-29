@@ -141,7 +141,7 @@ export class InboxAi {
   private async business(organizationId: string, agent: inbox_agents | null, question: string) {
     const [org, settings, articles, documents, products] = await Promise.all([
       this.db.organizations.findFirst({ where: { id: organizationId }, select: { name: true } }), settingsOf(this.db, organizationId), this.support.knowledge(organizationId), this.documents.search(organizationId, question),
-      this.db.products.findMany({ where: { organization_id: organizationId, active: true }, orderBy: { name: "asc" }, take: 60, select: { name: true, price: true, description: true } }),
+      this.db.products.findMany({ where: { organization_id: organizationId, active: true, deleted_at: null }, orderBy: { name: "asc" }, take: 60, select: { name: true, price: true, description: true } }),
     ]);
     return {
       business: { name: org?.name, about: settings.about, main_language: settings.language ?? undefined, opening_hours: settings.call_hours, open_now: settings.call_hours ? isOpen(settings) : undefined, currency: settings.currency },

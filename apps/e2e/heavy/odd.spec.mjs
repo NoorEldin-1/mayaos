@@ -282,10 +282,13 @@ test("deleting something other things point to breaks none of them", async ({ op
   const order = await make(page, "orders", { contact_id: buyer.id, warehouse_id: branch.id, items: [{ product_id: mug.id, quantity: 1 }], notes: "Orphan order" });
   // Somebody the books still name stays; once the order names another, they can go.
   page.allowed.add(422);
-  const refused = await page.evaluate(async (id) => (await fetch(`/api/records/contacts/${id}`, { method: "DELETE", headers: { "X-XSRF-TOKEN": decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)[1]) } })).status, buyer.id);
-  expect(refused).toBe(422);
+  for (const place of [`contacts/${buyer.id}`, `products/${mug.id}`]) {
+    const refused = await page.evaluate(async (path) => (await fetch(`/api/records/${path}`, { method: "DELETE", headers: { "X-XSRF-TOKEN": decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)[1]) } })).status, place);
+    expect(refused, place).toBe(422);
+  }
   page.allowed.delete(422);
-  await api(page, "PATCH", `/api/records/orders/${order.id}`, { contact_id: null });
+  const lasting = await make(page, "products", { name: "Lasting service", kind: "service", price: 9 });
+  await api(page, "PATCH", `/api/records/orders/${order.id}`, { contact_id: null, items: [{ product_id: lasting.id, quantity: 1 }] });
   const worker = await make(page, "employees", { name: "Doomed worker" });
   await make(page, "shifts", { employee_id: worker.id, starts_at: `${day()}T09:00:00Z`, ends_at: `${day()}T12:00:00Z` });
   const job = await make(page, "jobs", { title: "Doomed job" });

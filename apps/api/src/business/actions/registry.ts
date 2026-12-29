@@ -70,7 +70,10 @@ export class ActionRegistry {
     if (!action.via.includes(ctx.via)) throw refuse("UNKNOWN_ACTION", "Unknown action.");
     if (ctx.me && !hasRole(ctx.me.role, action.role)) throw refuse("permission_denied", "Insufficient permissions.");
     const result = await action.run(ctx, parse(action.input, input));
-    if (!action.reads) await this.events.record(ctx.organizationId, ctx.me?.user.id ?? null, action.name, action.module, idOf(result));
+    if (!action.reads) {
+      const { id, label } = subjectOf(result);
+      await this.events.record(ctx.organizationId, ctx.me?.user.id ?? null, action.name, action.module, id, label);
+    }
     return result;
   }
 
@@ -81,7 +84,10 @@ export class ActionRegistry {
   }
 }
 
-function idOf(result: unknown): string | null {
-  const id = (result as { id?: unknown } | null)?.id;
-  return typeof id === "string" ? id : null;
+/** The record an action answers with, by itself or one level down: { id } or { product: { id, name } }. */
+function subjectOf(result: unknown): { id: string | null; label: string | null } {
+  type Named = { id?: unknown; name?: unknown } | null | undefined;
+  const all = [result, ...(result && typeof result === "object" ? Object.values(result) : [])] as Named[];
+  const row = all.find((r) => typeof r?.id === "string");
+  return { id: (row?.id as string) ?? null, label: typeof row?.name === "string" ? row.name : null };
 }

@@ -5,10 +5,10 @@ import { MinRole } from "../auth/context";
 import { Db } from "../common/db";
 import { ApiError, found, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
+import { goodsKey, lockedLevels, warehouseOf, warnLow } from "./catalog/stock";
 import { Events } from "./events";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
-import { lockedLevels, warehouseOf, warnLow } from "./stock.controller";
 import { Actor, addDays, Me, round2, settingsOf, today } from "./support";
 
 interface Line {
@@ -87,15 +87,16 @@ export class PurchasingController {
   @Post("transfer")
   @HttpCode(200)
   async transfer(@Body() body: unknown, @Me() me: Actor) {
-    const data = parse(z.object({ product_id: id, from: id, to: id, quantity: whole.positive().max(1e6), note: z.string().max(500).nullish() }), body);
+    const data = parse(z.object({ product_id: id, variant_id: id.nullish(), from: id, to: id, quantity: whole.positive().max(1e6), note: z.string().max(500).nullish() }), body);
     if (data.from === data.to) throw invalid({ to: "Choose two different warehouses." });
     const product = await this.records.own(resource("products"), data.product_id, me);
+    const variant_id = data.variant_id ? found(await this.db.product_variants.findFirst({ where: { id: data.variant_id, product_id: product.id, deleted_at: null } })).id : "";
     for (const w of [data.from, data.to]) await warehouseOf(this.db, me.org.id, w || "-");
     await this.db.$transaction(async (tx) => {
-      const have = (await lockedLevels(tx, me.org.id, [product.id], data.from)).get(product.id) ?? 0;
+      const have = (await lockedLevels(tx, me.org.id, [product.id], data.from)).get(goodsKey(product.id, variant_id)) ?? 0;
       if (have < data.quantity) throw invalid({ quantity: `Only ${have} in this warehouse.` });
-      const move = { organization_id: me.org.id, product_id: product.id as string, reason: "transfer", note: data.note, user_id: me.user.id };
-      await tx.stock_moves.createMany({ data: [{ ...move, warehouse_id: data.from, quantity: -data.quantity }, { ...move, warehouse_id: data.to, quantity: data.quantity }] });
+      const move = { organization_id: me.org.id, product_id: product.id as string, variant_id, reason: "transfer", note: data.note, user_id: me.user.id, user_name: me.user.name };
+      await tx.stock_moves.createMany({ data: [{ ...move, warehouse_id: data.from, quantity: -data.quantity, counterpart: true }, { ...move, warehouse_id: data.to, from_warehouse_id: data.from, quantity: data.quantity }] });
     });
     await this.events.record(me.org.id, me.user.id, "stock_moved", "products", product.id, `${product.name} ${data.quantity}`);
     return { ok: true };
@@ -105,19 +106,21 @@ export class PurchasingController {
   @Post("count")
   @HttpCode(200)
   async count(@Body() body: unknown, @Me() me: Actor) {
-    const data = parse(z.object({ warehouse_id: id, counts: z.array(z.object({ product_id: id, counted: whole.min(0).max(1e6) })).min(1, "Count at least one product.").max(500) }), body);
+    const data = parse(z.object({ warehouse_id: id, counts: z.array(z.object({ product_id: id, variant_id: id.nullish(), counted: whole.min(0).max(1e6) })).min(1, "Count at least one product.").max(500) }), body);
     const warehouse = await warehouseOf(this.db, me.org.id, data.warehouse_id || "-");
-    const counted = new Map(data.counts.map((c) => [c.product_id, c.counted]));
-    const goods = await this.db.products.findMany({ where: { organization_id: me.org.id, kind: "product", id: { in: [...counted.keys()] } }, select: { id: true } });
-    if (goods.length !== counted.size) throw invalid({ counts: "A selected product no longer exists." });
+    const counted = new Map(data.counts.map((c) => [goodsKey(c.product_id, c.variant_id), { product_id: c.product_id, variant_id: c.variant_id ?? "", counted: c.counted }]));
+    const lines = [...counted.values()];
+    const goods = await this.db.products.findMany({ where: { organization_id: me.org.id, kind: "physical", deleted_at: null, id: { in: lines.map((l) => l.product_id) } }, select: { id: true } });
+    const variants = await this.db.product_variants.findMany({ where: { organization_id: me.org.id, deleted_at: null, id: { in: lines.map((l) => l.variant_id) } }, select: { id: true, product_id: true } });
+    if (lines.some((l) => !goods.some((g) => g.id === l.product_id) || (l.variant_id && !variants.some((v) => v.id === l.variant_id && v.product_id === l.product_id)))) throw invalid({ counts: "A selected product no longer exists." });
     const changes = await this.db.$transaction(async (tx) => {
       const have = await lockedLevels(tx, me.org.id, goods.map((g) => g.id), warehouse);
-      const moves = goods.map((g) => ({ product_id: g.id, quantity: counted.get(g.id)! - (have.get(g.id) ?? 0) })).filter((m) => m.quantity !== 0);
-      await tx.stock_moves.createMany({ data: moves.map((m) => ({ ...m, organization_id: me.org.id, warehouse_id: warehouse, reason: "count", user_id: me.user.id })) });
+      const moves = lines.map(({ counted: n, ...goods }) => ({ ...goods, quantity: n - (have.get(goodsKey(goods.product_id, goods.variant_id)) ?? 0) })).filter((m) => m.quantity !== 0);
+      await tx.stock_moves.createMany({ data: moves.map((m) => ({ ...m, organization_id: me.org.id, warehouse_id: warehouse, reason: "count", user_id: me.user.id, user_name: me.user.name })) });
       return moves;
     });
     await this.events.record(me.org.id, me.user.id, "stock_counted", "warehouses", warehouse, `${counted.size}`);
-    await warnLow(this.db, this.events, me.org.id, changes.filter((c) => c.quantity < 0).map((c) => ({ id: c.product_id, taken: -c.quantity })));
+    await warnLow(this.db, this.events, me.org.id, changes.filter((c) => c.quantity < 0).map((c) => ({ id: c.product_id, variant_id: c.variant_id, taken: -c.quantity })));
     return { counted: counted.size, changed: changes.length, missing: -changes.filter((c) => c.quantity < 0).reduce((s, c) => s + c.quantity, 0), extra: changes.filter((c) => c.quantity > 0).reduce((s, c) => s + c.quantity, 0) };
   }
 
@@ -127,7 +130,7 @@ export class PurchasingController {
     const own = { organization_id: me.org.id };
     const [{ currency }, products, levels, sold, orders, purchases, suppliers] = await Promise.all([
       settingsOf(this.db, me.org.id),
-      this.db.products.findMany({ where: { ...own, active: true }, select: { id: true, name: true, kind: true, price: true, cost: true, low_stock_at: true, supplier_id: true, created_at: true } }),
+      this.db.products.findMany({ where: { ...own, active: true, deleted_at: null }, select: { id: true, name: true, kind: true, price: true, cost: true, low_stock_at: true, supplier_id: true, created_at: true } }),
       this.db.stock_moves.groupBy({ by: ["product_id"], where: own, _sum: { quantity: true } }),
       // A cancelled order puts its pieces back with the same order on it.
       this.db.stock_moves.groupBy({ by: ["product_id"], where: { ...own, order_id: { not: null }, created_at: { gte: addDays(new Date(), -30) } }, _sum: { quantity: true } }),
@@ -142,7 +145,7 @@ export class PurchasingController {
       sales.set(i.product_id, { units: s.units + i.quantity, revenue: round2(s.revenue + i.quantity * i.price) });
     }
     const incoming = (product: string) => purchases.flatMap((p) => p.items as unknown as Line[]).filter((l) => l.product_id === product).reduce((s, l) => s + l.quantity - l.received, 0);
-    const goods = products.filter((p) => p.kind === "product").map((p) => {
+    const goods = products.filter((p) => p.kind === "physical").map((p) => {
       const stock = sum(levels, p.id);
       const month = Math.max(0, -sum(sold, p.id));
       const coming = incoming(p.id);
@@ -169,7 +172,7 @@ export class PurchasingController {
   async reorder(@Body() body: unknown, @Me() me: Actor) {
     const { items } = parse(z.object({ items: z.array(z.object({ product_id: id, quantity: whole.positive().max(1e6) })).min(1, "Add at least one product.").max(100) }), body);
     const made = await this.cache.withLock(`reorder:${me.org.id}`, 30, async () => {
-      const products = await this.db.products.findMany({ where: { organization_id: me.org.id, id: { in: items.map((i) => i.product_id) } }, select: { id: true, supplier_id: true } });
+      const products = await this.db.products.findMany({ where: { organization_id: me.org.id, deleted_at: null, id: { in: items.map((i) => i.product_id) } }, select: { id: true, supplier_id: true } });
       const groups = new Map<string | null, typeof items>();
       for (const i of items) {
         const product = products.find((p) => p.id === i.product_id);

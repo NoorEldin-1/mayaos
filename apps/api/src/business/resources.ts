@@ -6,6 +6,11 @@ import { ApiError, found, invalid, literal } from "../common/http";
 import { refuse } from "./actions/registry";
 import { bookedEvent, claim } from "./appointments.service";
 import { PIPELINE, STAGES, stageChange, tellDeal } from "./crm/deal-rules";
+import { labelOf } from "./catalog/present";
+import { retire } from "./catalog/products";
+import { productRow, warehouseRow } from "./catalog/rows";
+import { refuseInUse } from "./catalog/usage";
+import { removeWarehouse } from "./catalog/warehouses";
 import type { Events } from "./events";
 import { Actor, addDays, hasRole, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
 
@@ -19,7 +24,7 @@ const id = z.string().max(64);
 const url = z.url("The link is not valid.").max(2048).startsWith("http", "The link is not valid.").nullish();
 const star = z.coerce.number().int().min(1).max(5);
 const lines = z.array(z.object({ description: text(500), quantity: z.coerce.number().positive().max(1e6), unit_price: amount })).min(1, "Add at least one line.").max(100);
-const orderLines = z.array(z.object({ product_id: id, quantity: z.coerce.number().int().positive().max(1e6), price: amount.nullish() })).min(1, "Add at least one product.").max(100);
+const orderLines = z.array(z.object({ product_id: id, variant_id: id.nullish(), quantity: z.coerce.number().int().positive().max(1e6), price: amount.nullish() })).min(1, "Add at least one product.").max(100);
 
 type Tx = Prisma.TransactionClient;
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -47,11 +52,15 @@ export interface Resource {
   refs?: Record<string, string>;
   /** Rows of other tables that point here: deleted with it, or kept without the link. */
   links?: [table: string, field: string, onDelete: "delete" | "clear"][];
+  /** Its rows are only marked as deleted, and are not seen any more. */
+  soft?: boolean;
   /** Parts that only an action of the section may do. */
   closed?: ("create" | "update" | "delete")[];
   /** Changes or refuses a write; runs inside its transaction. */
   before?(tx: Tx, data: Row, old: Row | null, me: Actor): Promise<Row>;
   beforeDelete?(row: Row, db: Pick<Tx, "orders" | "finance_invoices">): void | Promise<void>;
+  /** Takes the row away in its own way, instead of deleting it with its links. */
+  retire?(tx: Tx, row: Row): Promise<void>;
   /** Runs after the write is saved. */
   after?(events: Events, row: Row, old: Row | null, me: Actor): Promise<void>;
 }
@@ -255,7 +264,7 @@ export const RESOURCES: Record<string, Resource> = {
       name: text(), email, phone: maybe(50), job_title: maybe(), department: maybe(), start_date: day.nullish(), salary: amount.nullish(),
       status: z.enum(["active", "left"]).optional(), user_id: id.nullish(), leave_days: z.coerce.number().int().min(0).max(365).optional(), onboarding: checklist.optional(),
     }),
-    links: [["hr_attendance", "employee_id", "delete"], ["hr_payslips", "employee_id", "delete"], ["hr_papers", "employee_id", "delete"], ["hr_appraisals", "employee_id", "delete"], ["hr_leaves", "employee_id", "delete"], ["time_shifts", "employee_id", "delete"], ["hr_candidates", "employee_id", "clear"]],
+    links: [["hr_attendance", "employee_id", "delete"], ["hr_payslips", "employee_id", "delete"], ["hr_papers", "employee_id", "delete"], ["hr_appraisals", "employee_id", "delete"], ["hr_leaves", "employee_id", "delete"], ["time_shifts", "employee_id", "delete"], ["hr_candidates", "employee_id", "clear"], ["products", "employee_id", "clear"], ["warehouses", "manager_id", "clear"]],
     before: async (tx, data, old, me) => {
       if (data.user_id && (await tx.hr_employees.count({ where: { organization_id: me.org.id, user_id: data.user_id, id: { not: old?.id ?? "" } } }))) throw invalid({ user_id: "This account already belongs to another employee." });
       // New people start with the workspace's own list of first steps.
@@ -285,14 +294,17 @@ export const RESOURCES: Record<string, Resource> = {
   },
   products: {
     model: "products", label: "name", search: ["name", "sku", "description"], filters: ["kind", "active"], write: "ADMIN", order: [{ name: "asc" }],
-    schema: z.object({ name: text(), sku: maybe(100), kind: z.enum(["product", "service"]).optional(), price: amount.optional(), cost: amount.nullish(), low_stock_at: z.coerce.number().int().min(0).max(1e6).nullish(), description: maybe(5000), active: z.boolean().optional(), supplier_id: id.nullish() }),
-    refs: { supplier_id: "suppliers" },
-    links: [["stock_moves", "product_id", "delete"]],
+    schema: z.object({ name: text(), sku: maybe(100), kind: z.enum(["physical", "digital", "service", "product"]).transform((k) => (k === "product" ? "physical" : k)).optional(), price: amount.optional(), cost: amount.nullish(), low_stock_at: z.coerce.number().int().min(0).max(1e6).nullish(), description: maybe(5000), active: z.boolean().optional(), supplier_id: id.nullish() }),
+    refs: { supplier_id: "suppliers" }, soft: true, before: productRow,
+    retire: async (tx, row) => {
+      await refuseInUse(tx, row.organization_id, "product_id", row.id);
+      await retire(tx, [row.id]);
+    },
   },
   warehouses: {
     model: "warehouses", label: "name", search: ["name"], write: "ADMIN", order: [{ created_at: "asc" }],
-    schema: z.object({ name: text(), location: maybe() }),
-    links: [["stock_moves", "warehouse_id", "delete"], ["orders", "warehouse_id", "clear"], ["purchase_orders", "warehouse_id", "clear"]],
+    schema: z.object({ name: text(), location: maybe(), code: maybe(50) }), before: warehouseRow,
+    retire: (tx, row) => removeWarehouse(tx, row.organization_id, row.id),
   },
   suppliers: {
     model: "suppliers", label: "name", search: ["name", "contact_person", "email", "phone"], read: "ADMIN", write: "ADMIN", order: [{ name: "asc" }],
@@ -306,13 +318,13 @@ export const RESOURCES: Record<string, Resource> = {
       if (old && old.status !== "draft") throw new ApiError(422, "Only a draft purchase can be changed.");
       const next = { ...data };
       if (data.items) {
-        const products = await tx.products.findMany({ where: { organization_id: me.org.id, id: { in: data.items.map((i: Row) => i.product_id) } } });
+        const products = await tx.products.findMany({ where: { organization_id: me.org.id, deleted_at: null, id: { in: data.items.map((i: Row) => i.product_id) } } });
         // One line for each product, so what arrived can be counted against it.
         const merged = new Map<string, Row>();
         for (const i of data.items as Row[]) {
           const product = products.find((p) => p.id === i.product_id);
           if (!product) throw invalid({ items: "A selected product no longer exists." });
-          if (product.kind === "service") throw invalid({ items: "Services have no stock." });
+          if (product.kind !== "physical") throw invalid({ items: product.kind === "service" ? "Services have no stock." : "A digital product has no stock." });
           const line = merged.get(product.id);
           merged.set(product.id, { product_id: product.id, name: product.name, quantity: (line?.quantity ?? 0) + i.quantity, cost: i.cost ?? Number(product.cost ?? 0), received: 0 });
         }
@@ -333,11 +345,15 @@ export const RESOURCES: Record<string, Resource> = {
       if (old && old.status !== "draft") throw new ApiError(422, "Only a draft order can be changed.");
       const next = { ...data };
       if (data.items) {
-        const products = await tx.products.findMany({ where: { organization_id: me.org.id, id: { in: data.items.map((i: Row) => i.product_id) } } });
+        const products = await tx.products.findMany({ where: { organization_id: me.org.id, deleted_at: null, id: { in: data.items.map((i: Row) => i.product_id) } } });
+        const variants = await tx.product_variants.findMany({ where: { organization_id: me.org.id, deleted_at: null, id: { in: data.items.flatMap((i: Row) => i.variant_id ?? []) } } });
         next.items = data.items.map((i: Row) => {
           const product = products.find((p) => p.id === i.product_id);
-          if (!product) throw invalid({ items: "A selected product no longer exists." });
-          return { product_id: product.id, name: product.name, quantity: i.quantity, price: i.price ?? Number(product.price) };
+          const variant = variants.find((v) => v.id === i.variant_id && v.product_id === i.product_id);
+          if (!product || (i.variant_id && !variant)) throw invalid({ items: "A selected product no longer exists." });
+          // "A shirt" cannot be fetched from a shelf; "a black shirt, size M" can.
+          if (product.has_variants && !variant) throw invalid({ items: `Choose which ${product.name}.` });
+          return { product_id: product.id, ...(variant ? { variant_id: variant.id } : {}), name: variant ? `${product.name} (${labelOf(variant.axis_signature)})` : product.name, quantity: i.quantity, price: i.price ?? Number(variant?.price ?? product.price) };
         });
         next.total = affordable(round2(next.items.reduce((sum: number, i: Row) => sum + round2(i.quantity * i.price), 0)));
       }

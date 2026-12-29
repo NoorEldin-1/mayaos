@@ -61,7 +61,7 @@ test("records: every field, every wrong value", async ({ open }) => {
     employees: { name: "x", email: "x@example.com", phone: "1", job_title: "x", department: "x", start_date: day(), salary: 1, status: "active", user_id: null, leave_days: 5, onboarding: [{ title: "x", done: true }] },
     jobs: { title: "x", department: "x", description: "x", status: "open", published: true },
     candidates: { job_id: job.id, name: "x", email: "x@example.com", phone: "1", resume: "x", link: "https://example.com", stage: "applied" },
-    products: { name: "x", sku: "x", kind: "product", price: 1, cost: 1, low_stock_at: 1, description: "x", active: true },
+    products: { name: "x", sku: "x", kind: "physical", price: 1, cost: 1, low_stock_at: 1, description: "x", active: true },
     warehouses: { name: "x", location: "x" },
     orders: { contact_id: contact.id, warehouse_id: warehouse.id, items: [{ product_id: product.id, quantity: 1, price: 1 }], notes: "x" },
     invoices: { contact_id: contact.id, customer_name: "x", items: [{ description: "x", quantity: 1, unit_price: 1 }], tax_rate: 14, issued_on: day(), due_on: day(5), notes: "x" },

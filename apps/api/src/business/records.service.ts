@@ -19,6 +19,8 @@ const writable = (values: Row): Row => {
   return values;
 };
 
+const within = (r: Resource, me: Actor): Row => ({ organization_id: me.org.id, ...(r.soft ? { deleted_at: null } : {}) });
+
 /** "LEAD-000012", or only its digits. */
 const leadNumber = (model: string, q: string): object[] => {
   const digits = model === "crm_contacts" && /^(?:lead-?)?0*(\d{1,9})$/i.exec(q)?.[1];
@@ -32,13 +34,15 @@ export class RecordsService {
 
   async list(name: string, me: Actor, query: Record<string, unknown> = {}) {
     const r = this.open(name, me, "read");
-    const where: Row = { organization_id: me.org.id, ...r.scope };
+    const where: Row = { ...within(r, me), ...r.scope };
     for (const f of r.filters ?? []) {
       const value = query[f];
       if (typeof value !== "string" || !value) continue;
       if (!SWITCHES.includes(f)) where[f] = value;
       else if (["true", "false"].includes(value)) where[f] = value === "true";
     }
+    // The name this kind had before there were digital products.
+    if (name === "products" && where.kind === "product") where.kind = "physical";
     for (const [part, rows] of Object.entries(r.parts ?? {})) if (query[part] === "true") Object.assign(where, rows);
     if (name === "tickets" && typeof query.tag === "string" && query.tag) where.tags = { array_contains: [cut(query.tag, 40)] };
     const q = typeof query.q === "string" ? cut(query.q.trim(), 100) : "";
@@ -75,7 +79,7 @@ export class RecordsService {
     const data = parse(r.schema.partial(), input) as Row;
     await this.checkRefs(r, data, me);
     const [row, old] = await this.db.$transaction(async (tx) => {
-      const before = found(await table(tx, r.model).findFirst({ where: { id, organization_id: me.org.id } })) as Row;
+      const before = found(await table(tx, r.model).findFirst({ where: { id, ...within(r, me) } })) as Row;
       const values = writable(r.before ? await r.before(tx, data, before, me) : data);
       return [await table(tx, r.model).update({ where: { id }, data: values }), before] as [Row, Row];
     });
@@ -88,6 +92,7 @@ export class RecordsService {
     const row = await this.own(r, id, me);
     await r.beforeDelete?.(row, this.db);
     await this.db.$transaction(async (tx) => {
+      if (r.retire) return r.retire(tx, row);
       await unlink(tx, r.links ?? [], me.org.id, id);
       await table(tx, r.model).delete({ where: { id } });
     });
@@ -96,7 +101,7 @@ export class RecordsService {
 
   /** The row itself, for actions that need every column. */
   async own(r: Resource, id: string, me: Actor): Promise<Row> {
-    return found(await table(this.db, r.model).findFirst({ where: { id, organization_id: me.org.id } }));
+    return found(await table(this.db, r.model).findFirst({ where: { id, ...within(r, me) } }));
   }
 
   private open(name: string, me: Actor, kind: "read" | "write", step?: "create" | "update" | "delete"): Resource {

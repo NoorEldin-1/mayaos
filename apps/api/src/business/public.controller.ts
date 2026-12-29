@@ -74,7 +74,7 @@ export class PublicController {
     const page = found(await this.db.site_pages.findFirst({ where: { slug, published: true } }));
     await this.count(page, "views");
     const content = page.content as { products?: boolean };
-    const products = content.products ? await this.db.products.findMany({ where: { organization_id: page.organization_id, active: true }, orderBy: { name: "asc" }, take: 60, select: { id: true, name: true, price: true, description: true } }) : [];
+    const products = content.products ? await this.db.products.findMany({ where: { organization_id: page.organization_id, active: true, deleted_at: null }, orderBy: { name: "asc" }, take: 60, select: { id: true, name: true, price: true, description: true } }) : [];
     const { currency } = await settingsOf(this.db, page.organization_id);
     return { ...pick(page, ["title", "content"]), currency, products: products.map((p) => ({ ...p, price: Number(p.price) })) };
   }

@@ -93,9 +93,13 @@ async function business(org, user) {
   await db.time_shifts.create({ data: { ...own, employee_id: ali.id, starts_at: hours(1), ends_at: hours(7) } });
   await db.time_entries.create({ data: { ...own, user_id: user.id, description: "Design the menu", project: "Nile Studio", project_id: nile.id, billable: true, started_at: hours(-5), ended_at: hours(-3) } });
   await db.work_tasks.create({ data: { ...own, title: "Call the supplier", assignee_id: user.id, due_at: hours(-2), priority: "high" } });
-  const main = await db.warehouses.create({ data: { ...own, name: "Main" } });
-  const beans = await db.products.create({ data: { ...own, name: "Arabica beans 1 kg", price: 650, cost: 400, low_stock_at: 10 } });
-  await db.products.create({ data: { ...own, name: "تدريب باريستا", kind: "service", price: 3000 } });
+  const main = await db.warehouses.create({ data: { ...own, name: "Main", code: "WH1" } });
+  const zone = await db.warehouse_zones.create({ data: { ...own, warehouse_id: main.id, name: "General storage" } });
+  await db.warehouse_bins.create({ data: { ...own, warehouse_id: main.id, zone_id: zone.id, code: "WH1-A1", capacity: 0 } });
+  const beans = await db.products.create({ data: { ...own, name: "Arabica beans 1 kg", sku: "GEN-0001", price: 650, cost: 400, low_stock_at: 10 } });
+  await db.catalog_skus.create({ data: { ...own, sku: beans.sku, sku_key: "gen-0001", owner_type: "product", owner_id: beans.id } });
+  await db.inventory.create({ data: { ...own, product_id: beans.id, reorder_point: 10 } });
+  await db.products.create({ data: { ...own, name: "تدريب باريستا", kind: "service", service_type: "onsite", service_cat: "offline", price: 3000 } });
   await db.stock_moves.create({ data: { ...own, product_id: beans.id, warehouse_id: main.id, quantity: 8, reason: "purchase" } });
   await db.orders.create({ data: { ...own, number: 1, contact_id: sara.id, items: [{ product_id: beans.id, name: beans.name, quantity: 2, price: 650 }], total: 1300 } });
   const invoice = (number, status, extra) => db.finance_invoices.create({ data: { ...own, number, status, contact_id: sara.id, customer_name: "Nile Studio", currency: "EGP", items: [{ description: "Coffee supply", quantity: 2, unit_price: 5000 }], subtotal: 10000, tax_rate: 14, tax: 1400, total: 11400, issued_on: day(-40), due_on: day(-10), ...extra } });

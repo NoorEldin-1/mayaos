@@ -80,6 +80,9 @@ export function Purchases({ currency, onStock }: { currency: string; onStock: ()
     );
 }
 
+/** "product:variation", as the lists of stock name it, back into its two parts. */
+export const unit = (key: string) => { const [product_id, variant_id] = key.split(':'); return { product_id, ...(variant_id ? { variant_id } : {}) }; };
+
 /** Buttons beside "Stock in or out": between warehouses, and the count of a shelf. */
 export function StockTools({ goods, places, at, onDone }: { goods: Row[]; places: Row[]; at: (product: string, warehouse: string) => number; onDone: () => void }) {
     const { tr } = useWords();
@@ -94,7 +97,7 @@ export function StockTools({ goods, places, at, onDone }: { goods: Row[]; places
                 { name: 'from', label: ['From', 'من'], type: 'select', options: names(places), half: true }, { name: 'to', label: ['To', 'إلى'], type: 'select', options: names(places), half: true },
                 { name: 'quantity', label: ['Quantity', 'الكمية'], type: 'number', step: '1', required: true }, { name: 'note', label: ['Note', 'ملاحظة'] },
             ],
-            save: (body) => post('/api/stock/transfer', body), onDone,
+            save: (body) => post('/api/stock/transfer', { ...body, ...unit(body.product_id) }), onDone,
         });
     const count = () =>
         dialogs.form(tr('Count the shelf', 'جرد المستودع'), {
@@ -105,7 +108,7 @@ export function StockTools({ goods, places, at, onDone }: { goods: Row[]; places
                     <ul className="max-h-80 space-y-2 overflow-y-auto">{goods.map((g) => <li key={g.id} className="flex items-center justify-between gap-3 text-body-sm"><span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{g.name}<span className="block text-xs text-carbon-500">{tr(`${at(g.id, all.warehouse_id)} in the books`, `المسجل ${at(g.id, all.warehouse_id)}`)}</span></span><input type="number" min={0} step={1} aria-label={`${tr('Counted', 'العدد')} ${g.name}`} value={v[g.id] ?? ''} onChange={(e) => set({ ...v, [g.id]: e.target.value })} className={cn(inputClass, 'h-10 w-24 shrink-0')} /></li>)}</ul>
                 ) },
             ],
-            save: (body) => post<Row>('/api/stock/count', { warehouse_id: body.warehouse_id, counts: Object.entries(body.counts as Row).filter(([, n]) => n !== '').map(([product_id, n]) => ({ product_id, counted: Number(n) })) }),
+            save: (body) => post<Row>('/api/stock/count', { warehouse_id: body.warehouse_id, counts: Object.entries(body.counts as Row).filter(([, n]) => n !== '').map(([product_id, n]) => ({ ...unit(product_id), counted: Number(n) })) }),
             onDone: (r: Row) => { notice(r.changed ? tr(`Counted ${r.counted}. ${r.missing} missing, ${r.extra} extra.`, `تم جرد ${r.counted}. الناقص ${r.missing} والزائد ${r.extra}.`) : tr('The shelf matches the books.', 'المستودع مطابق للمسجل.')); onDone(); },
         });
     if (!places.length) return null;

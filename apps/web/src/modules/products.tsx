@@ -6,10 +6,10 @@ import Panel from '@components/UI/Panel';
 import { router } from '@/lib/inertia';
 import { Badge, Empty, Field, Loading, Option, post, Records, Row, Section, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
 import { Lines } from './lines';
-import { Insights, Purchases, StockTools, Suppliers } from './purchasing';
+import { Insights, Purchases, StockTools, Suppliers, unit } from './purchasing';
 import { useSettings } from './shared';
 
-const KINDS: readonly Option[] = [['product', ['Product', 'منتج']], ['service', ['Service', 'خدمة']]];
+const KINDS: readonly Option[] = [['physical', ['Product', 'منتج']], ['digital', ['Digital product', 'منتج رقمي']], ['service', ['Service', 'خدمة']]];
 const REASONS: readonly Option[] = [['purchase', ['Purchase (in)', 'شراء (وارد)']], ['return', ['Return (in)', 'مرتجع (وارد)']], ['damage', ['Damage (out)', 'تالف (صادر)']], ['adjustment', ['Count correction (+ or −)', 'تصحيح جرد (+ أو −)']]];
 const MOVE_NAMES: readonly Option[] = [...REASONS, ['sale', ['Sale', 'بيع']], ['transfer', ['Between warehouses', 'نقل بين المستودعات']], ['count', ['Shelf count', 'جرد']]];
 const STATUS: readonly Option[] = [['draft', ['Draft', 'مسودة']], ['confirmed', ['Confirmed', 'مؤكد']], ['fulfilled', ['Delivered', 'تم التسليم']], ['cancelled', ['Cancelled', 'ملغي']]];
@@ -68,25 +68,28 @@ function Orders({ currency, onStock }: { currency: string; onStock: () => void }
     );
 }
 
-function Stock({ levels, reload }: { levels: Row[]; reload: () => void }) {
+function Stock({ levels, variants, reload }: { levels: Row[]; variants: Row[]; reload: () => void }) {
     const { tr, label, moment, num } = useWords();
     const admin = useIsAdmin();
     const dialogs = useDialogs();
     const moves = useApi<Row>('/api/stock/moves');
-    const products = useApi<Row>('/api/records/products?all=1&kind=product');
+    const products = useApi<Row>('/api/records/products?all=1&kind=physical');
     const warehouses = useApi<Row>('/api/records/warehouses?all=1');
     if (!moves.data || !products.data || !warehouses.data) return <Loading error={moves.error ?? products.error ?? warehouses.error} />;
     const goods: Row[] = products.data.data;
     const places: Row[] = warehouses.data.data;
     const changed = () => { reload(); moves.reload(); warehouses.reload(); };
-    const at = (product: string, warehouse: string) => levels.find((l) => l.product_id === product && l.warehouse_id === warehouse)?.quantity ?? 0;
+    /** Of a product with all its variations, or of one of them ("product:variation"). */
+    const at = (key: string, warehouse: string) => levels.filter((l) => l.warehouse_id === warehouse && (l.product_id === key || (l.variant_id && `${l.product_id}:${l.variant_id}` === key))).reduce((s, l) => s + l.quantity, 0);
+    /** What can be moved and counted: a product, or each of its variations. */
+    const units: Row[] = goods.flatMap((g) => (g.has_variants ? variants.filter((v) => v.product_id === g.id).map((v) => ({ id: `${g.id}:${v.id}`, name: `${g.name} (${v.label})` })) : [g]));
     const move = () =>
         dialogs.form(tr('Stock in or out', 'حركة مخزون'), {
             fields: [
                 { name: 'product_id', label: ['Product', 'المنتج'], type: 'custom', render: (v, set) => (
                     <select required aria-label={tr('Product', 'المنتج')} value={v} onChange={(e) => set(e.target.value)} className="h-10 w-full rounded-lg border border-carbon-200 bg-card px-3 text-sm">
                         <option value="">{tr('Choose', 'اختر')}</option>
-                        {goods.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                        {units.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
                     </select>
                 ) },
                 { name: 'warehouse_id', label: ['Warehouse', 'المستودع'], type: 'ref', from: 'warehouses', hint: ['Left empty, the first warehouse is used.', 'إذا تُرك فارغًا يُستخدم أول مستودع.'] },
@@ -94,13 +97,13 @@ function Stock({ levels, reload }: { levels: Row[]; reload: () => void }) {
                 { name: 'quantity', label: ['Quantity', 'الكمية'], type: 'number', step: '1', required: true, half: true },
                 { name: 'note', label: ['Note', 'ملاحظة'] },
             ],
-            save: (body) => post('/api/stock/moves', { ...body, quantity: body.reason === 'damage' ? -Math.abs(body.quantity) : body.reason === 'adjustment' ? body.quantity : Math.abs(body.quantity) }),
+            save: (body) => post('/api/stock/moves', { ...body, ...unit(body.product_id), quantity: body.reason === 'damage' ? -Math.abs(body.quantity) : body.reason === 'adjustment' ? body.quantity : Math.abs(body.quantity) }),
             onDone: changed,
         });
     if (!goods.length) return <Empty text={tr('Add a product in the catalog first; its stock appears here.', 'أضف منتجًا في الكتالوج أولًا، وسيظهر مخزونه هنا.')} />;
     return (
         <div className="space-y-5">
-            {admin && <div className="flex flex-wrap justify-end gap-2"><StockTools goods={goods} places={places} at={at} onDone={changed} /><Button onClick={move}><PackagePlus size={16} />{tr('Stock in or out', 'حركة مخزون')}</Button></div>}
+            {admin && <div className="flex flex-wrap justify-end gap-2"><StockTools goods={units} places={places} at={at} onDone={changed} /><Button onClick={move}><PackagePlus size={16} />{tr('Stock in or out', 'حركة مخزون')}</Button></div>}
             <Panel title={tr('On hand', 'المتاح الآن')} bodyClassName="relative overflow-x-auto">
                 <table className="w-full text-body-sm">
                     <thead><tr className="border-b border-carbon-100 text-xs text-carbon-500">
@@ -173,12 +176,12 @@ export default function Products() {
                                 { key: 'kind', label: ['Type', 'النوع'], render: (r) => label(KINDS, r.kind) },
                                 { key: 'price', label: ['Price', 'السعر'], end: true, render: (r) => money(r.price, currency) },
                                 { key: 'margin', label: ['Margin', 'هامش الربح'], end: true, render: (r) => (r.cost !== null && r.price > 0 ? `${num(((r.price - r.cost) / r.price) * 100)}%` : '—') },
-                                { key: 'stock', label: ['Stock', 'المخزون'], end: true, render: (r) => (r.kind === 'service' ? '—' : r.low_stock_at !== null && total(r.id) <= r.low_stock_at ? <Badge tone="warn">{num(total(r.id))} · {tr('low', 'منخفض')}</Badge> : num(total(r.id))) },
+                                { key: 'stock', label: ['Stock', 'المخزون'], end: true, render: (r) => (r.kind !== 'physical' ? '—' : r.low_stock_at !== null && total(r.id) <= r.low_stock_at ? <Badge tone="warn">{num(total(r.id))} · {tr('low', 'منخفض')}</Badge> : num(total(r.id))) },
                                 { key: 'active', label: ['Status', 'الحالة'], render: (r) => <Badge tone={r.active ? 'good' : 'neutral'}>{r.active ? tr('For sale', 'معروض') : tr('Hidden', 'مخفي')}</Badge> },
                             ]}
                         />
                     )}
-                    {tab === 'stock' && (data ? <Stock levels={levels} reload={reload} /> : <Loading error={error} reload={reload} />)}
+                    {tab === 'stock' && (data ? <Stock levels={levels} variants={data.variants} reload={reload} /> : <Loading error={error} reload={reload} />)}
                     {tab === 'orders' && <Orders currency={currency} onStock={reload} />}
                     {tab === 'purchases' && <Purchases currency={currency} onStock={reload} />}
                     {tab === 'suppliers' && <Suppliers />}

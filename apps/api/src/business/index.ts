@@ -5,6 +5,8 @@ import { AppointmentsService } from "./appointments.service";
 import { AutomationsController } from "./automations.controller";
 import { AutomationsService } from "./automations.service";
 import { BillingService } from "./billing.service";
+import { CatalogActions } from "./catalog/catalog.actions";
+import { CatalogController } from "./catalog/catalog.controller";
 import { CallsController } from "./calls.controller";
 import { CallsService } from "./calls.service";
 import { CustomerActions } from "./crm/customer.actions";
@@ -55,11 +57,11 @@ import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
   RunController,
-  RecordsController, SalesController, PurchasingController, StockController, FinanceController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
+  RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
   WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController, KnowledgeController, OnboardingController,
 ];
 export const businessProviders = [
   ActionRegistry,
-  PartyService, LifecycleService, CustomersService, CustomerActions, OrderDealService, LeadsService, SalesAiService, ProposalsService, SalesActions,
+  PartyService, LifecycleService, CustomersService, CustomerActions, OrderDealService, LeadsService, SalesAiService, ProposalsService, SalesActions, CatalogActions,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

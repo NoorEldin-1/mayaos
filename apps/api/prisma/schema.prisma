@@ -820,6 +820,7 @@ model mail_settings {
 
 model business_settings {
   organization_id String @id
+  catalog Json?
   currency String @default("USD")
   tax_rate Decimal @default(0) @db.Decimal(5, 2)
   country String?
@@ -1077,17 +1078,265 @@ model products {
   organization_id String
   name String
   sku String?
-  kind String @default("product")
+  kind String @default("physical")
   price Decimal @default(0) @db.Decimal(14, 2)
   cost Decimal? @db.Decimal(14, 2)
   low_stock_at Int?
   description String?
   active Boolean @default(true)
   supplier_id String?
+  category_id String?
+  tax_rate Decimal? @db.Decimal(6, 3)
+  image_url String?
+  barcode String?
+  uom String @default("unit")
+  dtype String?
+  limit_mode String?
+  limit_qty Int?
+  delivery String?
+  delivery_value String?
+  access_mode String?
+  access_period String?
+  auto_renew Boolean @default(false)
+  sold Int @default(0)
+  has_variants Boolean @default(false)
+  variant_axes Json?
+  service_type String?
+  service_cat String?
+  employee_id String?
+  duration_min Int?
+  max_attendees Int?
+  platform String?
+  task_type String?
+  service_location String?
+  available_time String?
+  client_location_required Boolean @default(false)
+  created_by String?
+  deleted_at DateTime?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@index([organization_id, kind, deleted_at])
+  @@index([organization_id, category_id])
+}
+
+model product_variants {
+  id String @id @default(uuid())
+  organization_id String
+  product_id String
+  sku String
+  barcode String?
+  price Decimal? @db.Decimal(14, 2)
+  cost Decimal? @db.Decimal(14, 2)
+  image_url String?
+  active Boolean @default(true)
+  position Int @default(0)
+  axis_signature String
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([product_id, axis_signature])
+  @@index([organization_id, product_id, position])
+}
+
+model product_variant_axis_values {
+  id String @id @default(uuid())
+  organization_id String
+  variant_id String
+  field_id String
+  option_value String
+  created_at DateTime @default(now())
+
+  @@unique([variant_id, field_id])
+  @@index([field_id, option_value])
+}
+
+/// One row for each product or variation; its quantity is the sum of its moves, kept by the database.
+model inventory {
+  id String @id @default(uuid())
+  organization_id String
+  product_id String
+  variant_id String @default("")
+  warehouse_id String?
+  bin_id String?
+  quantity Int @default(0)
+  reserved_quantity Int @default(0)
+  reorder_point Int @default(0)
+  reorder_quantity Int @default(50)
+  status String @default("in_stock")
+  batch_number String?
+  serial_number String?
+  expiry_date DateTime? @db.Date
+  velocity_score Float @default(0)
+  days_of_stock Float?
+  ai_reorder_suggestion Json?
+  metadata Json?
+  last_movement_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([product_id, variant_id])
+  @@index([organization_id, status])
+  @@index([organization_id, warehouse_id, bin_id])
+  @@index([bin_id])
+}
+
+model catalog_skus {
+  id String @id @default(uuid())
+  organization_id String
+  sku String
+  sku_key String
+  owner_type String
+  owner_id String
+  created_at DateTime @default(now())
+
+  @@unique([organization_id, sku_key])
+  @@index([owner_type, owner_id])
+}
+
+model catalog_fields {
+  id String @id @default(uuid())
+  organization_id String
+  entity_type String
+  field_key String
+  tier String
+  type String
+  label Json?
+  help_text Json?
+  is_required Boolean @default(false)
+  default_value Json?
+  options Json?
+  validation Json?
+  option_source String?
+  group_name String @default("custom")
+  sort_order Int @default(0)
+  visible Boolean @default(true)
+  show_in_table Boolean @default(false)
+  is_filterable Boolean @default(false)
+  is_searchable Boolean @default(false)
+  read_only Boolean @default(false)
+  show_when Json?
+  is_variant_axis Boolean @default(false)
+  ai_enrichable Boolean @default(false)
+  knowledge_indexed Boolean @default(false)
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, entity_type, field_key])
+}
+
+model catalog_field_values {
+  id String @id @default(uuid())
+  organization_id String
+  field_id String
+  entity_type String
+  entity_id String
+  field_key String
+  value_text String?
+  value_number Decimal? @db.Decimal(20, 6)
+  value_json Json?
+  is_null Boolean @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([field_id, entity_id])
+  @@index([organization_id, entity_type, entity_id])
+}
+
+model catalog_categories {
+  id String @id @default(uuid())
+  organization_id String
+  parent_id String?
+  name Json
+  depth Int @default(1)
+  sort_order Int @default(0)
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, parent_id, sort_order])
+}
+
+model catalog_tags {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  name_key String
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, name_key])
+}
+
+model catalog_taggables {
+  tag_id String
+  product_id String
+  organization_id String
+  created_at DateTime @default(now())
+
+  @@id([tag_id, product_id])
+  @@index([product_id])
+}
+
+model catalog_additions {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  name_key String
+  kind String @default("goods")
+  active Boolean @default(true)
+  description String?
+  default_price Decimal @default(0) @db.Decimal(14, 2)
+  scales_with_parent Boolean @default(true)
+  creates_job Boolean @default(false)
+  capture String @default("none")
+  capture_label Json?
+  capture_optional Boolean @default(false)
+  capture_max Int @default(120)
+  max_qty Int?
+  link_type String?
+  link_id String?
+  source String?
+  created_by String?
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, name_key])
+  @@index([link_type, link_id])
+}
+
+model catalog_product_additions {
+  id String @id @default(uuid())
+  organization_id String
+  addition_id String
+  product_id String
+  price Decimal? @db.Decimal(14, 2)
+  required Boolean @default(false)
+  max_qty Int?
+  sort_order Int @default(0)
+  created_at DateTime @default(now())
+
+  @@unique([addition_id, product_id])
+  @@index([product_id])
+}
+
+model catalog_import_mappings {
+  id String @id @default(uuid())
+  organization_id String
+  entity String
+  header_key String
+  header String
+  field_key String?
+  confirmations Int @default(1)
+  last_confirmed_at DateTime?
+  created_at DateTime @default(now())
+
+  @@unique([organization_id, entity, header_key])
 }
 
 model warehouses {
@@ -1095,10 +1344,49 @@ model warehouses {
   organization_id String
   name String
   location String?
+  code String?
+  status String @default("active")
+  manager_id String?
+  contact String?
+  capacity Int @default(0)
+  metadata Json?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
+  @@unique([organization_id, code])
   @@index([organization_id, created_at])
+}
+
+model warehouse_zones {
+  id String @id @default(uuid())
+  organization_id String
+  warehouse_id String
+  name String
+  type String @default("storage")
+  capacity Int @default(0)
+  metadata Json?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, warehouse_id])
+}
+
+model warehouse_bins {
+  id String @id @default(uuid())
+  organization_id String
+  zone_id String
+  warehouse_id String
+  code String
+  capacity Int @default(100)
+  current_count Int @default(0)
+  status String @default("available")
+  metadata Json?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, code])
+  @@index([warehouse_id])
+  @@index([zone_id])
 }
 
 model stock_moves {
@@ -1111,10 +1399,22 @@ model stock_moves {
   order_id String?
   note String?
   user_id String?
+  variant_id String @default("")
+  type String?
+  balance_after Int?
+  bin_id String?
+  from_warehouse_id String?
+  from_bin_id String?
+  counterpart Boolean @default(false)
+  user_name String?
+  reference_type String?
+  reference_id String?
+  seq Int @default(autoincrement())
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@index([product_id, variant_id, seq])
 }
 
 model orders {
