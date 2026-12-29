@@ -7,7 +7,7 @@
 import axios from 'axios';
 import NextLink from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ComponentProps, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { ComponentProps, MouseEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import type { Flash, PageProps } from '@/Types';
 
@@ -33,7 +33,24 @@ async function load(flash: Flash = {}): Promise<void> {
     useShared.setState({ props: { ...data, flash: { ...data.flash, ...flash } }, failed: false });
 }
 
+/**
+ * Now and then Next answers a press, loads the code of the page and never shows it.
+ * When the address has not changed after a while, the page is opened the ordinary way.
+ */
+const PATIENCE_MS = 4000;
+let waiting: ReturnType<typeof setTimeout> | undefined;
+function expectPage(url: string): void {
+    clearTimeout(waiting);
+    const { origin, pathname } = window.location;
+    const next = new URL(url, window.location.href);
+    if (next.origin !== origin || next.pathname === pathname) return;
+    waiting = setTimeout(() => {
+        if (window.location.pathname === pathname) window.location.assign(next.href);
+    }, PATIENCE_MS);
+}
+
 function go(url: string): void {
+    expectPage(url);
     fresh = new URL(url, window.location.href).pathname !== window.location.pathname;
     push(url);
 }
@@ -113,8 +130,13 @@ export function Head({ title, children }: { title?: string; children?: ReactNode
     return <>{children}</>;
 }
 
-export function Link(props: ComponentProps<typeof NextLink>) {
-    return <NextLink {...props} />;
+export function Link({ onClick, ...props }: ComponentProps<typeof NextLink>) {
+    const press = (e: MouseEvent<HTMLAnchorElement>) => {
+        onClick?.(e);
+        const elsewhere = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (props.target && props.target !== '_self');
+        if (!e.defaultPrevented && !elsewhere) expectPage(e.currentTarget.href);
+    };
+    return <NextLink {...props} onClick={press} />;
 }
 
 /** Loads the shared props before the first screen and again after every change of page. */
@@ -128,7 +150,14 @@ export function PageRoot({ children }: { children: ReactNode }) {
         push = (url) => next.push(url);
     }, [next]);
 
+    // All sections share the code of one page; having it early means no press has to wait for it.
+    const signedIn = Boolean(props?.auth?.user);
     useEffect(() => {
+        if (signedIn) next.prefetch('/operations-hub');
+    }, [next, signedIn]);
+
+    useEffect(() => {
+        clearTimeout(waiting);
         // Next changes the address without the event that the tabs listen to.
         if (!first.current && window.location.hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
         first.current = false;

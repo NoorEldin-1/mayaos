@@ -115,6 +115,16 @@ test("a ticket, an automation, a page, a shift and the agent", async ({ open }) 
   await fits(page, "agent");
 });
 
+test("a press that the router never finishes still opens the page", async ({ open }) => {
+  const page = await start(open);
+  await go(page, "/dashboard");
+  await page.locator("header button").filter({ has: page.locator("svg.lucide-menu") }).click();
+  // The answer for the change of page never comes.
+  await page.route(/[?&]_rsc=/, () => undefined);
+  await page.getByRole("link", { name: "المالية", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("المالية");
+});
+
 // A visit with nothing in the cache is the hard one, so there are several.
 for (const visit of [1, 2, 3, 4, 5, 6]) {
   test(`the menu opens every section, visit ${visit}`, async ({ open }) => {
