@@ -301,6 +301,10 @@ const en: Dict = {
 
     // ───── Dashboard ─────
     'dashboard.welcome':         'Welcome back',
+    'dashboard.setup.title':     'Teach the AI your business',
+    'dashboard.setup.body':      'Answer a few questions and every section writes in your voice.',
+    'dashboard.setup.start':     'Start the setup',
+    'dashboard.setup.later':     'Not now',
     'dashboard.queued':          'Queued posts',
     'dashboard.queued.hint':     'Waiting to publish',
     'dashboard.connected':       'Connected social integrations',
@@ -1159,6 +1163,10 @@ const ar: Dict = {
 
     // ───── Dashboard ─────
     'dashboard.welcome':         'أهلاً بعودتك',
+    'dashboard.setup.title':     'عرّف الذكاء الاصطناعي بنشاطك',
+    'dashboard.setup.body':      'أجب عن بعض الأسئلة لتكتب كل الأقسام بنبرتك.',
+    'dashboard.setup.start':     'بدء الإعداد',
+    'dashboard.setup.later':     'ليس الآن',
     'dashboard.queued':          'منشورات في الانتظار',
     'dashboard.queued.hint':     'في انتظار النشر',
     'dashboard.connected':       'حسابات التواصل المتصلة',

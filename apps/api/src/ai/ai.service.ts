@@ -160,9 +160,10 @@ export class AiService {
     return { model, messages: [{ role: "system", content: await this.ruled(system) }, { role: "user", content: user }] };
   }
 
-  /** The rules of the platform come last, so they win over everything above them. */
-  private async ruled(system: string): Promise<string> {
-    const rules = await aiPolicy.rules(featureNow());
+  /** First who the AI is in this workspace, then the task. The rules of the platform come last, so they win over everything above them. */
+  private async ruled(task: string): Promise<string> {
+    const [rules, persona] = await Promise.all([aiPolicy.rules(featureNow()), aiPolicy.persona(aiScope.getStore()?.organizationId ?? null, featureNow())]);
+    const system = persona && task ? `${persona}\n\n---\nTASK (its rules and its answer format come before the style above):\n${task}` : task;
     return rules.length ? `${system}\n\nRules of the platform, always followed (keep the answer format asked for above):\n${rules.map((r) => `- ${r}`).join("\n")}` : system;
   }
 

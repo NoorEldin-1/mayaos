@@ -36,8 +36,10 @@ export const aiPolicy: {
   /** Empty when nothing was chosen. */
   model: (kind: "text" | "reasoning" | "image", feature: string) => Promise<string>;
   rules: (feature: string) => Promise<string[]>;
+  /** Filled in by WorkspacePrompts: how the AI of this workspace speaks in a section. Empty until it has a library of its own. */
+  persona: (organizationId: string | null, feature: string) => Promise<string>;
   price: (model: string) => Promise<{ input: number | null; output: number | null; image: number | null; multiplier: number } | null>;
-} = { check: async () => undefined, model: async () => "", rules: async () => [], price: async () => null };
+} = { check: async () => undefined, model: async () => "", rules: async () => [], persona: async () => "", price: async () => null };
 
 const FEATURES: Record<string, string> = {
   ai: "content", strategy: "content", ads: "ads", "meta-ads-manager": "ads", "tiktok-ads": "ads", "linkedin-ads": "ads", "twitter-ads": "ads", "google-ads": "ads",

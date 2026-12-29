@@ -18,6 +18,10 @@ import { KnowledgeController } from "./knowledge/knowledge.controller";
 import { KnowledgeService } from "./knowledge/knowledge.service";
 import { LegalController } from "./legal.controller";
 import { MonitorService } from "./monitor.service";
+import { PromptLibrary } from "./onboarding/library.service";
+import { OnboardingController } from "./onboarding/onboarding.controller";
+import { OnboardingService } from "./onboarding/onboarding.service";
+import { WorkspacePrompts } from "./onboarding/prompts.service";
 import { OperationsController } from "./operations.controller";
 import { OperationsService } from "./operations.service";
 import { PeopleController } from "./people.controller";
@@ -43,9 +47,9 @@ import { WebsiteController } from "./website.controller";
 export const businessControllers = [
   RunController,
   RecordsController, SalesController, PurchasingController, StockController, FinanceController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
-  WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController, KnowledgeController,
+  WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController, KnowledgeController, OnboardingController,
 ];
 export const businessProviders = [
   ActionRegistry,
-  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding,
+  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

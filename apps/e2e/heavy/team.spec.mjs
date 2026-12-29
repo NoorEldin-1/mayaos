@@ -38,8 +38,11 @@ test("invite somebody, who joins with the link and is paused and resumed", async
   await button(page, "Resume Nour Newbie").click();
   await expect(person(page, "Nour Newbie")).toContainText("Active");
   await go(visitor, "/sales");
+  await expect(visitor.getByRole("heading", { name: "Sales CRM" })).toBeVisible();
   await expect(visitor.getByRole("heading", { name: "Your seat is paused" })).toHaveCount(0);
 
+  // Their page may still be asking for something when they lose the workspace.
+  visitor.allowed.add(422);
   await button(page, "Remove Nour Newbie").click();
   await button(dialog(page), "Remove").click();
   await expect(person(page, "Nour Newbie")).toHaveCount(0);

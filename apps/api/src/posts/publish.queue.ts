@@ -3,6 +3,8 @@ import { Queue } from "bullmq";
 import { Cache } from "../common/redis";
 
 export const QUEUE = "maya";
+/** Long calls to the AI wait here, so that they never hold up a post that is due. */
+export const SLOW_QUEUE = "maya-slow";
 export const VERIFY_MAX_CHECKS = 15;
 const VERIFY_EVERY = 2 * 60_000;
 
@@ -15,9 +17,12 @@ export interface VerifyJob {
 @Injectable()
 export class PublishQueue implements OnModuleDestroy {
   readonly queue: Queue;
+  readonly slow: Queue;
 
   constructor(cache: Cache) {
-    this.queue = new Queue(QUEUE, { connection: cache.redis, defaultJobOptions: { removeOnComplete: 100, removeOnFail: 500 } });
+    const options = { connection: cache.redis, defaultJobOptions: { removeOnComplete: 100, removeOnFail: 500 } };
+    this.queue = new Queue(QUEUE, options);
+    this.slow = new Queue(SLOW_QUEUE, options);
   }
 
   async verify(job: VerifyJob): Promise<void> {
@@ -25,6 +30,6 @@ export class PublishQueue implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.queue.close();
+    await Promise.all([this.queue.close(), this.slow.close()]);
   }
 }

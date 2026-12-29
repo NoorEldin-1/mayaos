@@ -24,6 +24,8 @@ export interface AiResult {
   provider: ProviderKey;
   input: number;
   output: number;
+  /** Why it stopped writing, in the words of the service: "length" or "max_tokens" means the answer was cut off. */
+  finish?: string;
 }
 
 const isClaude = (model: string): boolean => model.startsWith("anthropic/");
@@ -73,7 +75,7 @@ export async function chatWith(provider: ProviderKey, model: string, messages: A
     const json = (await res.json()) as Json;
     // A model that thinks first answers with the thinking before the text.
     const text = ((json.content ?? []) as Json[]).filter((b) => typeof b?.text === "string").map((b) => b.text).join("");
-    return { text, model: provider === "claude" ? String(json.model ?? model) : model, provider, input: Number(json.usage?.input_tokens ?? 0), output: Number(json.usage?.output_tokens ?? 0) };
+    return { text, model: provider === "claude" ? String(json.model ?? model) : model, provider, input: Number(json.usage?.input_tokens ?? 0), output: Number(json.usage?.output_tokens ?? 0), finish: json.stop_reason };
   }
   if (provider === "gemini") {
     const { system, turns } = split(messages);
@@ -85,13 +87,13 @@ export async function chatWith(provider: ProviderKey, model: string, messages: A
     });
     if (!res.ok) throw await refused("gemini", res);
     const json = (await res.json()) as Json;
-    return { text: ((json.candidates?.[0]?.content?.parts ?? []) as Json[]).map((p) => p.text ?? "").join(""), model, provider, input: Number(json.usageMetadata?.promptTokenCount ?? 0), output: Number(json.usageMetadata?.candidatesTokenCount ?? 0) };
+    return { text: ((json.candidates?.[0]?.content?.parts ?? []) as Json[]).map((p) => p.text ?? "").join(""), model, provider, input: Number(json.usageMetadata?.promptTokenCount ?? 0), output: Number(json.usageMetadata?.candidatesTokenCount ?? 0), finish: json.candidates?.[0]?.finishReason };
   }
   if (provider === "cloudflare_run") throw new AiFailure(`No provider mapped for model [${model}].`);
   const res = await tolerant(provider, "/chat/completions", openAiBody(provider, model, messages, o));
   if (!res.ok) throw await refused(provider, res);
   const json = (await res.json()) as Json;
-  return { text: String(json.choices?.[0]?.message?.content ?? ""), model: String(json.model ?? model), provider, input: Number(json.usage?.prompt_tokens ?? 0), output: Number(json.usage?.completion_tokens ?? 0) };
+  return { text: String(json.choices?.[0]?.message?.content ?? ""), model: String(json.model ?? model), provider, input: Number(json.usage?.prompt_tokens ?? 0), output: Number(json.usage?.completion_tokens ?? 0), finish: json.choices?.[0]?.finish_reason };
 }
 
 /** Hands over each piece as it arrives. Services that cannot do that hand over everything at the end. */

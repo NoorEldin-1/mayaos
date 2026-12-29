@@ -167,7 +167,7 @@ describe("LinkedIn, YouTube, Pinterest, Reddit, Bluesky and social sign-in", () 
     it("opens the account with the same address, or creates one with a workspace", async () => {
       const { user } = await h.account();
       expect(await signIn("User@example.com")).toMatchObject({ to: "/dashboard", props: { auth: { user: { id: user.id } } } });
-      expect(await signIn("new@example.com")).toMatchObject({ to: "/dashboard", props: { organization: { name: "Maya's Workspace" } } });
+      expect(await signIn("new@example.com")).toMatchObject({ to: "/onboarding", props: { organization: { name: "Maya's Workspace" } } });
       expect(await h.db.users.count()).toBe(2);
     });
 

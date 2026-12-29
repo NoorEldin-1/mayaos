@@ -93,8 +93,8 @@ export class SocialController {
     if (!user.email) return this.fail(req, res, `${provider.name} did not share an email address with us. Please sign up with email instead.`);
     const account = await this.auth.socialAccount(key, { ...user, email: user.email.toLowerCase() });
     if (!account) return this.fail(req, res, "This account is no longer available.");
-    await this.sessions.start(req, res, { user_id: account.id });
-    return res.redirect("/dashboard");
+    await this.sessions.start(req, res, { user_id: account.user.id });
+    return res.redirect(account.isNew ? "/onboarding" : "/dashboard");
   }
 
   private async fail(req: Request, res: Response, error: string) {

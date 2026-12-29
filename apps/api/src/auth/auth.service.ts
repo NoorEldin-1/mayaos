@@ -70,9 +70,9 @@ export class AuthService {
   }
 
   /** The account with this verified address, created on first sign-in; null when it was deleted. */
-  async socialAccount(provider: string, social: { id: string; name: string; email: string }): Promise<users | null> {
+  async socialAccount(provider: string, social: { id: string; name: string; email: string }): Promise<{ user: users; isNew: boolean } | null> {
     const existing = await this.byEmail(social.email);
-    if (existing) return existing;
+    if (existing) return { user: existing, isNew: false };
     if (await this.isTaken(social.email)) return null;
     await this.assertOpen(social.email);
     const name = social.name || "New User";
@@ -83,7 +83,7 @@ export class AuthService {
       },
     });
     this.mail.later(this.mail.welcome(user.email, name));
-    return user;
+    return { user, isNew: true };
   }
 
   /** Never reveals whether the address has an account. */

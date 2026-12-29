@@ -23,21 +23,14 @@ const NEW_PASSWORD_SHOWN_KEY = 'kha.newAccountPasswordShown';
 const RAIL_SCROLL_KEY = 'kha.railScrollTop';
 
 /**
- * MayaOS app shell: white sidebar (collapsible on desktop, a drawer below `lg`),
- * a 64px top bar, and the page in a carbon-50 scrolling main area.
+ * Right after OTP signup the account has a generated password: show it once, and keep it on
+ * screen long enough to be written down. The layouts mount again on every page, so the
+ * "already shown" mark lives in sessionStorage.
  */
-export default function AppLayout({ children, mainClassName }: Props) {
-    const page = usePage<PageProps>();
-    const { flash } = page.props;
-    const pageUrl = page.url;
+export function useNewPassword() {
+    const { flash } = usePage<PageProps>().props;
     const { t } = useTranslation();
     const showToast = useToastStore(s => s.show);
-    const collapsed = useSidebarStore(s => s.collapsed);
-    const [drawerOpen, setDrawerOpen] = useState(false);
-
-    // Right after OTP signup the account has a generated password — show it once,
-    // and keep it on screen long enough to be written down. AppLayout remounts on
-    // every page, so the "already shown" mark lives in sessionStorage.
     useEffect(() => {
         const password = flash?.new_account_password;
         if (!password || sessionStorage.getItem(NEW_PASSWORD_SHOWN_KEY) === password) return;
@@ -49,6 +42,20 @@ export default function AppLayout({ children, mainClassName }: Props) {
             { duration: 0, link: { href: '/profile#security', label: t('auth.accountCreatedProfile') } },
         );
     }, [flash?.new_account_password]);
+}
+
+/**
+ * MayaOS app shell: white sidebar (collapsible on desktop, a drawer below `lg`),
+ * a 64px top bar, and the page in a carbon-50 scrolling main area.
+ */
+export default function AppLayout({ children, mainClassName }: Props) {
+    const page = usePage<PageProps>();
+    const pageUrl = page.url;
+    const { t } = useTranslation();
+    const collapsed = useSidebarStore(s => s.collapsed);
+    const [drawerOpen, setDrawerOpen] = useState(false);
+
+    useNewPassword();
 
     // Close the mobile drawer after any navigation, and on Escape.
     useEffect(() => setDrawerOpen(false), [pageUrl]);

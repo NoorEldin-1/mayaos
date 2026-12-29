@@ -11,7 +11,7 @@ const PUBLIC: Record<string, ComponentType> = { customers: Customers, status: St
 /** Keep in sync with SECTIONS in src/modules/index.tsx. */
 const SECTIONS = [
     'operations-hub', 'sales', 'hr', 'finance', 'products', 'time', 'legal-advisor', 'support', 'call-center',
-    'website', 'smart-automations', 'reputation-intelligence', 'google-scoring', 'usage', 'ai-agent', 'knowledge-base',
+    'website', 'smart-automations', 'reputation-intelligence', 'google-scoring', 'usage', 'ai-agent', 'knowledge-base', 'brand-voice',
 ];
 
 /** The business sections and four public pages; any other address opens the dashboard, as before. */

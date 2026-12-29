@@ -23,6 +23,7 @@ export default function Dashboard() {
     const { auth, organization } = usePage<PageProps>().props;
     const [stats, setStats]                = useState<Stats | null>(null);
     const [integrationCount, setIntCount]  = useState<number | null>(null);
+    const [suggestSetup, setSuggestSetup]  = useState(false);
 
     useEffect(() => {
         axios.get('/api/analytics/overview')
@@ -34,6 +35,8 @@ export default function Dashboard() {
         axios.get('/api/integrations', { params: { organic: 1 } })
             .then(r => setIntCount(Array.isArray(r.data) ? r.data.length : 0))
             .catch(() => setIntCount(0));
+
+        axios.get('/api/onboarding').then(r => setSuggestSetup(r.data.suggest === true)).catch(() => undefined);
     }, []);
 
     const Arrow = isRtl ? ArrowLeft : ArrowRight;
@@ -62,6 +65,25 @@ export default function Dashboard() {
                         </Link>
                     }
                 />
+
+                {suggestSetup && (
+                    <section aria-labelledby="setup-title" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-carbon-200 bg-card px-5 py-4">
+                        <div className="min-w-0 max-w-xl">
+                            <h2 id="setup-title" className="text-pretty text-sm font-semibold text-carbon-900">{t('dashboard.setup.title')}</h2>
+                            <p className="mt-0.5 text-pretty text-xs text-carbon-600">{t('dashboard.setup.body')}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => { setSuggestSetup(false); void axios.post('/api/onboarding/dismiss').catch(() => undefined); }}
+                                className="h-9 rounded-lg px-3 text-xs font-semibold text-carbon-600 transition-colors hover:bg-carbon-100 hover:text-carbon-900"
+                            >
+                                {t('dashboard.setup.later')}
+                            </button>
+                            <Link href="/onboarding" className="inline-flex h-9 items-center rounded-lg bg-carbon-900 px-4 text-xs font-semibold text-carbon-0 transition-colors hover:bg-carbon-800">{t('dashboard.setup.start')}</Link>
+                        </div>
+                    </section>
+                )}
 
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                     <KpiCard

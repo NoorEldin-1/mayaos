@@ -62,6 +62,7 @@ describe("sign-in", () => {
     const bad = await b.post("/api/auth/register", { email: "new@example.com", code: wrong }).expect(422);
     expect(bad.body.errors.code).toEqual(["The code is incorrect."]);
     const ok = await b.post("/api/auth/register", { email: "new@example.com", code }).expect(200);
+    expect(ok.body.redirect).toBe("/onboarding");
     expect(ok.body.flash.new_account_password).toHaveLength(10);
     expect((await b.agent.get("/api/page-props")).body.organization.name).toBe("New's Workspace");
     await b.post("/api/auth/register", { email: "new@example.com", code }).expect(422);

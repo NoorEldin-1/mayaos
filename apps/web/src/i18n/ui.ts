@@ -70,6 +70,8 @@ export const uiEn: Dict = {
     'module.usage.mission':           'How much AI the workspace uses, where, and what it costs.',
     'module.knowledge-base':          'Knowledge Base',
     'module.knowledge-base.mission':  'Your files and notes. The AI answers customers from them.',
+    'module.brand-voice':             'Brand voice',
+    'module.brand-voice.mission':     'How the AI speaks for you, and what it knows about your business.',
     'module.ai-agent':                'AI Agent',
     'module.ai-agent.mission':        'Ask about your workspace or request a change, by text or voice.',
 
@@ -523,6 +525,8 @@ export const uiAr: Dict = {
     'module.usage.mission':           'مقدار استخدام الذكاء الاصطناعي وأين وكم يكلف.',
     'module.knowledge-base':          'قاعدة المعرفة',
     'module.knowledge-base.mission':  'ملفاتك وملاحظاتك التي يجيب منها الذكاء الاصطناعي على العملاء.',
+    'module.brand-voice':             'صوت العلامة',
+    'module.brand-voice.mission':     'كيف يتحدث الذكاء الاصطناعي باسمك، وما يعرفه عن نشاطك.',
     'module.ai-agent':                'الوكيل الذكي',
     'module.ai-agent.mission':        'اسأل عن مساحة عملك أو اطلب تغييرًا، كتابة أو صوتًا.',
 

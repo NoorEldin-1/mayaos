@@ -5,6 +5,7 @@ import { AiService } from "../ai/ai.service";
 import { isOpen } from "../business/appointments.service";
 import { Events } from "../business/events";
 import { KnowledgeService } from "../business/knowledge/knowledge.service";
+import { WorkspacePrompts } from "../business/onboarding/prompts.service";
 import { settingsOf } from "../business/support";
 import { SupportService } from "../business/support.service";
 import { aiScope } from "../common/ai-scope";
@@ -34,7 +35,7 @@ const RULES =
 export class InboxAi {
   private readonly log = new Logger("inbox-agent");
 
-  constructor(private readonly db: Db, private readonly ai: AiService, private readonly outbound: OutboundService, private readonly support: SupportService, private readonly events: Events, private readonly documents: KnowledgeService) {}
+  constructor(private readonly db: Db, private readonly ai: AiService, private readonly outbound: OutboundService, private readonly support: SupportService, private readonly events: Events, private readonly documents: KnowledgeService, private readonly prompts: WorkspacePrompts) {}
 
   agent(organizationId: string): Promise<inbox_agents | null> {
     return this.db.inbox_agents.findUnique({ where: { organization_id: organizationId } });
@@ -43,7 +44,7 @@ export class InboxAi {
   async suggest(conversation: conversations): Promise<string> {
     const agent = await this.agent(conversation.organization_id);
     const reply = await this.ai.text(
-      `You write the next reply of a team member to a customer; the person reads and corrects it before sending. If the facts do not answer the question, write a reply that asks for what is missing or says a colleague will check. ${RULES} Return only the text of the reply.`,
+      `You write the next reply of a team member to a customer; the person reads and corrects it before sending. If the facts do not answer the question, write a reply that asks for what is missing or says a colleague will check. ${RULES} ${this.prompts.languageMirrorRule()} Return only the text of the reply.`,
       JSON.stringify(await this.facts(conversation, agent)),
     );
     return cut(reply, 2000);
@@ -112,7 +113,7 @@ export class InboxAi {
   private async decide(organizationId: string, agent: inbox_agents | null, question: string, facts: object): Promise<z.infer<typeof answer>> {
     const data = "business" in facts ? facts : { ...(await this.business(organizationId, agent, question)), ...facts };
     return answer.parse(await this.ai.json(
-      `You answer customers of a business in a chat. ${RULES} Set "handover" to true and leave "reply" empty when the facts do not answer the question, when the customer is angry, complains, asks for a person, wants to pay, cancel, get money back or change an order, or when the matter is legal, medical or private. ` +
+      `You answer customers of a business in a chat. ${RULES}\n${this.prompts.customerAgentRules()}\nSet "handover" to true and leave "reply" empty when the facts do not answer the question, when the customer is angry, complains, asks for a person, wants to pay, cancel, get money back or change an order, or when the matter is legal, medical or private. ` +
         `"reason" tells the team in a few words why you pass it on. If the customer only greets or thanks, answer kindly. Respond ONLY as JSON: {"reply":"","handover":false,"reason":""}`,
       JSON.stringify(data),
     ));

@@ -6,6 +6,7 @@ import { StrategyService } from "./ai/strategy.service";
 import { AppModule } from "./app.module";
 import { AutomationsService } from "./business/automations.service";
 import { KnowledgeService } from "./business/knowledge/knowledge.service";
+import { PromptLibrary } from "./business/onboarding/library.service";
 import { RemindersService } from "./business/reminders.service";
 import { Db } from "./common/db";
 import { Cache } from "./common/redis";
@@ -17,7 +18,7 @@ import { InboundService } from "./messaging/inbound.service";
 import { InboxAi } from "./messaging/inbox-ai.service";
 import { StatusService } from "./platform/status.service";
 import { Publisher } from "./posts/publisher.service";
-import { PublishQueue, QUEUE, VerifyJob } from "./posts/publish.queue";
+import { PublishQueue, QUEUE, SLOW_QUEUE, VerifyJob } from "./posts/publish.queue";
 
 async function main(): Promise<void> {
   const app = await NestFactory.createApplicationContext(AppModule);
@@ -48,6 +49,8 @@ async function main(): Promise<void> {
     "email-tick": () => app.get(Cache).withLock("email-tick", 600, () => app.get(EmailCampaigns).tick()),
     "status-check": () => app.get(StatusService).check(),
     "knowledge-index": (job) => app.get(KnowledgeService).index(job.data.type, job.data.id),
+    "prompt-part": (job) => app.get(PromptLibrary).runPart(job.data.jobId, job.data.part),
+    "prompt-assemble": (job) => app.get(PromptLibrary).assemble(job.data.jobId),
     reminders: () => app.get(RemindersService).run(),
   };
   /** Runs once a job has used up its attempts. */
@@ -56,6 +59,8 @@ async function main(): Promise<void> {
     "strategy-plan": (job, reason) => strategy.runFailed(job.data.id, reason),
     "strategy-review": (job, reason) => strategy.runFailed(job.data.id, reason),
     "knowledge-index": (job) => app.get(KnowledgeService).failed(job.data.type, job.data.id),
+    "prompt-part": (job, reason) => app.get(PromptLibrary).lost(job.data.jobId, job.data.part, reason),
+    "prompt-assemble": (job, reason) => app.get(PromptLibrary).assembleFailed(job.data.jobId, reason),
   };
   const timetable: Record<string, string> = {
     "refresh-tokens": "0 0 * * *",
@@ -78,13 +83,15 @@ async function main(): Promise<void> {
   }
   for (const [name, pattern] of Object.entries(timetable)) await queue.upsertJobScheduler(name, { pattern });
 
-  const worker = new Worker(QUEUE, async (job) => jobs[job.name]?.(job), { connection: app.get(Cache).redis.duplicate(), concurrency: 4 });
-  worker.on("failed", (job, error) => {
-    log.error(`${job?.name}: ${error.message}`);
-    if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
-    givenUp[job.name]?.(job, error.message).catch((e: Error) => log.error(`${job.name}: ${e.message}`));
-  });
-  process.once("SIGTERM", () => void worker.close());
+  const workers = [QUEUE, SLOW_QUEUE].map((name) => new Worker(name, async (job) => jobs[job.name]?.(job), { connection: app.get(Cache).redis.duplicate(), concurrency: 4 }));
+  for (const worker of workers) {
+    worker.on("failed", (job, error) => {
+      log.error(`${job?.name}: ${error.message}`);
+      if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
+      givenUp[job.name]?.(job, error.message).catch((e: Error) => log.error(`${job.name}: ${e.message}`));
+    });
+  }
+  process.once("SIGTERM", () => workers.forEach((w) => void w.close()));
   log.log("Worker started.");
 }
 

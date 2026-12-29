@@ -50,7 +50,7 @@ function Item({ row, icon: Icon, about, onEdit, onRetry, onRemove, busy }: { row
     );
 }
 
-function Library() {
+export function Library() {
     const { tr, label, num, day } = useWords();
     const { data, error, reload } = useApi<Row>('/api/knowledge');
     const { busy, run, notice } = useRun();

@@ -96,6 +96,11 @@ model organizations {
   ai_rate_limit Int?
   /// More or fewer seats than the plan gives. Empty means the plan decides.
   seat_limit Int?
+  /// What the setup asks about the business.
+  brand_name String?
+  industry String?
+  region String?
+  city String?
   created_at              DateTime? @default(now())
   updated_at              DateTime? @updatedAt
   deleted_at              DateTime?
@@ -2077,4 +2082,112 @@ model knowledge_chunks {
 
   @@index([organization_id, model])
   @@index([source_type, source_id])
+}
+
+model workspace_onboarding {
+  organization_id String @id
+  scene1 Json?
+  scene2 Json?
+  scene3_questions Json?
+  scene3_answers Json?
+  axes_weights Json?
+  scene3_bank_version Int?
+  /// Answers of the scenes 4 to 9, as they were given.
+  answers Json?
+  current_scene Int @default(1)
+  completed Boolean @default(false)
+  completed_at DateTime?
+  /// An admin does not want to be reminded of it.
+  dismissed_at DateTime?
+  generation_status String @default("pending")
+  generation_error String?
+  prompt_version Int?
+  goals Json?
+  kpis Json?
+  growth_target String?
+  ideal_customer String?
+  budget_monthly Decimal? @db.Decimal(12, 2)
+  has_agency Boolean?
+  paid_channels Json?
+  external_crm String?
+  priority_module String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+/// The AI instructions of a workspace. One version is in use; the older ones stay. The database allows only one active row for each workspace.
+model workspace_prompts {
+  id String @id @default(uuid())
+  organization_id String
+  version Int @default(1)
+  is_active Boolean @default(true)
+  generated_by String @default("onboarding")
+  generated_at DateTime @default(now())
+  brand_tagline String?
+  brand_voice_block String?
+  domain_context String?
+  system_marketing String?
+  system_support String?
+  system_sales String?
+  system_hr String?
+  system_finance String?
+  system_operations String?
+  image_base_style String?
+  image_negative_prompt String?
+  agent_instructions Json?
+  languages Json?
+  safe_language_allowed Json?
+  safe_language_forbidden Json?
+  forbidden_topics Json?
+  content_pillars Json?
+  narrative_arc Json?
+  visual_styles Json?
+  cta_library Json?
+  image_templates Json?
+  caption_templates Json?
+  authoritative_sources Json?
+  brand_hashtag_taxonomy Json?
+  content_formats Json?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, version])
+}
+
+model generation_jobs {
+  id String @id @default(uuid())
+  organization_id String
+  type String
+  status String @default("pending")
+  generated_by String @default("onboarding")
+  retry_pass Int @default(0)
+  result Json?
+  error_message String?
+  started_at DateTime?
+  completed_at DateTime?
+  duration_ms Int?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  parts generation_job_parts[]
+
+  @@index([organization_id, type, created_at])
+}
+
+model generation_job_parts {
+  id String @id @default(uuid())
+  organization_id String
+  job_id String
+  part String
+  status String @default("pending")
+  attempt Int @default(0)
+  payload Json?
+  error_message String?
+  error_code String?
+  started_at DateTime?
+  completed_at DateTime?
+
+  job generation_jobs @relation(fields: [job_id], references: [id], onDelete: Cascade)
+
+  @@unique([job_id, part])
 }

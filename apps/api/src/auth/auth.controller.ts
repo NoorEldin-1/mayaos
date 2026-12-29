@@ -50,7 +50,7 @@ export class AuthController {
     const { user, organizationId, password } = await this.auth.register(data.email, data.code);
     await this.sessions.start(req, res, { user_id: user.id, organization_id: organizationId });
     // Returned once instead of being stored in the session.
-    return { redirect: "/dashboard", flash: { new_account_password: password } };
+    return { redirect: "/onboarding", flash: { new_account_password: password } };
   }
 
   @Public()
