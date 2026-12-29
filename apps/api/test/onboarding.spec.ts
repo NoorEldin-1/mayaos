@@ -479,14 +479,14 @@ describe("the first setup", () => {
       const { org, b } = await finished();
       const asked = ai((system) => (system.includes("You coach a salesperson") ? { next_step: "Call", why: "Now", message: "Hi" } : undefined));
       const { body: deal } = await b.post("/api/records/deals", { title: "Office plan", stage: "new", value: 5 }).expect(201);
-      await b.post(`/api/sales/deals/${deal.id}/coach`);
+      await b.post(`/api/sales/deals/${deal.id}/advice`);
       const { system } = asked.at(-1)!;
       expect(system.indexOf("You sell for Acme.")).toBe(0);
       expect(system.indexOf("You coach a salesperson")).toBeGreaterThan(system.indexOf("Speak warmly"));
 
       const other = await h.signedIn("other@example.com");
       const { body: theirs } = await other.b.post("/api/records/deals", { title: "Plan", stage: "new", value: 5 }).expect(201);
-      await other.b.post(`/api/sales/deals/${theirs.id}/coach`);
+      await other.b.post(`/api/sales/deals/${theirs.id}/advice`);
       expect(asked.at(-1)!.system).not.toContain("Acme");
       expect(asked.at(-1)!.system).toMatch(/^You coach a salesperson/);
       expect(await prompts.active(org.id)).toMatchObject({ version: 1 });
