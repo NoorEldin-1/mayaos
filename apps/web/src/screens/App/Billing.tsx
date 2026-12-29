@@ -332,9 +332,9 @@ export default function Billing() {
                     plan={pendingPlan}
                     period={period}
                     priceLabel={(() => {
-                        const p = PLAN_PRICE[pendingPlan];
+                        const p = data?.plans[pendingPlan];
                         if (!p) return '';
-                        return period === 'yearly' ? `$${p.yearly}/yr` : `$${p.monthly}/mo`;
+                        return period === 'yearly' ? `$${p.amount_yearly}/yr` : `$${p.amount_monthly}/mo`;
                     })()}
                     onClose={() => setPendingPlan(null)}
                     onChoose={chooseGateway}
