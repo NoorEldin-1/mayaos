@@ -1,6 +1,7 @@
 import { type catalog_categories, Prisma } from "@prisma/client";
 import { refuse } from "../actions/registry";
 import { round2 } from "../support";
+import { levelsOf } from "../../shared/sheet";
 import { LIMITS, missing, type Tx } from "./core";
 
 export interface Name { en: string; ar: string }
@@ -33,15 +34,18 @@ export class Tree {
   ordered = (parent: string | null = null): catalog_categories[] => this.children(parent).flatMap((id) => [this.nodes.get(id)!, ...this.ordered(id)]);
   nameTaken = (parent: string | null, name: Name, except?: string): boolean => this.children(parent).some((id) => id !== except && collide(nameOf(this.nodes.get(id)!.name), name));
 
+  child = (parent: string | null, part: string): string | undefined =>
+    this.children(parent).find((id) => {
+      const name = nameOf(this.nodes.get(id)!.name);
+      return fold(name.en) === fold(part) || (name.ar !== "" && name.ar.trim() === part);
+    });
+
   /** As far as the tree goes, and what is missing below that. */
   walk(path: string, separator?: string | null): { id: string | null; missing: string[] } {
     let at: string | null = null;
-    const parts = segments(path, separator);
+    const parts = levelsOf(path, separator);
     for (const [i, part] of parts.entries()) {
-      const next: string | undefined = this.children(at).find((id) => {
-        const name = nameOf(this.nodes.get(id)!.name);
-        return fold(name.en) === fold(part) || (name.ar !== "" && name.ar.trim() === part);
-      });
+      const next = this.child(at, part);
       if (!next) return { id: at, missing: parts.slice(i) };
       at = next;
     }
@@ -54,10 +58,6 @@ export class Tree {
     return out;
   }
 }
-
-/** "" keeps the whole cell as one name. A hyphen is never a separator by itself: T-Shirts is one word. */
-export const segments = (path: string, separator?: string | null): string[] =>
-  (separator === "" ? [path] : separator ? path.split(separator) : path.split(/[›/>]/u)).map((s) => s.trim()).filter(Boolean);
 
 export interface Filing { category?: string | null; tags?: string[] }
 

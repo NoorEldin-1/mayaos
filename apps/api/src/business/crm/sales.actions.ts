@@ -8,6 +8,8 @@ import { RESOURCES, unlink } from "../resources";
 import { hasRole, MAX_MONEY, round2 } from "../support";
 import { leadCode } from "./customers.service";
 import { chanceOf, eventsOf, STAGES, stageChange, tellDeal } from "./deal-rules";
+import { forget, mappings } from "../file-import";
+import { importLeads, LEADS } from "./lead-import";
 import { LEAD_STATUSES, LeadsService } from "./leads.service";
 import { ProposalsService } from "./proposals.service";
 import { SalesAiService } from "./sales-ai.service";
@@ -119,6 +121,10 @@ export class SalesActions implements OnModuleInit {
           return { count: rows.length, leads: rows.map((l) => ({ lead_id: l.id, lead_number: leadCode(l.lead_number), name: l.name, company: l.company, email: l.email, phone: l.phone, status: l.lead_status })) };
         },
       }),
+
+      defineAction({ ...write, name: "import_leads", via: ["http", "agent", "api"], reads: (input) => Boolean(input.dryRun), input: LEADS, run: (ctx, input) => importLeads(this.db, ctx, input) }),
+      defineAction({ ...read, name: "import.mappings", via: ["http"], input: z.object({}), run: (ctx) => mappings(this.db, ctx.organizationId, "lead") }),
+      defineAction({ ...write, name: "import.forgetMapping", via: ["http"], input: z.object({ key: z.string().min(1).max(190) }), run: (ctx, input) => forget(this.db, ctx.organizationId, "lead", input.key) }),
 
       /* ── Deals ── */
       defineAction({

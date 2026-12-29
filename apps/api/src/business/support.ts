@@ -7,6 +7,7 @@ import { sha256 } from "../common/crypto";
 import type { Db } from "../common/db";
 import { ApiError } from "../common/http";
 import type { Cache } from "../common/redis";
+import { csvGrid } from "../shared/sheet";
 
 export const DAY = 86_400_000;
 
@@ -54,30 +55,7 @@ export async function limitVisitor(cache: Cache, req: Request, what: string, max
 
 /** Reads CSV with quotes; the separator is the comma, semicolon or tab the first line uses most. */
 export function parseCsv(text: string): string[][] {
-  const first = text.split(/\r?\n/, 1)[0];
-  const separator = [",", ";", "\t"].sort((a, b) => first.split(b).length - first.split(a).length)[0];
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') cell += text[++i];
-      else if (c === '"') quoted = false;
-      else cell += c;
-    } else if (c === '"') quoted = true;
-    else if (c === separator) {
-      row.push(cell.trim());
-      cell = "";
-    } else if (c === "\n") {
-      rows.push([...row, cell.trim()]);
-      row = [];
-      cell = "";
-    } else cell += c;
-  }
-  rows.push([...row, cell.trim()]);
-  return rows.filter((r) => r.some(Boolean));
+  return csvGrid(text).filter((r) => r.some(Boolean));
 }
 
 /** Years outside these are slips of the finger, such as 0026. */

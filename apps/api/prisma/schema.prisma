@@ -1325,6 +1325,27 @@ model catalog_product_additions {
   @@index([product_id])
 }
 
+/// One row for each file that was read in. The same key gives the same answer, however often it is sent.
+model bulk_import_runs {
+  id String @id @default(uuid())
+  organization_id String
+  entity String
+  idempotency_key String
+  mode String @default("upsert")
+  user_id String?
+  inserted Int @default(0)
+  updated Int @default(0)
+  failed Int @default(0)
+  /// What the screen guessed for each column, beside what the person said it is.
+  columns Json?
+  guessed_right Int?
+  result Json?
+  created_at DateTime @default(now())
+
+  @@unique([organization_id, entity, idempotency_key])
+  @@index([organization_id, created_at])
+}
+
 model catalog_import_mappings {
   id String @id @default(uuid())
   organization_id String

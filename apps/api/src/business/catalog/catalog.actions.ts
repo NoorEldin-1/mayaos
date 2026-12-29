@@ -7,6 +7,7 @@ import { registerAdditions } from "./additions";
 import { flag } from "./core";
 import { registerFields } from "./field.actions";
 import { AUTO_INVOICE, invoicingOf, setInvoicing } from "./invoicing";
+import { registerImport } from "./import.actions";
 import { registerProducts } from "./products";
 import { registerServices } from "./services";
 import { registerTaxonomy } from "./taxonomy.actions";
@@ -25,6 +26,7 @@ export class CatalogActions implements OnModuleInit {
     registerTaxonomy(this.registry, this.db);
     registerAdditions(this.registry, this.db);
     registerWarehouses(this.registry, this.db);
+    registerImport(this.registry, this.db);
     this.registry.register([
       defineAction({
         engine: "Catalog", module: "products", name: "invoicing.update", role: "ADMIN", risk: "risky", via: ["http"],

@@ -25,7 +25,7 @@ export interface Action<I extends z.ZodType = z.ZodType> {
   risk: "safe" | "risky" | "critical";
   via: readonly Via[];
   /** Only looks things up, so it leaves no line in the activity log. */
-  reads?: boolean;
+  reads?: boolean | ((input: z.output<I>) => boolean);
   input: I;
   run(ctx: ActionContext, input: z.output<I>): Promise<unknown>;
 }
@@ -69,8 +69,9 @@ export class ActionRegistry {
     if (!(await this.enabled(ctx.organizationId, action.module))) throw refuse("module_disabled", "This section is not enabled for your workspace.", { module: action.module });
     if (!action.via.includes(ctx.via)) throw refuse("UNKNOWN_ACTION", "Unknown action.");
     if (ctx.me && !hasRole(ctx.me.role, action.role)) throw refuse("permission_denied", "Insufficient permissions.");
-    const result = await action.run(ctx, parse(action.input, input));
-    if (!action.reads) {
+    const said = parse(action.input, input);
+    const result = await action.run(ctx, said);
+    if (!(typeof action.reads === "function" ? action.reads(said) : action.reads)) {
       const { id, label } = subjectOf(result);
       await this.events.record(ctx.organizationId, ctx.me?.user.id ?? null, action.name, action.module, id, label);
     }

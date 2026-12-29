@@ -10,6 +10,8 @@ export function setup(app: NestExpressApplication): void {
   // Traefik and the web service sit in front of the API.
   app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 2));
   app.disable("x-powered-by");
+  // A file of 5000 rows comes in one request. Nobody is known yet when a body is read, so only this address takes one that long.
+  app.useBodyParser("json", { limit: "12mb", type: (req) => Boolean((req as Request).originalUrl?.startsWith("/api/app/") && req.headers["content-type"]?.includes("application/json")) });
   app.useBodyParser("json", { limit: "2mb" });
   app.useBodyParser("urlencoded", { limit: "2mb", extended: true });
   app.useStaticAssets(join(uploadsDir(), "media"), { prefix: "/storage/media", index: false, maxAge: "30d" });

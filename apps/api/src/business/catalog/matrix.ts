@@ -33,8 +33,9 @@ const sorted = (coords: Record<string, string>) => Object.entries(coords).sort((
 export const signatureOf = (coords: Record<string, string>): string => sorted(coords).map(([k, v]) => `${k}=${v}`).join("|");
 
 /** CHAIR-001-BLAC-M: the code of the product and a word for each choice. A choice in Arabic becomes its place in the row. */
+export const stemOf = (sku: string | null, coords: Record<string, string>): string => [sku, ...sorted(coords).map(([, v], i) => v.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase() || `OPT${i + 1}`)].join("-");
 export async function skuFor(tx: Tx, org: string, product: Pick<products, "sku">, coords: Record<string, string>, planned: Set<string> = new Set()): Promise<string> {
-  const stem = [product.sku, ...sorted(coords).map(([, v], i) => v.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase() || `OPT${i + 1}`)].join("-");
+  const stem = stemOf(product.sku, coords);
   for (let n = 1; ; n++) {
     const sku = n === 1 ? stem : `${stem}-${n}`;
     if (!planned.has(sku.toLowerCase()) && !(await skuTaken(tx, org, sku))) return sku;

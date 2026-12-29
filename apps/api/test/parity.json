@@ -688,10 +688,6 @@
   "CallCenter:ingest_call",
   "CallCenter:list_calls",
   "CallCenter:save_agent_config",
-  "Catalog:import.forgetMapping",
-  "Catalog:import.mappings",
-  "Catalog:product.import",
-  "Catalog:service.import",
   "Collections:analyze_portfolio",
   "Collections:create_collection_plan",
   "Collections:detect_payment_intent",
@@ -1028,6 +1024,6 @@
   "Warehouse:zone_upsert",
   "Zoho:find_records",
   "Zoho:upsert_record"
-  ],
+ ],
  "skipped": {}
 }
