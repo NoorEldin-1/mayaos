@@ -1,11 +1,11 @@
 // The marketing page: what was published, campaigns, emails to customers and reports.
-import { api, button, day, dialog, expect, field, fill, go, kpi, panel, remove, row, submit, test, toast } from "./kit.mjs";
+import { api, BASE, button, day, dialog, expect, field, fill, go, kpi, panel, remove, row, submit, test, toast } from "./kit.mjs";
 
 const post = (page, text) => page.locator("main li").filter({ hasText: text });
 
 test("overview: numbers, what needs attention, and the way to it", async ({ open }) => {
   const page = await open("market");
-  await go(page, "/marketing");
+  await go(page, "/marketing#overview");
   await expect(kpi(page, "Posts published")).toContainText("5");
   await expect(kpi(page, "Engagement")).toContainText("65");
   await expect(panel(page, "Best posts").locator("li").first()).toContainText("Market post 1");
@@ -49,10 +49,9 @@ test("campaign: results from posts, visits and customers", async ({ open }) => {
   const page = await open("market");
   const visitor = await open(null, { ip: "10.9.0.1" });
   const [c] = (await (await go(page, "/marketing#campaigns"), api(page, "GET", "/api/marketing/campaigns"))).campaigns;
-  // The address itself is outside: only where it leads matters.
-  await visitor.route("https://example.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>Spring</title>" }));
-  await visitor.goto(`/go/${c.code}`);
-  expect(visitor.url()).toBe(`https://example.com/spring?utm_source=mayaos&utm_campaign=${c.code}`);
+  // The page itself is outside: only where the link leads matters.
+  const answer = await visitor.request.get(`${BASE}/go/${c.code}`, { maxRedirects: 0, headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0" } });
+  expect(answer.headers().location).toBe(`https://example.com/spring?utm_source=mayaos&utm_campaign=${c.code}`);
   await go(page, "/sales#contacts");
   await button(page, "Add a contact").click();
   await submit(page, { Name: "Nadia", Email: "nadia@example.com", "Came through campaign": "Spring" });
@@ -128,7 +127,7 @@ test("reports: make one, let AI sum it up, share it, stop sharing", async ({ ope
 test("composer: write a post with AI from a ready prompt", async ({ open }) => {
   const page = await open("market");
   await go(page, "/marketing#compose");
-  await page.getByRole("button", { name: "New post" }).first().click();
+  await page.getByRole("button", { name: "Schedule a post" }).first().click();
   await button(page, "Write with AI").click();
   await page.getByRole("group", { name: "Ready prompts" }).getByRole("button").first().click();
   await expect(field(page, "What is the post about?")).not.toHaveValue("");

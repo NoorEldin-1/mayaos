@@ -42,7 +42,7 @@ test("plans: a new price reaches the public page", async ({ open }) => {
 test("models and use: add one, test one, see the cost", async ({ open }) => {
   const page = await open("boss");
   await go(page, "/admin#models");
-  await button(page, "Add model").click();
+  await button(page, "Add model").first().click();
   await submit(page, { "Name at the AI service": "trial-model", "Dollars for a million tokens read": 1, "Dollars for a million tokens written": 2 });
   await search(page, "trial-model");
   await expect(row(page, "trial-model").first()).toContainText("$1 / $2");
@@ -57,12 +57,12 @@ test("models and use: add one, test one, see the cost", async ({ open }) => {
 test("prompts and legal texts: add, find, delete", async ({ open }) => {
   const page = await open("boss");
   await go(page, "/admin#prompts");
-  await button(page, "Add prompt").click();
+  await button(page, "Add prompt").first().click();
   await submit(page, { Title: "Friday offer", Text: "Write about our Friday offer" });
   await expect(row(page, "Friday offer").first()).toContainText("Ready prompt");
   await remove(page, "Delete Friday offer");
   await go(page, "/admin#legal");
-  await button(page, "Add text").click();
+  await button(page, "Add text").first().click();
   await submit(page, { Title: "Rent law", Text: "Three months." });
   await expect(row(page, "Rent law").first()).toBeVisible();
   await remove(page, "Delete Rent law");
@@ -72,13 +72,13 @@ test("settings: an announcement, an incident and a story appear where they shoul
   const page = await open("boss");
   await go(page, "/admin#settings");
   await expect(panel(page, "This server")).toBeVisible();
-  await button(page, "Report an incident").click();
+  await button(page, "Report an incident").first().click();
   await submit(page, { "Title in English": "Slow posts", "What happens, in English": "We are looking" });
   const visitor = await open(null, { ip: "10.9.0.4" });
   await go(visitor, "/status");
   await expect(visitor.getByRole("heading", { name: "Slow posts" })).toBeVisible();
   await remove(page, "Delete Slow posts");
-  await button(page, "Add story").click();
+  await button(page, "Add story").first().click();
   await fill(dialog(page), { Company: "Boss Coffee", "Their words, in English": "It works" });
   await dialog(page).locator('button[type="submit"]').click();
   await expect(dialog(page)).toBeHidden();
@@ -86,7 +86,7 @@ test("settings: an announcement, an incident and a story appear where they shoul
   await expect(visitor.getByText("Nile Studio")).toBeVisible();
   await expect(visitor.getByText("Boss Coffee")).toHaveCount(0);
   await remove(page, "Delete Boss Coffee");
-  await button(page, "Add announcement").click();
+  await button(page, "Add announcement").first().click();
   await submit(page, { "Title in English": "A new inbox" });
   await go(page, "/dashboard");
   await expect(page.getByText("A new inbox")).toBeVisible();

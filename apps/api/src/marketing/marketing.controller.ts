@@ -20,6 +20,7 @@ const ORDER: Record<string, Prisma.postsOrderByWithRelationInput> = {
   newest: { created_at: "desc" }, oldest: { created_at: "asc" }, published: { published_at: { sort: "desc", nulls: "last" } },
   reach: { metric: { reach: "desc" } }, likes: { metric: { likes: "desc" } }, comments: { metric: { comments: "desc" } },
 };
+const MEASURED = ["reach", "likes", "comments"];
 const language = z.enum(["ar", "en"]).default("ar");
 const day = z.string("Choose a date.").refine((v) => parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!);
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -41,6 +42,8 @@ export class MarketingController {
   @Get("content")
   async content(@Me() me: Actor, @Query() query: Record<string, unknown>) {
     const [q, state, channel, campaign, sort] = ["q", "state", "channel", "campaign", "sort"].map((k) => text(query[k]));
+    // Drafts and scheduled posts have no numbers to be ordered by.
+    const byNumbers = MEASURED.includes(sort) && (!state || state === "PUBLISHED");
     const [from, to] = [parseDay(text(query.from)), parseDay(text(query.to))];
     const where: Prisma.postsWhereInput = {
       organization_id: me.org.id,
@@ -50,11 +53,11 @@ export class MarketingController {
       ...(q ? { content: { contains: literal(cut(q.trim(), 100)), mode: "insensitive" } } : {}),
       ...(from || to ? { published_at: { ...(from ? { gte: from } : {}), ...(to ? { lt: addDays(to, 1) } : {}) } } : {}),
       // A post without numbers cannot be placed among those that have them.
-      ...(["reach", "likes", "comments"].includes(sort) ? { metric: { isNot: null } } : {}),
+      ...(byNumbers ? { metric: { isNot: null } } : {}),
     };
     const page = pageOf(query.page);
     const [rows, total, states] = await Promise.all([
-      this.db.posts.findMany({ where, orderBy: [ORDER[sort] ?? ORDER.newest, { id: "asc" }], skip: (page - 1) * 24, take: 24, include: { integration: true, metric: true } }),
+      this.db.posts.findMany({ where, orderBy: [(MEASURED.includes(sort) && !byNumbers ? null : ORDER[sort]) ?? ORDER.newest, { id: "asc" }], skip: (page - 1) * 24, take: 24, include: { integration: true, metric: true } }),
       this.db.posts.count({ where }),
       this.db.posts.groupBy({ by: ["state"], where: { organization_id: me.org.id }, _count: { _all: true } }),
     ]);

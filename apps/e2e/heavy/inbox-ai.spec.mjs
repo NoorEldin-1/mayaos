@@ -1,5 +1,5 @@
 // The AI in the inbox: the agent, a suggested reply, the reading of a conversation, and WhatsApp templates.
-import { api, button, dialog, expect, field, fill, go, test, toast } from "./kit.mjs";
+import { api, button, dialog, expect, field, fill, go, test } from "./kit.mjs";
 
 const start = async (page) => {
   await go(page, "/inbox");
@@ -31,8 +31,7 @@ test("the agent: switch it on, try it, stop it in one conversation", async ({ op
   const d = dialog(page);
   await fill(d, { "What it does": "Answers customers by itself" });
   await fill(d, { "Replies per conversation in a day": 3, "Message when a person must take over": "A colleague will write to you." });
-  await d.locator('button[type="submit"]').first().click();
-  await toast(page, "Saved");
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith("/api/inbox/agent") && r.request().method() === "PUT" && r.ok()), d.locator('button[type="submit"]').first().click()]);
   await field(d, "Question of a customer").fill("What are your opening hours?");
   await button(d, "Ask").click();
   await expect(d.getByRole("status")).toContainText("We open at nine.");

@@ -59,6 +59,7 @@ describe("marketing", () => {
     expect((await list("q=100%25")).data).toMatchObject([{ id: mine.id, metric: { likes: 9 }, integration: { name: "facebook" } }]);
     expect(JSON.stringify(await list("q=100%25"))).not.toContain("secret");
     expect((await list("sort=likes")).total).toBe(1);
+    expect((await list("sort=likes&state=QUEUE")).total).toBe(1);
     expect((await list(`channel=${second.id}`)).total).toBe(0);
     expect(await list("state=nonsense&page=-4&sort=__proto__")).toMatchObject({ total: 2 });
 
