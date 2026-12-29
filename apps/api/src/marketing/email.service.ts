@@ -5,8 +5,9 @@ import { settingsOf } from "../business/support";
 import { randomString } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, cut } from "../common/http";
-import { appUrl, MailService } from "../mail/mail.service";
+import { appUrl } from "../mail/mail.service";
 import { escapeHtml } from "../mail/templates";
+import { ChannelSender } from "../messaging/sender.service";
 
 /** Sent in each minute, so the mail server is never flooded. */
 const A_MINUTE = 60;
@@ -62,7 +63,7 @@ ${parts.join("\n")}
 export class EmailCampaigns {
   private readonly log = new Logger("email-campaigns");
 
-  constructor(private readonly db: Db, private readonly mail: MailService, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly sender: ChannelSender, private readonly events: Events) {}
 
   /** Who would get it, each address once, without those who asked to stop. */
   async recipients(organizationId: string, audience: Audience) {
@@ -92,14 +93,17 @@ export class EmailCampaigns {
   }
 
   async test(org: organizations, email: email_campaigns, to: { name: string; email: string }): Promise<void> {
-    this.require();
+    await this.require(org.id);
     const from = this.sender(org, await settingsOf(this.db, org.id));
-    await this.mail.campaign(to.email, `[Test] ${named(email.subject, to.name)}`, emailHtml(email, { name: to.name, token: "test" }, from), { from: from.name });
+    const outcome = await this.sender.send(
+      org.id, "email", to.email, { subject: `[Test] ${named(email.subject, to.name)}`, body: named(email.body, to.name), html: emailHtml(email, { name: to.name, token: "test" }, from), from_name: from.name }, { reply: true, byPerson: true },
+    );
+    if (!outcome.sent) throw new ApiError(502, outcome.error!);
   }
 
   /** Fixes the list of people now and starts, or waits for the chosen time. */
   async start(email: email_campaigns, at: Date | null): Promise<email_campaigns> {
-    this.require();
+    await this.require(email.organization_id);
     if (!["draft", "scheduled"].includes(email.status)) throw new ApiError(422, "This email was already sent.");
     if (!(await this.recipients(email.organization_id, (email.audience ?? {}) as Audience)).people.length) throw new ApiError(422, "Nobody in this audience can receive an email.");
     return this.db.email_campaigns.update({ where: { id: email.id }, data: { status: "scheduled", scheduled_at: at ?? new Date(), error: null } });
@@ -124,7 +128,7 @@ export class EmailCampaigns {
 
   private async next(email: email_campaigns): Promise<void> {
     const org = await this.db.organizations.findFirst({ where: { id: email.organization_id } });
-    if (!org || org.suspended_at || !this.mail.ready) return;
+    if (!org || org.suspended_at || !(await this.sender.enabled()) || !(await this.sender.emailReady(org.id))) return;
     const from = this.sender(org, await settingsOf(this.db, org.id));
     const author = email.user_id ? await this.db.users.findFirst({ where: { id: email.user_id } }) : null;
     const batch = await this.db.email_sends.findMany({ where: { email_id: email.id, status: "pending" }, orderBy: { id: "asc" }, take: A_MINUTE });
@@ -136,12 +140,13 @@ export class EmailCampaigns {
         await this.db.email_sends.update({ where: { id: send.id }, data: { status: "skipped" } });
         continue;
       }
-      try {
-        await this.mail.campaign(send.email, named(email.subject, send.name), emailHtml(email, send, from), { from: from.name, replyTo: author?.email, unsubscribe: appUrl(`/api/public/email/${send.token}/one-click`) });
-        await this.db.email_sends.update({ where: { id: send.id }, data: { status: "sent", sent_at: new Date() } });
-      } catch (e) {
-        await this.db.email_sends.update({ where: { id: send.id }, data: { status: "failed", error: cut((e as Error).message, 500) } });
-      }
+      // A person chose the time, so the night does not hold it back; the limit for each customer still does.
+      const outcome = await this.sender.send(
+        org.id, "email", send.email,
+        { subject: named(email.subject, send.name), body: named(email.body, send.name), html: emailHtml(email, send, from), from_name: from.name, reply_to: author?.email, unsubscribe: appUrl(`/api/public/email/${send.token}/one-click`) },
+        { ignoreQuiet: true, key: `campaign:${send.id}` },
+      );
+      await this.db.email_sends.update({ where: { id: send.id }, data: outcome.sent ? { status: "sent", sent_at: new Date() } : { status: "failed", error: cut(outcome.error!, 500) } });
       // Someone pressed stop.
       if (!(await this.db.email_campaigns.count({ where: { id: email.id, status: "sending" } }))) return;
     }
@@ -151,8 +156,8 @@ export class EmailCampaigns {
     if (count) await this.events.tellAdmins(email.organization_id, "email_sent", failed ? `The email "${email.name}" was sent; ${failed} could not be delivered` : `The email "${email.name}" was sent`, "/marketing#email");
   }
 
-  private require(): void {
-    if (!this.mail.ready) throw new ApiError(422, "Sending email is not set up on this platform yet. Your draft is saved and ready.");
+  private async require(organizationId: string): Promise<void> {
+    if (!(await this.sender.emailReady(organizationId))) throw new ApiError(422, "Sending email is not set up yet. Add your mail server in Settings. Your draft is saved and ready.");
   }
 
   private sender(org: organizations, settings: business_settings) {

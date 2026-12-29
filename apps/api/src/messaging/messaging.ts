@@ -12,10 +12,24 @@ export interface Outgoing {
   attachments?: { url: string; kind?: string | null }[] | null;
   /** An approved WhatsApp template; `body` then holds the text the customer will see. */
   template?: { name: string; language: string; values: string[] };
+  /** A private answer to a comment, instead of a message to a person. */
+  comment_id?: string;
+  subject?: string;
+  /** The designed version of an email. */
+  html?: string;
+  from_name?: string;
+  reply_to?: string;
+  unsubscribe?: string;
+  in_reply_to?: string;
+  references?: string;
+  thread_id?: string;
 }
 export interface SendResult {
   id: string | null;
   error: string | null;
+  code?: string | null;
+  /** Meta gives the real id of the person after a private answer to a comment. */
+  recipient?: string | null;
 }
 export const NOTHING: SendResult = { id: null, error: "Nothing to send." };
 
@@ -40,7 +54,9 @@ export interface Messaging {
 export const isMessaging = (provider: Provider): provider is Provider & Messaging => "sendMessage" in provider;
 
 export function sent(res: GraphResponse, id: (json: Json) => string | undefined): SendResult {
-  return res.ok ? { id: id(res.json) ?? null, error: null } : { id: null, error: res.json.error?.message ?? "Send failed." };
+  if (res.ok) return { id: id(res.json) ?? null, error: null, recipient: res.json.recipient_id ?? null };
+  const { code, error_subcode, error_user_title, message } = (res.json.error ?? {}) as Json;
+  return { id: null, error: error_user_title ?? message ?? "Send failed.", code: String(code ?? error_subcode ?? "") || null };
 }
 
 /** Reads the latest conversations of a Page or an Instagram account. */
@@ -75,7 +91,7 @@ export async function sendOneByOne(url: string, token: string | null, contact: C
   if (message.body) parts.push({ text: message.body });
   let last = NOTHING;
   for (const part of parts) {
-    last = sent(await postWithToken(url, token, { recipient: { id: contact.contact_id }, ...options.extra, message: part }), (j) => j.message_id);
+    last = sent(await postWithToken(url, token, { recipient: message.comment_id ? { comment_id: message.comment_id } : { id: contact.contact_id }, ...options.extra, message: part }), (j) => j.message_id);
     if (last.error) return last;
   }
   return last;

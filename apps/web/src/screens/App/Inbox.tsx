@@ -11,7 +11,8 @@ import {
 } from '@components/Inbox/parts';
 import { AgentBar, AiInsights, SuggestButton, Templates } from '@components/Inbox/ai';
 import { useTranslation } from '@hooks/useTranslation';
-import { useDialogs } from '@/modules/kit';
+import { useDialogs, useWords } from '@/modules/kit';
+import { localize } from '@/modules/messages';
 import { cn } from '@/lib/utils';
 
 /*
@@ -167,7 +168,7 @@ function Attachment({ url, kind, outbound }: { url: string; kind?: string; outbo
 /* ------------------------------------------------------------------- page */
 
 export default function Inbox() {
-    const { t } = useTranslation();
+    const { t, lang } = useTranslation();
 
     const [accounts, setAccounts]           = useState<Account[]>([]);
     const [labelSet, setLabelSet]           = useState<string[]>([]);
@@ -387,7 +388,7 @@ export default function Inbox() {
             const msg = axios.isAxiosError(e)
                 ? (e.response?.data as { message?: { error?: string } })?.message?.error
                 : null;
-            setError(msg || t('inbox.sendFailed'));
+            setError(msg ? localize(msg, lang) : t('inbox.sendFailed'));
             setMessages(prev => prev.map(m =>
                 m.id === tempId ? { ...m, status: 'failed', error: msg ?? null } : m));
         }
@@ -898,7 +899,7 @@ export default function Inbox() {
                                                                 {out && (m.status === 'failed' ? (
                                                                     <span className="flex items-center gap-0.5 font-medium text-error">
                                                                         <AlertCircle className="size-3" />
-                                                                        <span dir="auto">{t('inbox.notDelivered') + (m.error ? ` — ${m.error}` : '')}</span>
+                                                                        <span dir="auto">{t('inbox.notDelivered') + (m.error ? ` — ${localize(m.error, lang)}` : '')}</span>
                                                                     </span>
                                                                 ) : m.status === 'sending' ? (
                                                                     <Clock className="size-3" />
@@ -1138,7 +1139,7 @@ function ComposeModal({ conversations, onClose, onSent }: {
     onClose: () => void;
     onSent: () => void;
 }) {
-    const { t } = useTranslation();
+    const { t, tr, lang } = useWords();
     const [query, setQuery]     = useState('');
     const [picked, setPicked]   = useState<string[]>([]);
     const [body, setBody]       = useState('');
@@ -1170,10 +1171,12 @@ function ComposeModal({ conversations, onClose, onSent }: {
                 conversation_ids: picked,
                 body: body.trim(),
             });
-            const results: { status: string }[] = res.data.results ?? [];
-            const failed = results.filter(r => r.status === 'failed').length;
+            const results: { status: string; error: string | null }[] = res.data.results ?? [];
+            const lost = results.filter(r => r.status === 'failed');
+            const failed = lost.length;
             if (failed === 0) { onSent(); return; }
-            setResult(`${results.length - failed}/${results.length} sent.`);
+            const why = lost.find(r => r.error)?.error;
+            setResult(`${tr(`${results.length - failed} of ${results.length} sent.`, `أُرسل ${results.length - failed} من ${results.length}.`)}${why ? ` ${localize(why, lang)}` : ''}`);
         } catch {
             setResult(t('inbox.sendFailed'));
         } finally {

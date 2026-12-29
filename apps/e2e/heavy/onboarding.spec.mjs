@@ -20,7 +20,7 @@ const first = { Industry: "Restaurants, food and drinks", Country: "Egypt" };
 async function answerAll(page) {
   for (const tab of await page.getByRole("tab").all()) {
     await tab.click();
-    for (const q of await page.locator('main div.min-w-0[role="group"]').all()) {
+    for (const q of await page.locator('main [data-question]').all()) {
       for (const radios of await q.getByRole("radiogroup").all()) await radios.locator("label").first().click();
       for (const many of await q.locator('[role="group"]').all()) await many.getByRole("button").first().click();
       for (const list of await q.locator("select").all()) await list.selectOption({ index: 1 });

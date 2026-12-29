@@ -132,9 +132,17 @@ describe("inbox", () => {
     const { b, org } = await h.signedIn();
     const card = await messenger(org.id);
     const conversation = await h.db.conversations.create({ data: { organization_id: org.id, integration_id: card.id, channel: "messenger", contact_id: "cust" } });
-    fake(() => ({ status: 400, error: { message: "Outside the allowed window" } }));
+    const calls = fake(() => ({ status: 400, error: { code: 10, message: "Outside the allowed window" } }));
+    // Nobody wrote in the last 24 hours: the network is not even asked.
+    const late = await b.post(`/api/inbox/conversations/${conversation.id}/messages`, { body: "late" }).expect(502);
+    expect(late.body.message).toMatchObject({ status: "failed", error_code: "outside_24h_window", error: "The 24-hour reply window is closed. The customer has to write first." });
+    expect(calls).toHaveLength(0);
+    await h.db.conversations.update({ where: { id: conversation.id }, data: { window_expires_at: new Date(Date.now() + 60_000) } });
     const res = await b.post(`/api/inbox/conversations/${conversation.id}/messages`, { body: "late" }).expect(502);
-    expect(res.body.message).toMatchObject({ status: "failed", error: "Outside the allowed window" });
+    expect(res.body.message).toMatchObject({ status: "failed", error_code: "send_error", error: "It was sent outside the allowed time. The customer has to write first." });
+    expect(await h.db.send_log.findMany({ orderBy: { created_at: "asc" }, select: { status: true, reason: true, error_code: true, message_id: true } })).toEqual([
+      { status: "blocked", reason: "outside_24h_window", error_code: null, message_id: late.body.message.id }, { status: "failed", reason: "send_error", error_code: "10", message_id: res.body.message.id },
+    ]);
     expect((await h.db.conversations.findUniqueOrThrow({ where: { id: conversation.id } })).last_message_preview).toBeNull();
   });
 

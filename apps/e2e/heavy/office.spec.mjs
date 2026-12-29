@@ -1,4 +1,4 @@
-import { button, day, expect, field, fill, go, kpi, needs, panel, remove, row, search, submit, test, toast } from "./kit.mjs";
+import { button, day, dialog, expect, field, fill, go, kpi, needs, panel, remove, row, search, submit, test, toast } from "./kit.mjs";
 
 test("business details: refuse, save, and use them elsewhere", async ({ open }) => {
   const page = await open("office");
@@ -166,4 +166,34 @@ test("usage: counts, periods, and a limit that really stops the AI", async ({ op
   await go(page, "/ai-agent");
   await ask(page, "One more question");
   await expect(page.getByText("You said: One more question")).toBeVisible();
+});
+
+test("mail server: refuse, save, test, and take it away again", async ({ open }) => {
+  const page = await open("office");
+  await go(page, "/settings#email");
+  await expect(page.getByText("Not set up", { exact: true })).toBeVisible();
+  page.allowed.add(422);
+  const own = { Server: "127.0.0.1", "User name": "shop", Password: "secret-word", "Sender address": "shop@example.com" };
+  await fill(page, own);
+  await button(page, "Save").click();
+  await expect(page.getByText("This server address is not allowed.", { exact: false })).toBeVisible();
+  // An address kept for examples: allowed, and nobody answers there.
+  await fill(page, { Server: "203.0.113.5" });
+  await button(page, "Save").click();
+  await toast(page, "Saved. Send a test email to start using it.");
+  await expect(page.getByText("Not tested yet")).toBeVisible();
+  await expect(field(page, "Password")).toHaveValue("");
+  await button(page, "Send test").click();
+  await expect(page.getByText("The mail server did not accept the test.", { exact: false }).first()).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(field(page, "Server")).toHaveValue("203.0.113.5");
+  await expect(page.getByText("Not tested yet")).toBeVisible();
+  await button(page, "Remove").click();
+  await button(dialog(page), "Remove").click();
+  await expect(page.getByText("Not set up", { exact: true })).toBeVisible();
+
+  const member = await open("office-staff");
+  await go(member, "/settings");
+  await expect(member.getByRole("tab", { name: "Team" })).toBeVisible();
+  await expect(member.getByRole("tab", { name: "Email" })).toHaveCount(0);
 });

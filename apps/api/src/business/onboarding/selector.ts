@@ -82,6 +82,9 @@ export function select(scene1: Answers, scene2: Answers, plan: Record<Axis, numb
       need--;
     }
   }
+  // Questions left out for this business can leave the list short: the subjects that matter most to it fill the gap.
+  const spare = AXES.flatMap((axis) => BANK.filter((q) => q.axis === axis && !chosen.has(q.id) && !skip.includes(q.id))).sort((a, b) => plan[b.axis] - plan[a.axis]);
+  for (const q of spare.slice(0, Math.max(0, MIN_TOTAL - chosen.size))) chosen.add(q.id);
   return BANK.filter((q) => chosen.has(q.id));
 }
 

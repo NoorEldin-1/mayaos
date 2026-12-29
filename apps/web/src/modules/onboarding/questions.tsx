@@ -151,12 +151,14 @@ export function QuestionField({ q, value, onChange, onEnhance }: { q: Question; 
     else if (q.type === 'contacts') control = <Contacts value={value} onChange={onChange} labelled={label} />;
     else if (q.type === 'textarea') control = <textarea {...words} rows={3} maxLength={4000} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2 leading-relaxed')} />;
     else control = <input {...words} type={q.type === 'url' ? 'url' : 'text'} dir={q.type === 'url' ? 'ltr' : 'auto'} maxLength={500} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', q.type === 'url' && 'rtl:text-right')} />;
+    // One box says its own name. A group around it would only say it twice.
+    const single = ['text', 'textarea', 'url'].includes(q.type) || (q.type === 'single_select' && q.options!.length > 6);
     const improve = async () => {
         setBetter(true);
         try { await onEnhance!(); } finally { setBetter(false); }
     };
     return (
-        <div role="group" aria-labelledby={label} className={cn('min-w-0 space-y-2', q.wide && 'sm:col-span-2')}>
+        <div data-question={q.id} role={single ? undefined : 'group'} aria-labelledby={single ? undefined : label} className={cn('min-w-0 space-y-2', q.wide && 'sm:col-span-2')}>
             <div className="flex items-end justify-between gap-3">
                 <p id={label} dir="auto" className="text-pretty text-sm font-medium text-carbon-800">{say(q.label)}{q.required && <span className="text-carbon-400" aria-hidden> *</span>}</p>
                 {q.enhance && onEnhance && <Button type="button" size="sm" variant="secondary" loading={better} disabled={!String(value ?? '').trim()} onClick={() => void improve()}>{!better && <Sparkles size={14} />}{tr('Improve', 'تحسين')}</Button>}

@@ -7,7 +7,8 @@ import { randomString } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, cut, found, parse } from "../common/http";
 import { Cache } from "../common/redis";
-import { MailService } from "../mail/mail.service";
+import { ticketHtml } from "../mail/mail.service";
+import { ChannelSender } from "../messaging/sender.service";
 import { OutboundService } from "../messaging/outbound.service";
 import { Events } from "./events";
 import { KnowledgeService } from "./knowledge/knowledge.service";
@@ -22,7 +23,7 @@ const DONE = ["solved", "closed"];
 export class SupportController {
   constructor(
     private readonly db: Db, private readonly records: RecordsService, private readonly support: SupportService, private readonly outbound: OutboundService,
-    private readonly mail: MailService, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events, private readonly documents: KnowledgeService,
+    private readonly sender: ChannelSender, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events, private readonly documents: KnowledgeService,
   ) {}
 
   @Get("summary")
@@ -72,7 +73,7 @@ export class SupportController {
       this.db.support_messages.findMany({ where: { ticket_id: id, organization_id: me.org.id }, orderBy: { created_at: "asc" } }),
       ticket.conversation_id ? this.db.messages.findMany({ where: { conversation_id: ticket.conversation_id, organization_id: me.org.id }, orderBy: { created_at: "desc" }, take: 20, select: { id: true, direction: true, body: true, type: true, created_at: true } }) : [],
     ]);
-    return { ticket, messages, conversation: conversation.reverse(), email_ready: this.mail.ready };
+    return { ticket, messages, conversation: conversation.reverse(), email_ready: await this.sender.emailReady(me.org.id) };
   }
 
   /** Answers where the customer wrote: the inbox, else by email. `delivered` says what really happened. */
@@ -88,10 +89,12 @@ export class SupportController {
         const message = await this.outbound.deliver(conversation, { body: data.body }, me.user.id);
         if (message.status === "failed") throw new ApiError(502, message.error ?? "Send failed.");
         delivered = "inbox";
-      } else if (ticket.contact_email && this.mail.ready) {
-        await this.mail.ticketReply(ticket.contact_email, me.org.name, ticket.number, ticket.subject, data.body).catch(() => {
-          throw new ApiError(502, "The email could not be sent.");
-        });
+      } else if (ticket.contact_email && (await this.sender.emailReady(me.org.id))) {
+        const outcome = await this.sender.send(
+          me.org.id, await this.sender.emailChannel(me.org.id), ticket.contact_email,
+          { subject: `[#${ticket.number}] ${ticket.subject}`, body: data.body, html: ticketHtml(me.org.name, ticket.number, data.body) }, { reply: true, byPerson: true },
+        );
+        if (!outcome.sent) throw new ApiError(502, outcome.error!);
         delivered = "email";
       }
     }

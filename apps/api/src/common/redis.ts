@@ -39,6 +39,11 @@ export class Cache implements OnModuleDestroy {
     return count;
   }
 
+  /** The running total, without counting. */
+  async hits(key: string): Promise<number> {
+    return Number((await this.redis.get(`maya:hit:${key}`)) ?? 0);
+  }
+
   /** Runs `work` only if nobody else holds the lock; returns null when somebody does. */
   async withLock<T>(key: string, seconds: number, work: () => Promise<T>): Promise<T | null> {
     const name = `maya:lock:${key}`;

@@ -15,6 +15,13 @@ export function isPrivateAddress(address: string): boolean {
   return blocked.check(address, isIP(address) === 6 ? "ipv6" : "ipv4");
 }
 
+/** A public address of a server, or null. Connect to the address itself, so the name cannot lead elsewhere a moment later. */
+export async function publicAddress(host: string): Promise<string | null> {
+  const found = await lookup(host, { all: true }).catch(() => []);
+  if (!found.length || found.some((a) => isPrivateAddress(a.address))) return null;
+  return (found.find((a) => a.family === 4) ?? found[0]).address;
+}
+
 /** Rejects URLs that are not public http(s) addresses. */
 export async function assertSafeUrl(url: string): Promise<void> {
   let parsed: URL;

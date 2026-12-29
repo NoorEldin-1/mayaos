@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
+import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Back, Badge, Empty, FieldBox, inputClass, Loading, Option, patch, post, Records, Row, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from '../kit';
 import { CONTACT_STATUS, SOURCES } from '../shared';
@@ -128,7 +129,7 @@ function Editor({ email, campaigns, ready, onBack, onSaved }: { email: Row | nul
                 </div>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
-                {!ready && <p className="me-auto max-w-md text-pretty text-xs text-carbon-500">{tr('Sending opens once email is set up on the platform. Until then your drafts are kept here.', 'يُتاح الإرسال بعد إعداد البريد على المنصة. وحتى ذلك الحين تُحفظ مسوداتك هنا.')}</p>}
+                {!ready && <p className="me-auto max-w-md text-pretty text-xs text-carbon-500">{tr('Sending opens once your mail server is added in Settings. Until then your drafts are kept here.', 'يُتاح الإرسال بعد إضافة خادم بريدك من الإعدادات. وحتى ذلك الحين تُحفظ مسوداتك هنا.')}</p>}
                 <Button variant="secondary" loading={busy === 'save'} disabled={!form.subject.trim() || !form.body.trim()} onClick={() => void save().then((r) => r && onSaved(r.id))}>{tr('Save draft', 'حفظ المسودة')}</Button>
                 <Button variant="secondary" loading={busy === 'test'} disabled={!ready || !form.subject.trim() || !form.body.trim()} onClick={test}>{tr('Send me a test', 'أرسل لي نسخة تجريبية')}</Button>
                 <Button disabled={!ready || !form.subject.trim() || !form.body.trim()} onClick={send}><Send size={16} />{tr('Send', 'إرسال')}</Button>
@@ -181,7 +182,7 @@ export default function Emails() {
     if (open) return <Results id={open.id} onBack={back} />;
     return (
         <div className="space-y-5">
-            {!status.ready && <p role="note" className="rounded-xl border border-warning-border bg-warning-bg px-4 py-3 text-body-sm">{tr('Email sending is not set up on this platform yet. You can write emails and choose who gets them; the send button opens as soon as it is set up.', 'إرسال البريد غير مُعد على المنصة بعد. يمكنك كتابة الرسائل واختيار من يستلمها، ويُفتح زر الإرسال فور إعداده.')}</p>}
+            {!status.ready && <p role="note" className="rounded-xl border border-warning-border bg-warning-bg px-4 py-3 text-body-sm">{tr('Email sending is not set up yet. You can write emails and choose who gets them; the send button opens as soon as it is set up.', 'إرسال البريد غير مُعد بعد. يمكنك كتابة الرسائل واختيار من يستلمها، ويُفتح زر الإرسال فور إعداده.')} <Link href="/settings#email" className="font-medium underline underline-offset-2">{tr('Add your mail server', 'أضف خادم بريدك')}</Link></p>}
             {status.ready && !status.has_address && <p role="note" className="rounded-xl border border-carbon-200 bg-card px-4 py-3 text-body-sm text-carbon-600">{tr('Many countries want the address of the business in every marketing email. Add it in Google Scoring, under business details.', 'تشترط دول كثيرة ذكر عنوان النشاط في كل رسالة تسويقية. أضفه من تقييم جوجل ضمن بيانات النشاط.')}</p>}
             <div className="grid grid-cols-2 gap-3">
                 <KpiCard accent="neutral" label={tr('Customers you can write to', 'عملاء يمكن مراسلتهم')} value={num(status.reachable)} />

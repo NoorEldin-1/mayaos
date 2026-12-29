@@ -758,6 +758,8 @@ model messages {
   attachments         Json?
   status              String        @default("sent")
   error               String?
+  error_code          String?
+  meta                Json?
   sent_at             DateTime?
   by_ai Boolean @default(false)
   created_at          DateTime?     @default(now())
@@ -766,6 +768,39 @@ model messages {
 
   @@index([conversation_id, created_at])
   @@index([provider_message_id])
+}
+
+model send_log {
+  id                  String   @id @default(uuid())
+  organization_id     String
+  channel             String
+  recipient           String
+  status              String
+  reason              String?
+  error_code          String?
+  detail              String?
+  provider_message_id String?
+  message_id          String?
+  duration_ms         Int?
+  created_at          DateTime @default(now())
+
+  @@index([organization_id, created_at])
+  @@index([message_id])
+}
+
+model mail_settings {
+  organization_id String    @id
+  host            String
+  port            Int       @default(587)
+  encryption      String    @default("tls")
+  username        String?
+  password        String?
+  from_address    String
+  from_name       String?
+  is_active       Boolean   @default(false)
+  verified_at     DateTime?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
 }
 
 // ───── Business modules (src/business) ─────

@@ -6,6 +6,23 @@ import { button, code, escapeHtml, layout, muted, paragraph, rawUrl } from "./te
 const BRAND = "Kha Marketing";
 export const appUrl = (path = ""): string => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "") + path;
 
+export interface LetterExtras {
+  text?: string;
+  replyTo?: string;
+  unsubscribe?: string;
+  inReplyTo?: string;
+  references?: string;
+}
+
+export const letter = (from: { name: string; address: string }, to: string, subject: string, html: string, { unsubscribe, ...rest }: LetterExtras) => ({
+  from, to, subject: subject.replace(/[\r\n]+/g, " "), html, ...rest,
+  ...(unsubscribe ? { headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+});
+
+export const ticketHtml = (organization: string, number: number, body: string): string =>
+  layout(escapeHtml(organization), [paragraph(escapeHtml(body).replace(/\n/g, "<br>")), muted(`Ticket #${number}`)], "light");
+export const plainHtml = (organization: string, body: string): string => layout(escapeHtml(organization), [paragraph(escapeHtml(body).replace(/\n/g, "<br>"))], "light");
+
 @Injectable()
 export class MailService {
   private readonly log = new Logger("mail");
@@ -79,18 +96,11 @@ export class MailService {
     return this.transport !== null;
   }
 
-  async ticketReply(to: string, organization: string, number: number, subject: string, body: string): Promise<void> {
-    await this.send(to, `[#${number}] ${subject}`.replace(/[\r\n]+/g, " "), layout(escapeHtml(organization), [paragraph(escapeHtml(body).replace(/\n/g, "<br>")), muted(`Ticket #${number}`)], "light"));
-  }
-
-  /** An email of a workspace to its own customers: its name, its answers address, and a way to stop. */
-  async campaign(to: string, subject: string, html: string, { from, replyTo, unsubscribe }: { from: string; replyTo?: string; unsubscribe?: string }): Promise<void> {
+  /** An email of a workspace to its own customers, sent by the platform: its name, its answers address, and a way to stop. */
+  async campaign(to: string, subject: string, html: string, { from, ...rest }: { from: string } & LetterExtras): Promise<void> {
     if (!this.transport) throw new Error("SMTP_HOST is not set.");
     const address = /<([^>]+)>/.exec(process.env.MAIL_FROM ?? "")?.[1] ?? process.env.MAIL_FROM ?? "";
-    await this.transport.sendMail({
-      from: { name: from, address }, to, replyTo, subject: subject.replace(/[\r\n]+/g, " "), html,
-      ...(unsubscribe ? { headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
-    });
+    await this.transport.sendMail(letter({ name: from, address }, to, subject, html, rest));
   }
 
   /** Sends without making the caller wait; a failure is only logged. */

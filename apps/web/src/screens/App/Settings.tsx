@@ -7,7 +7,9 @@ import AppLayout from '@components/Layout/AppLayout';
 import PageHeader from '@components/UI/PageHeader';
 import Tabs from '@components/UI/Tabs';
 import { useTranslation } from '@hooks/useTranslation';
+import MailServer from '@/modules/mail-server';
 import Team from '@/modules/team';
+import { useIsAdmin } from '@/modules/kit';
 
 interface OrgSettings {
     id: string;
@@ -28,9 +30,9 @@ interface NotificationPrefs {
     };
 }
 
-type Tab = 'general' | 'team' | 'notifications' | 'tokens';
+type Tab = 'general' | 'team' | 'email' | 'notifications' | 'tokens';
 
-const isTab = (v: string): v is Tab => v === 'general' || v === 'team' || v === 'notifications' || v === 'tokens';
+const isTab = (v: string): v is Tab => v === 'general' || v === 'team' || v === 'email' || v === 'notifications' || v === 'tokens';
 
 interface ApiToken {
     id:             number;
@@ -61,6 +63,7 @@ const readTabFromHash = (): Tab => {
 
 export default function Settings() {
     const { t } = useTranslation();
+    const admin = useIsAdmin();
     const [settings, setSettings] = useState<OrgSettings | null>(null);
     const [tab, setTabState]      = useState<Tab>(readTabFromHash);
     const [saving, setSaving]     = useState(false);
@@ -183,7 +186,7 @@ export default function Settings() {
 
                 {/* Tabs */}
                 <Tabs
-                    tabs={(['general', 'team', 'notifications', 'tokens'] as const).map(key => ({
+                    tabs={(['general', 'team', 'email', 'notifications', 'tokens'] as const).filter(key => key !== 'email' || admin).map(key => ({
                         key,
                         label: t(`settings.tab.${key}`),
                     }))}
@@ -296,6 +299,8 @@ export default function Settings() {
                 )}
 
                 {tab === 'team' && <Team />}
+
+                {tab === 'email' && <MailServer />}
 
                 {tab === 'tokens' && (
                     <div className="flex flex-col gap-[16px] max-w-[900px]">

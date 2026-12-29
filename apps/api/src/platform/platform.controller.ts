@@ -188,7 +188,7 @@ export class PlatformController {
     const data = parse(
       z.object({
         registration_open: z.boolean(), maintenance: z.boolean(), maintenance_message: z.string().max(500).nullable(), support_email: z.email("The email field must be a valid email address.").max(255).nullable(),
-        ai_enabled: z.boolean(), text_model: model, reasoning_model: model, image_model: model, feature_models: z.partialRecord(z.enum(FEATURES), z.string().max(100)),
+        send_enabled: z.boolean(), ai_enabled: z.boolean(), text_model: model, reasoning_model: model, image_model: model, feature_models: z.partialRecord(z.enum(FEATURES), z.string().max(100)),
         ai_emergency_stop: z.boolean(), ai_global_daily_usd: dollars, ai_rate_limit_per_min: perMinute, module_caps: z.partialRecord(z.enum(MODULE_KEYS), z.coerce.number().min(0).max(1e6)),
         ai_auto_switch: z.boolean(), ai_auto_switch_at: z.coerce.number().int().min(1).max(100), ai_economy_text_model: model, ai_economy_image_model: model, ai_markup: z.coerce.number().min(0).max(100),
       }).partial(),

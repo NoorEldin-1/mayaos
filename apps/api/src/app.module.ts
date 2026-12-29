@@ -29,6 +29,9 @@ import { PageInsightsController } from "./insights/page-insights.controller";
 import { PageInsightsService } from "./insights/page-insights.service";
 import { UpkeepService } from "./insights/upkeep.service";
 import { MailService } from "./mail/mail.service";
+import { WorkspaceMail } from "./mail/workspace-mail.service";
+import { ChannelSender } from "./messaging/sender.service";
+import { MailSettingsController } from "./workspace/mail-settings.controller";
 import { MediaController } from "./media/media.controller";
 import { MediaService } from "./media/media.service";
 import { AnalyticsController } from "./posts/analytics.controller";
@@ -64,6 +67,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     SocialController,
     TeamController,
     SettingsController,
+    MailSettingsController,
     ProfileController,
     NotificationController,
     TokensController,
@@ -94,6 +98,8 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     { provide: Db, useFactory: createDb },
     Cache,
     MailService,
+    WorkspaceMail,
+    ChannelSender,
     SessionService,
     AuthService,
     NotificationService,

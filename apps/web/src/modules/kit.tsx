@@ -275,7 +275,7 @@ export const inputClass = 'w-full min-w-0 rounded-lg border border-carbon-200 bg
 export interface Field {
     name: string;
     label: Words;
-    type?: 'text' | 'textarea' | 'number' | 'date' | 'moment' | 'select' | 'switch' | 'email' | 'tel' | 'url' | 'ref' | 'member' | 'custom';
+    type?: 'text' | 'textarea' | 'number' | 'date' | 'moment' | 'select' | 'switch' | 'email' | 'password' | 'tel' | 'url' | 'ref' | 'member' | 'custom';
     options?: readonly Option[];
     /** Section whose rows are offered. */
     from?: string;
@@ -347,8 +347,8 @@ export function FieldBox({ field, value, onChange, error, all = {} }: { field: F
     else if (field.type === 'textarea') control = <textarea {...common} dir="auto" rows={field.rows ?? 4} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2 leading-relaxed')} />;
     else {
         const type = field.type === 'moment' ? 'datetime-local' : (field.type ?? 'text');
-        const latin = ['email', 'tel', 'url'].includes(type);
-        control = <input {...common} type={type} dir={latin ? 'ltr' : type === 'text' ? 'auto' : undefined} step={type === 'number' ? (field.step ?? 'any') : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', latin && 'rtl:text-right')} />;
+        const latin = ['email', 'tel', 'url', 'password'].includes(type);
+        control = <input {...common} type={type} autoComplete={type === 'password' ? 'new-password' : undefined} dir={latin ? 'ltr' : type === 'text' ? 'auto' : undefined} step={type === 'number' ? (field.step ?? 'any') : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', latin && 'rtl:text-right')} />;
     }
     return (
         <div className={cn('min-w-0 space-y-1.5', !field.half && 'sm:col-span-2')}>

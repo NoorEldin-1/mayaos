@@ -230,6 +230,7 @@ function General() {
                     key={JSON.stringify(settings)} initial={settings} keepEmpty
                     fields={[
                         { name: 'registration_open', label: ['New people can create an account', 'يمكن لأشخاص جدد إنشاء حساب'], type: 'switch', hint: ['When off, only people invited to a workspace can join.', 'عند الإيقاف ينضم المدعوون إلى مساحة عمل فقط.'] },
+                        { name: 'send_enabled', label: ['Messages to customers go out', 'الرسائل تصل إلى العملاء'], type: 'switch', hint: ['When off, no workspace can send a reply, an email or a reminder to a customer.', 'عند الإيقاف لا تستطيع أي مساحة عمل إرسال رد أو بريد أو تذكير إلى عميل.'] },
                         { name: 'maintenance', label: ['Updating the platform: look, but change nothing', 'وضع الصيانة: مشاهدة بلا تعديل'], type: 'switch', hint: ['Platform admins keep working. Scheduled posts still go out.', 'يستمر عمل مديري المنصة، وتُنشر المنشورات المجدولة كالمعتاد.'] },
                         { name: 'maintenance_message', label: ['Message people see meanwhile', 'الرسالة الظاهرة أثناء الصيانة'], type: 'textarea', rows: 2, when: (v) => v.maintenance },
                         { name: 'support_email', label: ['Support email', 'بريد الدعم'], type: 'email', hint: ['Shown to a suspended workspace.', 'يظهر لمساحة العمل الموقوفة.'] },
