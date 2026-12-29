@@ -731,3 +731,532 @@ model messages {
   @@index([conversation_id, created_at])
   @@index([provider_message_id])
 }
+
+// ───── Business modules (src/business) ─────
+
+model business_settings {
+  organization_id String @id
+  currency String @default("USD")
+  tax_rate Decimal @default(0) @db.Decimal(5, 2)
+  country String?
+  timezone String @default("UTC")
+  about String?
+  slug String?
+  help_enabled Boolean @default(false)
+  call_enabled Boolean @default(false)
+  call_greeting String?
+  call_instructions String?
+  call_transfer String?
+  ai_monthly_limit Int?
+  google_checklist Json?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([slug])
+}
+
+model crm_contacts {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  company String?
+  email String?
+  phone String?
+  source String @default("manual")
+  status String @default("lead")
+  notes String?
+  conversation_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model crm_deals {
+  id String @id @default(uuid())
+  organization_id String
+  title String
+  contact_id String?
+  value Decimal @default(0) @db.Decimal(14, 2)
+  stage String @default("new")
+  expected_close DateTime? @db.Date
+  owner_id String?
+  notes String?
+  closed_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model crm_activities {
+  id String @id @default(uuid())
+  organization_id String
+  contact_id String?
+  deal_id String?
+  user_id String?
+  kind String @default("note")
+  content String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model work_tasks {
+  id String @id @default(uuid())
+  organization_id String
+  title String
+  notes String?
+  due_at DateTime?
+  assignee_id String?
+  status String @default("todo")
+  priority String @default("normal")
+  source String?
+  completed_at DateTime?
+  reminded_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model time_entries {
+  id String @id @default(uuid())
+  organization_id String
+  user_id String
+  description String?
+  project String?
+  billable Boolean @default(false)
+  started_at DateTime
+  ended_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model time_shifts {
+  id String @id @default(uuid())
+  organization_id String
+  employee_id String
+  starts_at DateTime
+  ends_at DateTime
+  note String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model hr_employees {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  email String?
+  phone String?
+  job_title String?
+  department String?
+  start_date DateTime? @db.Date
+  salary Decimal? @db.Decimal(14, 2)
+  status String @default("active")
+  user_id String?
+  leave_days Int @default(21)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model hr_leaves {
+  id String @id @default(uuid())
+  organization_id String
+  employee_id String
+  kind String @default("annual")
+  from_date DateTime @db.Date
+  to_date DateTime @db.Date
+  reason String?
+  status String @default("pending")
+  decided_by String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model hr_jobs {
+  id String @id @default(uuid())
+  organization_id String
+  title String
+  department String?
+  description String?
+  status String @default("open")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model hr_candidates {
+  id String @id @default(uuid())
+  organization_id String
+  job_id String
+  name String
+  email String?
+  phone String?
+  resume String?
+  stage String @default("applied")
+  score Int?
+  assessment Json?
+  employee_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model products {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  sku String?
+  kind String @default("product")
+  price Decimal @default(0) @db.Decimal(14, 2)
+  cost Decimal? @db.Decimal(14, 2)
+  low_stock_at Int?
+  description String?
+  active Boolean @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model warehouses {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  location String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model stock_moves {
+  id String @id @default(uuid())
+  organization_id String
+  product_id String
+  warehouse_id String
+  quantity Int
+  reason String @default("adjustment")
+  order_id String?
+  note String?
+  user_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model orders {
+  id String @id @default(uuid())
+  organization_id String
+  number Int
+  contact_id String?
+  warehouse_id String?
+  items Json
+  total Decimal @default(0) @db.Decimal(14, 2)
+  status String @default("draft")
+  notes String?
+  invoice_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, number])
+}
+
+model finance_invoices {
+  id String @id @default(uuid())
+  organization_id String
+  number Int
+  contact_id String?
+  customer_name String
+  items Json
+  subtotal Decimal @default(0) @db.Decimal(14, 2)
+  tax_rate Decimal @default(0) @db.Decimal(5, 2)
+  tax Decimal @default(0) @db.Decimal(14, 2)
+  total Decimal @default(0) @db.Decimal(14, 2)
+  currency String
+  status String @default("draft")
+  issued_on DateTime @db.Date
+  due_on DateTime @db.Date
+  paid_on DateTime? @db.Date
+  notes String?
+  reminded_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, number])
+}
+
+model finance_expenses {
+  id String @id @default(uuid())
+  organization_id String
+  spent_on DateTime @db.Date
+  category String
+  vendor String?
+  amount Decimal @db.Decimal(14, 2)
+  notes String?
+  reference String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, reference])
+}
+
+model bank_transactions {
+  id String @id @default(uuid())
+  organization_id String
+  booked_on DateTime @db.Date
+  description String
+  amount Decimal @db.Decimal(14, 2)
+  invoice_id String?
+  expense_id String?
+  fingerprint String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, fingerprint])
+}
+
+model legal_documents {
+  id String @id @default(uuid())
+  organization_id String
+  title String
+  kind String @default("contract")
+  party String?
+  content String
+  status String @default("draft")
+  starts_on DateTime? @db.Date
+  ends_on DateTime? @db.Date
+  value Decimal? @db.Decimal(14, 2)
+  review Json?
+  reminded_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model support_tickets {
+  id String @id @default(uuid())
+  organization_id String
+  number Int
+  subject String
+  contact_name String?
+  contact_email String?
+  contact_id String?
+  conversation_id String?
+  channel String @default("manual")
+  status String @default("open")
+  priority String @default("normal")
+  assignee_id String?
+  due_at DateTime?
+  first_reply_at DateTime?
+  solved_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, number])
+}
+
+model support_messages {
+  id String @id @default(uuid())
+  organization_id String
+  ticket_id String
+  author String @default("customer")
+  user_id String?
+  body String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@index([ticket_id])
+}
+
+model support_articles {
+  id String @id @default(uuid())
+  organization_id String
+  title String
+  body String
+  published Boolean @default(true)
+  views Int @default(0)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model calls {
+  id String @id @default(uuid())
+  organization_id String
+  token_hash String
+  caller_name String?
+  phone String?
+  email String?
+  language String @default("ar")
+  status String @default("active")
+  transcript Json @default("[]")
+  summary String?
+  outcome String?
+  ticket_id String?
+  contact_id String?
+  ended_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model site_audits {
+  id String @id @default(uuid())
+  organization_id String
+  url String
+  score Int
+  seo_score Int
+  local_score Int
+  checks Json
+  profile Json?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model site_pages {
+  id String @id @default(uuid())
+  organization_id String
+  slug String
+  title String
+  content Json
+  published Boolean @default(false)
+  views Int @default(0)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([slug])
+}
+
+model automations {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  trigger String
+  config Json @default("{}")
+  steps Json
+  active Boolean @default(false)
+  last_run_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model automation_runs {
+  id String @id @default(uuid())
+  organization_id String
+  automation_id String
+  status String @default("queued")
+  data Json @default("{}")
+  log Json @default("[]")
+  error String?
+  finished_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@index([automation_id])
+}
+
+model reputation_items {
+  id String @id @default(uuid())
+  organization_id String
+  source String
+  external_id String?
+  author String?
+  rating Int?
+  content String
+  posted_at DateTime
+  sentiment String?
+  topic String?
+  reply String?
+  replied Boolean @default(false)
+  url String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, source, external_id])
+}
+
+model google_scores {
+  id String @id @default(uuid())
+  organization_id String
+  url String
+  total Int
+  parts Json
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model ai_usage {
+  id String @id @default(uuid())
+  organization_id String
+  user_id String?
+  feature String
+  model String
+  input_tokens Int @default(0)
+  output_tokens Int @default(0)
+  images Int @default(0)
+  cost Decimal? @db.Decimal(12, 6)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model activity_log {
+  id String @id @default(uuid())
+  organization_id String
+  user_id String?
+  action String
+  entity String
+  entity_id String?
+  label String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model agent_threads {
+  id String @id @default(uuid())
+  organization_id String
+  user_id String
+  title String
+  messages Json @default("[]")
+  pending Json?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}

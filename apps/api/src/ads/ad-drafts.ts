@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { aiMeter } from "../common/ai-scope";
 import { ApiError } from "../common/http";
 import { env, postJson } from "../integrations/meta/graph";
 
@@ -14,6 +15,7 @@ export async function draftCampaign<T extends z.ZodType>({ system, schema }: Bri
   const apiKey = env("ANTHROPIC_API_KEY");
   const spare = Boolean(env("OPENAI_API_KEY"));
   if (!apiKey && !spare) throw new ApiError(422, "AI campaign drafting is not configured. Add ANTHROPIC_API_KEY or OPENAI_API_KEY to the server environment.");
+  await aiMeter.check();
   const brief = `Context (facts about this account; use them, don't invent alternatives):\n${JSON.stringify(context, null, 2)}\n\nCampaign brief from the user:\n${prompt}\n\nWhen the brief states a budget, use exactly that amount: upper limits only apply to a budget you choose yourself.`;
   if (!apiKey) return draftWithOpenAi(system, schema, brief);
   let message;
@@ -31,6 +33,7 @@ export async function draftCampaign<T extends z.ZodType>({ system, schema }: Bri
     if (e instanceof Anthropic.APIError) throw new ApiError(422, `The AI service could not draft this campaign (${e.status ?? "no answer"}). Please try again.`);
     throw new ApiError(422, "The AI returned an unreadable draft. Please try again.");
   }
+  await aiMeter.record({ model: message.model, input: message.usage.input_tokens, output: message.usage.output_tokens });
   if (message.stop_reason === "refusal") throw new ApiError(422, "The AI declined to draft this campaign. Rephrase the brief and try again.");
   if (message.stop_reason !== "end_turn" || !message.parsed_output) throw new ApiError(422, "The AI returned an unreadable draft. Please try again.");
   return message.parsed_output as z.infer<T>;
@@ -44,6 +47,7 @@ async function draftWithOpenAi<T extends z.ZodType>(system: string, schema: T, b
     response_format: { type: "json_schema", json_schema: { name: "campaign", strict: true, schema: shape } },
   }).catch(() => null);
   if (!res?.ok) throw new ApiError(422, `The AI service could not draft this campaign (${res?.status ?? "no answer"}). Please try again.`);
+  await aiMeter.record({ model: String(res.json.model ?? ""), input: res.json.usage?.prompt_tokens, output: res.json.usage?.completion_tokens });
   const answer = res.json.choices?.[0]?.message;
   if (answer?.refusal) throw new ApiError(422, "The AI declined to draft this campaign. Rephrase the brief and try again.");
   try {

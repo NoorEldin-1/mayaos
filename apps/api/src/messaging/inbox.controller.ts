@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Logger, Param, ParseIntPipe, Patch, Post, Query, Res } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Res } from "@nestjs/common";
 import type { conversations, integrations, messages, organizations, Prisma, users } from "@prisma/client";
 import type { Response } from "express";
 import { z } from "zod";
@@ -9,8 +9,9 @@ import { IntegrationsService, MESSAGING } from "../integrations/integrations.ser
 import type { Json } from "../integrations/meta/graph";
 import { Registry } from "../integrations/registry";
 import { appUrl } from "../mail/mail.service";
-import { InboundService, preview } from "./inbound.service";
-import { CHANNELS, isMessaging, LABELS, Outgoing, SendResult } from "./messaging";
+import { InboundService } from "./inbound.service";
+import { CHANNELS, isMessaging, LABELS } from "./messaging";
+import { OutboundService } from "./outbound.service";
 import { WhatsAppProvider } from "./whatsapp.provider";
 
 const DAY = 86_400_000;
@@ -21,9 +22,7 @@ const INLINE = /^(image\/(jpeg|png|gif|webp)|video\/|audio\/)/;
 
 @Controller("api/inbox")
 export class InboxController {
-  private readonly log = new Logger("inbox");
-
-  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly inbound: InboundService) {}
+  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly inbound: InboundService, private readonly outbound: OutboundService) {}
 
   @Get("accounts")
   async accounts(@Org() org: organizations) {
@@ -86,7 +85,7 @@ export class InboxController {
       body,
     );
     if (!data.body && !data.attachments?.length) throw new ApiError(422, "Nothing to send.");
-    const message = await this.deliver(await this.own(id, org.id), data, user.id);
+    const message = await this.outbound.deliver(await this.own(id, org.id), data, user.id);
     res.status(message.status === "failed" ? 502 : 201).json({ message: messagePayload(message) });
   }
 
@@ -97,7 +96,7 @@ export class InboxController {
     const results: { conversation_id: string; status: string; error: string | null }[] = [];
     for (const id of new Set(data.conversation_ids)) {
       const conversation = await this.db.conversations.findFirst({ where: { id, organization_id: org.id } });
-      const { status, error } = conversation ? await this.deliver(conversation, { body: data.body }, user.id) : { status: "failed", error: "Not found." };
+      const { status, error } = conversation ? await this.outbound.deliver(conversation, { body: data.body }, user.id) : { status: "failed", error: "Not found." };
       results.push({ conversation_id: id, status, error });
     }
     return { results };
@@ -135,31 +134,6 @@ export class InboxController {
     const file = found(await provider.media(this.store.open(card), String(mediaId)).catch(() => null), "Media unavailable.");
     res.set({ "Content-Type": file.type, "Cache-Control": "private, max-age=3600", ...(INLINE.test(file.type) ? {} : { "Content-Disposition": "attachment" }) });
     res.send(file.body);
-  }
-
-  private async deliver(conversation: conversations, message: Outgoing, userId: string): Promise<messages> {
-    const card = await this.card(conversation);
-    let result: SendResult = { id: null, error: "Connection unavailable." };
-    if (card && !card.disabled) {
-      const provider = this.registry.get(card.identifier);
-      if (isMessaging(provider)) {
-        result = await provider.sendMessage(this.store.open(card), conversation, message).catch((e: Error) => {
-          this.log.warn(`Send failed: ${e.message}`);
-          return { id: null, error: "Send failed." };
-        });
-      }
-    }
-    const now = new Date();
-    const files = message.attachments?.length ? message.attachments : null;
-    const row = await this.db.messages.create({
-      data: {
-        conversation_id: conversation.id, organization_id: conversation.organization_id, direction: "out", provider_message_id: result.id, sender_user_id: userId,
-        type: files ? (files[0].kind ?? "file") : "text", body: message.body ?? null, attachments: files ? (files as Prisma.InputJsonArray) : undefined,
-        status: result.error ? "failed" : "sent", error: result.error, sent_at: now,
-      },
-    });
-    if (!result.error) await this.db.conversations.update({ where: { id: conversation.id }, data: { last_message_at: now, last_message_preview: preview(message.body ?? "Attachment") } });
-    return row;
   }
 
   private cards(organizationId: string): Promise<integrations[]> {

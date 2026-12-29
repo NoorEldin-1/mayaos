@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { aiMeter } from "../common/ai-scope";
 import { ApiError } from "../common/http";
 import { safeFetch } from "../common/ssrf";
 import { bearer, call, env, getAs, Json, postJson } from "../integrations/meta/graph";
@@ -103,10 +104,11 @@ export class AiService {
 
   /** The text of one post, piece by piece. */
   async *stream(topic: string, platform: string): AsyncGenerator<string> {
+    await aiMeter.check();
     const res = await fetch(`${API}/chat/completions`, {
       method: "POST",
       headers: { ...bearer(this.key()), "Content-Type": "application/json" },
-      body: JSON.stringify({ ...this.chat(`Generate an engaging ${platform} post about the topic. Be concise and impactful.`, topic), stream: true }),
+      body: JSON.stringify({ ...this.chat(`Generate an engaging ${platform} post about the topic. Be concise and impactful.`, topic), stream: true, stream_options: { include_usage: true } }),
       signal: AbortSignal.timeout(120_000),
     });
     if (!res.ok || !res.body) throw new ApiError(502, "The AI service did not answer.");
@@ -117,7 +119,9 @@ export class AiService {
       rest = lines.pop()!;
       for (const line of lines) {
         const data = /^data: (\{.*)/.exec(line)?.[1];
-        const text = data && (JSON.parse(data) as Json).choices?.[0]?.delta?.content;
+        const piece = data ? (JSON.parse(data) as Json) : {};
+        if (piece.usage) await aiMeter.record({ model: String(piece.model ?? ""), input: piece.usage.prompt_tokens, output: piece.usage.completion_tokens });
+        const text = piece.choices?.[0]?.delta?.content;
         if (text) yield text;
       }
     }
@@ -132,7 +136,13 @@ export class AiService {
     }
   }
 
-  private async text(system: string, user: string): Promise<string> {
+  /** One step of a conversation in which the model may ask for a tool. */
+  async withTools(messages: object[], tools: object[]): Promise<Json> {
+    const answer = await this.post("/chat/completions", { model: this.chat("", "").model, messages, tools });
+    return (answer.choices?.[0]?.message as Json) ?? {};
+  }
+
+  async text(system: string, user: string): Promise<string> {
     return String((await this.post("/chat/completions", this.chat(system, user))).choices?.[0]?.message?.content ?? "").trim();
   }
 
@@ -141,10 +151,17 @@ export class AiService {
   }
 
   private async post(path: string, body: object): Promise<Json> {
+    this.key();
+    await aiMeter.check();
     const res = path.startsWith("/images")
       ? await call(API + path, { method: "POST", headers: { ...bearer(this.key()), "Content-Type": "application/json" }, body: JSON.stringify(body) }, 180_000)
       : await postJson(this.key(), API + path, body);
     if (!res.ok) throw new ApiError(502, `AI: ${res.json.error?.message ?? `HTTP ${res.status}`}`);
+    const { usage } = res.json;
+    await aiMeter.record({
+      model: String(res.json.model ?? (body as { model?: string }).model ?? ""), input: usage?.prompt_tokens ?? usage?.input_tokens, output: usage?.completion_tokens ?? usage?.output_tokens,
+      images: path.startsWith("/images") ? 1 : 0,
+    });
     return res.json;
   }
 

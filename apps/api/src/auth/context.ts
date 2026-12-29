@@ -3,6 +3,7 @@ import { Reflector } from "@nestjs/core";
 import type { organizations, personal_access_tokens, sessions, users } from "@prisma/client";
 import type { Request } from "express";
 import { safeEqual, sha256 } from "../common/crypto";
+import { aiScope } from "../common/ai-scope";
 import { Db } from "../common/db";
 import { ApiError } from "../common/http";
 import { CSRF_COOKIE, SessionService } from "./session.service";
@@ -116,6 +117,8 @@ export class AuthGuard implements CanActivate {
     if (!chosen) return;
     req.ctx.organization = chosen.organization;
     req.ctx.role = chosen.role as Role;
+    const scope = aiScope.getStore();
+    if (scope) Object.assign(scope, { organizationId: chosen.organization_id, userId: req.ctx.user!.id });
     if (req.ctx.session) await this.sessions.setOrganization(req.ctx.session, chosen.organization_id);
   }
 }

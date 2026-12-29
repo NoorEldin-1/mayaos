@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { conversations, integrations, Prisma } from "@prisma/client";
+import { Events } from "../business/events";
 import { Db } from "../common/db";
 import { Cache } from "../common/redis";
 import { IntegrationsService } from "../integrations/integrations.service";
@@ -24,7 +25,7 @@ interface Content {
 export class InboundService {
   private readonly log = new Logger("inbound");
 
-  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly cache: Cache) {}
+  constructor(private readonly db: Db, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly cache: Cache, private readonly events: Events) {}
 
   async process(payload: Json): Promise<void> {
     if (payload.object === "whatsapp_business_account") return this.whatsapp(payload);
@@ -161,6 +162,10 @@ export class InboundService {
         },
       }),
     ]);
+    // A message found long after it was written gets no automatic answer.
+    if (Date.now() - at.getTime() < DAY / 24) {
+      await this.events.emit(conversation.organization_id, "message.received", { conversation_id: conversation.id, name: conversation.contact_name, text: content.body, channel: conversation.channel });
+    }
   }
 
   private async receipt(messageId: string | undefined, status: string, error?: string): Promise<void> {

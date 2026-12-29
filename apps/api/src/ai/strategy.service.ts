@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { marketing_strategies, Prisma, strategy_runs } from "@prisma/client";
+import { aiScope } from "../common/ai-scope";
 import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
 import { MediaService } from "../media/media.service";
@@ -60,7 +61,7 @@ export class StrategyService {
     if (run?.status !== "processing") return;
     const strategy = await this.db.marketing_strategies.findUnique({ where: { id: run.marketing_strategy_id } });
     if (!strategy) throw new Error("Strategy not found.");
-    const done = run.type === "plan" ? await this.plan(strategy, run.id) : await this.review(strategy, run.id);
+    const done = await aiScope.run({ organizationId: run.organization_id, userId: run.user_id, feature: "content" }, () => (run.type === "plan" ? this.plan(strategy, run.id) : this.review(strategy, run.id)));
     await this.tell(run, run.type === "plan" ? "strategy_plan_ready" : "strategy_review_ready", done.summary!);
   }
 
@@ -114,7 +115,9 @@ export class StrategyService {
     const post = await this.db.posts.findFirst({ where: { id: postId } });
     if (!post) return;
     if (!hasMedia(post)) {
-      const bytes = video ? await this.ai.video(prompt, video.seconds, VIDEO_TIERS[video.quality] ?? VIDEO_TIERS["720p"]) : await this.ai.image(prompt);
+      const bytes = await aiScope.run({ organizationId: post.organization_id, userId: null, feature: "content" }, () =>
+        video ? this.ai.video(prompt, video.seconds, VIDEO_TIERS[video.quality] ?? VIDEO_TIERS["720p"]) : this.ai.image(prompt),
+      );
       const item = await this.media.store(post.organization_id, video ? "ai-video.mp4" : "ai-image.png", bytes);
       await this.db.posts.update({ where: { id: postId }, data: { image: [{ id: item.id, url: this.media.url(item), ...(video ? { path: item.path, is_video: true } : {}) }] } });
     }
@@ -125,7 +128,8 @@ export class StrategyService {
   async makeImage(jobId: string): Promise<void> {
     const job = await this.db.ai_image_jobs.findUnique({ where: { id: jobId } });
     if (job?.status !== "processing") return;
-    const item = await this.media.store(job.organization_id, "ai-image.png", await this.ai.image(job.prompt));
+    const bytes = await aiScope.run({ organizationId: job.organization_id, userId: job.user_id, feature: "content" }, () => this.ai.image(job.prompt));
+    const item = await this.media.store(job.organization_id, "ai-image.png", bytes);
     await this.db.ai_image_jobs.update({ where: { id: jobId }, data: { status: "done", media_id: item.id } });
     const user = await this.db.users.findFirst({ where: { id: job.user_id } });
     if (user) await this.notifications.notify(user, job.organization_id, "image_ready", "Your AI image is ready.", this.media.url(item), { job_id: jobId, media_id: item.id });

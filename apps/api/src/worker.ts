@@ -4,6 +4,8 @@ import { NestFactory } from "@nestjs/core";
 import { Job, Worker } from "bullmq";
 import { StrategyService } from "./ai/strategy.service";
 import { AppModule } from "./app.module";
+import { AutomationsService } from "./business/automations.service";
+import { RemindersService } from "./business/reminders.service";
 import { Db } from "./common/db";
 import { Cache } from "./common/redis";
 import { PageInsightsService } from "./insights/page-insights.service";
@@ -36,6 +38,9 @@ async function main(): Promise<void> {
     "strategy-review": (job) => strategy.execute(job.data.id),
     "strategy-weekly": () => strategy.startWeekly(),
     "meta-grants": () => app.get(MetaGrantCheck).runAll(),
+    "automation-run": (job) => app.get(AutomationsService).execute(job.data.id),
+    "automation-tick": () => app.get(AutomationsService).tick(),
+    reminders: () => app.get(RemindersService).run(),
   };
   /** Runs once a job has used up its attempts. */
   const givenUp: Record<string, (job: Job, reason: string) => Promise<unknown>> = {
@@ -50,6 +55,8 @@ async function main(): Promise<void> {
     "page-metrics": "30 3 * * *",
     "meta-grants": "15 4 * * *",
     "strategy-weekly": "0 8 * * 1",
+    "automation-tick": "0 * * * *",
+    reminders: "20 * * * *",
   };
 
   // Off unless switched on: two servers sharing the same data must not both publish it.

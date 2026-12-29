@@ -1,0 +1,111 @@
+import { Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { Db } from "../common/db";
+import { ApiError, found, invalid, pageOf, paginated, parse } from "../common/http";
+import { Events } from "./events";
+import { Resource, resource } from "./resources";
+import { Actor, hasRole } from "./support";
+
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const table = (db: unknown, model: string) => (db as Record<string, any>)[model]; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** Listing, reading and changing the rows of every business section, always inside one workspace. */
+@Injectable()
+export class RecordsService {
+  constructor(private readonly db: Db, private readonly events: Events) {}
+
+  async list(name: string, me: Actor, query: Record<string, unknown> = {}) {
+    const r = this.open(name, me, "read");
+    const where: Row = { organization_id: me.org.id };
+    for (const f of r.filters ?? []) {
+      const value = query[f];
+      if (typeof value === "string" && value) where[f] = value === "true" ? true : value === "false" ? false : value;
+    }
+    const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
+    if (q) where.OR = [...r.search.map((f) => ({ [f]: { contains: q, mode: "insensitive" } })), ...(r.label === "number" && /^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : [])];
+    // Pickers and boards ask for everything at once.
+    const size = query.all ? 500 : 50;
+    const page = pageOf(query.page);
+    const [rows, total] = await Promise.all([
+      table(this.db, r.model).findMany({ where, orderBy: r.order ?? [{ created_at: "desc" }], skip: (page - 1) * size, take: size }),
+      table(this.db, r.model).count({ where }),
+    ]);
+    return paginated((rows as Row[]).map(shown), page, size, total);
+  }
+
+  async get(name: string, id: string, me: Actor): Promise<Row> {
+    return shown(await this.own(this.open(name, me, "read"), id, me));
+  }
+
+  async create(name: string, input: unknown, me: Actor, extra: Row = {}): Promise<Row> {
+    const r = this.open(name, me, "write", "create");
+    const data = parse(r.schema, input) as Row;
+    await this.checkRefs(r, data, me);
+    const row = await this.db.$transaction(async (tx) => {
+      const values = { ...(r.before ? await r.before(tx, data, null, me) : data), ...extra };
+      return table(tx, r.model).create({ data: { ...values, organization_id: me.org.id } });
+    });
+    await this.done("created", name, r, row, null, me);
+    return shown(row);
+  }
+
+  async update(name: string, id: string, input: unknown, me: Actor): Promise<Row> {
+    const r = this.open(name, me, "write", "update");
+    const data = parse(r.schema.partial(), input) as Row;
+    await this.checkRefs(r, data, me);
+    const [row, old] = await this.db.$transaction(async (tx) => {
+      const before = found(await table(tx, r.model).findFirst({ where: { id, organization_id: me.org.id } })) as Row;
+      const values = r.before ? await r.before(tx, data, before, me) : data;
+      // A plain null is not a value a JSON column takes.
+      if (values.review === null) values.review = Prisma.DbNull;
+      return [await table(tx, r.model).update({ where: { id }, data: values }), before] as [Row, Row];
+    });
+    await this.done("updated", name, r, row, old, me);
+    return shown(row);
+  }
+
+  async remove(name: string, id: string, me: Actor): Promise<void> {
+    const r = this.open(name, me, "write", "delete");
+    const row = await this.own(r, id, me);
+    r.beforeDelete?.(row);
+    const where = (field: string) => ({ organization_id: me.org.id, [field]: id });
+    await this.db.$transaction(async (tx) => {
+      for (const [model, field, how] of r.links ?? []) {
+        if (how === "delete") await table(tx, model).deleteMany({ where: where(field) });
+        else await table(tx, model).updateMany({ where: where(field), data: { [field]: null } });
+      }
+      await table(tx, r.model).delete({ where: { id } });
+    });
+    await this.done("deleted", name, r, row, row, me);
+  }
+
+  /** The row itself, for actions that need every column. */
+  async own(r: Resource, id: string, me: Actor): Promise<Row> {
+    return found(await table(this.db, r.model).findFirst({ where: { id, organization_id: me.org.id } }));
+  }
+
+  private open(name: string, me: Actor, kind: "read" | "write", step?: "create" | "update" | "delete"): Resource {
+    const r = resource(name);
+    if (!hasRole(me.role, r.read) || (kind === "write" && !hasRole(me.role, r.write))) throw new ApiError(403, "Insufficient permissions.");
+    if (step && r.closed?.includes(step)) throw new ApiError(405, "This cannot be done here.");
+    return r;
+  }
+
+  private async checkRefs(r: Resource, data: Row, me: Actor): Promise<void> {
+    for (const [field, model] of Object.entries(r.refs ?? {})) {
+      if (!data[field]) continue;
+      const count = model === "member"
+        ? await this.db.user_organizations.count({ where: { organization_id: me.org.id, user_id: data[field], disabled: false } })
+        : await table(this.db, model).count({ where: { id: data[field], organization_id: me.org.id } });
+      if (!count) throw invalid({ [field]: "The selected item does not exist." });
+    }
+  }
+
+  private async done(action: string, name: string, r: Resource, row: Row, old: Row | null, me: Actor): Promise<void> {
+    const label = row[r.label];
+    await this.events.record(me.org.id, me.user.id, action, name, row.id, label === null || label === undefined ? null : r.label === "number" ? `#${label}` : String(label));
+    if (action !== "deleted") await r.after?.(this.events, row, old, me);
+  }
+}
+
+const shown = ({ token_hash: _, ...row }: Row): Row => row;

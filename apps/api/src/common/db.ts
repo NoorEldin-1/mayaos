@@ -1,8 +1,13 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 
 // Counters are far below 2^53; the frontend expects plain numbers.
 (BigInt.prototype as unknown as { toJSON: () => number }).toJSON = function () {
   return Number(this);
+};
+
+// Amounts are stored as exact decimals and read as numbers.
+(Prisma.Decimal.prototype as unknown as { toJSON: () => number }).toJSON = function (this: Prisma.Decimal) {
+  return this.toNumber();
 };
 
 const SOFT_DELETED = new Set([

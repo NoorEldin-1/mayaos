@@ -17,6 +17,7 @@ import { AuthController } from "./auth/auth.controller";
 import { AuthService } from "./auth/auth.service";
 import { AuthGuard } from "./auth/context";
 import { SessionService } from "./auth/session.service";
+import { businessControllers, businessProviders } from "./business";
 import { createDb, Db } from "./common/db";
 import { ErrorFilter } from "./common/http";
 import { Cache } from "./common/redis";
@@ -37,6 +38,7 @@ import { PROVIDERS, Registry } from "./integrations/registry";
 import { SocialController } from "./auth/social.controller";
 import { InboundService } from "./messaging/inbound.service";
 import { InboxController } from "./messaging/inbox.controller";
+import { OutboundService } from "./messaging/outbound.service";
 import { MetaWebhookController } from "./messaging/meta-webhook.controller";
 import { WhatsAppController } from "./messaging/whatsapp.controller";
 import { PostsController } from "./posts/posts.controller";
@@ -80,6 +82,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     GoogleAdsController,
     BillingController,
     PaymentWebhooksController,
+    ...businessControllers,
   ],
   providers: [
     { provide: Db, useFactory: createDb },
@@ -99,10 +102,12 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     PageInsightsService,
     UpkeepService,
     InboundService,
+    OutboundService,
     AiService,
     StrategyService,
     PublishQueue,
     Publisher,
+    ...businessProviders,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ErrorFilter },
   ],

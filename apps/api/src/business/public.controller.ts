@@ -1,0 +1,105 @@
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from "@nestjs/common";
+import type { business_settings, organizations } from "@prisma/client";
+import type { Request } from "express";
+import { z } from "zod";
+import { Public } from "../auth/context";
+import { Db } from "../common/db";
+import { found, parse, pick } from "../common/http";
+import { Cache } from "../common/redis";
+import { CallsService } from "./calls.service";
+import { Events } from "./events";
+import { SupportService } from "./support.service";
+import { limitVisitor } from "./support";
+
+const person = { name: z.string().min(1, "Write your name.").max(255), email: z.email("The email field must be a valid email address.").max(255).nullish(), phone: z.string().max(50).nullish() };
+
+/** Pages a business shares with its customers. Nothing here shows more than what it chose to publish. */
+@Public()
+@Controller("api/public")
+export class PublicController {
+  constructor(private readonly db: Db, private readonly cache: Cache, private readonly support: SupportService, private readonly calls: CallsService, private readonly events: Events) {}
+
+  @Get("help/:slug")
+  async help(@Param("slug") slug: string, @Query("q") q?: string) {
+    const { org } = await this.business(slug, "help_enabled");
+    const words = (q ?? "").trim().slice(0, 100).split(/\s+/).filter((w) => w.length > 1).slice(0, 6);
+    const match = (w: string) => ({ contains: w, mode: "insensitive" as const });
+    const articles = await this.db.support_articles.findMany({
+      where: { organization_id: org.id, published: true, ...(words.length ? { OR: words.flatMap((w) => [{ title: match(w) }, { body: match(w) }]) } : {}) },
+      orderBy: { views: "desc" }, take: 30, select: { id: true, title: true, body: true },
+    });
+    return { name: org.name, articles };
+  }
+
+  @Post("help/:slug/articles/:id/view")
+  @HttpCode(200)
+  async viewed(@Param("slug") slug: string, @Param("id") id: string, @Req() req: Request) {
+    const { org } = await this.business(slug, "help_enabled");
+    await limitVisitor(this.cache, req, "view", 100);
+    await this.db.support_articles.updateMany({ where: { id, organization_id: org.id, published: true }, data: { views: { increment: 1 } } });
+    return { ok: true };
+  }
+
+  @Post("help/:slug/tickets")
+  async ticket(@Param("slug") slug: string, @Body() body: unknown, @Req() req: Request) {
+    const { org } = await this.business(slug, "help_enabled");
+    const data = parse(z.object({ ...person, email: z.email("The email field must be a valid email address.").max(255), subject: z.string().min(1).max(255), message: z.string().min(1).max(5000) }), body);
+    await limitVisitor(this.cache, req, "ticket", 5);
+    const ticket = await this.support.open(org, { subject: data.subject, body: data.message, channel: "help", contact_name: data.name, contact_email: data.email }, null);
+    await this.events.tellAdmins(org.id, "ticket_created", `New ticket #${ticket.number}: ${ticket.subject}`, "/support");
+    return { number: ticket.number };
+  }
+
+  @Get("site/:slug")
+  async site(@Param("slug") slug: string) {
+    const page = found(await this.db.site_pages.findFirst({ where: { slug, published: true } }));
+    await this.db.site_pages.update({ where: { id: page.id }, data: { views: { increment: 1 } } });
+    return pick(page, ["title", "content"]);
+  }
+
+  @Post("site/:slug/leads")
+  async lead(@Param("slug") slug: string, @Body() body: unknown, @Req() req: Request) {
+    const page = found(await this.db.site_pages.findFirst({ where: { slug, published: true } }));
+    const data = parse(z.object({ ...person, message: z.string().max(3000).nullish() }).refine((d) => d.email || d.phone, { message: "Write an email or a phone number.", path: ["phone"] }), body);
+    await limitVisitor(this.cache, req, "lead", 5);
+    const contact = await this.db.crm_contacts.create({ data: { organization_id: page.organization_id, name: data.name, email: data.email, phone: data.phone, notes: data.message, source: "website" } });
+    await this.events.tellAdmins(page.organization_id, "lead_created", `New lead from your website: ${data.name}`, "/sales");
+    await this.events.emit(page.organization_id, "lead.created", { contact_id: contact.id, name: data.name, email: data.email, phone: data.phone, text: data.message });
+    return { ok: true };
+  }
+
+  @Get("call/:slug")
+  async line(@Param("slug") slug: string) {
+    const { org } = await this.business(slug, "call_enabled");
+    return { name: org.name };
+  }
+
+  @Post("call/:slug/start")
+  async start(@Param("slug") slug: string, @Body() body: unknown, @Req() req: Request) {
+    const { org, settings } = await this.business(slug, "call_enabled");
+    const { language } = parse(z.object({ language: z.enum(["ar", "en"]).default("ar") }), body);
+    await limitVisitor(this.cache, req, "call", 10);
+    return this.calls.start(settings, org, language);
+  }
+
+  @Post("calls/:id/say")
+  @HttpCode(200)
+  async say(@Param("id") id: string, @Body() body: unknown, @Req() req: Request) {
+    const data = parse(z.object({ token: z.string().max(100), text: z.string().min(1).max(600) }), body);
+    await limitVisitor(this.cache, req, "say", 200);
+    return this.calls.say(id, data.token, data.text);
+  }
+
+  @Post("calls/:id/end")
+  @HttpCode(200)
+  async end(@Param("id") id: string, @Body() body: unknown) {
+    const { token } = parse(z.object({ token: z.string().max(100) }), body);
+    await this.calls.end(id, token);
+    return { ok: true };
+  }
+
+  private async business(slug: string, feature: "help_enabled" | "call_enabled"): Promise<{ org: organizations; settings: business_settings }> {
+    const settings = found(await this.db.business_settings.findFirst({ where: { slug, [feature]: true } }));
+    return { settings, org: found(await this.db.organizations.findFirst({ where: { id: settings.organization_id } })) };
+  }
+}

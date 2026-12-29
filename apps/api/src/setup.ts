@@ -1,6 +1,8 @@
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import cookieParser from "cookie-parser";
 import { join } from "path";
+import { aiScope, featureOf } from "./common/ai-scope";
+import type { NextFunction, Request, Response } from "express";
 import { normalizeInput, securityHeaders } from "./common/http";
 import { uploadsDir } from "./media/media.service";
 
@@ -12,4 +14,5 @@ export function setup(app: NestExpressApplication): void {
   app.useBodyParser("urlencoded", { limit: "2mb", extended: true });
   app.useStaticAssets(join(uploadsDir(), "media"), { prefix: "/storage/media", index: false, maxAge: "30d" });
   app.use(cookieParser(), securityHeaders, normalizeInput);
+  app.use((req: Request, _res: Response, next: NextFunction) => aiScope.run({ organizationId: null, userId: null, feature: featureOf(req.path) }, next));
 }

@@ -74,6 +74,15 @@ export class MailService {
     ]));
   }
 
+  /** False until SMTP is set up: nothing can be sent. */
+  get ready(): boolean {
+    return this.transport !== null;
+  }
+
+  async ticketReply(to: string, organization: string, number: number, subject: string, body: string): Promise<void> {
+    await this.send(to, `[#${number}] ${subject}`.replace(/[\r\n]+/g, " "), layout(escapeHtml(organization), [paragraph(escapeHtml(body).replace(/\n/g, "<br>")), muted(`Ticket #${number}`)], "light"));
+  }
+
   /** Sends without making the caller wait; a failure is only logged. */
   later(work: Promise<void>): void {
     work.catch((e: Error) => this.log.error(`Email failed: ${e.message}`));
