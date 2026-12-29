@@ -49,7 +49,7 @@ export function CallInsights() {
         <div className="space-y-5">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <KpiCard accent="neutral" label={tr('Calls, last 30 days', 'مكالمات آخر 30 يومًا')} value={num(data.total)} />
-                <KpiCard accent="neutral" label={tr('Quality', 'الجودة')} value={data.score === null ? '—' : `${data.score}/100`} />
+                <KpiCard accent="neutral" label={tr('Quality', 'الجودة')} value={data.score ?? '—'} hint={data.score === null ? undefined : tr('out of 100', 'من 100')} />
                 <KpiCard accent="neutral" label={tr('Average length', 'متوسط المدة')} value={data.seconds === null ? '—' : tr(`${Math.max(1, Math.round(data.seconds / 60))} min`, `${Math.max(1, Math.round(data.seconds / 60))} د`)} />
                 <KpiCard accent="neutral" label={tr('Appointments ahead', 'مواعيد قادمة')} value={num(data.booked)} />
             </div>
