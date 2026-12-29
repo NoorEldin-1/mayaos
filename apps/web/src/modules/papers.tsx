@@ -123,3 +123,32 @@ export function RatePage({ slug }: { slug: string }) {
         </Frame>
     );
 }
+
+/** The links are the same for everyone, whatever they think of the business. */
+export function ReviewPage({ slug }: { slug: string }) {
+    const { tr } = useWords();
+    const url = `/api/public/review/${encodeURIComponent(slug)}`;
+    const { data, error } = useApi<Row>(url);
+    const [sent, setSent] = useState(false);
+    if (!data) return error ? <Missing error={error} /> : <Frame title="MayaOS"><Loading /></Frame>;
+    const links = ([['google', tr('Rate us on Google', 'قيّمنا على جوجل')], ['facebook', tr('Rate us on Facebook', 'قيّمنا على فيسبوك')], ['tripadvisor', tr('Rate us on Tripadvisor', 'قيّمنا على تريب أدفايزر')], ['trustpilot', tr('Rate us on Trustpilot', 'قيّمنا على تراست بايلوت')]] as const).filter(([k]) => data.links[k]);
+    return (
+        <Frame title={data.name}>
+            <h1 className="text-balance font-display text-3xl font-bold">{tr('How was it?', 'كيف كانت تجربتك؟')}</h1>
+            <p className="mt-2 text-carbon-600">{tr('Your honest opinion helps us and helps others.', 'رأيك الصادق يساعدنا ويساعد غيرك.')}</p>
+            {links.length > 0 && <ul className="mt-8 space-y-3">{links.map(([k, name]) => <li key={k}><a href={data.links[k]} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center rounded-lg bg-carbon-900 px-6 font-semibold text-carbon-0 hover:bg-carbon-800">{name}</a></li>)}</ul>}
+            <section className="mt-10 border-t border-carbon-200 pt-8">
+                <h2 className="mb-4 font-display text-xl font-bold">{tr('Or tell us directly', 'أو أخبرنا مباشرة')}</h2>
+                {sent ? <Thanks text={tr('Thank you for telling us.', 'شكرًا على رأيك.')} /> : (
+                    <Form
+                        submit={tr('Send', 'إرسال')} save={(body) => post(url, body)} onDone={() => setSent(true)}
+                        fields={[
+                            { name: 'rating', label: ['From 1 to 5', 'من 1 إلى 5'], type: 'custom', render: (v, set) => <Stars value={v} onChange={set} /> }, { name: 'message', label: ['What happened?', 'ماذا حدث؟'], type: 'textarea', rows: 4, required: true },
+                            { name: 'name', label: ['Name', 'الاسم'], half: true }, { name: 'email', label: ['Email', 'البريد الإلكتروني'], type: 'email', half: true }, { name: 'reply', label: ['I want an answer', 'أريد ردًا'], type: 'switch' },
+                        ]}
+                    />
+                )}
+            </section>
+        </Frame>
+    );
+}

@@ -25,7 +25,9 @@ const profile = z.object({ business: z.string().catch(""), category: z.string().
 export const pageContent = z.object({
   tagline: z.string().max(500).catch(""),
   cta: z.string().max(100).catch(""),
+  description: z.string().max(300).catch(""),
   sections: z.array(z.object({ heading: z.string().min(1).max(255), body: z.string().max(3000).catch(""), items: z.array(z.string().max(500)).max(20).catch([]) })).max(20),
+  faq: z.array(z.object({ q: z.string().min(1).max(300), a: z.string().min(1).max(2000) })).max(20).catch([]),
 });
 
 const SOCIAL = /https?:\/\/(?:www\.)?(facebook|instagram|x|twitter|tiktok|linkedin|youtube)\.com\/[\w.@-]+/i;
@@ -35,7 +37,7 @@ const SOCIAL = /https?:\/\/(?:www\.)?(facebook|instagram|x|twitter|tiktok|linked
 export class SiteService {
   constructor(private readonly ai: AiService) {}
 
-  async audit(input: string, language: string): Promise<Audit> {
+  async audit(input: string, language: string, withAi = true): Promise<Audit> {
     const wanted = /^https?:\/\//i.test(input) ? input : `https://${input}`;
     const started = Date.now();
     const page = await safeFetch(wanted, { headers: { "User-Agent": "Mozilla/5.0 (compatible; MayaOS-SiteCheck/1.0)", Accept: "text/html" } }, 5 * 1024 * 1024).catch((e: Error) => {
@@ -79,7 +81,7 @@ export class SiteService {
     ];
     const seo_score = score(checks, "seo");
     const local_score = score(checks, "local");
-    return { url: page.url, score: Math.round(seo_score * 0.7 + local_score * 0.3), seo_score, local_score, checks, profile: await this.profile(title, description, text, checks, language) };
+    return { url: page.url, score: Math.round(seo_score * 0.7 + local_score * 0.3), seo_score, local_score, checks, profile: withAi ? await this.profile(title, description, text, checks, language) : null };
   }
 
   /** The checks stand on their own, so a missing or failing AI only leaves this part out. */
@@ -99,7 +101,7 @@ export class SiteService {
 
   async write(business: object, brief: string, language: string) {
     const answer = await this.ai.json(
-      `Write the text of a one-page website for a business. 3 to 5 sections. Never add testimonials, numbers, awards or prices that were not given. ${FACTS} Write in ${LANGUAGE[language]}. Respond ONLY as JSON: {"title":"","tagline":"","cta":"button text","sections":[{"heading":"","body":"","items":[""]}]}`,
+      `Write the text of a one-page website for a business. 3 to 5 sections, and up to 4 questions customers ask whose answers are in the facts given (none if there are none). Never add testimonials, numbers, awards or prices that were not given. ${FACTS} Write in ${LANGUAGE[language]}. Respond ONLY as JSON: {"title":"","tagline":"","cta":"button text","description":"50 to 160 letters for search engines","sections":[{"heading":"","body":"","items":[""]}],"faq":[{"q":"","a":""}]}`,
       JSON.stringify({ business, brief }),
     );
     const content = pageContent.safeParse(answer);

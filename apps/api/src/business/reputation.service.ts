@@ -64,6 +64,13 @@ export class ReputationService {
       const t = topics.get(r.topic) ?? { total: 0, negative: 0 };
       topics.set(r.topic, { total: t.total + 1, negative: t.negative + Number(r.sentiment === "negative") });
     }
+    const month = addDays(new Date(), -30);
+    const recent = new Map<string, { now: number; before: number }>();
+    for (const r of rows) {
+      if (!r.topic || r.sentiment !== "negative" || r.posted_at < addDays(month, -30)) continue;
+      const t = recent.get(r.topic) ?? { now: 0, before: 0 };
+      recent.set(r.topic, r.posted_at >= month ? { ...t, now: t.now + 1 } : { ...t, before: t.before + 1 });
+    }
     const weeks = Array.from({ length: 8 }, (_, i) => {
       const from = addDays(new Date(), -7 * (8 - i));
       const inside = rows.filter((r) => r.posted_at >= from && r.posted_at < addDays(from, 7));
@@ -71,7 +78,7 @@ export class ReputationService {
     });
     return {
       total: rows.length, waiting: rows.filter((r) => !r.sentiment).length, average: rated.length ? Math.round((rated.reduce((s, r) => s + r.rating!, 0) / rated.length) * 10) / 10 : null,
-      moods, weeks, topics: [...topics].map(([name, t]) => ({ name, ...t })).sort((a, b) => b.negative - a.negative || b.total - a.total).slice(0, 8),
+      moods, weeks, topics: [...topics].map(([name, t]) => ({ name, ...t, negative_now: recent.get(name)?.now ?? 0, negative_before: recent.get(name)?.before ?? 0 })).sort((a, b) => b.negative - a.negative || b.total - a.total).slice(0, 8),
       unanswered: rows.filter((r) => r.source !== "inbox" && r.sentiment === "negative" && !r.replied).length,
       crisis: crisis(rows),
     };

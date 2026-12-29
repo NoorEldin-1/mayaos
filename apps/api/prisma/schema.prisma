@@ -751,6 +751,11 @@ model business_settings {
   google_checklist Json?
   sla_hours Json?
   onboarding Json?
+  call_hours Json?
+  booking_minutes Int?
+  review_enabled Boolean @default(false)
+  review_links Json?
+  business_info Json?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -824,6 +829,7 @@ model work_tasks {
   checklist Json @default("[]")
   repeat String?
   repeated Boolean @default(false)
+  source String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -1155,6 +1161,8 @@ model calls {
   ticket_id String?
   contact_id String?
   ended_at DateTime?
+  score Int?
+  missing String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -1184,6 +1192,7 @@ model site_pages {
   content Json
   published Boolean @default(false)
   views Int @default(0)
+  leads Int @default(0)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -1573,4 +1582,70 @@ model legal_obligations {
 
   @@index([organization_id, created_at])
   @@index([document_id])
+}
+
+model appointments {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  phone String?
+  email String?
+  topic String?
+  starts_at DateTime
+  ends_at DateTime
+  status String @default("booked")
+  notes String?
+  contact_id String?
+  reminded_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@index([organization_id, starts_at])
+}
+
+model site_page_days {
+  id String @id @default(uuid())
+  organization_id String
+  page_id String
+  day DateTime @db.Date
+  views Int @default(0)
+  leads Int @default(0)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([page_id, day])
+}
+
+model site_monitors {
+  id String @id @default(uuid())
+  organization_id String
+  url String
+  score Int?
+  history Json @default("[]")
+  down_since DateTime?
+  problem String?
+  checked_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, url])
+}
+
+model competitors {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  website String?
+  rating Decimal? @db.Decimal(2, 1)
+  reviews Int?
+  site_score Int?
+  local_score Int?
+  checked_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
 }

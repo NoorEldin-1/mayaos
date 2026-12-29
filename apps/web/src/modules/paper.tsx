@@ -18,17 +18,17 @@ export function Paper({ title, business, row, facts }: { title: string; business
                 </dl>
             </header>
             <div className="relative mt-8 overflow-x-auto">
-                <table className="w-full text-body-sm">
-                    <thead><tr className="border-b border-carbon-200 text-xs text-carbon-500"><th className="py-2 text-start font-medium">{tr('Description', 'الوصف')}</th><th className="e px-2 py-2 text-end font-medium">{tr('Qty', 'الكمية')}</th><th className="e px-2 py-2 text-end font-medium">{tr('Price', 'السعر')}</th><th className="e py-2 text-end font-medium">{tr('Total', 'الإجمالي')}</th></tr></thead>
+                <table className="w-full text-xs sm:text-body-sm">
+                    <thead><tr className="border-b border-carbon-200 text-xs text-carbon-500"><th className="py-2 text-start font-medium">{tr('Description', 'الوصف')}</th><th className="e whitespace-nowrap px-1.5 py-2 text-end font-medium sm:px-2">{tr('Qty', 'الكمية')}</th><th className="e px-2 py-2 text-end font-medium">{tr('Price', 'السعر')}</th><th className="e py-2 text-end font-medium">{tr('Total', 'الإجمالي')}</th></tr></thead>
                     <tbody>
-                        {row.items.map((i: Row, n: number) => <tr key={n} className="border-b border-carbon-100 tabular-nums"><td dir="auto" className="py-2">{i.description}</td><td className="e px-2 py-2 text-end">{num(i.quantity, 2)}</td><td className="e px-2 py-2 text-end">{cash(i.unit_price)}</td><td className="e py-2 text-end">{cash(i.quantity * i.unit_price)}</td></tr>)}
-                        <tr className="tabular-nums"><td colSpan={3} className="e pt-4 text-end text-carbon-500">{tr('Subtotal', 'المجموع')}</td><td className="e pt-4 text-end">{cash(row.subtotal)}</td></tr>
-                        <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Tax', 'الضريبة')} {num(row.tax_rate, 2)}%</td><td className="e text-end">{cash(row.tax)}</td></tr>
-                        <tr className="text-body font-bold tabular-nums"><td colSpan={3} className="e py-2 text-end">{tr('Total', 'الإجمالي')}</td><td className="e py-2 text-end"><b>{cash(row.total)}</b></td></tr>
+                        {row.items.map((i: Row, n: number) => <tr key={n} className="border-b border-carbon-100 tabular-nums"><td dir="auto" className="py-2">{i.description}</td><td className="e px-2 py-2 text-end">{num(i.quantity, 2)}</td><td className="e whitespace-nowrap px-1.5 py-2 text-end sm:px-2">{cash(i.unit_price)}</td><td className="e whitespace-nowrap py-2 text-end">{cash(i.quantity * i.unit_price)}</td></tr>)}
+                        <tr className="tabular-nums"><td colSpan={3} className="e pt-4 text-end text-carbon-500">{tr('Subtotal', 'المجموع')}</td><td className="e whitespace-nowrap pt-4 text-end">{cash(row.subtotal)}</td></tr>
+                        <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Tax', 'الضريبة')} {num(row.tax_rate, 2)}%</td><td className="e whitespace-nowrap text-end">{cash(row.tax)}</td></tr>
+                        <tr className="text-body font-bold tabular-nums"><td colSpan={3} className="e py-2 text-end">{tr('Total', 'الإجمالي')}</td><td className="e whitespace-nowrap py-2 text-end"><b>{cash(row.total)}</b></td></tr>
                         {row.paid_amount > 0 && row.paid_amount < row.total && (
                             <>
-                                <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Paid', 'المدفوع')}</td><td className="e text-end">{cash(row.paid_amount)}</td></tr>
-                                <tr className="font-bold tabular-nums"><td colSpan={3} className="e py-1 text-end">{tr('Left to pay', 'المتبقي')}</td><td className="e py-1 text-end">{cash(row.total - row.paid_amount)}</td></tr>
+                                <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Paid', 'المدفوع')}</td><td className="e whitespace-nowrap text-end">{cash(row.paid_amount)}</td></tr>
+                                <tr className="font-bold tabular-nums"><td colSpan={3} className="e py-1 text-end">{tr('Left to pay', 'المتبقي')}</td><td className="e whitespace-nowrap py-1 text-end">{cash(row.total - row.paid_amount)}</td></tr>
                             </>
                         )}
                     </tbody>

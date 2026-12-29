@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Role } from "../auth/context";
 import { randomString } from "../common/crypto";
 import { ApiError, found, invalid, literal } from "../common/http";
+import { claim } from "./appointments.service";
 import type { Events } from "./events";
 import { Actor, addDays, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
 
@@ -448,6 +449,21 @@ export const RESOURCES: Record<string, Resource> = {
     schema: z.object({ title: text(), body: text(20_000), published: z.boolean().optional() }),
   },
   calls: { model: "calls", label: "caller_name", search: ["caller_name", "phone", "summary"], filters: ["outcome", "status"], closed: ["create", "update"], schema: z.object({}) },
+  appointments: {
+    model: "appointments", label: "name", search: ["name", "phone", "topic"], filters: ["status"], order: [{ starts_at: "desc" }], refs: { contact_id: "crm_contacts" },
+    schema: z.object({ name: text(), phone: maybe(50), email, topic: maybe(1000), starts_at: moment, ends_at: moment, status: z.enum(["booked", "done", "missed", "cancelled"]).optional(), notes: maybe(3000), contact_id: id.nullish() }),
+    before: async (tx, data, old, me) => {
+      const all: Row = { status: "booked", ...old, ...data };
+      if (all.ends_at <= all.starts_at || +all.ends_at - +all.starts_at > 86_400_000) throw invalid({ ends_at: "The end must be after the start, within a day." });
+      if (all.status === "booked" && (!old || old.status !== "booked" || data.starts_at || data.ends_at)) await claim(tx, me.org.id, all.starts_at, all.ends_at, old?.id);
+      return { ...data, ...(data.starts_at ? { reminded_at: null } : {}) };
+    },
+  },
+  competitors: {
+    model: "competitors", label: "name", search: ["name"], order: [{ name: "asc" }],
+    schema: z.object({ name: text(), website: url, rating: z.coerce.number().min(1).max(5).transform((n) => Math.round(n * 10) / 10).nullish(), reviews: z.coerce.number().int().min(0).max(1e7).nullish() }),
+    before: async (_tx, data, old) => ({ ...data, ...(old && data.website !== undefined && data.website !== old.website ? { site_score: null, local_score: null, checked_at: null } : {}) }),
+  },
   reviews: {
     model: "reputation_items", label: "content", search: ["content", "author"], filters: ["source", "sentiment", "replied"], order: [{ posted_at: "desc" }],
     schema: z.object({
@@ -461,11 +477,12 @@ export const RESOURCES: Record<string, Resource> = {
     }),
   },
   pages: {
-    model: "site_pages", label: "title", search: ["title"], filters: ["published"], write: "ADMIN", closed: ["create"],
+    model: "site_pages", label: "title", search: ["title"], filters: ["published"], write: "ADMIN", closed: ["create"], links: [["site_page_days", "page_id", "delete"]],
     schema: z.object({
       title: text(),
       content: z.object({
-        tagline: maybe(500), cta: maybe(100), form: z.boolean(), language: z.enum(["ar", "en"]).optional(),
+        tagline: maybe(500), cta: maybe(100), form: z.boolean(), language: z.enum(["ar", "en"]).optional(), description: maybe(300), color: z.enum(["ink", "blue", "green", "red", "amber", "violet"]).nullish(), products: z.boolean().nullish(),
+        faq: z.array(z.object({ q: text(300), a: text(2000) })).max(20).nullish(),
         sections: z.array(z.object({ heading: text(), body: maybe(3000), items: z.array(z.string().max(500)).max(20).nullish() })).max(20),
       }),
       published: z.boolean().optional(),

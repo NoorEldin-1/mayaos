@@ -5,14 +5,14 @@ import { chromium } from "playwright";
 const BASE = "http://localhost:3000";
 const PUBLIC = [
   "/", "/pricing", "/agent", "/tools", "/compare", "/enterprise", "/hiring", "/blog", "/news", "/terms-of-service", "/privacy-policy", "/features", "/about", "/contact",
-  "/docs", "/status", "/data-deletion-instructions", "/help/smoketest", "/s/smoketest", "/call/smoketest", "/quote/smokequote", "/quote/smokequote2", "/invoice/smokeinvoice", "/contract/smokecontract", "/job/smokejob", "/rate/smokerate", "/register", "/forgot-password", "/login",
+  "/docs", "/status", "/data-deletion-instructions", "/help/smoketest", "/s/smoketest", "/call/smoketest", "/quote/smokequote", "/quote/smokequote2", "/invoice/smokeinvoice", "/contract/smokecontract", "/job/smokejob", "/rate/smokerate", "/review/smoketest", "/register", "/forgot-password", "/login",
 ];
 const PRIVATE = [
   "/dashboard", "/calendar", "/inbox", "/marketing", "/strategy", "/analytics", "/media", "/ads", "/ads-manager", "/tiktok-ads-manager", "/linkedin-ads-manager",
   "/twitter-ads-manager", "/google-ads-manager", "/integrations", "/profile", "/billing", "/settings", "/settings/team", "/admin", "/admin/users", "/posts/ctestpost1",
   "/operations-hub", "/operations-hub#settings", "/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/hr", "/hr#leaves", "/hr#hiring", "/hr#me", "/hr#attendance", "/hr#payslips", "/hr#papers", "/hr#reviews", "/finance", "/finance#invoices", "/finance#expenses", "/finance#bank", "/finance#recurring", "/finance#budgets", "/finance#reports",
-  "/products", "/products#stock", "/products#orders", "/products#purchases", "/products#suppliers", "/products#insights", "/time", "/time#tasks", "/time#shifts", "/time#projects", "/time#timesheet", "/legal-advisor", "/legal-advisor#templates", "/legal-advisor#dates", "/support", "/support#articles", "/support#help", "/support#macros", "/support#team", "/call-center", "/call-center#setup",
-  "/website", "/website#pages", "/smart-automations", "/smart-automations#runs", "/reputation-intelligence", "/reputation-intelligence#reviews", "/google-scoring", "/usage", "/ai-agent",
+  "/products", "/products#stock", "/products#orders", "/products#purchases", "/products#suppliers", "/products#insights", "/time", "/time#tasks", "/time#shifts", "/time#projects", "/time#timesheet", "/legal-advisor", "/legal-advisor#templates", "/legal-advisor#dates", "/support", "/support#articles", "/support#help", "/support#macros", "/support#team", "/call-center", "/call-center#setup", "/call-center#appointments", "/call-center#insights",
+  "/website", "/website#pages", "/website#watch", "/smart-automations", "/smart-automations#runs", "/reputation-intelligence", "/reputation-intelligence#reviews", "/reputation-intelligence#ask", "/google-scoring", "/google-scoring#tools", "/google-scoring#competitors", "/usage", "/ai-agent",
 ];
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 360, height: 640 } };
 const problems = [];

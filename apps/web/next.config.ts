@@ -22,6 +22,8 @@ const config: NextConfig = {
   outputFileTracingRoot: join(__dirname, "../../"),
   poweredByHeader: false,
   images: { unoptimized: true },
+  // For the few pages whose head is written on the server.
+  env: { API_BUILD_URL: api },
   // AI answers and ads reports take longer than the default 30 seconds.
   experimental: { proxyTimeout: 300_000 },
   rewrites: async () => ({

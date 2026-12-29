@@ -6,11 +6,11 @@ import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
-import { Back, Badge, Empty, Form, Loading, Option, Records, Row, Section, ShareLink, Tone, useIsAdmin, useRun, useWords } from './kit';
+import { Appointments, CallInsights, CallTimes, OUTCOMES } from './booking';
+import { Back, Badge, Empty, Form, Loading, Records, Row, Section, ShareLink, Tone, useIsAdmin, useRun, useWords } from './kit';
 import { useSettings } from './shared';
 
-const OUTCOMES: readonly Option[] = [['answered', ['Answered', 'تم الرد']], ['lead', ['New lead', 'عميل محتمل']], ['transfer', ['Asked for a person', 'طلب موظفًا']], ['missed', ['Hung up', 'أغلق دون كلام']]];
-const TONE: Record<string, Tone> = { answered: 'neutral', lead: 'good', transfer: 'warn', missed: 'neutral' };
+const TONE: Record<string, Tone> = { answered: 'neutral', lead: 'good', transfer: 'warn', callback: 'warn', missed: 'neutral' };
 
 function Call({ call, onBack }: { call: Row; onBack: () => void }) {
     const { tr, moment } = useWords();
@@ -30,10 +30,12 @@ function Call({ call, onBack }: { call: Row; onBack: () => void }) {
                 </Panel>
                 <Panel title={tr('Summary', 'الملخص')} bodyClassName="space-y-4 p-5 text-body-sm">
                     <p dir="auto" className="text-carbon-700">{call.summary || tr('No summary.', 'لا يوجد ملخص.')}</p>
+                    {call.missing && <p className="rounded-lg bg-warning-bg p-3"><b>{tr('It could not answer:', 'لم يعرف إجابة:')}</b> <span dir="auto">{call.missing}</span></p>}
                     <dl className="space-y-2 border-t border-carbon-100 pt-4">
                         <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('Name', 'الاسم')}</dt><dd dir="auto">{call.caller_name ?? '—'}</dd></div>
                         <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('Phone', 'الهاتف')}</dt><dd>{call.phone ? <a dir="ltr" href={`tel:${call.phone}`} className="underline underline-offset-2">{call.phone}</a> : '—'}</dd></div>
                         <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('When', 'الوقت')}</dt><dd>{moment(call.created_at)}</dd></div>
+                        {call.score !== null && <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('Quality', 'الجودة')}</dt><dd className="tabular-nums">{call.score}/100</dd></div>}
                     </dl>
                     <div className="flex flex-wrap gap-3 font-medium">
                         {call.ticket_id && <Link href="/support#tickets" className="underline underline-offset-2">{tr('Open tickets', 'إلى التذاكر')}</Link>}
@@ -75,6 +77,7 @@ function Setup() {
                     />
                 </Panel>
             )}
+            {admin && <CallTimes settings={settings} reload={reload} />}
         </div>
     );
 }
@@ -83,8 +86,8 @@ export default function Calls() {
     const { tr, label, moment } = useWords();
     const [open, setOpen] = useState<Row | null>(null);
     return (
-        <Section module="call-center" tabs={[{ key: 'calls', label: ['Calls', 'المكالمات'] }, { key: 'setup', label: ['Setup', 'الإعداد'] }]}>
-            {(tab) => (tab === 'setup' ? <Setup /> : open ? <Call call={open} onBack={() => setOpen(null)} /> : (
+        <Section module="call-center" tabs={[{ key: 'calls', label: ['Calls', 'المكالمات'] }, { key: 'appointments', label: ['Appointments', 'المواعيد'] }, { key: 'insights', label: ['Insights', 'التحليل'] }, { key: 'setup', label: ['Setup', 'الإعداد'] }]}>
+            {(tab) => (tab === 'setup' ? <Setup /> : tab === 'appointments' ? <Appointments /> : tab === 'insights' ? <CallInsights /> : open ? <Call call={open} onBack={() => setOpen(null)} /> : (
                 <Records
                     resource="calls" fields={[]} onOpen={setOpen}
                     empty={['No calls yet. Turn the call page on in Setup and try it yourself.', 'لا توجد مكالمات بعد. شغّل صفحة الاتصال من الإعداد وجربها بنفسك.']}

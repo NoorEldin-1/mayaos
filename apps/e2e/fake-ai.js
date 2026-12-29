@@ -17,9 +17,10 @@ const ANSWERS = [
   ["You read customer feedback", (d) => ({ summary: `${d.length} opinions read`, actions: [{ title: "Deliver on time", why: "Several people waited" }] })],
   ["Classify customer texts", (d) => ({ items: d.map((x) => ({ i: x.i, sentiment: /late|cold|rude|متأخر/i.test(x.text) ? "negative" : /best|love|great|ممتاز/i.test(x.text) ? "positive" : "neutral", topic: /deliver|late|متأخر/i.test(x.text) ? "delivery" : "coffee" })) })],
   ["You answer the phone", phone],
-  ["Summarize a phone call", (d) => { const all = d.filter((t) => t.from === "caller").map((t) => t.text).join(" "); return { summary: `Caller said: ${all.slice(0, 120)}`, wants: /broken|مكسور/i.test(all) ? "help" : "buy" }; }],
+  ["Summarize a phone call", (d) => { const all = d.filter((t) => t.from === "caller").map((t) => t.text).join(" "); return { summary: `Caller said: ${all.slice(0, 120)}`, wants: /broken|مكسور/i.test(all) ? "help" : "buy", answered: true, clear: true, next: false, missing: /book/i.test(all) ? "Do you open on Friday?" : null }; }],
   ["Read a web page and classify", (d) => ({ business: `A site named ${d.title}`, category: "Example", audience: "Everyone", improvements: ["Add a phone number", "Write a description"] })],
   ["one-page website", (d) => ({ title: `${d.business.name} page`, tagline: "Fresh every week", cta: "Ask us", sections: [{ heading: "What we do", body: d.brief, items: ["Beans", "Training"] }, { heading: "Where we are", body: "Downtown", items: [] }] })],
+  ["posts for a Google Business Profile", (d) => ({ posts: [1, 2, 3].map((n) => `Post ${n} from ${d.business}. Visit us today.`) })],
   ["You write short texts for a business", (d) => `Written for you: ${d.task}`],
 ];
 
@@ -28,6 +29,7 @@ function phone(d) {
   const number = /\+?\d[\d ]{7,}\d/.exec(text)?.[0].replace(/ /g, "") ?? null;
   const name = /(?:my name is|اسمي) (\S+)/i.exec(text)?.[1] ?? null;
   const product = d.products.find((p) => text.toLowerCase().includes(p.name.toLowerCase()));
+  if (/book/i.test(text) && d.free_times) return { reply: "Your appointment is booked.", action: "continue", name, phone: number, email: null, book: d.free_times[3] };
   if (/person|موظف/i.test(text)) return { reply: "I will pass you to a person.", action: "transfer", name, phone: number, email: null };
   if (/bye|مع السلامة/i.test(text)) return { reply: "Goodbye, thank you.", action: "end", name, phone: number, email: null };
   return { reply: product ? `${product.name} costs ${product.price}.` : number ? `Thank you ${name}, we will call ${number}.` : "What is your name and number?", action: "continue", name, phone: number, email: null };

@@ -37,7 +37,7 @@ describe("Time, people, support and contracts in depth", () => {
     await h.app.get(RemindersService).run();
     expect(await h.db.notifications.count({ where: { type: "project_hours" } })).toBe(1);
     // A void invoice gives the hours back.
-    await b.post(`/api/finance/invoices/${invoice.id}/status`, { status: "void" }).expect(200);
+    for (const status of ["sent", "void"]) await b.post(`/api/finance/invoices/${invoice.id}/status`, { status }).expect(200);
     expect((await b.get("/api/time/projects").expect(200)).body.projects[0].open_hours).toBe(3.5);
   });
 

@@ -34,7 +34,7 @@ async function main() {
 /** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
 async function heavy() {
   const password = hashSync("correct-horse", 6);
-  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "desk", "deed"]) {
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "desk", "deed", "line"]) {
     const org = await db.organizations.create({ data: { name: `Studio ${key}` } });
     for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"]]) {
       const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false } });
@@ -57,7 +57,10 @@ async function heavy() {
 async function business(org, user) {
   const own = { organization_id: org.id };
   const day = (n) => new Date(`${hours(n * 24).toISOString().slice(0, 10)}T00:00:00.000Z`);
-  await db.business_settings.create({ data: { ...own, currency: "EGP", tax_rate: 14, timezone: "Africa/Cairo", about: "A coffee roaster", slug: "smoketest", help_enabled: true, call_enabled: true } });
+  await db.business_settings.create({ data: { ...own, currency: "EGP", tax_rate: 14, timezone: "Africa/Cairo", about: "A coffee roaster", slug: "smoketest", help_enabled: true, call_enabled: true, booking_minutes: 30, review_enabled: true, review_links: { google: "https://g.page/r/x/review", facebook: "https://facebook.com/nile/reviews" }, business_info: { type: "CafeOrCoffeeShop", city: "Cairo" } } });
+  await db.appointments.create({ data: { ...own, name: "منى السيد", phone: "+20 100 333 4444", topic: "تجربة القهوة في المكتب", starts_at: hours(20), ends_at: hours(20.5) } });
+  await db.competitors.create({ data: { ...own, name: "Delta Coffee", website: "https://example.org", rating: 4.2, reviews: 310, site_score: 61, local_score: 40, checked_at: hours(-30) } });
+  await db.site_monitors.create({ data: { ...own, url: "https://example.com/", score: 68, checked_at: hours(-3), history: [12, 11, 10, 9, 8].map((n) => ({ day: day(-n).toISOString().slice(0, 10), score: 80 - n })) } });
   const sara = await db.crm_contacts.create({ data: { ...own, name: "سارة محمود", company: "Nile Studio", email: "sara@example.com", phone: "+20 100 000 0000", source: "website" } });
   await db.crm_contacts.create({ data: { ...own, name: "Omar Ali", status: "customer" } });
   for (const [title, stage, value] of [["Office coffee plan", "new", 12000], ["Opening event for a hundred and twenty people downtown", "proposal", 45500], ["توريد شهري للمكتب", "won", 8000]]) {
@@ -106,11 +109,11 @@ async function business(org, user) {
   await db.support_tickets.create({ data: { ...own, number: 3, subject: "Cold coffee", channel: "manual", contact_name: "Dina", status: "solved", solved_at: hours(-2), first_reply_at: hours(-3), created_at: hours(-4), assignee_id: user.id, tags: ["order"], rating: 3, rating_note: "الرد كان سريع", rated_at: hours(-1) } });
   await db.support_tickets.create({ data: { ...own, number: 1, subject: "Where is my order?", channel: "help", contact_name: "Sara", due_at: hours(-1) } }).then((t) => db.support_messages.create({ data: { ...own, ticket_id: t.id, author: "customer", body: "It should have arrived yesterday." } }));
   await db.support_articles.create({ data: { ...own, title: "How long does delivery take?", body: "Two days inside Cairo.", published: true } });
-  await db.calls.create({ data: { ...own, token_hash: "x", caller_name: "Omar", phone: "+201000000001", status: "ended", outcome: "lead", summary: "Asked about monthly supply.", transcript: [{ from: "agent", text: "Welcome" }, { from: "caller", text: "I want coffee every month" }] } });
+  await db.calls.create({ data: { ...own, token_hash: "x", caller_name: "Omar", phone: "+201000000001", status: "ended", outcome: "lead", score: 80, missing: "هل يوجد توصيل يوم الجمعة؟", ended_at: hours(0), summary: "Asked about monthly supply.", transcript: [{ from: "agent", text: "Welcome" }, { from: "caller", text: "I want coffee every month" }] } });
   const checks = [["seo", "https", true, 12], ["seo", "title", true, 14], ["seo", "description", false, 12], ["local", "phone", true, 25], ["local", "map", false, 15]].map(([group, key, ok, weight]) => ({ group, key, ok, weight }));
   await db.site_audits.create({ data: { ...own, url: "https://example.com/", score: 68, seo_score: 70, local_score: 63, checks, profile: { business: "A coffee roaster", category: "Coffee", audience: "Offices", improvements: ["Add a description"] } } });
   await db.google_scores.create({ data: { ...own, url: "https://example.com/", total: 41, parts: { reviews: { weight: 35, score: 40, average: 3.5, count: 2, replied: 50 }, seo: { weight: 25, score: 70 }, profile: { weight: 25, score: 11, missing: ["photos", "posts"] }, local: { weight: 15, score: 63 }, failed: ["description", "map"] } } });
-  await db.site_pages.create({ data: { ...own, slug: "smoketest", title: "Nile Coffee", published: true, content: { tagline: "Fresh coffee for offices", cta: "Ask for a sample", form: true, language: "en", sections: [{ heading: "What we do", body: "We roast every week.", items: ["Beans", "Machines", "Training"] }] } } });
+  await db.site_pages.create({ data: { ...own, slug: "smoketest", title: "Nile Coffee", published: true, content: { description: "Coffee for offices", color: "green", products: true, faq: [{ q: "Do you deliver?", a: "Every morning." }], tagline: "Fresh coffee for offices", cta: "Ask for a sample", form: true, language: "en", sections: [{ heading: "What we do", body: "We roast every week.", items: ["Beans", "Machines", "Training"] }] } } });
   const auto = await db.automations.create({ data: { ...own, name: "Reply to price questions", trigger: "message.received", config: { contains: "price" }, steps: [{ type: "contact" }, { type: "notify", text: "{{name}} asked" }], active: true } });
   await db.automation_runs.create({ data: { ...own, automation_id: auto.id, status: "failed", error: "Send failed.", log: [{ type: "contact", ok: true, detail: "Sara" }, { type: "notify", ok: false, detail: "Send failed." }] } });
   const review = (author, rating, sentiment, content, topic) => db.reputation_items.create({ data: { ...own, source: "google", external_id: author, author, rating, sentiment, topic, content, posted_at: day(-3) } });

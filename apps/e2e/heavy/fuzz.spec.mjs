@@ -53,6 +53,8 @@ test("records: every field, every wrong value", async ({ open }) => {
     papers: { employee_id: person.id, title: "x", number: "x", url: "https://example.com", expires_on: day(5) },
     appraisals: { employee_id: person.id, period: "x", scores: { quality: 5 }, good: "x", improve: "x", goals: "x", shared: true },
     macros: { title: "x", body: "x" },
+    appointments: { name: "x", phone: "1", email: "x@example.com", topic: "x", starts_at: "2027-01-01T08:00:00Z", ends_at: "2027-01-01T09:00:00Z", status: "cancelled", notes: "x", contact_id: contact.id },
+    competitors: { name: "x", website: "https://example.com", rating: 4, reviews: 5 },
     templates: { title: "x", kind: "nda", content: "x" },
     obligations: { document_id: document.id, title: "x", due_on: day(5), done: false },
     shifts: { employee_id: person.id, starts_at: "2027-01-01T08:00:00Z", ends_at: "2027-01-01T09:00:00Z", note: "x" },
@@ -92,10 +94,10 @@ test("records: every field, every wrong value", async ({ open }) => {
   expect(failures).toEqual([]);
 
   // What was accepted must not have spoiled any page that reads it.
-  const reads = ["/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/finance/reports", "/api/sales/follow-ups", "/api/sales/performance", "/api/sales/duplicates", `/api/sales/contacts/${contact.id}`, "/api/stock/insights", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/hr/attendance", "/api/hr/payslips", "/api/time/projects", "/api/support/team", "/api/support/gaps", `/api/legal/documents/${document.id}/more`, "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
+  const reads = ["/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/finance/reports", "/api/sales/follow-ups", "/api/sales/performance", "/api/sales/duplicates", `/api/sales/contacts/${contact.id}`, "/api/stock/insights", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/hr/attendance", "/api/hr/payslips", "/api/time/projects", "/api/support/team", "/api/calls/insights", "/api/website/monitors", "/api/google/score", "/api/support/gaps", `/api/legal/documents/${document.id}/more`, "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
   const after = await storm(page, [...reads, ...Object.keys(BASE).map((n) => `/api/records/${n}?all=1`)].map((p) => ["GET", p]));
   expect(after.failures).toEqual([]);
-  for (const place of ["/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/finance#recurring", "/finance#budgets", "/finance#reports", "/products#purchases", "/products#insights", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/time#projects", "/time#timesheet", "/hr#attendance", "/hr#payslips", "/hr#papers", "/hr#reviews", "/support#macros", "/support#team", "/legal-advisor#templates", "/legal-advisor#dates", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
+  for (const place of ["/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/finance#recurring", "/finance#budgets", "/finance#reports", "/products#purchases", "/products#insights", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/time#projects", "/time#timesheet", "/hr#attendance", "/hr#payslips", "/hr#papers", "/hr#reviews", "/support#macros", "/call-center#appointments", "/call-center#insights", "/call-center#setup", "/google-scoring#competitors", "/google-scoring#tools", "/reputation-intelligence#ask", "/website#watch", "/support#team", "/legal-advisor#templates", "/legal-advisor#dates", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
     await go(page, place);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
@@ -178,7 +180,11 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     ["POST", `/api/support/tickets/${ticket.id}/reply`, { body: "x", note: true }],
     ["POST", "/api/automations", { name: "x", trigger: "lead.created", config: { contains: "x", hour: 1, weekday: 1 }, steps: [step], active: false }],
     ["PUT", "/api/google/checklist", { claimed: true, phone: true }],
-    ["PUT", "/api/business-settings", { currency: "EGP", tax_rate: 14, country: "x", timezone: "UTC", about: "x", help_enabled: true, call_enabled: true, call_greeting: "x", call_instructions: "x", call_transfer: "1", ai_monthly_limit: 100, sla_hours: { urgent: 1, high: 2, normal: 3, low: 4 } }],
+    ["PUT", "/api/business-settings", { currency: "EGP", tax_rate: 14, country: "x", timezone: "UTC", about: "x", help_enabled: true, call_enabled: true, call_greeting: "x", call_instructions: "x", call_transfer: "1", ai_monthly_limit: 100, sla_hours: { urgent: 1, high: 2, normal: 3, low: 4 }, call_hours: { 1: ["09:00", "17:00"] }, booking_minutes: 30, review_enabled: true, review_links: { google: "https://example.com" }, business_info: { city: "x" } }],
+    ["PUT", "/api/business-settings", { call_hours: null }],
+    ["POST", "/api/google/tasks", { items: [{ key: "x", title: "x" }] }],
+    ["POST", "/api/google/posts", { topic: "x", language: "en" }],
+    ["POST", "/api/website/monitors", { url: "http://127.0.0.1" }],
   ];
   const requests = ACTIONS.flatMap(([method, path, base]) => [
     ...Object.keys(base).flatMap((field) => NASTY.map((value) => [method, path, { ...base, [field]: value }])),
@@ -204,7 +210,7 @@ test("actions: every button's request with wrong data", async ({ open }) => {
 test("public pages: wrong data from strangers", async ({ open }) => {
   const page = await open("fuzz");
   await go(page, "/support");
-  const { slug } = await api(page, "PUT", "/api/business-settings", { help_enabled: true, call_enabled: true });
+  const { slug } = await api(page, "PUT", "/api/business-settings", { help_enabled: true, call_enabled: true, review_enabled: true, booking_minutes: 30, call_hours: null });
   const job = await api(page, "POST", "/api/records/jobs", { title: "Public", published: true });
   const paper = await api(page, "POST", "/api/records/documents", { title: "Public", content: "x" }).then((d) => api(page, "POST", `/api/legal/documents/${d.id}/send`));
   const solved = await api(page, "POST", "/api/support/tickets", { subject: "Public" });
@@ -220,8 +226,9 @@ test("public pages: wrong data from strangers", async ({ open }) => {
     ...NASTY.map((value) => ["POST", `/api/public/call/${slug}/start`, { language: value }]),
     ...NASTY.flatMap((value) => [["POST", "/api/public/calls/x/say", { token: value, text: "x" }], ["POST", "/api/public/calls/%00/end", { token: value }]]),
     ...["", "%00", "%25", "_", "%5C", "%F0%9F", "x".repeat(5000)].flatMap((q) => [["GET", `/api/public/help/${slug}?q=${q}`], ["GET", `/api/public/help/${slug}?q[]=${q}`], ["GET", `/api/public/help/${slug}?q[a]=${q}`], ["GET", `/api/public/site/${q || "x"}`]]),
+    ...NASTY.flatMap((v) => [["POST", `/api/public/call/${slug}/book`, { name: "x", phone: "0100000000", at: v }], ["POST", `/api/public/call/${slug}/callback`, { name: v, phone: "0100000000", topic: v }], ["POST", `/api/public/call/${slug}/callback`, { name: "x", phone: v }], ["POST", `/api/public/review/${slug}`, { rating: v, message: "x" }], ["POST", `/api/public/review/${slug}`, { rating: 5, message: v, name: v, email: v, reply: v }]]),
     ...NASTY.flatMap((v) => [["POST", `/api/public/help/${slug}/missed`, { q: v }], ["POST", `/api/public/job/${job.slug}/apply`, { name: v, email: "x@example.com", resume: "x" }], ["POST", `/api/public/job/${job.slug}/apply`, { name: "x", email: v, resume: v, phone: v, link: v }], ["POST", `/api/public/contract/${paper.slug}/sign`, { name: v, agree: v, mark: v }], ["POST", `/api/public/contract/${paper.slug}/sign`, { name: "x", agree: true, mark: v }], ["POST", `/api/public/rate/${rate_slug}`, { rating: v, note: v }]]),
-    ...["contract", "job", "rate", "quote", "invoice"].flatMap((p) => ["%00", "x", "null", "%F0%9F", "x".repeat(3000)].map((s) => ["GET", `/api/public/${p}/${s}`])),
+    ...["contract", "job", "rate", "quote", "invoice", "review", "call"].flatMap((p) => ["%00", "x", "null", "%F0%9F", "x".repeat(3000)].map((s) => ["GET", `/api/public/${p}/${s}`])),
     // Nothing of the workspace itself is open to strangers.
   ];
   const { failures, seen } = await storm(visitor, requests);

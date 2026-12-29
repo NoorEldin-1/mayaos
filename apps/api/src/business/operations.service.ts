@@ -39,6 +39,8 @@ export class OperationsService {
       count("contracts_ending", "/legal-advisor", "medium", admin ? this.db.legal_documents.count({ where: { ...own, status: "active", ends_on: { gte: today(), lte: addDays(now, 30) } } }) : none),
       count("obligations_due", "/legal-advisor#dates", "medium", admin ? this.db.legal_obligations.count({ where: { ...own, done: false, due_on: { lte: addDays(today(), 7) } } }) : none),
       count("papers_ending", "/hr#papers", "medium", admin ? this.db.hr_papers.count({ where: { ...own, expires_on: { lte: addDays(today(), 30) } } }) : none),
+      count("appointments_soon", "/call-center#appointments", "medium", this.db.appointments.count({ where: { ...own, status: "booked", starts_at: { gte: now, lte: addDays(now, 1) } } })),
+      count("sites_down", "/website#watch", "high", this.db.site_monitors.count({ where: { ...own, down_since: { not: null } } })),
       count("leaves_waiting", "/hr", "medium", admin ? this.db.hr_leaves.count({ where: { ...own, status: "pending" } }) : none),
       count("reputation_crisis", "/reputation-intelligence", "high", this.reputation.summary(me.org.id).then((s) => Number(s.crisis))),
     ]);

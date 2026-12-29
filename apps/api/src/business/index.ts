@@ -1,7 +1,9 @@
 import { AgentController } from "./agent.controller";
+import { AppointmentsService } from "./appointments.service";
 import { AutomationsController } from "./automations.controller";
 import { AutomationsService } from "./automations.service";
 import { BillingService } from "./billing.service";
+import { CallsController } from "./calls.controller";
 import { CallsService } from "./calls.service";
 import { ContractsController } from "./contracts.controller";
 import { ContractsService } from "./contracts.service";
@@ -10,6 +12,7 @@ import { FinanceController } from "./finance.controller";
 import { HrController } from "./hr.controller";
 import { PeopleService } from "./hr-more.service";
 import { LegalController } from "./legal.controller";
+import { MonitorService } from "./monitor.service";
 import { OperationsController } from "./operations.controller";
 import { OperationsService } from "./operations.service";
 import { PeopleController } from "./people.controller";
@@ -33,9 +36,9 @@ import { UsageMeter } from "./usage.service";
 import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
-  RecordsController, SalesController, PurchasingController, StockController, FinanceController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController,
+  RecordsController, SalesController, PurchasingController, StockController, FinanceController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
   WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController,
 ];
 export const businessProviders = [
-  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, CallsService, SiteService, ReputationService, AutomationsService, OperationsService, RemindersService,
+  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService,
 ];

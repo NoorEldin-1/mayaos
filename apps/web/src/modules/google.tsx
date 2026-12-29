@@ -1,11 +1,14 @@
 'use client';
 
 import axios from 'axios';
-import { Search } from 'lucide-react';
+import { ListChecks, Search } from 'lucide-react';
 import { useState } from 'react';
+import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
+import { useOrganization } from '@hooks/useOrganization';
 import { Link } from '@/lib/inertia';
-import { Empty, Loading, post, Row, Section, useApi, useIsAdmin, useRun, useWords, Words } from './kit';
+import { BusinessData, Competitors, GooglePosts } from './places';
+import { Columns, Empty, Loading, post, Row, Section, useApi, useIsAdmin, useRun, useWords, Words } from './kit';
 import { CHECKS, UrlForm } from './website';
 
 const PROFILE: Record<string, Words> = {
@@ -21,7 +24,8 @@ export default function Google() {
     const { tr, say, day, num, lang } = useWords();
     const admin = useIsAdmin();
     const { data, error, reload } = useApi<Row>('/api/google/score');
-    const { busy, run } = useRun();
+    const { busy, run, notice } = useRun();
+    const org = useOrganization();
     const last = data?.history[0];
     // Shown at once; the server's answer follows.
     const [ticks, setTicks] = useState<Row>({});
@@ -30,9 +34,13 @@ export default function Google() {
         setTicks(next);
         void run('tick', () => axios.put('/api/google/checklist', next)).then((saved) => { if (!saved) setTicks({}); reload(); });
     };
+    const plan = () => {
+        const items = [...last.parts.profile.missing.map((k: string) => ({ key: `profile_${k}`, title: `${tr('Google profile', 'الملف التجاري')}: ${say(PROFILE[k])}` })), ...last.parts.failed.map((k: string) => ({ key: k, title: say(CHECKS[k].fix) }))];
+        void run('plan', () => post('/api/google/tasks', { items })).then((r) => r && notice(r.created ? tr(`${r.created} tasks added to Time Management.`, `أُضيفت ${r.created} مهمة إلى إدارة الوقت.`) : tr('All of them are already tasks.', 'كلها مهام موجودة بالفعل.')));
+    };
     return (
-        <Section module="google-scoring">
-            {() => (!data ? <Loading error={error} reload={reload} /> : (
+        <Section module="google-scoring" tabs={[{ key: 'score', label: ['Score', 'الدرجة'] }, { key: 'tools', label: ['Posts and data', 'منشورات وبيانات'] }, { key: 'competitors', label: ['Competitors', 'المنافسون'] }]}>
+            {(tab) => (tab === 'tools' ? <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2"><GooglePosts /><BusinessData name={org?.name ?? ''} /></div> : tab === 'competitors' ? <Competitors mine={last} /> : !data ? <Loading error={error} reload={reload} /> : (
                 <div className="space-y-5">
                     <Panel title={tr('Measure now', 'قِس الآن')} sub={tr('Reviews 35%, search 25%, profile 25%, local 15%. A part without data counts as zero.', 'التقييمات 35%، محركات البحث 25%، الملف التجاري 25%، البحث المحلي 15%. والجزء الذي بلا بيانات يُحسب صفرًا.')}>
                         <UrlForm initial={last?.url ?? data.website ?? ''} submit={tr('Measure', 'قِس')} busy={busy === 'score'} onSubmit={(url) => void run('score', () => post('/api/google/score', { url, language: lang })).then(reload)} />
@@ -59,7 +67,8 @@ export default function Google() {
                                             })}
                                         </ul>
                                     </Panel>
-                                    <Panel title={tr('Fix next', 'ما يجب إصلاحه')}>
+                                    {data.history.length > 1 && <Panel title={tr('Score over time', 'الدرجة عبر الوقت')}><Columns title={tr('Score over time', 'الدرجة عبر الوقت')} series={[tr('Score', 'الدرجة')]} rows={[...data.history].reverse().map((h: Row) => ({ name: day(h.created_at), values: [h.total] }))} format={(n) => num(n)} /></Panel>}
+                                    <Panel title={tr('Fix next', 'ما يجب إصلاحه')} action={(last.parts.profile.missing.length > 0 || last.parts.failed.length > 0) && <Button size="sm" variant="secondary" loading={busy === 'plan'} onClick={plan}><ListChecks size={14} />{tr('Make them tasks', 'تحويلها إلى مهام')}</Button>}>
                                         <ul className="list-disc space-y-2 ps-5 text-body-sm text-carbon-700">
                                             {last.parts.profile.missing.map((k: string) => <li key={k}>{tr('Google profile', 'الملف التجاري')}: {say(PROFILE[k])}</li>)}
                                             {last.parts.failed.map((k: string) => <li key={k}>{say(CHECKS[k].fix)}</li>)}

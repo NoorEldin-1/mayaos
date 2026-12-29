@@ -7,12 +7,13 @@ import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { readCsv } from './csv';
+import { AskForReviews } from './places';
 import { Back, Badge, Columns, Empty, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
 
 const PLACES: readonly Option[] = [
     ['google', ['Google', 'جوجل']], ['facebook', ['Facebook', 'فيسبوك']], ['instagram', ['Instagram', 'إنستجرام']], ['tripadvisor', ['Tripadvisor', 'تريب أدفايزر']], ['trustpilot', ['Trustpilot', 'تراست بايلوت']], ['app_store', ['App stores', 'متاجر التطبيقات']], ['other', ['Other', 'أخرى']],
 ];
-const SOURCES: readonly Option[] = [['inbox', ['Inbox', 'صندوق الوارد']], ...PLACES];
+const SOURCES: readonly Option[] = [['inbox', ['Inbox', 'صندوق الوارد']], ['direct', ['Your review page', 'صفحة التقييم']], ...PLACES];
 const MOODS: readonly Option[] = [['positive', ['Positive', 'إيجابي']], ['neutral', ['Neutral', 'محايد']], ['negative', ['Negative', 'سلبي']]];
 const TONE: Record<string, Tone> = { positive: 'good', neutral: 'neutral', negative: 'bad' };
 const REVIEW: Field[] = [
@@ -45,8 +46,8 @@ function Overview() {
             </div>
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <Panel title={tr('Mood by week', 'المزاج أسبوعيًا')}><Columns title={tr('Mood by week', 'المزاج أسبوعيًا')} series={[tr('Positive', 'إيجابي'), tr('Negative', 'سلبي')]} rows={data.weeks.map((w: Row) => ({ name: day(w.from), values: [w.positive, w.negative] }))} format={(n) => num(n)} /></Panel>
-                <Panel title={tr('What people talk about', 'ما يتحدث عنه الناس')}>
-                    {!data.topics.length ? <p className="text-body-sm text-carbon-500">{tr('Topics appear after the feedback is read.', 'تظهر المواضيع بعد قراءة الآراء.')}</p> : <ul className="space-y-3 text-body-sm">{data.topics.map((t: Row) => <li key={t.name} className="flex items-center justify-between gap-3"><span dir="auto" className="min-w-0 truncate">{t.name}</span><span className="flex shrink-0 items-center gap-2 tabular-nums text-carbon-600">{t.total}{t.negative > 0 && <Badge tone="bad">{tr(`${t.negative} negative`, `${t.negative} سلبي`)}</Badge>}</span></li>)}</ul>}
+                <Panel title={tr('What people talk about', 'ما يتحدث عنه الناس')} sub={tr('The arrow compares complaints of the last 30 days with the 30 before.', 'يقارن السهم شكاوى آخر 30 يومًا بالـ30 التي قبلها.')}>
+                    {!data.topics.length ? <p className="text-body-sm text-carbon-500">{tr('Topics appear after the feedback is read.', 'تظهر المواضيع بعد قراءة الآراء.')}</p> : <ul className="space-y-3 text-body-sm">{data.topics.map((t: Row) => <li key={t.name} className="flex items-center justify-between gap-3"><span dir="auto" className="min-w-0 truncate">{t.name}</span><span className="flex shrink-0 items-center gap-2 tabular-nums text-carbon-600">{t.total}{t.negative > 0 && <Badge tone="bad">{tr(`${t.negative} negative`, `${t.negative} سلبي`)}</Badge>}{t.negative_now > t.negative_before ? <span className="text-xs text-error" title={tr('Negative in the last 30 days, against the 30 before', 'السلبي في آخر 30 يومًا مقارنة بما قبلها')}>▲ {t.negative_before}→{t.negative_now}</span> : t.negative_now < t.negative_before ? <span className="text-xs text-success" title={tr('Negative in the last 30 days, against the 30 before', 'السلبي في آخر 30 يومًا مقارنة بما قبلها')}>▼ {t.negative_before}→{t.negative_now}</span> : null}</span></li>)}</ul>}
                 </Panel>
             </div>
             <Panel title={tr('What to improve', 'ما الذي تحسّنه')} action={<Button size="sm" variant="secondary" loading={busy === 'advice'} onClick={() => void run('advice', () => post('/api/reputation/advice', { language: lang })).then((r) => r && setAdvice(r))}><Lightbulb size={15} />{tr('Advise me', 'انصحني')}</Button>}>
@@ -117,8 +118,8 @@ function Reviews() {
 
 export default function Reputation() {
     return (
-        <Section module="reputation-intelligence" tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'reviews', label: ['Reviews', 'الآراء'] }]}>
-            {(tab) => (tab === 'reviews' ? <Reviews /> : <Overview />)}
+        <Section module="reputation-intelligence" tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'reviews', label: ['Reviews', 'الآراء'] }, { key: 'ask', label: ['Ask for reviews', 'طلب التقييم'] }]}>
+            {(tab) => (tab === 'reviews' ? <Reviews /> : tab === 'ask' ? <AskForReviews /> : <Overview />)}
         </Section>
     );
 }

@@ -8,7 +8,9 @@ import ThemeLangSwitcher from '@components/UI/ThemeLangSwitcher';
 import { Head } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Form, inputClass, Loading, post, Row, useApi, useWords } from './kit';
+import { VisitorChoices } from './booking';
 import { messageOf } from './messages';
+import { COLORS } from './watch';
 import { useVoice } from './voice';
 
 export function Frame({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
@@ -85,7 +87,7 @@ export function HelpPage({ slug }: { slug: string }) {
 }
 
 export function SitePage({ slug }: { slug: string }) {
-    const { tr } = useWords();
+    const { tr, money, isRtl } = useWords();
     const url = `/api/public/site/${encodeURIComponent(slug)}`;
     const { data, error } = useApi<Row>(url);
     const [sent, setSent] = useState(false);
@@ -99,7 +101,7 @@ export function SitePage({ slug }: { slug: string }) {
                 <section className="py-6 sm:py-12">
                     <h1 className="max-w-3xl text-balance font-display text-4xl font-bold leading-tight sm:text-5xl">{data.title}</h1>
                     {content.tagline && <p className="mt-5 max-w-2xl text-pretty text-body-lg text-carbon-600">{content.tagline}</p>}
-                    {content.form && <a href="#contact" className="mt-8 inline-flex h-12 items-center rounded-lg bg-carbon-900 px-6 font-semibold text-carbon-0 hover:bg-carbon-800">{content.cta || tr('Contact us', 'تواصل معنا')}</a>}
+                    {content.form && <a href="#contact" style={{ backgroundColor: COLORS[content.color ?? 'ink']?.hex }} className="mt-8 inline-flex h-12 items-center rounded-lg border border-carbon-300 px-6 font-semibold text-white hover:opacity-90">{content.cta || tr('Contact us', 'تواصل معنا')}</a>}
                 </section>
                 {content.sections.map((s: Row, i: number) => (
                     <section key={i} className="grid grid-cols-1 gap-3 border-t border-carbon-200 py-10 md:grid-cols-3 md:gap-8">
@@ -110,6 +112,18 @@ export function SitePage({ slug }: { slug: string }) {
                         </div>
                     </section>
                 ))}
+                {data.products.length > 0 && (
+                    <section className="border-t border-carbon-200 py-10">
+                        <h2 className="mb-5 font-display text-2xl font-bold">{rtl ?? isRtl ? 'منتجاتنا' : 'Our products'}</h2>
+                        <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">{data.products.map((p: Row) => <li key={p.id} className="flex items-baseline justify-between gap-4 border-t border-carbon-100 py-3"><span className="min-w-0"><b className="font-semibold">{p.name}</b>{p.description && <span className="line-clamp-2 text-body-sm text-carbon-600">{p.description}</span>}</span>{p.price > 0 && <span className="shrink-0 whitespace-nowrap font-medium tabular-nums">{money(p.price, data.currency)}</span>}</li>)}</ul>
+                    </section>
+                )}
+                {content.faq?.length > 0 && (
+                    <section className="border-t border-carbon-200 py-10">
+                        <h2 className="mb-3 font-display text-2xl font-bold">{rtl ?? isRtl ? 'أسئلة شائعة' : 'Questions'}</h2>
+                        <div className="divide-y divide-carbon-100">{content.faq.map((f: Row, i: number) => <details key={i} className="group"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-4 font-medium">{f.q}<ChevronDown size={18} className="shrink-0 text-carbon-400 group-open:rotate-180" /></summary><p className="whitespace-pre-wrap pb-5 leading-relaxed text-carbon-700">{f.a}</p></details>)}</div>
+                    </section>
+                )}
             </div>
             {content.form && (
                 <section id="contact" className="scroll-mt-6 border-t border-carbon-200 py-10">
@@ -216,8 +230,10 @@ export function CallPage({ slug }: { slug: string }) {
             <div className="text-center">
                 <h1 dir="auto" className="text-balance font-display text-3xl font-bold">{tr('Talk to', 'تحدث مع')} {data.name}</h1>
                 <p className="mx-auto mt-3 max-w-md text-pretty text-body-sm text-carbon-600">{tr('An AI assistant answers. What you say is written down so the team can follow up.', 'يرد عليك مساعد يعمل بالذكاء الاصطناعي، ويُكتب ما تقوله ليتابعه الفريق.')}</p>
-                {!on && <Button size="lg" className="mt-8 h-14 rounded-full px-8 text-body" loading={state === 'starting'} onClick={() => void start()}><Phone size={18} />{state === 'ended' ? tr('Call again', 'اتصل مرة أخرى') : tr('Start the call', 'ابدأ المكالمة')}</Button>}
+                {!data.open && !on && <p className="mx-auto mt-6 max-w-md rounded-lg bg-carbon-100 px-4 py-3 text-body-sm">{tr('We are closed now. Leave your number and we will call you back.', 'نحن مغلقون الآن. اترك رقمك وسنتصل بك.')}</p>}
+                {data.open && !on && <Button size="lg" className="mt-8 h-14 rounded-full px-8 text-body" loading={state === 'starting'} onClick={() => void start()}><Phone size={18} />{state === 'ended' ? tr('Call again', 'اتصل مرة أخرى') : tr('Start the call', 'ابدأ المكالمة')}</Button>}
             </div>
+            {!on && <VisitorChoices slug={slug} data={data} />}
             {problem && <p role="alert" className="mt-6 rounded-lg bg-error-bg px-4 py-3 text-body-sm text-red-800 dark:text-red-300">{problem}</p>}
             {turns.length > 0 && (
                 <div aria-live="polite" className="mt-8 max-h-[45dvh] space-y-3 overflow-y-auto rounded-2xl border border-carbon-200 p-4">

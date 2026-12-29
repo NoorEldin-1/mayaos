@@ -1,7 +1,8 @@
 'use client';
 
-import { Check, ExternalLink, Globe, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, Globe, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { PageExtras, PageStats, Watch } from './watch';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
@@ -105,7 +106,7 @@ function Editor({ row, onBack }: { row: Row; onBack: () => void }) {
     const save = (next = published) =>
         void run(next === published ? 'save' : 'publish', () => patch(`/api/records/pages/${row.id}`, {
             title, published: next,
-            content: { tagline: content.tagline, cta: content.cta, form: Boolean(content.form), language: content.language, sections: content.sections.map((s: Row) => ({ heading: s.heading, body: s.body, items: (s.items ?? []).filter((x: string) => x.trim()) })) },
+            content: { tagline: content.tagline, cta: content.cta, form: Boolean(content.form), language: content.language, description: content.description || null, color: content.color ?? null, products: Boolean(content.products), faq: (content.faq ?? []).filter((f: Row) => f.q.trim() && f.a.trim()), sections: content.sections.map((s: Row) => ({ heading: s.heading, body: s.body, items: (s.items ?? []).filter((x: string) => x.trim()) })) },
         }), tr('Saved.', 'تم الحفظ.')).then((r) => r && setPublished(next));
     const area = cn(inputClass, 'py-2 leading-relaxed');
     return (
@@ -124,14 +125,18 @@ function Editor({ row, onBack }: { row: Row; onBack: () => void }) {
                         </fieldset>
                     ))}
                     <Button variant="secondary" size="sm" onClick={() => set({ sections: [...content.sections, { heading: tr('New section', 'قسم جديد'), body: '', items: [] }] })}><Plus size={14} />{tr('Add a section', 'إضافة قسم')}</Button>
+                    <PageExtras content={content} set={set} />
                     <label className="flex items-center gap-2.5 text-sm font-medium"><input type="checkbox" className="size-4 accent-pulse-600" checked={Boolean(content.form)} onChange={(e) => set({ form: e.target.checked })} />{tr('Contact form (answers become leads in Sales)', 'نموذج تواصل (الردود تصبح عملاء محتملين في المبيعات)')}</label>
                     {content.form && <label className="block space-y-1.5 text-sm font-medium">{tr('Button text', 'نص الزر')}<input dir="auto" value={content.cta ?? ''} onChange={(e) => set({ cta: e.target.value })} className={cn(inputClass, 'h-10 font-normal')} /></label>}
                 </Panel>
+                <div className="space-y-5">
                 <Panel title={published ? tr('Published', 'منشورة') : tr('Not published', 'غير منشورة')} bodyClassName="space-y-3 p-5">
                     {published && <><ShareLink path={`/s/${row.slug}`} /><a href={`/s/${row.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-body-sm font-medium underline underline-offset-2">{tr('Open the page', 'فتح الصفحة')}<ExternalLink size={14} /></a></>}
                     <Button className="w-full" loading={busy === 'save'} onClick={() => save()}>{tr('Save', 'حفظ')}</Button>
                     <Button className="w-full" variant="secondary" loading={busy === 'publish'} onClick={() => save(!published)}>{published ? tr('Take it down', 'إيقاف النشر') : tr('Publish', 'نشر')}</Button>
                 </Panel>
+                <PageStats id={row.id} />
+                </div>
             </div>
         </>
     );
@@ -141,6 +146,7 @@ function Pages() {
     const { tr, num, lang } = useWords();
     const admin = useIsAdmin();
     const dialogs = useDialogs();
+    const { busy, run } = useRun();
     const [open, setOpen] = useState<Row | null>(null);
     if (open) return <Editor row={open} onBack={() => setOpen(null)} />;
     const write = () =>
@@ -157,15 +163,17 @@ function Pages() {
                 { key: 'title', label: ['Page', 'الصفحة'] },
                 { key: 'published', label: ['Status', 'الحالة'], render: (r) => <Badge tone={r.published ? 'good' : 'neutral'}>{r.published ? tr('Published', 'منشورة') : tr('Draft', 'مسودة')}</Badge> },
                 { key: 'views', label: ['Views', 'المشاهدات'], end: true, render: (r) => num(r.views) },
+                { key: 'leads', label: ['Leads', 'العملاء'], end: true, render: (r) => num(r.leads) },
             ]}
+            actions={(r, reload) => admin && <Button size="sm" variant="ghost" className="px-2" loading={busy === r.id} aria-label={`${tr('Copy', 'نسخ')} ${r.title}`} onClick={() => void run(r.id, () => post(`/api/website/pages/${r.id}/copy`), tr('A copy is ready.', 'النسخة جاهزة.')).then(reload)}><Copy size={15} /></Button>}
         />
     );
 }
 
 export default function Website() {
     return (
-        <Section module="website" tabs={[{ key: 'check', label: ['Check my site', 'فحص الموقع'] }, { key: 'pages', label: ['My pages', 'صفحاتي'] }]}>
-            {(tab) => (tab === 'pages' ? <Pages /> : <Audit />)}
+        <Section module="website" tabs={[{ key: 'check', label: ['Check my site', 'فحص الموقع'] }, { key: 'pages', label: ['My pages', 'صفحاتي'] }, { key: 'watch', label: ['Watching', 'المراقبة'] }]}>
+            {(tab) => (tab === 'pages' ? <Pages /> : tab === 'watch' ? <Watch /> : <Audit />)}
         </Section>
     );
 }

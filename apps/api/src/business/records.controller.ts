@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { MinRole } from "../auth/context";
 import { randomString } from "../common/crypto";
@@ -8,6 +9,8 @@ import { RecordsService } from "./records.service";
 import { Actor, Me, settingsOf } from "./support";
 
 const hours = z.coerce.number().int().min(1).max(720);
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Write the time as 09:00.");
+const link = z.url("The link is not valid.").max(2048).startsWith("http", "The link is not valid.").nullish();
 const settings = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/, "Use a three-letter currency code, for example USD."),
   tax_rate: z.coerce.number().min(0).max(100),
@@ -25,6 +28,11 @@ const settings = z.object({
   call_greeting: z.string().max(500).nullable(),
   call_instructions: z.string().max(3000).nullable(),
   call_transfer: z.string().max(100).nullable(),
+  call_hours: z.object(Object.fromEntries(["0", "1", "2", "3", "4", "5", "6"].map((d) => [d, z.tuple([time, time]).refine(([from, to]) => from < to, "Closing time must be after opening time.").nullish()]))).nullable(),
+  booking_minutes: z.coerce.number().int().min(10).max(480).nullable(),
+  review_enabled: z.boolean(),
+  review_links: z.object({ google: link, facebook: link, tripadvisor: link, trustpilot: link }).partial(),
+  business_info: z.object({ type: z.string().max(60), phone: z.string().max(50), street: z.string().max(255), city: z.string().max(100), postal_code: z.string().max(20), price_range: z.string().max(20), image: link, map: link, website: link }).partial(),
   sla_hours: z.object({ urgent: hours, high: hours, normal: hours, low: hours }),
   ai_monthly_limit: z.coerce.number().int().min(0).max(1e6).nullable(),
 }).partial();
@@ -44,11 +52,11 @@ export class RecordsController {
     const data = parse(settings, body);
     const old = await settingsOf(this.db, me.org.id);
     // The public address is random, so nobody finds a workspace by guessing its name.
-    const slug = old.slug ?? (data.help_enabled || data.call_enabled ? randomString(10, "abcdefghijkmnpqrstuvwxyz23456789") : undefined);
+    const slug = old.slug ?? (data.help_enabled || data.call_enabled || data.review_enabled ? randomString(10, "abcdefghijkmnpqrstuvwxyz23456789") : undefined);
     if (data.currency && data.currency !== old.currency && (await this.db.finance_invoices.count({ where: { organization_id: me.org.id, status: "sent" } }))) {
       throw invalid({ currency: "Some sent invoices are still unpaid in the old currency. Close them first." });
     }
-    return this.db.business_settings.update({ where: { organization_id: me.org.id }, data: { ...data, slug } });
+    return this.db.business_settings.update({ where: { organization_id: me.org.id }, data: { ...data, ...(data.call_hours === null ? { call_hours: Prisma.DbNull } : {}), slug } as unknown as Prisma.business_settingsUpdateInput });
   }
 
   @Get("records/:resource")

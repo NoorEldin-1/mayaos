@@ -60,7 +60,7 @@ export function Timesheet() {
     for (const e of data?.entries ?? []) {
         if (e.minutes === null) continue;
         const key = `${admin ? e.user_name : ''}|${e.project ?? ''}`;
-        const line = lines.get(key) ?? { person: e.user_name, project: e.project ?? tr('No project', 'بلا مشروع'), days: {} };
+        const line: { person: string; project: string; days: Record<string, number> } = lines.get(key) ?? { person: e.user_name, project: e.project ?? tr('No project', 'بلا مشروع'), days: {} };
         line.days[dayOf(e.started_at)] = (line.days[dayOf(e.started_at)] ?? 0) + e.minutes;
         lines.set(key, line);
     }

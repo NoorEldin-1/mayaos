@@ -100,7 +100,7 @@ export class SharedLinksController {
   @HttpCode(200)
   async rate(@Param("slug") slug: string, @Body() body: unknown, @Req() req: Request) {
     const ticket = found(await this.db.support_tickets.findFirst({ where: { rate_slug: slug } }));
-    const data = parse(z.object({ rating: z.coerce.number().int().min(1).max(5), note: z.string().max(1000).nullish() }), body);
+    const data = parse(z.object({ rating: z.coerce.number("Choose from 1 to 5.").int().min(1, "Choose from 1 to 5.").max(5), note: z.string().max(1000).nullish() }), body);
     await limitVisitor(this.cache, req, "rate", 20);
     const { count } = await this.db.support_tickets.updateMany({ where: { id: ticket.id, rating: null }, data: { rating: data.rating, rating_note: data.note, rated_at: new Date() } });
     if (!count) throw new ApiError(422, "You already answered. Thank you.");
