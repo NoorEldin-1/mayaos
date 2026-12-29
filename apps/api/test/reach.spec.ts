@@ -88,6 +88,7 @@ describe("Calls, websites and reputation in depth", () => {
     const heard = JSON.parse(calls.at(-1)!.body.messages[1].content);
     expect(heard).toMatchObject({ already_booked: later.label });
     expect(heard.free_times.find((d: { day: string }) => d.day.startsWith("tomorrow, "))).toBeTruthy();
+    expect(heard.free_times[1].times).toContain("14:00 = 2:00 PM");
     await say("Bye");
     expect((await b.get("/api/calls/insights").expect(200)).body).toMatchObject({ total: 1, booked: 1, score: 100, missing: [{ question: "Do you deliver?" }] });
   });
