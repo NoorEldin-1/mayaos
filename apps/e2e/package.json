@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "start": "node smoke.mjs",
-    "heavy": "playwright test"
+    "heavy": "playwright test",
+    "fuzz": "FUZZ=1 playwright test fuzz"
   },
   "dependencies": {
     "@playwright/test": "^1.51.1",

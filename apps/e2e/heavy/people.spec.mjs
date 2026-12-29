@@ -99,7 +99,7 @@ test("hiring: job, AI description, candidates, comparison, hire", async ({ open 
   await expect(page.getByText("No candidates yet.")).toBeVisible();
   await button(page, "Add a candidate").first().click();
   await submit(page, { Name: "No CV" });
-  await button(page, "Add a candidate").click();
+  await button(page, "Add a candidate").first().click();
   await submit(page, { Name: "Laila Samir", Email: "laila@example.com", "CV text": "Five years in retail" });
   await button(page, "No CV").click();
   await expect(button(page, "Compare CV with the job")).toBeDisabled();

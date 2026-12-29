@@ -16,6 +16,8 @@ x-app: &app
 services:
   db:
     image: postgres:16
+    # Test data may be lost; waiting for the disk of a shared machine may not.
+    command: postgres -c fsync=off
     environment: { POSTGRES_USER: maya, POSTGRES_PASSWORD: maya, POSTGRES_DB: maya }
     healthcheck: { test: pg_isready -U maya, interval: 2s, retries: 30 }
   redis:

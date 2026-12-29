@@ -442,8 +442,10 @@ export function useDialogs() {
             open(title, <Form {...props} onCancel={close} onDone={(r) => { close(); props.onDone?.(r); }} />),
         confirm: (title: string, text: string, action: string, work: () => Promise<unknown>, onDone: () => void) =>
             open(title, <Confirm text={text} action={action} work={work} onDone={onDone} />),
-        remove: (url: string, name: string, onDone: () => void) =>
-            open(tr('Delete', 'حذف'), <Confirm text={tr(`Delete “${name}”? This cannot be undone.`, `هل تريد حذف «${name}»؟ لا يمكن التراجع عن ذلك.`)} action={tr('Delete', 'حذف')} work={() => axios.delete(url)} onDone={onDone} />),
+        remove: (url: string, label: string, onDone: () => void) => {
+            const name = label || tr('this item', 'هذا العنصر');
+            open(tr('Delete', 'حذف'), <Confirm text={tr(`Delete “${name}”? This cannot be undone.`, `هل تريد حذف «${name}»؟ لا يمكن التراجع عن ذلك.`)} action={tr('Delete', 'حذف')} work={() => axios.delete(url)} onDone={onDone} />);
+        },
     };
 }
 
@@ -522,7 +524,7 @@ export function Records({ resource, columns, fields, add, empty, filters = [], q
     if (data && page > data.last_page) setPage(data.last_page);
     const changed = () => { reload(); onChanged?.(); };
     const rows: Row[] = data?.data ?? [];
-    const name = (row: Row) => String(row.name ?? row.title ?? row.subject ?? (row.number ? `#${row.number}` : (row.category ?? row.author ?? '')));
+    const name = (row: Row) => String(row.name ?? row.title ?? row.subject ?? (row.number ? `#${row.number}` : (row.category ?? row.author ?? row.caller_name ?? row.phone ?? '')));
     const edit = (row?: Row) =>
         dialogs.form(row ? tr('Edit', 'تعديل') : say(add ?? ['Add', 'إضافة']), {
             fields, initial: row ?? defaults, keepEmpty: Boolean(row),

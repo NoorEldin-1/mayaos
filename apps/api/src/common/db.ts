@@ -25,7 +25,7 @@ export abstract class Db extends PrismaClient {}
  * (`deleted_at: undefined` returns every row). Relations loaded with `include` are not filtered.
  */
 export function createDb(): Db {
-  const client = new PrismaClient().$extends({
+  const client = new PrismaClient({ transactionOptions: { maxWait: 10_000, timeout: 20_000 } }).$extends({
     query: {
       $allModels: {
         $allOperations({ model, operation, args, query }) {

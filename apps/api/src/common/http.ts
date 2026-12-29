@@ -90,6 +90,11 @@ export class ErrorFilter implements ExceptionFilter {
       res.status(404).json({ message: "Not found." });
       return;
     }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2024", "P2028", "P2034"].includes(error.code)) {
+      this.log.warn(`Database busy: ${error.message}`);
+      res.status(503).json({ message: "The server is busy. Please try again in a moment." });
+      return;
+    }
     this.log.error(error instanceof Error ? error.stack : String(error));
     res.status(500).json({ message: "Server Error" });
   }

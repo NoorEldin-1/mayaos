@@ -69,6 +69,7 @@ const AR: Record<string, string> = {
     'Calls are not available right now.': 'المكالمات غير متاحة الآن.',
     'The line is busy. Please try again later.': 'الخط مشغول. حاول لاحقًا.',
     'The total is too large.': 'الإجمالي أكبر من المسموح.',
+    'The server is busy. Please try again in a moment.': 'الخادم مشغول الآن. حاول بعد لحظات.',
     'The file is empty.': 'الملف فارغ.',
     'This is too large. Send it in smaller parts.': 'الحجم كبير. أرسله على أجزاء أصغر.',
     'Write your name.': 'اكتب اسمك.',
