@@ -84,6 +84,7 @@ test("operations: what waits, health, goals and the week", async ({ open }) => {
   await page.screenshot({ path: "screens/deep_operations.png", fullPage: true });
   await page.getByRole("tab", { name: "Goals" }).click();
   await button(page, "Set a goal").first().click();
+  page.allowed.add(422);
   await submit(page, { "Goal for this month": "0" }, { error: "Write a number above zero." });
   await submit(page, { "Goal for this month": "4" });
   await expect(row(page, "New contacts")).toContainText("of 4");
