@@ -29,8 +29,8 @@ export class InboundService {
 
   async process(payload: Json): Promise<void> {
     if (payload.object === "whatsapp_business_account") return this.whatsapp(payload);
-    if (payload.object === "page") return this.events(payload, "messenger");
-    if (payload.object === "instagram") return this.events(payload, "instagram_dm");
+    if (payload.object === "page") return this.meta(payload, "messenger");
+    if (payload.object === "instagram") return this.meta(payload, "instagram_dm");
   }
 
   /**
@@ -80,7 +80,7 @@ export class InboundService {
     }
   }
 
-  private async events(payload: Json, identifier: string): Promise<void> {
+  private async meta(payload: Json, identifier: string): Promise<void> {
     for (const entry of list(payload.entry)) {
       const accountId = String(entry.id ?? "");
       const card = await this.resolve(identifier, accountId);

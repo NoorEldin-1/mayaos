@@ -76,7 +76,7 @@ export function parseDay(value: string | undefined): Date | null {
   const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(v);
   const local = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(v);
   const [y, m, d] = iso ? [iso[1], iso[2], iso[3]] : local ? [local[3], local[2], local[1]] : [];
-  if (!y) return null;
+  if (!y || !m || !d) return null;
   const date = new Date(`${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}T00:00:00.000Z`);
   return Number.isNaN(date.getTime()) ? null : date;
 }
