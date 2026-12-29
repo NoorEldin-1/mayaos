@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Role } from "../auth/context";
 import { randomString } from "../common/crypto";
 import { ApiError, found, invalid, literal } from "../common/http";
-import { claim } from "./appointments.service";
+import { bookedEvent, claim } from "./appointments.service";
 import type { Events } from "./events";
 import { Actor, addDays, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
 
@@ -149,6 +149,7 @@ export const RESOURCES: Record<string, Resource> = {
     }),
     after: async (events, row, old, me) => {
       if (row.stage === "won" && old?.stage !== "won") await events.emit(me.org.id, "deal.won", { deal_id: row.id, contact_id: row.contact_id, title: row.title, name: row.title, amount: Number(row.value) });
+      if (row.stage === "lost" && old?.stage !== "lost") await events.emit(me.org.id, "deal.lost", { deal_id: row.id, contact_id: row.contact_id, title: row.title, name: row.title, text: row.lost_reason, amount: Number(row.value) });
     },
   },
   activities: {
@@ -442,6 +443,7 @@ export const RESOURCES: Record<string, Resource> = {
     }),
     after: async (events, row, old, me) => {
       if (row.assignee_id && row.assignee_id !== old?.assignee_id && row.assignee_id !== me.user.id) await events.tell(me.org.id, row.assignee_id, "ticket_assigned", `Ticket #${row.number}: ${row.subject}`, "/support");
+      if (old && row.solved_at && !old.solved_at) await events.emit(me.org.id, "ticket.solved", { ticket_id: row.id, conversation_id: row.conversation_id, contact_id: row.contact_id, name: row.contact_name, title: row.subject, email: row.contact_email });
     },
   },
   articles: {
@@ -457,6 +459,9 @@ export const RESOURCES: Record<string, Resource> = {
       if (all.ends_at <= all.starts_at || +all.ends_at - +all.starts_at > 86_400_000) throw invalid({ ends_at: "The end must be after the start, within a day." });
       if (all.status === "booked" && (!old || old.status !== "booked" || data.starts_at || data.ends_at)) await claim(tx, me.org.id, all.starts_at, all.ends_at, old?.id);
       return { ...data, ...(data.starts_at ? { reminded_at: null } : {}) };
+    },
+    after: async (events, row, old, me) => {
+      if (!old && row.status === "booked") await events.emit(me.org.id, "appointment.booked", bookedEvent(row as never, await events.timezone(me.org.id)));
     },
   },
   competitors: {

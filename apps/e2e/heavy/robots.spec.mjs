@@ -173,7 +173,7 @@ test("reputation: read the inbox, add, import, answer, advice, alarm", async ({ 
   page.allowed.add(422);
   await button(page, "Advise me").click();
   await toast(page, "There is not enough feedback yet.");
-  await page.getByRole("tab", { name: "Reviews" }).click();
+  await page.getByRole("tab", { name: "Reviews", exact: true }).click();
   await button(page, "Add a review").first().click();
   await needs(page, "What they wrote");
   await submit(page, { Where: "Facebook", "Who wrote it": "Hany", "Stars (1–5)": "7", "What they wrote": "Best coffee in town" }, { error: /5/ });
@@ -202,7 +202,7 @@ test("reputation: read the inbox, add, import, answer, advice, alarm", async ({ 
   await button(page, "Advise me").click();
   await expect(page.getByText("Deliver on time")).toBeVisible();
 
-  await page.getByRole("tab", { name: "Reviews" }).click();
+  await page.getByRole("tab", { name: "Reviews", exact: true }).click();
   await page.getByRole("combobox", { name: "Mood" }).selectOption({ label: "Negative" });
   await expect(page.locator("tbody tr")).toHaveCount(3);
   await page.getByRole("combobox", { name: "Source" }).selectOption({ label: "Google" });

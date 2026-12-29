@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { business_settings, Prisma } from "@prisma/client";
 import { Db } from "../common/db";
 import { ApiError } from "../common/http";
+import { Events } from "./events";
 import { addDays, isoDay, zonedDay } from "./support";
 
 /** Opening hours: a weekday (0 is Sunday) to its first and last minute. A day left out is closed; none at all means always open. */
@@ -43,7 +44,7 @@ export function isOpen(settings: Pick<Settings, "timezone" | "call_hours">, now 
 
 @Injectable()
 export class AppointmentsService {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Db, private readonly events: Events) {}
 
   /** Free times inside the opening hours, from an hour from now. Without opening hours: nine to five. */
   async free(settings: Settings, limit = 300): Promise<Slot[]> {
@@ -73,12 +74,19 @@ export class AppointmentsService {
     const slot = (await this.free(settings)).find((s) => s.at.getTime() === at.getTime());
     if (!slot) throw new ApiError(422, "This time is not free any more. Choose another one.");
     const ends_at = new Date(at.getTime() + settings.booking_minutes! * 60_000);
-    return this.db.$transaction(async (tx) => {
+    const row = await this.db.$transaction(async (tx) => {
       await claim(tx, settings.organization_id, at, ends_at);
       return tx.appointments.create({ data: { ...person, organization_id: settings.organization_id, starts_at: at, ends_at } });
     });
+    await this.events.emit(settings.organization_id, "appointment.booked", bookedEvent(row, settings.timezone));
+    return row;
   }
 }
+
+/** What an automation knows about an appointment; its time is told in the workspace's own zone. */
+export const bookedEvent = (a: { id: string; name: string; phone: string | null; email: string | null; topic: string | null; contact_id: string | null; starts_at: Date }, timezone: string) => ({
+  appointment_id: a.id, contact_id: a.contact_id, name: a.name, phone: a.phone, email: a.email, text: a.topic, title: `${isoDay(zonedDay(a.starts_at, timezone))} ${clock(localMinutes(a.starts_at, timezone))}`,
+});
 
 /** Refuses a time that touches another appointment. */
 export async function claim(tx: Prisma.TransactionClient, organizationId: string, starts_at: Date, ends_at: Date, except?: string): Promise<void> {

@@ -495,12 +495,16 @@ async function exportCsv(resource: string, params: string, fields: Field[], head
         rows.push(...data.data);
         last = data.last_page;
     }
-    const csv = [header.map(safeCell).join(','), ...rows.map((r) => fields.map((f) => safeCell(f.type === 'date' && r[f.name] ? String(r[f.name]).slice(0, 10) : r[f.name])).join(','))].join('\r\n');
+    saveCsv(resource, [header, ...rows.map((r) => fields.map((f) => (f.type === 'date' && r[f.name] ? String(r[f.name]).slice(0, 10) : r[f.name])))]);
+}
+
+export function saveCsv(name: string, lines: unknown[][]): void {
+    const csv = lines.map((line) => line.map(safeCell).join(',')).join('\r\n');
     // The mark lets Excel read Arabic.
     const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${resource}.csv`;
+    a.download = `${name}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

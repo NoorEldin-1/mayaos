@@ -94,10 +94,10 @@ test("records: every field, every wrong value", async ({ open }) => {
   expect(failures).toEqual([]);
 
   // What was accepted must not have spoiled any page that reads it.
-  const reads = ["/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/finance/reports", "/api/sales/follow-ups", "/api/sales/performance", "/api/sales/duplicates", `/api/sales/contacts/${contact.id}`, "/api/stock/insights", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/hr/attendance", "/api/hr/payslips", "/api/time/projects", "/api/support/team", "/api/calls/insights", "/api/website/monitors", "/api/google/score", "/api/support/gaps", `/api/legal/documents/${document.id}/more`, "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
+  const reads = ["/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/finance/reports", "/api/sales/follow-ups", "/api/sales/performance", "/api/sales/duplicates", `/api/sales/contacts/${contact.id}`, "/api/stock/insights", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/hr/attendance", "/api/hr/payslips", "/api/time/projects", "/api/support/team", "/api/calls/insights", "/api/website/monitors", "/api/google/score", "/api/operations/week", "/api/operations/goals", "/api/operations/waiting/tasks_late", "/api/usage/rows", "/api/agent/memos", "/api/agent/brief", "/api/support/gaps", `/api/legal/documents/${document.id}/more`, "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
   const after = await storm(page, [...reads, ...Object.keys(BASE).map((n) => `/api/records/${n}?all=1`)].map((p) => ["GET", p]));
   expect(after.failures).toEqual([]);
-  for (const place of ["/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/finance#recurring", "/finance#budgets", "/finance#reports", "/products#purchases", "/products#insights", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/time#projects", "/time#timesheet", "/hr#attendance", "/hr#payslips", "/hr#papers", "/hr#reviews", "/support#macros", "/call-center#appointments", "/call-center#insights", "/call-center#setup", "/google-scoring#competitors", "/google-scoring#tools", "/reputation-intelligence#ask", "/website#watch", "/support#team", "/legal-advisor#templates", "/legal-advisor#dates", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
+  for (const place of ["/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/finance#recurring", "/finance#budgets", "/finance#reports", "/products#purchases", "/products#insights", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/time#projects", "/time#timesheet", "/hr#attendance", "/hr#payslips", "/hr#papers", "/hr#reviews", "/support#macros", "/call-center#appointments", "/call-center#insights", "/call-center#setup", "/google-scoring#competitors", "/google-scoring#tools", "/reputation-intelligence#ask", "/website#watch", "/operations-hub#goals", "/operations-hub#week", "/ai-agent", "/usage", "/support#team", "/legal-advisor#templates", "/legal-advisor#dates", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
     await go(page, place);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
@@ -179,6 +179,11 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     ["PATCH", `/api/records/tickets/${ticket.id}`, { subject: "x", status: "open", priority: "low", assignee_id: null, tags: ["x"] }],
     ["POST", `/api/support/tickets/${ticket.id}/reply`, { body: "x", note: true }],
     ["POST", "/api/automations", { name: "x", trigger: "lead.created", config: { contains: "x", hour: 1, weekday: 1 }, steps: [step], active: false }],
+    ["POST", "/api/automations", { name: "x", trigger: "lead.created", config: { conditions: [{ field: "name", op: "filled" }] }, steps: [step], active: false }],
+    ["POST", "/api/automations/preview", { config: {}, steps: [step], sample: { name: "x", amount: 1 } }],
+    ["PUT", "/api/operations/goals", { month: "2026-12", metric: "calls", target: 1 }],
+    ["POST", "/api/agent/memos", { kind: "note", text: "x", shared: false }],
+    ["PUT", "/api/business-settings", { ai_monthly_budget: 100, ai_person_limit: 1000, digest_enabled: true }],
     ["PUT", "/api/google/checklist", { claimed: true, phone: true }],
     ["PUT", "/api/business-settings", { currency: "EGP", tax_rate: 14, country: "x", timezone: "UTC", about: "x", help_enabled: true, call_enabled: true, call_greeting: "x", call_instructions: "x", call_transfer: "1", ai_monthly_limit: 100, sla_hours: { urgent: 1, high: 2, normal: 3, low: 4 }, call_hours: { 1: ["09:00", "17:00"] }, booking_minutes: 30, review_enabled: true, review_links: { google: "https://example.com" }, business_info: { city: "x" } }],
     ["PUT", "/api/business-settings", { call_hours: null }],
@@ -192,13 +197,22 @@ test("actions: every button's request with wrong data", async ({ open }) => {
   ]);
   for (const s of [{ type: "nothing" }, { type: "ai_text" }, { type: "post", integration_id: "x", content: "x", publish: true, use_image: true }, { type: "reply", text: "x" }, { type: "label", label: "x" }, { type: "task", title: "x", assignee_id: "x", due_days: 1 }, { type: "task", title: "x", due_days: 1e9 }, null, "x"]) requests.push(["POST", "/api/automations", { name: "x", trigger: "lead.created", config: {}, steps: [s] }]);
   requests.push(["POST", "/api/automations", { name: "x", trigger: "lead.created", config: {}, steps: Array(11).fill(step) }]);
+  for (const v of NASTY) {
+    for (const s of [{ type: "wait", minutes: v }, { type: "webhook", url: v }, { type: "deal", title: "x", value: v }, { type: "only_if", condition: v }, { type: "only_if", condition: { field: v, op: "more", value: v } }]) requests.push(["POST", "/api/automations/preview", { config: { conditions: v }, steps: [s], sample: { name: v, amount: v } }]);
+    requests.push(["POST", "/api/automations", { name: "x", trigger: "lead.created", config: { conditions: [{ field: "text", op: "contains", value: v }] }, steps: [step], active: false }]);
+    if (typeof v !== "string" || (v.isWellFormed() && v.length < 1000)) requests.push(["GET", `/api/operations/goals?month=${encodeURIComponent(String(v))}`], ["GET", `/api/operations/waiting/${encodeURIComponent(String(v)) || "x"}`]);
+  }
   for (const id of ["x", "%00"]) for (const path of [`stock/orders/${id}/confirm`, `stock/orders/${id}/nothing`, `stock/orders/${id}/invoice/create`, `finance/invoices/${id}/status`, `finance/bank/${id}/match`, `finance/bank/${id}/unmatch`, `hr/leaves/${id}/decide`, `hr/candidates/${id}/hire`, `automations/${id}/run`, `automations/runs/${id}/retry`, `automations/${id}/active`, `support/tickets/${id}/reply`, `support/tickets/${id}/merge`, `support/tickets/${id}/ask-rating`, `time/projects/${id}/invoice`, `legal/documents/${id}/send`, `legal/documents/${id}/withdraw`, `legal/documents/${id}/renew`]) requests.push(["POST", `/api/${path}`, { status: "sent", active: true, body: "x" }]);
   const { failures, seen } = await storm(page, requests);
   console.log(`${requests.length} requests`, seen);
   expect(failures).toEqual([]);
+  // The requests above used up this person's AI minutes.
+  const colleague = await open("fuzz-staff");
+  colleague.allowed.add(422);
+  await go(colleague, "/website");
   // Addresses that must not make the server read its own files or network.
   for (const url of ["file:///etc/passwd", "http://localhost:4000", "http://169.254.169.254/latest", "http://[::1]/", "javascript:alert(1)", "http://0x7f000001/", "http://user:pass@127.0.0.1", "ftp://example.com", "http://"]) {
-    const answer = await api(page, "POST", "/api/website/audit", { url }).then(() => "read", (e) => e.message);
+    const answer = await api(colleague, "POST", "/api/website/audit", { url }).then(() => "read", (e) => e.message);
     expect(answer, url).toContain("422 ");
   }
   await go(page, "/operations-hub");

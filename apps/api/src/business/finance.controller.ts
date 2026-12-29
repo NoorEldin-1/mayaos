@@ -69,7 +69,7 @@ export class FinanceController {
     const invoice = await this.records.own(resource("invoices"), id, me);
     if (!NEXT[invoice.status].includes(status)) throw new ApiError(422, `A ${invoice.status} invoice cannot become ${status}.`);
     if (invoice.status === "paid" && (await this.db.bank_transactions.count({ where: { organization_id: me.org.id, invoice_id: id } }))) throw new ApiError(422, "This invoice is matched to a bank line. Unmatch it first.");
-    if (status === "paid") await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, { paid_on: today(), method: "other" }));
+    if (status === "paid") await this.billing.told(await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, { paid_on: today(), method: "other" })));
     else if (invoice.status === "paid") await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id));
     else {
       if (Number(invoice.paid_amount) > 0) throw new ApiError(422, "Remove the payments of this invoice first.");
@@ -98,6 +98,7 @@ export class FinanceController {
       body,
     );
     const invoice = await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, data));
+    await this.billing.told(invoice);
     await this.events.record(me.org.id, me.user.id, invoice.status === "paid" ? "invoice_paid" : "payment_added", "invoices", id, `#${invoice.number}`);
     return this.records.get("invoices", id, me);
   }
@@ -259,6 +260,7 @@ export class FinanceController {
       }
       return tx.bank_transactions.update({ where: { id }, data: { expense_id: expenseId } });
     });
+    if (data.invoice_id) await this.billing.told(await this.records.own(resource("invoices"), data.invoice_id, me) as never);
     await this.events.record(me.org.id, me.user.id, "bank_matched", "bank", id, value.description);
     return value;
   }

@@ -35,6 +35,9 @@ const settings = z.object({
   business_info: z.object({ type: z.string().max(60), phone: z.string().max(50), street: z.string().max(255), city: z.string().max(100), postal_code: z.string().max(20), price_range: z.string().max(20), image: link, map: link, website: link }).partial(),
   sla_hours: z.object({ urgent: hours, high: hours, normal: hours, low: hours }),
   ai_monthly_limit: z.coerce.number().int().min(0).max(1e6).nullable(),
+  ai_monthly_budget: z.coerce.number().min(0).max(1e6).nullable(),
+  ai_person_limit: z.coerce.number().int().min(0).max(1e6).nullable(),
+  digest_enabled: z.boolean(),
 }).partial();
 
 @Controller("api")
@@ -56,7 +59,9 @@ export class RecordsController {
     if (data.currency && data.currency !== old.currency && (await this.db.finance_invoices.count({ where: { organization_id: me.org.id, status: "sent" } }))) {
       throw invalid({ currency: "Some sent invoices are still unpaid in the old currency. Close them first." });
     }
-    return this.db.business_settings.update({ where: { organization_id: me.org.id }, data: { ...data, ...(data.call_hours === null ? { call_hours: Prisma.DbNull } : {}), slug } as unknown as Prisma.business_settingsUpdateInput });
+    return this.db.business_settings.update({ where: { organization_id: me.org.id }, data: { ...data, ...(data.call_hours === null ? { call_hours: Prisma.DbNull } : {}),
+        // A new limit is a new thing to warn about.
+        ...(data.ai_monthly_limit !== undefined || data.ai_monthly_budget !== undefined ? { ai_alerted: null } : {}), slug } as unknown as Prisma.business_settingsUpdateInput });
   }
 
   @Get("records/:resource")

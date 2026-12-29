@@ -21,6 +21,7 @@ const ANSWERS = [
   ["Read a web page and classify", (d) => ({ business: `A site named ${d.title}`, category: "Example", audience: "Everyone", improvements: ["Add a phone number", "Write a description"] })],
   ["one-page website", (d) => ({ title: `${d.business.name} page`, tagline: "Fresh every week", cta: "Ask us", sections: [{ heading: "What we do", body: d.brief, items: ["Beans", "Training"] }, { heading: "Where we are", body: "Downtown", items: [] }] })],
   ["posts for a Google Business Profile", (d) => ({ posts: [1, 2, 3].map((n) => `Post ${n} from ${d.business}. Visit us today.`) })],
+  ["Write the daily brief", (d) => `- Late tasks: ${d.waiting.find((w) => w.what === "tasks_late")?.count ?? 0}\n- Appointments: ${d.appointments.length}`],
   ["You write short texts for a business", (d) => `Written for you: ${d.task}`],
 ];
 
@@ -51,6 +52,8 @@ function agent(messages) {
   if ((m = /mark the task (.+) as done/i.exec(asked))) return first ? propose({ action: "update", resource: "tasks", id: first.rows[0].id, data: { status: "done" } }) : call("find_records", { resource: "tasks", query: m[1] });
   if ((m = /draft post about (.+)/i.exec(asked))) return propose({ action: "draft_post", resource: "", data: { content: `A post about ${m[1]}` } });
   if ((m = /how many (\w+)/i.exec(asked))) return first ? say(`You have ${first.total} ${m[1]}.`) : call("find_records", { resource: m[1] });
+  if ((m = /remember that (.+)/i.exec(asked))) return propose({ action: "remember", data: { text: m[1] } });
+  if (/sales report/i.test(asked)) return first ? say(`Open deals: ${first.open.count}`) : call("report", { name: "sales" });
   if (/attention/i.test(asked)) return first ? say(`Waiting for you: ${first.attention.map((a) => `${a.key} ${a.count}`).join(", ") || "nothing"}.`) : call("overview", {});
   return say(`You said: ${asked}`);
 }

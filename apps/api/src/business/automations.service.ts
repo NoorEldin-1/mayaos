@@ -6,16 +6,22 @@ import { aiScope } from "../common/ai-scope";
 import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
 import { cut, found } from "../common/http";
+import { safeFetch } from "../common/ssrf";
 import { Cache } from "../common/redis";
 import { MediaService } from "../media/media.service";
 import { LABELS } from "../messaging/messaging";
 import { OutboundService } from "../messaging/outbound.service";
+import { PublishQueue } from "../posts/publish.queue";
 import { Publisher } from "../posts/publisher.service";
-import { EventData, Events, TRIGGERS } from "./events";
+import { Condition, EventData, Events, FIELDS, holds, matches, OPS, TRIGGERS } from "./events";
 import { SupportService } from "./support.service";
-import { addDays, FACTS } from "./support";
+import { addDays, FACTS, MAX_MONEY, round2 } from "./support";
 
 const text = z.string().min(1).max(4000);
+const condition = z.object({ field: z.enum(FIELDS), op: z.enum(OPS), value: z.string().max(500).nullish() }).refine((c) => {
+  if (["filled", "empty"].includes(c.op)) return true;
+  return ["more", "less"].includes(c.op) ? Boolean(c.value?.trim()) && Number.isFinite(Number(c.value)) : Boolean(c.value?.trim());
+}, "Complete the condition.");
 const step = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ai_text"), prompt: text }),
   z.object({ type: z.literal("ai_image"), prompt: text }),
@@ -26,16 +32,28 @@ const step = z.discriminatedUnion("type", [
   z.object({ type: z.literal("contact") }),
   z.object({ type: z.literal("ticket"), title: text }),
   z.object({ type: z.literal("notify"), text }),
+  z.object({ type: z.literal("deal"), title: text, value: z.string().max(100).nullish() }),
+  z.object({ type: z.literal("wait"), minutes: z.coerce.number().int().min(1).max(43_200) }),
+  z.object({ type: z.literal("only_if"), condition }),
+  z.object({ type: z.literal("webhook"), url: z.url("The link is not valid.").max(2048).startsWith("http", "The link is not valid.") }),
 ]);
 export type Step = z.infer<typeof step>;
 
 export const automationInput = z.object({
   name: z.string().min(1).max(255),
   trigger: z.enum(TRIGGERS),
-  config: z.object({ contains: z.string().max(500).nullish(), hour: z.coerce.number().int().min(0).max(23).nullish(), weekday: z.coerce.number().int().min(0).max(6).nullish() }),
+  config: z.object({ contains: z.string().max(500).nullish(), hour: z.coerce.number().int().min(0).max(23).nullish(), weekday: z.coerce.number().int().min(0).max(6).nullish(), conditions: z.array(condition).max(5).nullish() }),
   steps: z.array(step).min(1, "Add at least one step.").max(10),
   active: z.boolean().optional(),
 });
+
+type Log = { type: string; ok: boolean; detail: string; stopped?: boolean };
+/** Puts what happened in the places marked {{name}}. */
+const filled = (value: string, vars: EventData): string => value.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key: string) => String(vars[key] ?? ""));
+const amountOf = (value: string): number => {
+  const n = Number(value.replace(/[^\d.-]/g, ""));
+  return Number.isFinite(n) ? round2(Math.min(Math.max(n, 0), MAX_MONEY)) : 0;
+};
 
 /** So that two robots writing to each other stop. */
 const REPLIES_AN_HOUR = 5;
@@ -44,11 +62,13 @@ const REPLIES_AN_HOUR = 5;
 export class AutomationsService {
   constructor(
     private readonly db: Db, private readonly ai: AiService, private readonly media: MediaService, private readonly publisher: Publisher,
-    private readonly outbound: OutboundService, private readonly events: Events, private readonly support: SupportService, private readonly cache: Cache,
+    private readonly outbound: OutboundService, private readonly events: Events, private readonly support: SupportService, private readonly cache: Cache, private readonly queue: PublishQueue,
   ) {}
 
   /** Hourly: starts what is planned for this hour in the workspace's own time zone. */
   async tick(now = new Date()): Promise<void> {
+    // A wait is kept by the queue; what the queue lost is taken up here.
+    for (const { id } of await this.db.automation_runs.findMany({ where: { status: "waiting", resume_at: { lt: new Date(now.getTime() - 300_000) } }, select: { id: true }, take: 500 })) await this.queue.queue.add("automation-run", { id }, { attempts: 1 });
     for (const row of await this.db.automations.findMany({ where: { trigger: "schedule", active: true } })) {
       const config = row.config as { hour?: number | null; weekday?: number | null };
       const settings = await this.db.business_settings.findUnique({ where: { organization_id: row.organization_id }, select: { timezone: true } });
@@ -62,7 +82,7 @@ export class AutomationsService {
 
   async execute(runId: string): Promise<void> {
     // Taking the run and starting it are one step, so it never runs twice.
-    const { count } = await this.db.automation_runs.updateMany({ where: { id: runId, status: "queued" }, data: { status: "running" } });
+    const { count } = await this.db.automation_runs.updateMany({ where: { id: runId, OR: [{ status: "queued" }, { status: "waiting", resume_at: { lte: new Date(Date.now() + 1000) } }] }, data: { status: "running" } });
     if (!count) return;
     const run = await this.db.automation_runs.findUniqueOrThrow({ where: { id: runId } });
     const automation = await this.db.automations.findUnique({ where: { id: run.automation_id } });
@@ -70,11 +90,30 @@ export class AutomationsService {
       await this.finish(run, [], "The automation was deleted.");
       return;
     }
-    const log: { type: string; ok: boolean; detail: string }[] = [];
-    const vars: EventData = { ...(run.data as EventData) };
+    // A run that waited goes on with the steps it started with, even if the automation was changed since.
+    const steps = (run.steps ?? automation.steps) as unknown as Step[];
+    const log = [...(run.log as unknown as Log[])];
+    const vars: EventData = { ...((run.vars ?? run.data) as EventData) };
     let failure: string | null = null;
+    let waiting = false;
     await aiScope.run({ organizationId: run.organization_id, userId: null, feature: "automations" }, async () => {
-      for (const s of automation.steps as unknown as Step[]) {
+      for (const [i, s] of steps.entries()) {
+        if (i < run.next_step) continue;
+        if (s.type === "only_if") {
+          const yes = holds(s.condition as Condition, vars);
+          log.push({ type: s.type, ok: true, detail: "", ...(yes ? {} : { stopped: true }) });
+          if (yes) continue;
+          break;
+        }
+        if (s.type === "wait") {
+          log.push({ type: s.type, ok: true, detail: String(s.minutes) });
+          if (i === steps.length - 1) break;
+          const delay = s.minutes * 60_000;
+          await this.db.automation_runs.update({ where: { id: run.id }, data: { status: "waiting", steps: steps as unknown as Prisma.InputJsonArray, vars: vars as Prisma.InputJsonObject, log: log as unknown as Prisma.InputJsonArray, next_step: i + 1, resume_at: new Date(Date.now() + delay) } });
+          await this.queue.queue.add("automation-run", { id: run.id }, { attempts: 1, delay });
+          waiting = true;
+          return;
+        }
         try {
           log.push({ type: s.type, ok: true, detail: cut(await this.perform(s, automation, vars), 1000) });
         } catch (e) {
@@ -85,19 +124,42 @@ export class AutomationsService {
         }
       }
     });
+    if (waiting) return;
     await this.finish(run, log, failure);
     if (failure) await this.events.tellAdmins(run.organization_id, "automation_failed", `The automation "${automation.name}" stopped: ${failure}`, "/smart-automations");
   }
 
   private async finish(run: automation_runs, log: object[], error: string | null): Promise<void> {
     const now = new Date();
-    await this.db.automation_runs.update({ where: { id: run.id }, data: { status: error ? "failed" : "done", error, log: log as Prisma.InputJsonArray, finished_at: now } });
+    await this.db.automation_runs.update({ where: { id: run.id }, data: { status: error ? "failed" : "done", error, resume_at: null, log: log as Prisma.InputJsonArray, finished_at: now } });
     await this.db.automations.updateMany({ where: { id: run.automation_id }, data: { last_run_at: now } });
+  }
+
+  /** What would happen for this event, without doing or paying for any of it. */
+  preview({ config, steps }: Pick<z.infer<typeof automationInput>, "config" | "steps">, sample: EventData): { starts: boolean; steps: { type: string; text: string; skipped: boolean }[] } {
+    const vars: EventData = { ...sample };
+    let skipped = false;
+    const out = steps.map((s) => {
+      const before = skipped;
+      let text = "";
+      if (s.type === "only_if") skipped ||= !holds(s.condition as Condition, vars);
+      else if (s.type === "ai_text") [text, vars.ai_text] = [filled(s.prompt, vars), "…"];
+      else if (s.type === "ai_image") text = filled(s.prompt, vars);
+      else if (s.type === "post") text = filled(s.content, vars);
+      else if (s.type === "reply" || s.type === "notify") text = filled(s.text, vars);
+      else if (s.type === "task" || s.type === "ticket") text = filled(s.title, vars);
+      else if (s.type === "deal") text = `${filled(s.title, vars)} · ${amountOf(filled(s.value ?? "", vars))}`;
+      else if (s.type === "contact") text = String(vars.name ?? "");
+      else if (s.type === "wait") text = String(s.minutes);
+      else if (s.type === "webhook") text = new URL(s.url).host;
+      return { type: s.type, text: cut(text, 1000), skipped: before };
+    });
+    return { starts: matches(config, vars), steps: out };
   }
 
   /** Does one step and says what it did. What a step makes is kept in `vars` for the next ones. */
   private async perform(s: Step, { organization_id: org, name }: automations, vars: EventData): Promise<string> {
-    const fill = (value: string) => value.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key: string) => String(vars[key] ?? ""));
+    const fill = (value: string) => filled(value, vars);
     switch (s.type) {
       case "ai_text": {
         const settings = await this.db.business_settings.findUnique({ where: { organization_id: org }, select: { about: true } });
@@ -173,6 +235,20 @@ export class AutomationsService {
         await this.events.tellAdmins(org, "automation", message, "/smart-automations");
         return message;
       }
+      case "deal": {
+        const contact = vars.contact_id ? await this.db.crm_contacts.findFirst({ where: { id: String(vars.contact_id), organization_id: org } }) : null;
+        const deal = await this.db.crm_deals.create({ data: { organization_id: org, title: cut(fill(s.title).trim() || "New deal", 255), value: amountOf(fill(s.value ?? "")), contact_id: contact?.id } });
+        vars.deal_id = deal.id;
+        return `${deal.title} · ${Number(deal.value)}`;
+      }
+      case "webhook": {
+        const { status } = await safeFetch(s.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ automation: name, event: vars }) }, 1024 * 1024, 0);
+        const { host } = new URL(s.url);
+        if (status >= 300) throw new Error(`${host} answered ${status}.`);
+        return host;
+      }
+      default:
+        throw new Error("Unknown step.");
     }
   }
 

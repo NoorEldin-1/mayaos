@@ -7,9 +7,18 @@ import { NotificationService } from "../workspace/notifications";
 
 export const TRIGGERS = [
   "manual", "schedule", "message.received", "lead.created", "deal.won", "ticket.created", "order.confirmed", "stock.low", "invoice.overdue", "contract.ending", "review.negative",
+  "appointment.booked", "deal.lost", "invoice.paid", "ticket.solved", "site.down",
 ] as const;
 export type Trigger = (typeof TRIGGERS)[number];
 export type EventData = Record<string, string | number | null | undefined>;
+
+export const FIELDS = ["name", "text", "title", "amount", "phone", "email", "channel", "ai_text"] as const;
+export const OPS = ["contains", "not_contains", "equals", "more", "less", "filled", "empty"] as const;
+export interface Condition {
+  field: string;
+  op: (typeof OPS)[number];
+  value?: string | null;
+}
 
 /** What happened in a workspace: the activity log, the automations it starts, and who is told. */
 @Injectable()
@@ -35,6 +44,10 @@ export class Events {
     return run;
   }
 
+  async timezone(organizationId: string): Promise<string> {
+    return (await this.db.business_settings.findUnique({ where: { organization_id: organizationId }, select: { timezone: true } }))?.timezone ?? "UTC";
+  }
+
   async record(organizationId: string, userId: string | null, action: string, entity: string, entityId?: string | null, label?: string | null): Promise<void> {
     await this.db.activity_log.create({ data: { organization_id: organizationId, user_id: userId, action, entity, entity_id: entityId, label: label && cut(label, 200) } });
   }
@@ -50,9 +63,33 @@ export class Events {
   }
 }
 
-/** `contains` is a comma-separated list: one of the words is enough. */
-function matches(config: unknown, data: EventData): boolean {
-  const words = String((config as { contains?: string } | null)?.contains ?? "").split(/[,،]/).map((w) => w.trim().toLowerCase()).filter(Boolean);
-  const text = String(data.text ?? "").toLowerCase();
-  return !words.length || words.some((w) => text.includes(w));
+const wordsOf = (value: unknown): string[] => String(value ?? "").split(/[,،]/).map((w) => w.trim().toLowerCase()).filter(Boolean);
+
+/** Whether what happened passes one condition. A list of words needs one of them. */
+export function holds({ field, op, value }: Condition, data: EventData): boolean {
+  const have = String(data[field] ?? "").trim().toLowerCase();
+  const want = String(value ?? "").trim().toLowerCase();
+  const found = wordsOf(value).some((w) => have.includes(w));
+  switch (op) {
+    case "contains":
+      return found;
+    case "not_contains":
+      return !found;
+    case "equals":
+      return have === want || (have !== "" && want !== "" && Number(have) === Number(want));
+    case "more":
+      return have !== "" && Number(have) > Number(want);
+    case "less":
+      return have !== "" && Number(have) < Number(want);
+    case "filled":
+      return have !== "";
+    case "empty":
+      return have === "";
+  }
+}
+
+/** The words the message must have one of, and every condition. */
+export function matches(config: unknown, data: EventData): boolean {
+  const { contains, conditions } = (config ?? {}) as { contains?: string | null; conditions?: Condition[] | null };
+  return (!wordsOf(contains).length || holds({ field: "text", op: "contains", value: contains }, data)) && (conditions ?? []).every((c) => holds(c, data));
 }

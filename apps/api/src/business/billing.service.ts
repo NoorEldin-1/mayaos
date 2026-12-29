@@ -45,6 +45,11 @@ export class BillingService {
     return tx.finance_invoices.update({ where: { id: invoiceId }, data: { paid_amount: paid, ...(full ? { status: "paid", paid_on: payment.paid_on } : {}) } });
   }
 
+  /** Says that an invoice was paid in full, once the payment is saved. */
+  async told(invoice: finance_invoices): Promise<void> {
+    if (invoice.status === "paid") await this.events.emit(invoice.organization_id, "invoice.paid", { invoice_id: invoice.id, contact_id: invoice.contact_id, name: invoice.customer_name, title: `#${invoice.number}`, amount: Number(invoice.total) });
+  }
+
   /** Takes payments back and opens the invoice again. */
   async unpay(tx: Tx, organizationId: string, invoiceId: string, which: Prisma.finance_paymentsWhereInput = {}): Promise<finance_invoices> {
     const invoice = await this.locked(tx, organizationId, invoiceId);

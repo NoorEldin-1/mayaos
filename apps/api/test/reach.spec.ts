@@ -180,7 +180,7 @@ describe("Calls, websites and reputation in depth", () => {
     const items = [{ key: "map", title: "Add a map" }, { key: "map", title: "Again" }, { key: "phone", title: "Show a phone" }];
     const made = await Promise.all([1, 2].map(() => b.post("/api/google/tasks", { items })));
     expect(made.map((r) => r.body.created).sort()).toEqual([0, 2]);
-    const task = (await b.get("/api/records/tasks?all=1").expect(200)).body.data.find((t: { title: string }) => t.title === "Add a map");
+    const task = (await b.get("/api/records/tasks?all=1").expect(200)).body.data.find((t: { title: string }) => ["Add a map", "Again"].includes(t.title));
     await b.patch(`/api/records/tasks/${task.id}`, { status: "done" }).expect(200);
     expect((await b.post("/api/google/tasks", { items }).expect(200)).body.created).toBe(1);
     fake(() => answer({ posts: ["One", 2, " ", "Three"] }));

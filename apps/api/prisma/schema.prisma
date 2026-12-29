@@ -756,6 +756,11 @@ model business_settings {
   review_enabled Boolean @default(false)
   review_links Json?
   business_info Json?
+  ai_monthly_budget Decimal? @db.Decimal(10, 2)
+  ai_person_limit Int?
+  ai_alerted String?
+  digest_enabled Boolean @default(true)
+  digest_week String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -1223,11 +1228,16 @@ model automation_runs {
   log Json @default("[]")
   error String?
   finished_at DateTime?
+  steps Json?
+  vars Json?
+  next_step Int @default(0)
+  resume_at DateTime?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
   @@index([automation_id])
+  @@index([status, resume_at])
 }
 
 model reputation_items {
@@ -1643,6 +1653,32 @@ model competitors {
   site_score Int?
   local_score Int?
   checked_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model business_goals {
+  id String @id @default(uuid())
+  organization_id String
+  month String
+  metric String
+  target Decimal @db.Decimal(14, 2)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@unique([organization_id, month, metric])
+}
+
+model agent_memos {
+  id String @id @default(uuid())
+  organization_id String
+  user_id String
+  kind String
+  text String
+  shared Boolean @default(false)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 

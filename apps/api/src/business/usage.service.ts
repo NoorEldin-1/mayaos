@@ -1,6 +1,8 @@
 import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { aiMeter, aiScope, AiCall } from "../common/ai-scope";
 import { Db } from "../common/db";
+import { Events } from "./events";
+import { monthOf } from "./support";
 import { ApiError } from "../common/http";
 
 /** US dollars per million tokens: [input, output]. AI_PRICES (JSON) adds or replaces models. */
@@ -37,7 +39,7 @@ export const monthStart = (now = new Date()): Date => new Date(Date.UTC(now.getU
 export class UsageMeter implements OnModuleInit {
   private readonly log = new Logger("usage");
 
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Db, private readonly events: Events) {}
 
   onModuleInit(): void {
     aiMeter.check = () => this.check();
@@ -46,12 +48,40 @@ export class UsageMeter implements OnModuleInit {
   }
 
   private async check(): Promise<void> {
-    const organizationId = aiScope.getStore()?.organizationId;
-    if (!organizationId) return;
-    const settings = await this.db.business_settings.findUnique({ where: { organization_id: organizationId }, select: { ai_monthly_limit: true } });
-    if (settings?.ai_monthly_limit === null || settings?.ai_monthly_limit === undefined) return;
-    const used = await this.db.ai_usage.count({ where: { organization_id: organizationId, created_at: { gte: monthStart() } } });
-    if (used >= settings.ai_monthly_limit) throw new ApiError(429, "This workspace reached its monthly AI limit. An admin can raise it on the Usage page.");
+    const scope = aiScope.getStore();
+    if (!scope?.organizationId) return;
+    const settings = await this.limits(scope.organizationId);
+    if (!settings) return;
+    const { calls, cost } = await this.used(scope.organizationId);
+    if (settings.ai_monthly_limit !== null && calls >= settings.ai_monthly_limit) throw new ApiError(429, "This workspace reached its monthly AI limit. An admin can raise it on the Usage page.");
+    if (settings.ai_monthly_budget !== null && cost >= Number(settings.ai_monthly_budget)) throw new ApiError(429, "This workspace spent its monthly AI budget. An admin can raise it on the Usage page.");
+    if (settings.ai_person_limit !== null && scope.userId && (await this.used(scope.organizationId, scope.userId)).calls >= settings.ai_person_limit) throw new ApiError(429, "You reached your monthly AI limit. An admin can raise it on the Usage page.");
+  }
+
+  /** Null when the workspace has no limit of any kind. */
+  private async limits(organizationId: string) {
+    const row = await this.db.business_settings.findUnique({ where: { organization_id: organizationId }, select: { ai_monthly_limit: true, ai_monthly_budget: true, ai_person_limit: true } });
+    return row && Object.values(row).some((v) => v !== null) ? row : null;
+  }
+
+  private async used(organizationId: string, userId?: string) {
+    const { _count, _sum } = await this.db.ai_usage.aggregate({ where: { organization_id: organizationId, user_id: userId, created_at: { gte: monthStart() } }, _count: { _all: true }, _sum: { cost: true } });
+    return { calls: _count._all, cost: Number(_sum.cost ?? 0) };
+  }
+
+  /** Tells the admins at four fifths and at the end of the month's limit or budget, once each. */
+  private async warn(organizationId: string): Promise<void> {
+    const settings = await this.limits(organizationId);
+    if (!settings) return;
+    const { calls, cost } = await this.used(organizationId);
+    const share = Math.max(settings.ai_monthly_limit ? calls / settings.ai_monthly_limit : 0, Number(settings.ai_monthly_budget) ? cost / Number(settings.ai_monthly_budget) : 0);
+    if (share < 0.8) return;
+    const month = monthOf(new Date());
+    const [near, full] = [`${month}:80`, `${month}:100`];
+    const { count } = await this.db.business_settings.updateMany({
+      where: { organization_id: organizationId, OR: [{ ai_alerted: null }, { ai_alerted: { notIn: share >= 1 ? [full] : [near, full] } }] }, data: { ai_alerted: share >= 1 ? full : near },
+    });
+    if (count) await this.events.tellAdmins(organizationId, "ai_limit", share >= 1 ? "The AI stopped: this month's limit is used up." : `AI use reached ${Math.round(share * 100)}% of this month's limit.`, "/usage");
   }
 
   private async record(call: AiCall): Promise<void> {
@@ -63,5 +93,6 @@ export class UsageMeter implements OnModuleInit {
         input_tokens: call.input ?? 0, output_tokens: call.output ?? 0, images: call.images ?? 0, cost: costOf(call),
       },
     });
+    await this.warn(scope.organizationId);
   }
 }

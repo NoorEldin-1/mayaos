@@ -12,22 +12,29 @@ import { messageOf } from './messages';
 const TRIGGERS: readonly Option[] = [
     ['message.received', ['A customer writes in the inbox', 'عميل كتب في صندوق الوارد']], ['lead.created', ['A new lead arrives', 'وصل عميل محتمل جديد']], ['deal.won', ['A deal is won', 'كُسبت صفقة']], ['ticket.created', ['A support ticket is opened', 'فُتحت تذكرة دعم']],
     ['order.confirmed', ['An order is confirmed', 'تأكد طلب']], ['stock.low', ['A product runs low', 'انخفض مخزون منتج']], ['invoice.overdue', ['An invoice becomes overdue', 'تأخر سداد فاتورة']], ['contract.ending', ['A contract is about to end', 'اقترب انتهاء عقد']],
-    ['review.negative', ['A negative review arrives', 'وصل رأي سلبي']], ['schedule', ['At a set time', 'في وقت محدد']], ['manual', ['Only when I press Run', 'عندما أضغط تشغيل فقط']],
+    ['review.negative', ['A negative review arrives', 'وصل رأي سلبي']], ['appointment.booked', ['An appointment is booked', 'حُجز موعد']], ['invoice.paid', ['An invoice is paid in full', 'سُددت فاتورة بالكامل']], ['deal.lost', ['A deal is lost', 'خُسرت صفقة']], ['ticket.solved', ['A ticket is solved', 'حُلّت تذكرة']], ['site.down', ['A watched website stops opening', 'توقف موقع مراقَب']],
+    ['schedule', ['At a set time', 'في وقت محدد']], ['manual', ['Only when I press Run', 'عندما أضغط تشغيل فقط']],
 ];
 const STEPS: readonly Option[] = [
     ['ai_text', ['Write a text with AI', 'كتابة نص بالذكاء الاصطناعي']], ['ai_image', ['Make a picture with AI', 'إنشاء صورة بالذكاء الاصطناعي']], ['post', ['Create a post', 'إنشاء منشور']], ['reply', ['Reply to the customer', 'الرد على العميل']], ['label', ['Label the conversation', 'وضع تصنيف للمحادثة']],
     ['task', ['Create a task', 'إنشاء مهمة']], ['contact', ['Save as a contact', 'حفظ كعميل']], ['ticket', ['Open a ticket', 'فتح تذكرة']], ['notify', ['Notify the admins', 'تنبيه المديرين']],
+    ['deal', ['Create a deal', 'إنشاء صفقة']], ['wait', ['Wait', 'انتظار']], ['only_if', ['Go on only if', 'المتابعة فقط إذا']], ['webhook', ['Send to another system (webhook)', 'الإرسال إلى نظام آخر (webhook)']],
 ];
+const FIELDS: readonly Option[] = [['name', ['Name', 'الاسم']], ['text', ['What they wrote', 'نص الرسالة']], ['title', ['Subject', 'الموضوع']], ['amount', ['Amount', 'المبلغ']], ['phone', ['Phone', 'الهاتف']], ['email', ['Email', 'البريد']], ['channel', ['Channel', 'القناة']], ['ai_text', ['Text written by AI', 'النص المكتوب بالذكاء']]];
+const OPS: readonly Option[] = [['contains', ['has one of these words', 'يحتوي على إحدى الكلمات']], ['not_contains', ['has none of these words', 'لا يحتوي على أي من الكلمات']], ['equals', ['is exactly', 'يساوي']], ['more', ['is more than', 'أكبر من']], ['less', ['is less than', 'أقل من']], ['filled', ['is known', 'معروف']], ['empty', ['is not known', 'غير معروف']]];
+const UNITS: readonly Option[] = [['1', ['minutes', 'دقيقة']], ['60', ['hours', 'ساعة']], ['1440', ['days', 'يوم']]];
+const unitOf = (minutes: number) => (minutes && minutes % 1440 === 0 ? 1440 : minutes && minutes % 60 === 0 ? 60 : 1);
 const LABELS: readonly Option[] = [
     ['lead', ['Lead', 'عميل محتمل']], ['interested', ['Interested', 'مهتم']], ['not_interested', ['Not interested', 'غير مهتم']], ['customer', ['Customer', 'عميل']], ['vip', ['VIP', 'مميز']], ['follow_up', ['Follow up', 'متابعة']], ['closed', ['Closed', 'مغلق']], ['spam', ['Spam', 'مزعج']],
 ];
 const DAYS: readonly Option[] = [['', ['Every day', 'كل يوم']], ['0', ['Sunday', 'الأحد']], ['1', ['Monday', 'الاثنين']], ['2', ['Tuesday', 'الثلاثاء']], ['3', ['Wednesday', 'الأربعاء']], ['4', ['Thursday', 'الخميس']], ['5', ['Friday', 'الجمعة']], ['6', ['Saturday', 'السبت']]];
-const RUN: readonly Option[] = [['queued', ['Waiting', 'بالانتظار']], ['running', ['Running', 'جارية']], ['done', ['Done', 'تمت']], ['failed', ['Failed', 'فشلت']]];
-const RUN_TONE: Record<string, Tone> = { queued: 'neutral', running: 'info', done: 'good', failed: 'bad' };
+const RUN: readonly Option[] = [['queued', ['Waiting', 'بالانتظار']], ['running', ['Running', 'جارية']], ['done', ['Done', 'تمت']], ['failed', ['Failed', 'فشلت']], ['waiting', ['Waiting for its time', 'تنتظر موعدها']], ['cancelled', ['Cancelled', 'أُلغيت']]];
+const RUN_TONE: Record<string, Tone> = { queued: 'neutral', running: 'info', done: 'good', failed: 'bad', waiting: 'info', cancelled: 'neutral' };
 const FROM_CUSTOMER = ['message.received', 'ticket.created', 'lead.created'];
 const BLANK: Record<string, Row> = {
     ai_text: { prompt: '' }, ai_image: { prompt: '' }, post: { integration_id: '', content: '{{ai_text}}', publish: false, use_image: false }, reply: { text: '' }, label: { label: 'lead' },
     task: { title: '', assignee_id: '', due_days: 1 }, contact: {}, ticket: { title: '{{title}}' }, notify: { text: '' },
+    deal: { title: '{{name}}', value: '{{amount}}' }, wait: { minutes: 1440 }, only_if: { condition: { field: 'text', op: 'contains', value: '' } }, webhook: { url: '' },
 };
 /** What a step may insert; the event fills it in. */
 const VARIABLES: [string, Words][] = [['name', ['Name', 'الاسم']], ['text', ['What they wrote', 'نص الرسالة']], ['title', ['Subject', 'الموضوع']], ['amount', ['Amount', 'المبلغ']], ['ai_text', ['Text written by AI', 'النص المكتوب بالذكاء']]];
@@ -53,14 +60,81 @@ const TEMPLATES: { name: Words; about: Words; make: (ar: boolean) => Row }[] = [
         name: ['Overdue invoice → follow up', 'فاتورة متأخرة ← متابعة'], about: ['Creates a task to call the customer the day an invoice becomes overdue.', 'ينشئ مهمة للاتصال بالعميل يوم تأخر الفاتورة.'],
         make: (ar) => ({ trigger: 'invoice.overdue', config: {}, steps: [{ type: 'task', title: ar ? 'متابعة سداد {{title}} من {{name}}' : 'Chase payment of {{title}} from {{name}}', assignee_id: '', due_days: 0 }] }),
     },
+    {
+        name: ['New lead → deal and a follow-up after two days', 'عميل محتمل ← صفقة ومتابعة بعد يومين'], about: ['Opens a deal at once, waits two days, then reminds the team to call.', 'يفتح صفقة فورًا، وينتظر يومين، ثم يذكّر الفريق بالاتصال.'],
+        make: (ar) => ({ trigger: 'lead.created', config: {}, steps: [{ type: 'deal', title: ar ? 'صفقة {{name}}' : 'Deal with {{name}}', value: '' }, { type: 'wait', minutes: 2880 }, { type: 'task', title: ar ? 'تابع مع {{name}}' : 'Follow up with {{name}}', assignee_id: '', due_days: 0 }] }),
+    },
+    {
+        name: ['Large payment → tell the admins', 'دفعة كبيرة ← تنبيه المديرين'], about: ['Only invoices above the amount you set.', 'للفواتير الأكبر من المبلغ الذي تحدده فقط.'],
+        make: (ar) => ({ trigger: 'invoice.paid', config: { conditions: [{ field: 'amount', op: 'more', value: '1000' }] }, steps: [{ type: 'notify', text: ar ? 'سدد {{name}} الفاتورة {{title}} بمبلغ {{amount}}' : '{{name}} paid invoice {{title}}: {{amount}}' }] }),
+    },
+    {
+        name: ['Appointment booked → prepare for it', 'حجز موعد ← التحضير له'], about: ['Gives the team a task with the name and the time of the appointment.', 'ينشئ مهمة للفريق باسم صاحب الموعد ووقته.'],
+        make: (ar) => ({ trigger: 'appointment.booked', config: {}, steps: [{ type: 'task', title: ar ? 'التحضير لموعد {{name}} في {{title}}' : 'Prepare for {{name}} at {{title}}', assignee_id: '', due_days: 0 }] }),
+    },
+    {
+        name: ['Website down → urgent task', 'توقف الموقع ← مهمة عاجلة'], about: ['The moment a watched website stops opening, someone gets a task.', 'بمجرد توقف موقع مراقَب، تُنشأ مهمة لإصلاحه.'],
+        make: (ar) => ({ trigger: 'site.down', config: {}, steps: [{ type: 'task', title: ar ? 'الموقع {{name}} لا يفتح' : '{{name}} does not open', assignee_id: '', due_days: 0 }] }),
+    },
 ];
+
+/** One question about what happened. */
+function Condition({ value, onChange }: { value: Row; onChange: (part: Row) => void }) {
+    const { tr, say } = useWords();
+    const pick = (name: string, label: string, options: readonly Option[]) => <select aria-label={label} value={value[name]} onChange={(e) => onChange({ [name]: e.target.value })} className={cn(inputClass, 'h-10')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>;
+    return (
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
+            {pick('field', tr('What to look at', 'ما يُفحص'), FIELDS)}
+            {pick('op', tr('Comparison', 'المقارنة'), OPS)}
+            {!['filled', 'empty'].includes(value.op) && <input required dir="auto" maxLength={500} type={['more', 'less'].includes(value.op) ? 'number' : 'text'} step="any" aria-label={tr('Value', 'القيمة')} placeholder={['contains', 'not_contains'].includes(value.op) ? tr('price, cost', 'سعر, بكام') : tr('Value', 'القيمة')} value={value.value ?? ''} onChange={(e) => onChange({ value: e.target.value })} className={cn(inputClass, 'h-10')} />}
+        </div>
+    );
+}
+
+/** What the steps would do with an example, without doing it. */
+function Trial({ body }: { body: () => Row }) {
+    const { tr, label, lang } = useWords();
+    const [sample, setSample] = useState<Row>({ name: tr('Sara Adel', 'سارة عادل'), text: tr('What is the price please?', 'لو سمحت السعر كام؟'), title: tr('Example', 'مثال'), amount: 1500 });
+    const [result, setResult] = useState<Row | null>(null);
+    const [error, setError] = useState('');
+    const { busy, run } = useRun();
+    const go = () => void run('try', async () => {
+        setError('');
+        const { config, steps } = body();
+        try { setResult(await post('/api/automations/preview', { config, steps, sample })); } catch (e) { setResult(null); setError(messageOf(e, lang)); }
+    });
+    const names: Option[] = [['name', ['Name', 'الاسم']], ['text', ['What they wrote', 'نص الرسالة']], ['title', ['Subject', 'الموضوع']], ['amount', ['Amount', 'المبلغ']]];
+    return (
+        <Panel className="mt-4" title={tr('Try it without doing anything', 'جرّبها دون تنفيذ أي شيء')} sub={tr('Nothing is sent, saved or paid for.', 'لا يُرسل شيء ولا يُحفظ ولا يُدفع ثمنه.')}>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {names.map(([k]) => <label key={k} className="space-y-1 text-xs text-carbon-500">{label(names, k)}<input dir="auto" aria-label={`${tr('Example', 'مثال')}: ${label(names, k)}`} type={k === 'amount' ? 'number' : 'text'} step="any" value={sample[k]} onChange={(e) => setSample({ ...sample, [k]: k === 'amount' ? (e.target.value === '' ? null : e.target.value) : e.target.value })} className={cn(inputClass, 'h-10')} /></label>)}
+            </div>
+            <Button type="button" size="sm" variant="secondary" className="mt-3" loading={busy === 'try'} onClick={go}>{tr('Show what happens', 'اعرض ما سيحدث')}</Button>
+            {error && <p role="alert" className="mt-3 text-body-sm text-error">{error}</p>}
+            {result && (
+                <div aria-live="polite" className="mt-4 border-t border-carbon-100 pt-4 text-body-sm">
+                    {!result.starts ? <p className="font-medium">{tr('It would not start: the conditions are not met.', 'لن تبدأ: الشروط غير متحققة.')}</p> : (
+                        <ol className="space-y-2">{result.steps.map((s: Row, i: number) => <li key={i} className={cn(s.skipped && 'text-carbon-400')}><span className="font-medium">{i + 1}. {label(STEPS, s.type)}{s.skipped && ` · ${tr('not reached', 'لا يصل إليها')}`}</span>{s.text && !s.skipped && <p dir="auto" className="text-carbon-600 [overflow-wrap:anywhere]">{s.type === 'wait' ? <Wait minutes={Number(s.text)} /> : s.text}</p>}</li>)}</ol>
+                    )}
+                </div>
+            )}
+        </Panel>
+    );
+}
+
+function Wait({ minutes }: { minutes: number }) {
+    const { num, label } = useWords();
+    const unit = unitOf(minutes);
+    return <>{num(minutes / unit)} {label(UNITS, String(unit))}</>;
+}
 
 function Step({ step, trigger, channels, onChange }: { step: Row; trigger: string; channels: Row[]; onChange: (part: Row) => void }) {
     const { tr, say } = useWords();
-    const key = { ai_text: 'prompt', ai_image: 'prompt', post: 'content', reply: 'text', task: 'title', ticket: 'title', notify: 'text' }[step.type as string];
+    const key = { ai_text: 'prompt', ai_image: 'prompt', post: 'content', reply: 'text', task: 'title', ticket: 'title', notify: 'text', deal: 'title' }[step.type as string];
     const ask: Record<string, string> = {
-        ai_text: tr('What should it write?', 'ماذا يكتب؟'), ai_image: tr('Describe the picture', 'صف الصورة'), post: tr('Post text', 'نص المنشور'), reply: tr('Reply text', 'نص الرد'), task: tr('Task', 'المهمة'), ticket: tr('Subject', 'الموضوع'), notify: tr('Message', 'الرسالة'),
+        ai_text: tr('What should it write?', 'ماذا يكتب؟'), ai_image: tr('Describe the picture', 'صف الصورة'), post: tr('Post text', 'نص المنشور'), reply: tr('Reply text', 'نص الرد'), task: tr('Task', 'المهمة'), ticket: tr('Subject', 'الموضوع'), notify: tr('Message', 'الرسالة'), deal: tr('Deal name', 'اسم الصفقة'),
     };
+    const [unit, setUnit] = useState(() => unitOf(Number(step.minutes)));
     const customer = ['reply', 'label'].includes(step.type) && !FROM_CUSTOMER.includes(trigger);
     return (
         <div className="space-y-3">
@@ -72,7 +146,7 @@ function Step({ step, trigger, channels, onChange }: { step: Row; trigger: strin
             )}
             {key && (
                 <>
-                    <textarea required dir="auto" rows={step.type === 'task' || step.type === 'ticket' ? 1 : 3} aria-label={ask[step.type]} placeholder={ask[step.type]} value={step[key]} onChange={(e) => onChange({ [key]: e.target.value })} className={cn(inputClass, 'py-2 leading-relaxed')} />
+                    <textarea required dir="auto" rows={['task', 'ticket', 'deal'].includes(step.type) ? 1 : 3} aria-label={ask[step.type]} placeholder={ask[step.type]} value={step[key]} onChange={(e) => onChange({ [key]: e.target.value })} className={cn(inputClass, 'py-2 leading-relaxed')} />
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-carbon-500">
                         {tr('Insert:', 'أدرج:')}
                         {VARIABLES.map(([v, name]) => <button key={v} type="button" onClick={() => onChange({ [key]: `${step[key]}{{${v}}}` })} className="rounded-md border border-carbon-200 bg-card px-2 py-1 text-carbon-700 hover:border-carbon-300">{say(name)}</button>)}
@@ -92,6 +166,15 @@ function Step({ step, trigger, channels, onChange }: { step: Row; trigger: strin
                     <label className="space-y-1 text-xs text-carbon-500">{tr('Due after (days)', 'الموعد بعد (أيام)')}<input required type="number" min={0} max={365} value={step.due_days} onChange={(e) => onChange({ due_days: e.target.value })} className={cn(inputClass, 'h-10')} /></label>
                 </div>
             )}
+            {step.type === 'deal' && <label className="block space-y-1 text-xs text-carbon-500">{tr('Value (a number, or the amount of the event)', 'القيمة (رقم أو مبلغ الحدث)')}<input dir="ltr" maxLength={100} value={step.value ?? ''} onChange={(e) => onChange({ value: e.target.value })} className={cn(inputClass, 'h-10')} /></label>}
+            {step.type === 'wait' && (
+                <div className="grid grid-cols-2 gap-3">
+                    <input required type="number" min={1} max={43_200 / unit} step={1} aria-label={tr('How long', 'المدة')} value={step.minutes === '' ? '' : Number(step.minutes) / unit} onChange={(e) => onChange({ minutes: e.target.value === '' ? '' : Number(e.target.value) * unit })} className={cn(inputClass, 'h-10')} />
+                    <select aria-label={tr('Unit', 'الوحدة')} value={String(unit)} onChange={(e) => { const next = Number(e.target.value); onChange({ minutes: step.minutes === '' ? '' : (Number(step.minutes) / unit) * next }); setUnit(next); }} className={cn(inputClass, 'h-10')}>{UNITS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+                </div>
+            )}
+            {step.type === 'only_if' && <><Condition value={step.condition} onChange={(part) => onChange({ condition: { ...step.condition, ...part } })} /><p className="text-xs text-carbon-500">{tr('Otherwise the run ends here, without an error.', 'وإلا تنتهي العملية هنا دون خطأ.')}</p></>}
+            {step.type === 'webhook' && <label className="block space-y-1 text-xs text-carbon-500">{tr('Address that receives it', 'العنوان المستقبِل')}<input required type="url" dir="ltr" maxLength={2048} placeholder="https://" value={step.url ?? ''} onChange={(e) => onChange({ url: e.target.value })} className={cn(inputClass, 'h-10')} /><span className="block">{tr('Gets the name of the automation and what happened, as JSON.', 'يستقبل اسم الأتمتة وما حدث بصيغة JSON.')}</span></label>}
             {step.type === 'contact' && <p className="text-body-sm text-carbon-500">{tr('Adds the person to Sales once, with their conversation.', 'يضيف الشخص إلى المبيعات مرة واحدة مع محادثته.')}</p>}
             {customer && <p className="text-xs text-error">{tr('This step needs a trigger that comes from a customer.', 'هذه الخطوة تحتاج إلى حدث قادم من عميل.')}</p>}
         </div>
@@ -108,15 +191,20 @@ function Editor({ initial, onDone }: { initial: Row; onDone: (saved?: boolean) =
     const steps: Row[] = value.steps;
     const change = (i: number, part: Row) => set({ steps: steps.map((s, n) => (n === i ? { ...s, ...part } : s)) });
     const move = (i: number, to: number) => { const next = [...steps]; next.splice(to, 0, ...next.splice(i, 1)); set({ steps: next }); };
+    const conditions: Row[] = value.config.conditions ?? [];
+    const ask = (next: Row[]) => set({ config: { ...value.config, conditions: next } });
+    const made = () => {
+        const c = value.config;
+        return {
+            name: value.name, trigger: value.trigger, active: value.active,
+            config: { contains: value.trigger === 'message.received' ? c.contains || null : null, hour: value.trigger === 'schedule' ? Number(c.hour ?? 9) : null, weekday: value.trigger === 'schedule' && c.weekday !== '' && c.weekday !== null && c.weekday !== undefined ? Number(c.weekday) : null, conditions: conditions.length ? conditions : null },
+            steps: steps.map((s) => (s.type === 'task' ? { ...s, assignee_id: s.assignee_id || null } : s)),
+        };
+    };
     const save = async () => {
         setBusy(true);
         setError('');
-        const c = value.config;
-        const body = {
-            name: value.name, trigger: value.trigger, active: value.active,
-            config: { contains: value.trigger === 'message.received' ? c.contains || null : null, hour: value.trigger === 'schedule' ? Number(c.hour ?? 9) : null, weekday: value.trigger === 'schedule' && c.weekday !== '' && c.weekday !== null && c.weekday !== undefined ? Number(c.weekday) : null },
-            steps: steps.map((s) => (s.type === 'task' ? { ...s, assignee_id: s.assignee_id || null } : s)),
-        };
+        const body = made();
         try {
             await (value.id ? axios.put(`/api/automations/${value.id}`, body) : axios.post('/api/automations', body));
             onDone(true);
@@ -138,6 +226,13 @@ function Editor({ initial, onDone }: { initial: Row; onDone: (saved?: boolean) =
                         <label className="space-y-1.5 text-sm font-medium">{tr('Day', 'اليوم')}<select value={String(value.config.weekday ?? '')} onChange={(e) => set({ config: { ...value.config, weekday: e.target.value } })} className={cn(inputClass, 'h-10 font-normal')}>{DAYS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select></label>
                         <label className="space-y-1.5 text-sm font-medium">{tr('Hour', 'الساعة')}<select value={String(value.config.hour ?? 9)} onChange={(e) => set({ config: { ...value.config, hour: e.target.value } })} className={cn(inputClass, 'h-10 font-normal')}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select></label>
                     </div>
+                )}
+                {!['schedule', 'manual'].includes(value.trigger) && (
+                    <fieldset className="space-y-3">
+                        <legend className="text-sm font-medium">{tr('Only if all of these are true', 'فقط إذا تحقق كل ما يلي')}</legend>
+                        {conditions.map((c, i) => <div key={i} className="flex items-start gap-1"><Condition value={c} onChange={(part) => ask(conditions.map((x, n) => (n === i ? { ...x, ...part } : x)))} /><Button type="button" size="sm" variant="ghost" className="mt-1 px-2" aria-label={`${tr('Remove condition', 'حذف الشرط')} ${i + 1}`} onClick={() => ask(conditions.filter((_, n) => n !== i))}><Trash2 size={15} /></Button></div>)}
+                        <Button type="button" size="sm" variant="secondary" disabled={conditions.length >= 5} onClick={() => ask([...conditions, { field: 'text', op: 'contains', value: '' }])}><Plus size={14} />{tr('Add a condition', 'إضافة شرط')}</Button>
+                    </fieldset>
                 )}
             </Panel>
             <ol className="mt-4 space-y-4">
@@ -163,6 +258,7 @@ function Editor({ initial, onDone }: { initial: Row; onDone: (saved?: boolean) =
                 <Button type="submit" className="ms-auto" loading={busy} disabled={!steps.length}>{tr('Save', 'حفظ')}</Button>
             </div>
             {error && <p role="alert" className="mt-3 rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{error}</p>}
+            {steps.length > 0 && <Trial body={made} />}
         </form>
     );
 }
@@ -183,7 +279,7 @@ function List({ onEdit }: { onEdit: (row: Row) => void }) {
                             <div className="min-w-0 flex-1 basis-56">
                                 <p dir="auto" className="font-semibold [overflow-wrap:anywhere]">{a.name}</p>
                                 <p className="mt-0.5 text-body-sm text-carbon-600">{label(TRIGGERS, a.trigger)} · {a.steps.map((s: Row) => label(STEPS, s.type)).join('، ')}</p>
-                                <p className="mt-0.5 text-xs text-carbon-500">{tr(`${a.done} done`, `${a.done} تمت`)}{a.failed > 0 && ` · ${tr(`${a.failed} failed`, `${a.failed} فشلت`)}`}{a.last_run_at && ` · ${moment(a.last_run_at)}`}</p>
+                                <p className="mt-0.5 text-xs text-carbon-500">{tr(`${a.done} done`, `${a.done} تمت`)}{a.failed > 0 && ` · ${tr(`${a.failed} failed`, `${a.failed} فشلت`)}`}{a.waiting > 0 && ` · ${tr(`${a.waiting} waiting`, `${a.waiting} بالانتظار`)}`}{a.last_run_at && ` · ${moment(a.last_run_at)}`}</p>
                             </div>
                             <Badge tone={a.active ? 'good' : 'neutral'}>{a.active ? tr('On', 'مفعّلة') : tr('Off', 'متوقفة')}</Badge>
                             {admin && (
@@ -224,9 +320,11 @@ function Runs() {
                 <details key={r.id} className="rounded-2xl border border-carbon-200 bg-card p-4">
                     <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-body-sm"><Badge tone={RUN_TONE[r.status]}>{label(RUN, r.status)}</Badge><b dir="auto" className="min-w-0 flex-1 basis-40">{r.name ?? tr('Deleted automation', 'أتمتة محذوفة')}</b><time className="text-xs text-carbon-500">{moment(r.created_at)}</time></summary>
                     <ol className="mt-4 space-y-3 border-t border-carbon-100 pt-4 text-body-sm">
-                        {r.log.map((s: Row, i: number) => <li key={i}><span className={cn('font-medium', !s.ok && 'text-error')}>{i + 1}. {label(STEPS, s.type)}{!s.ok && ` · ${tr('failed', 'فشلت')}`}</span><p dir="auto" className="whitespace-pre-wrap text-carbon-600 [overflow-wrap:anywhere]">{s.detail}</p></li>)}
+                        {r.log.map((s: Row, i: number) => <li key={i}><span className={cn('font-medium', !s.ok && 'text-error')}>{i + 1}. {label(STEPS, s.type)}{!s.ok && ` · ${tr('failed', 'فشلت')}`}{s.stopped && ` · ${tr('not true, so it ended here', 'غير متحقق فانتهت هنا')}`}</span><p dir="auto" className="whitespace-pre-wrap text-carbon-600 [overflow-wrap:anywhere]">{s.type === 'wait' ? <Wait minutes={Number(s.detail)} /> : s.detail}</p></li>)}
                         {!r.log.length && <li className="text-carbon-500">{r.error ?? tr('No steps yet.', 'لا توجد خطوات بعد.')}</li>}
                     </ol>
+                    {r.status === 'waiting' && <p className="mt-3 text-body-sm text-carbon-600">{tr('Goes on at', 'تكمل في')} {moment(r.resume_at)}</p>}
+                    {admin && r.status === 'waiting' && <Button size="sm" variant="secondary" className="mt-3" loading={busy === r.id} onClick={() => void run(r.id, () => post(`/api/automations/runs/${r.id}/cancel`), tr('Cancelled.', 'أُلغيت.')).then(reload)}>{tr('Cancel this run', 'إلغاء هذه العملية')}</Button>}
                     {admin && r.status === 'failed' && <Button size="sm" variant="secondary" className="mt-4" loading={busy === r.id} onClick={() => void run(r.id, () => post(`/api/automations/runs/${r.id}/retry`), tr('Started again from the first step.', 'بدأت من جديد من أول خطوة.')).then(reload)}>{tr('Run again', 'إعادة التشغيل')}</Button>}
                 </details>
             ))}

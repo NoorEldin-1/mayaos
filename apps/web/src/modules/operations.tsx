@@ -1,20 +1,13 @@
 'use client';
 
 import axios from 'axios';
-import { Activity, CheckCircle2, ChevronRight, Send, Server, Workflow } from 'lucide-react';
+import { Activity, CheckCircle2, Send, Server, Workflow } from 'lucide-react';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
-import { Link } from '@/lib/inertia';
-import { cn } from '@/lib/utils';
-import { Form, Loading, Option, Row, Section, useApi, useRun, useWords, Words } from './kit';
+import { Form, Loading, Option, Row, Section, useApi, useRun, useWords } from './kit';
+import { Goals, Health, Waiting, Week } from './pulse';
 import { ENTITIES, useSettings } from './shared';
 
-const ATTENTION: Record<string, Words> = {
-    posts_failed: ['Posts that failed to publish', 'منشورات فشل نشرها'], channels_expired: ['Channels to reconnect', 'قنوات تحتاج إلى إعادة ربط'], automations_failed: ['Automations that failed this week', 'عمليات أتمتة فشلت هذا الأسبوع'],
-    tickets_late: ['Tickets waiting too long for a reply', 'تذاكر تأخر الرد عليها'], tasks_late: ['Late tasks', 'مهام متأخرة'], messages_unread: ['Unread conversations', 'محادثات غير مقروءة'], stock_low: ['Products low in stock', 'منتجات مخزونها منخفض'],
-    invoices_late: ['Overdue invoices', 'فواتير متأخرة السداد'], contracts_ending: ['Contracts ending within 30 days', 'عقود تنتهي خلال 30 يومًا'], leaves_waiting: ['Leave requests to decide', 'طلبات إجازة بانتظار القرار'], appointments_soon: ['Appointments in the next 24 hours', 'مواعيد خلال 24 ساعة'], sites_down: ['Websites that do not open', 'مواقع لا تفتح'], obligations_due: ['Obligations due within 7 days', 'التزامات خلال 7 أيام'], papers_ending: ['Staff papers ended or ending soon', 'وثائق موظفين انتهت أو قاربت'], budgets_over: ['Budgets passed this month', 'ميزانيات تم تجاوزها هذا الشهر'], purchases_late: ['Purchases that are late to arrive', 'مشتريات تأخر وصولها'], follow_ups: ['Customers to contact today', 'عملاء موعد متابعتهم حل'],
-    reputation_crisis: ['Sharp rise in negative feedback', 'ارتفاع حاد في الآراء السلبية'],
-};
 const ACTIONS: readonly Option[] = [
     ['created', ['Added', 'إضافة']], ['updated', ['Changed', 'تعديل']], ['deleted', ['Deleted', 'حذف']], ['stock_moved', ['Moved stock of', 'حركة مخزون']], ['order_confirm', ['Confirmed', 'تأكيد']], ['order_fulfill', ['Delivered', 'تسليم']], ['order_cancel', ['Cancelled', 'إلغاء']],
     ['invoice_sent', ['Sent', 'إرسال']], ['invoice_paid', ['Marked as paid', 'تسجيل دفع']], ['invoice_void', ['Voided', 'إلغاء']], ['bank_matched', ['Matched', 'مطابقة']], ['leave_approved', ['Approved', 'اعتماد']], ['leave_rejected', ['Rejected', 'رفض']], ['payroll_posted', ['Added salaries to', 'تسجيل رواتب في']],
@@ -23,7 +16,7 @@ const ACTIONS: readonly Option[] = [
 ];
 
 function Today() {
-    const { tr, say, label, moment, num } = useWords();
+    const { tr, say, label, moment } = useWords();
     const { data, error, reload } = useApi<Row>('/api/operations');
     if (!data) return <Loading error={error} reload={reload} />;
     return (
@@ -38,9 +31,7 @@ function Today() {
                 <Panel title={tr('Needs attention', 'يحتاج انتباهك')} bodyClassName="p-2">
                     {!data.attention.length ? <p className="flex items-center gap-2 p-3 text-body-sm text-carbon-600"><CheckCircle2 size={18} className="text-success" />{tr('Nothing is waiting for you.', 'لا يوجد ما ينتظرك.')}</p> : (
                         <ul>
-                            {data.attention.map((a: Row) => (
-                                <li key={a.key}><Link href={a.href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-body-sm hover:bg-carbon-50"><span className={cn('min-w-8 rounded-full px-2 py-0.5 text-center text-xs font-bold tabular-nums', a.level === 'high' ? 'bg-error-bg text-red-800 dark:text-red-300' : 'bg-carbon-100 text-carbon-700')}>{num(a.count)}</span><span className="min-w-0 flex-1 text-carbon-900">{ATTENTION[a.key] ? say(ATTENTION[a.key]) : a.key}</span><ChevronRight size={16} className="shrink-0 text-carbon-400 rtl:-scale-x-100" /></Link></li>
-                            ))}
+                            {data.attention.map((a: Row) => <Waiting key={a.key} item={a} />)}
                         </ul>
                     )}
                 </Panel>
@@ -52,6 +43,7 @@ function Today() {
                     )}
                 </Panel>
             </div>
+            <Health rows={data.health} />
         </div>
     );
 }
@@ -73,6 +65,7 @@ function Settings() {
                     { name: 'tax_rate', label: ['Tax %', 'الضريبة %'], type: 'number', required: true, half: true },
                     { name: 'country', label: ['Country', 'الدولة'], half: true },
                     { name: 'timezone', label: ['Time zone', 'المنطقة الزمنية'], type: 'select', options: list, half: true },
+                    { name: 'digest_enabled', label: ['Send the admins the numbers of the week every Monday', 'إرسال أرقام الأسبوع إلى المديرين كل اثنين'], type: 'switch' },
                 ]}
                 save={(body) => axios.put('/api/business-settings', { ...body, currency: String(body.currency).trim().toUpperCase() })}
                 onDone={() => { notice(tr('Saved.', 'تم الحفظ.')); reload(); }}
@@ -83,8 +76,8 @@ function Settings() {
 
 export default function Operations() {
     return (
-        <Section module="operations-hub" tabs={[{ key: 'today', label: ['Today', 'اليوم'] }, { key: 'settings', label: ['Business details', 'بيانات النشاط'], admin: true }]}>
-            {(tab) => (tab === 'settings' ? <Settings /> : <Today />)}
+        <Section module="operations-hub" tabs={[{ key: 'today', label: ['Today', 'اليوم'] }, { key: 'goals', label: ['Goals', 'الأهداف'] }, { key: 'week', label: ['Week', 'الأسبوع'] }, { key: 'settings', label: ['Business details', 'بيانات النشاط'], admin: true }]}>
+            {(tab) => (tab === 'settings' ? <Settings /> : tab === 'goals' ? <Goals /> : tab === 'week' ? <Week /> : <Today />)}
         </Section>
     );
 }

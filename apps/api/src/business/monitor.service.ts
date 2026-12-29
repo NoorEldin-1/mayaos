@@ -27,7 +27,10 @@ export class MonitorService {
       // One slow minute is not a failure: the next hourly look decides, and only then is it told.
       const again = Boolean(row.problem);
       const saved = await this.db.site_monitors.update({ where: { id: row.id }, data: { checked_at: again ? new Date() : row.checked_at, problem: result.problem, down_since: row.down_since ?? (again ? new Date() : null) } });
-      if (again && !row.down_since) await this.events.tellAdmins(row.organization_id, "site_down", `${host} does not open: ${result.problem}`, "/website#watch");
+      if (again && !row.down_since) {
+        await this.events.tellAdmins(row.organization_id, "site_down", `${host} does not open: ${result.problem}`, "/website#watch");
+        await this.events.emit(row.organization_id, "site.down", { monitor_id: row.id, name: host, title: row.url, text: result.problem });
+      }
       return saved;
     }
     const { score } = result.audit;

@@ -37,7 +37,8 @@ function Changes({ from, to }: { from: string; to: string }) {
 
 export function ContractLife({ document: d, onChange, onOpen }: { document: Row; onChange: () => void; onOpen: (id: string) => void }) {
     const { tr, day, moment, num } = useWords();
-    const { data, error, reload } = useApi<Row>(`/api/legal/documents/${d.id}/more`);
+    // A new address each time the text is saved, so that the text before it appears at once.
+    const { data, error, reload } = useApi<Row>(`/api/legal/documents/${d.id}/more?at=${encodeURIComponent(d.updated_at)}`);
     const { busy, run } = useRun();
     const dialogs = useDialogs();
     const changed = () => { onChange(); reload(); };
