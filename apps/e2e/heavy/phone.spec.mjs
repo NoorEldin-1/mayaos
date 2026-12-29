@@ -1,6 +1,9 @@
 // The same work in Arabic on a small phone: nothing may be cut off, hidden or left in English.
 import { button, dialog, expect, field, fill, go, PHONE, row, test, toast } from "./kit.mjs";
 
+// A failure here keeps every request and click, to tell a slow machine from a lost press.
+test.use({ trace: "retain-on-failure" });
+
 const start = (open) => open("mini", { ...PHONE, lang: "ar" });
 const fits = async (page, name) => {
   await page.screenshot({ path: `screens/phone-ar-${name}.jpg`, type: "jpeg", quality: 60 });
@@ -112,19 +115,15 @@ test("a ticket, an automation, a page, a shift and the agent", async ({ open }) 
   await fits(page, "agent");
 });
 
-test.describe("the menu", () => {
-  // A failure here keeps every request and click, to tell a slow machine from a lost press.
-  test.use({ trace: "retain-on-failure" });
-  // A visit with nothing in the cache is the hard one, so there are several.
-  for (const visit of [1, 2, 3, 4, 5, 6]) {
-    test(`opens every section, visit ${visit}`, async ({ open }) => {
-      const page = await start(open);
-      for (const name of ["مركز العمليات", "المالية", "الاستهلاك", "الوكيل الذكي"]) {
-        await go(page, "/dashboard");
-        await page.locator("header button").filter({ has: page.locator("svg.lucide-menu") }).click();
-        await page.getByRole("link", { name, exact: true }).click();
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-      }
-    });
-  }
-});
+// A visit with nothing in the cache is the hard one, so there are several.
+for (const visit of [1, 2, 3, 4, 5, 6]) {
+  test(`the menu opens every section, visit ${visit}`, async ({ open }) => {
+    const page = await start(open);
+    for (const name of ["مركز العمليات", "المالية", "الاستهلاك", "الوكيل الذكي"]) {
+      await go(page, "/dashboard");
+      await page.locator("header button").filter({ has: page.locator("svg.lucide-menu") }).click();
+      await page.getByRole("link", { name, exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    }
+  });
+}
