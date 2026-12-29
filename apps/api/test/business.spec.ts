@@ -82,10 +82,16 @@ describe("Business sections", () => {
     await b.post(`/api/stock/orders/${confirmed.id}/cancel`).expect(422);
     expect(await level()).toBe(5);
     await b.post(`/api/stock/orders/${order.id}/confirm`);
-    const again = await add(b, "orders", { contact_id: contact.id, items: [{ product_id: cup.id, quantity: 2 }] });
-    await b.post(`/api/stock/orders/${again.id}/confirm`);
-    const invoice = await b.post(`/api/stock/orders/${again.id}/invoice/create`);
-    if (invoice.status === 200) expect((await b.get(`/api/records/invoices/${invoice.body.invoice_id}`).expect(200)).body).toMatchObject({ customer_name: "Sara", total: 25 });
+    // A service needs no stock. Without a customer the invoice still opens, as a draft that can be given a name.
+    const lesson = await add(b, "products", { name: "Lesson", kind: "service", price: 12.5 });
+    for (const [customer, name] of [[{ contact_id: contact.id }, "Sara"], [{}, "Walk-in customer"]] as const) {
+      const sold = await add(b, "orders", { ...customer, items: [{ product_id: lesson.id, quantity: 2 }] });
+      await b.post(`/api/stock/orders/${sold.id}/invoice/create`).expect(422);
+      await b.post(`/api/stock/orders/${sold.id}/confirm`).expect(200);
+      const ids = await Promise.all([1, 2, 3].map(async () => (await b.post(`/api/stock/orders/${sold.id}/invoice/create`).expect(200)).body.invoice_id));
+      expect(new Set(ids).size).toBe(1);
+      expect((await b.get(`/api/records/invoices/${ids[0]}`).expect(200)).body).toMatchObject({ customer_name: name, total: 25, status: "draft" });
+    }
   });
 
   it("bills, imports a bank file and matches the payment", async () => {

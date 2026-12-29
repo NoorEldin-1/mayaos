@@ -4,7 +4,6 @@ import type { Language } from '@stores/useThemeStore';
 /** The API answers in English; these are the answers people meet in the business sections. */
 const AR: Record<string, string> = {
     'Insufficient permissions.': 'ليست لديك صلاحية لهذا الإجراء.',
-    'Not found.': 'العنصر غير موجود.',
     'The date is not valid.': 'التاريخ غير صحيح.',
     'The time is not valid.': 'الوقت غير صحيح.',
     'The link is not valid.': 'الرابط غير صحيح.',
@@ -34,7 +33,6 @@ const AR: Record<string, string> = {
     'Services have no stock.': 'الخدمات ليس لها مخزون.',
     'The quantity cannot be zero.': 'الكمية لا يمكن أن تكون صفرًا.',
     'Confirm the order first.': 'أكّد الطلب أولًا.',
-    'This order has no customer.': 'هذا الطلب بلا عميل.',
     'The order is no longer in a state that allows this.': 'حالة الطلب تغيّرت ولم تعد تسمح بهذا.',
     'This invoice is matched to a bank line. Unmatch it first.': 'الفاتورة مطابقة لحركة بنكية. ألغِ المطابقة أولًا.',
     'Someone else changed this invoice. Refresh the page.': 'عدّل شخص آخر هذه الفاتورة. حدّث الصفحة.',
@@ -90,6 +88,7 @@ const PATTERNS: [RegExp, string][] = [
 
 /** What the API says when a value has the wrong size or kind, in words people use. */
 const CHECKS: [RegExp, en: string, ar: string][] = [
+    [/^Not found\.$/, 'This item no longer exists. It may have been deleted.', 'هذا العنصر لم يعد موجودًا، وربما حُذف.'],
     [/^Too big: expected string to have <=(\d+) characters$/, 'Write at most $1 characters.', 'اكتب $1 حرف على الأكثر.'],
     [/^Too small: expected number to be >0$/, 'Write a number above 0.', 'اكتب رقمًا أكبر من 0.'],
     [/^Too small: expected number to be >=(-?\d+)$/, 'Write $1 or more.', 'اكتب $1 أو أكثر.'],

@@ -93,8 +93,9 @@ export class StockController {
     const order = await this.records.own(resource("orders"), id, me);
     if (order.invoice_id) return { invoice_id: order.invoice_id };
     if (!["confirmed", "fulfilled"].includes(order.status)) throw new ApiError(422, "Confirm the order first.");
-    if (!order.contact_id) throw new ApiError(422, "This order has no customer.");
-    const invoice = await this.records.create("invoices", { contact_id: order.contact_id, notes: `Order #${order.number}`, items: (order.items as Item[]).map((i) => ({ description: i.name, quantity: i.quantity, unit_price: i.price })) }, me);
+    const invoice = await this.records.create("invoices", {
+      // A confirmed order cannot get a customer any more, but the draft invoice can still be given a name.
+      ...(order.contact_id ? { contact_id: order.contact_id } : { customer_name: "Walk-in customer" }), notes: `Order #${order.number}`, items: (order.items as Item[]).map((i) => ({ description: i.name, quantity: i.quantity, unit_price: i.price })) }, me);
     const { count } = await this.db.orders.updateMany({ where: { id, invoice_id: null }, data: { invoice_id: invoice.id } });
     if (!count) {
       // Asked twice at the same moment: keep the first.

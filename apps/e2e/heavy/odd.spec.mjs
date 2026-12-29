@@ -224,11 +224,11 @@ test("two tabs: deleted by one, changed by the other", async ({ open }) => {
   await button(one, "Delete Shared person").click();
   await button(dialog(one), "Delete").click();
   await expect(row(one, "Shared person")).toHaveCount(0);
-  await submit(two, { Company: "Too late" }, { error: "Not found." });
+  await submit(two, { Company: "Too late" }, { error: "This item no longer exists." });
   await two.keyboard.press("Escape");
   await button(two, "Delete Shared person").click();
   await button(dialog(two), "Delete").click();
-  await expect(dialog(two)).toContainText("Not found.");
+  await expect(dialog(two)).toContainText("This item no longer exists.");
 });
 
 test("the same request many times at once happens once", async ({ open }) => {
