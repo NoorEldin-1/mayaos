@@ -12,7 +12,9 @@ function watch(page, problems) {
   /** Answers the test expects, such as 422 for a form that must be refused. */
   page.allowed = new Set();
   page.on("pageerror", (e) => problems.push(`crash: ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && problems.push(`console: ${m.text().slice(0, 400)}`));
+  // Next says so when a link in view cannot be fetched ahead, then opens it the ordinary way.
+  const quiet = /^Failed to (load resource|fetch RSC payload)/;
+  page.on("console", (m) => m.type() === "error" && !quiet.test(m.text()) && problems.push(`console: ${m.text().slice(0, 400)}`));
   page.on("response", (r) => r.url().startsWith(BASE) && r.status() >= 400 && !page.allowed.has(r.status()) && problems.push(`${r.status()} ${r.request().method()} ${r.url().slice(BASE.length)}`));
 }
 

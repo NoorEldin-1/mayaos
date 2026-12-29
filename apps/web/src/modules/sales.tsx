@@ -165,7 +165,7 @@ function Contacts({ onChanged }: { onChanged: () => void }) {
                     <Panel title={<span dir="auto">{open.name}</span>} sub={open.company}>
                         <dl className="space-y-3 text-body-sm">
                             <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Email', 'البريد')}</dt><dd className="min-w-0 text-end [overflow-wrap:anywhere]">{open.email ? <a dir="ltr" className="underline underline-offset-2" href={`mailto:${open.email}`}>{open.email}</a> : '—'}</dd></div>
-                            <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Phone', 'الهاتف')}</dt><dd>{open.phone ? <a dir="ltr" className="underline underline-offset-2" href={`tel:${open.phone}`}>{open.phone}</a> : '—'}</dd></div>
+                            <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Phone', 'الهاتف')}</dt><dd className="min-w-0 text-end [overflow-wrap:anywhere]">{open.phone ? <a dir="ltr" className="underline underline-offset-2" href={`tel:${open.phone}`}>{open.phone}</a> : '—'}</dd></div>
                             <div className="flex justify-between gap-4"><dt className="text-carbon-500">{tr('Source', 'المصدر')}</dt><dd>{label(SOURCES, open.source)}</dd></div>
                         </dl>
                         {open.notes && <p dir="auto" className="mt-4 whitespace-pre-wrap border-t border-carbon-100 pt-4 text-body-sm text-carbon-700">{open.notes}</p>}
