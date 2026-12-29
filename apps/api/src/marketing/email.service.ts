@@ -94,7 +94,7 @@ export class EmailCampaigns {
 
   async test(org: organizations, email: email_campaigns, to: { name: string; email: string }): Promise<void> {
     await this.require(org.id);
-    const from = this.sender(org, await settingsOf(this.db, org.id));
+    const from = this.letterhead(org, await settingsOf(this.db, org.id));
     const outcome = await this.sender.send(
       org.id, "email", to.email, { subject: `[Test] ${named(email.subject, to.name)}`, body: named(email.body, to.name), html: emailHtml(email, { name: to.name, token: "test" }, from), from_name: from.name }, { reply: true, byPerson: true },
     );
@@ -129,7 +129,7 @@ export class EmailCampaigns {
   private async next(email: email_campaigns): Promise<void> {
     const org = await this.db.organizations.findFirst({ where: { id: email.organization_id } });
     if (!org || org.suspended_at || !(await this.sender.enabled()) || !(await this.sender.emailReady(org.id))) return;
-    const from = this.sender(org, await settingsOf(this.db, org.id));
+    const from = this.letterhead(org, await settingsOf(this.db, org.id));
     const author = email.user_id ? await this.db.users.findFirst({ where: { id: email.user_id } }) : null;
     const batch = await this.db.email_sends.findMany({ where: { email_id: email.id, status: "pending" }, orderBy: { id: "asc" }, take: A_MINUTE });
     for (const send of batch) {
@@ -160,7 +160,7 @@ export class EmailCampaigns {
     if (!(await this.sender.emailReady(organizationId))) throw new ApiError(422, "Sending email is not set up yet. Add your mail server in Settings. Your draft is saved and ready.");
   }
 
-  private sender(org: organizations, settings: business_settings) {
+  private letterhead(org: organizations, settings: business_settings) {
     const info = (settings.business_info ?? {}) as { street?: string; city?: string };
     return { name: org.name, address: [info.street, info.city].filter(Boolean).join(", ") };
   }
