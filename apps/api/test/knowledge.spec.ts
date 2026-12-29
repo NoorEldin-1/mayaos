@@ -168,7 +168,8 @@ describe("the knowledge base", () => {
       await visitor.post("/api/knowledge/documents", { title: "Nope" }).expect(401);
       const stranger = await h.signedIn("odd@example.com", "CUSTOMER", org.id);
       await stranger.b.post("/api/knowledge/documents", { title: "Nope" }).expect(403);
-      await stranger.b.get("/api/knowledge").expect(403);
+      // Looking is open to everybody in the workspace; only writing needs a role.
+      await stranger.b.get("/api/knowledge").expect(200);
       expect(await h.db.knowledge_documents.count()).toBe(0);
     });
 

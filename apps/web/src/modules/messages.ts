@@ -167,7 +167,6 @@ const AR: Record<string, string> = {
     'Choose an active model from the registry.': 'اختر نموذجًا مفعلًا من السجل.',
     'Choose at least one post.': 'اختر منشورًا واحدًا على الأقل.',
     'The file must not be larger than 25 MB.': 'يجب ألا يزيد حجم الملف عن 25 ميجابايت.',
-    'This is too large. Send it in smaller parts.': 'الحجم كبير جدًا. أرسله على أجزاء أصغر.',
     'This file is empty.': 'الملف فارغ.',
     'This file is damaged or is not what its name says.': 'الملف تالف أو نوعه لا يطابق اسمه.',
     'This file is protected with a password.': 'الملف محمي بكلمة مرور.',
