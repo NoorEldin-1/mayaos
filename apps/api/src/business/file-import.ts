@@ -32,7 +32,7 @@ export interface Summary { created: number; updated: number; errors: number; pla
 
 export const FILE = {
   rows: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))).nullish(),
-  dryRun: z.boolean().nullish(), mode: z.string().max(20).nullish(), idempotencyKey: z.string().max(100).nullish(), columns: z.unknown(),
+  dryRun: z.boolean().nullish(), mode: z.string().max(20).nullish(), idempotencyKey: z.string().max(100).nullish(), columns: z.unknown().optional(),
 };
 
 export class RowError extends Error {

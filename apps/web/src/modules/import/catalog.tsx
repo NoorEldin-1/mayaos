@@ -66,7 +66,7 @@ export function CatalogImport({ entity, onDone }: { entity: 'product' | 'service
     const template = (): unknown[][] => {
         const lines: unknown[][] = goods
             ? physical
-                ? [['sku', 'name', 'kind', 'description', 'price', 'cost', 'uom', 'balance', 'minStock', 'barcode'], ['AUD-1001', tr('Wireless headset', 'سماعة لاسلكية'), 'physical', '', 429, 260, 'unit', 120, 20, '6281000110017']]
+                ? [['sku', 'name', 'kind', 'description', 'price', 'cost', 'uom', 'balance', 'minStock', 'barcode'], ['AUD-1001', tr('Wireless headset', 'سماعة لاسلكية'), 'physical', '', 429, 260, 'unit', 120, 20, '6281000110010']]
                 : [['sku', 'name', 'kind', 'description', 'price', 'dtype', 'delivery', 'deliveryValue'], ['EBK-1001', tr('Recipe book', 'كتاب وصفات'), 'digital', '', 99, 'ebook', 'download_link', 'https://example.com/book.pdf']]
             // What matters depends on the type, so one row cannot show it.
             : [['name', 'type', 'description', 'durationMin', 'maxAttendees', 'platform', 'taskType', 'price', 'cost'], [tr('Consultation', 'استشارة'), 'time', '', 60, 1, 'google_meet', '', 750, 300], [tr('Stock count', 'جرد مخزون'), 'task', '', '', '', '', tr('Audit', 'مراجعة'), 400, 150]];

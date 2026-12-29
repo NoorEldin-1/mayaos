@@ -91,7 +91,7 @@ describe("Which column is which field", () => {
   });
 
   it("knows its own words, those of other systems, and Arabic", () => {
-    expect(chosen(match({ "Item name": ["Chair", "Desk"], "Selling price": ["10.5", "20"], QTY: ["1", "2"], "Reorder Point": ["1", "1"], UPC: ["6281000110017"] }))).toEqual({ "Item name": "name", "Selling price": "price", QTY: "balance", "Reorder Point": "minStock", UPC: "barcode" });
+    expect(chosen(match({ "Item name": ["Chair", "Desk"], "Selling price": ["10.5", "20"], QTY: ["1", "2"], "Reorder Point": ["1", "1"], UPC: ["6281000110010"] }))).toEqual({ "Item name": "name", "Selling price": "price", QTY: "balance", "Reorder Point": "minStock", UPC: "barcode" });
     expect(chosen(match({ "اسم المنتج": ["كرسي", "مكتب"], السعر: ["١٠", "٢٠"], الكمية: ["1", "2"], التصنيف: ["أثاث", "أثاث"], المستودع: ["MAIN", "MAIN"], الرف: ["A-1", "A-2"] }))).toEqual({ "اسم المنتج": "name", السعر: "price", الكمية: "balance", التصنيف: "categoryPath", المستودع: "warehouseCode", الرف: "bin" });
   });
 
@@ -108,7 +108,7 @@ describe("Which column is which field", () => {
   });
 
   it("cells speak for a column whose name says nothing", () => {
-    expect(match({ "Col C": ["6281000110017", "4006381333931"] })["Col C"]).toMatchObject({ field: "barcode", source: "values", sure: true, reason: { code: "looks", what: "barcodes" } });
+    expect(match({ "Col C": ["6281000110010", "4006381333931"] })["Col C"]).toMatchObject({ field: "barcode", source: "values", sure: true, reason: { code: "looks", what: "barcodes" } });
     const known: Vocabulary = { ...NO_WORDS, warehouses: ["MAIN", "DEPOT"], tags: ["clearance", "fragile"] };
     const found = match({ X1: ["MAIN", "DEPOT", "main"], X2: ["clearance|fragile", "fragile", "clearance"] }, { known });
     expect(found.X1).toMatchObject({ field: "warehouseCode", reason: { code: "known", what: "warehouses", hits: 3, of: 3 } });
@@ -132,7 +132,7 @@ describe("Which column is which field", () => {
   });
 
   it("our own export is read back without a question", () => {
-    const row: Record<string, string> = { sku: "CHR-001", name: "Oak Chair", kind: "physical", categoryPath: "Furniture › Seating", tags: "clearance", description: "Solid oak", price: "250", cost: "120", taxRate: "14", currency: "SAR", uom: "unit", balance: "10", minStock: "3", stockStatus: "in_stock", warehouseCode: "MAIN", bin: "A-1", barcode: "6281000110017", dtype: "", delivery: "", deliveryValue: "", sold: "0", imageUrl: "", status: "active", updatedAt: "2026-12-30T10:00:00.000Z" };
+    const row: Record<string, string> = { sku: "CHR-001", name: "Oak Chair", kind: "physical", categoryPath: "Furniture › Seating", tags: "clearance", description: "Solid oak", price: "250", cost: "120", taxRate: "14", currency: "SAR", uom: "unit", balance: "10", minStock: "3", stockStatus: "in_stock", warehouseCode: "MAIN", bin: "A-1", barcode: "6281000110010", dtype: "", delivery: "", deliveryValue: "", sold: "0", imageUrl: "", status: "active", updatedAt: "2026-12-30T10:00:00.000Z" };
     const found = chosen(match(Object.fromEntries(Object.entries(row).map(([k, v]) => [k, [v]]))));
     for (const key of Object.keys(row)) expect([key, found[key]]).toEqual([key, (fields as string[]).includes(key) ? key : null]);
     const services = matchColumns({ headers: ["name", "category", "type", "employee"], rows: [{ name: "Visit", category: "offline", type: "onsite", employee: "Sara" }], fields: COLUMNS.service.filter((c) => !HIDDEN.includes(c)) });
@@ -140,7 +140,7 @@ describe("Which column is which field", () => {
   });
 
   it("small things", () => {
-    expect([isEan("6281000110017"), isEan("6281000110018"), isEan("12345")]).toEqual([true, false, false]);
+    expect([isEan("6281000110010"), isEan("6281000110018"), isEan("12345")]).toEqual([true, false, false]);
     expect(namesOf("id", fields, {}).size).toBe(0);
     expect(profile([]).filled).toBe(0);
   });
