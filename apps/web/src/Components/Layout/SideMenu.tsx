@@ -5,8 +5,7 @@ import { useTranslation } from '@hooks/useTranslation';
 import { useSidebarStore } from '@stores/useSidebarStore';
 import { cn } from '@/lib/utils';
 import { BRAND, BRAND_LOGO_SRC } from '@/lib/brand';
-import { ADMIN_NAV_ITEM, PRIMARY_NAV, SECONDARY_NAV, SOON_NAV, type NavItem, type NavSection } from './nav';
-import { SHOW_COMING_SOON } from '@/lib/features';
+import { ADMIN_NAV_ITEM, PRIMARY_NAV, SECONDARY_NAV, type NavItem, type NavSection } from './nav';
 
 /** Mark + wordmark. Rendered by AppLayout above the scrolling nav so it stays put. */
 export function BrandLogo({ size = 28, showName = false }: { size?: number; showName?: boolean }) {
@@ -34,18 +33,11 @@ function MenuItem({ item, active, collapsed }: { item: NavItem; active: boolean;
                 collapsed && 'justify-center px-0',
                 active
                     ? 'bg-accent font-semibold text-carbon-900 before:absolute before:-start-3 before:bottom-2 before:top-2 before:w-[3px] before:rounded-e-full before:bg-brand-gradient-v'
-                    : item.soon
-                        ? 'font-normal text-carbon-400 hover:bg-carbon-50 hover:text-carbon-700'
-                        : 'font-normal text-carbon-500 hover:bg-carbon-50 hover:text-carbon-900',
+                    : 'font-normal text-carbon-500 hover:bg-carbon-50 hover:text-carbon-900',
             )}
         >
             <span className="shrink-0"><Icon size={18} /></span>
             {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
-            {!collapsed && item.soon && (
-                <span className="shrink-0 rounded-full border border-carbon-200 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-carbon-400">
-                    {t('shell.soon')}
-                </span>
-            )}
         </Link>
     );
 }
@@ -83,7 +75,6 @@ export default function SideMenu({ collapsed: collapsedProp, showToggle = true }
     return (
         <div className="flex flex-col gap-0.5 px-3 pb-3">
             {PRIMARY_NAV.map(renderSection)}
-            {SHOW_COMING_SOON && renderSection(SOON_NAV, PRIMARY_NAV.length)}
 
             <div className="mt-3 flex flex-col gap-0.5 border-t border-carbon-100 pt-3">
                 {secondary.map(item => (

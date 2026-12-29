@@ -56,7 +56,7 @@ function Timeline({ by, id }: { by: 'contact_id' | 'deal_id'; id: string }) {
 function Deal({ id, contacts, currency, onBack, onChanged }: { id: string; contacts: Row[]; currency: string; onBack: () => void; onChanged: () => void }) {
     const { tr, money, day, label, lang } = useWords();
     const { data: deal, error, reload } = useApi<Row>(`/api/records/deals/${id}`);
-    const { busy, run } = useRun();
+    const { busy, run, notice } = useRun();
     const dialogs = useDialogs();
     const [advice, setAdvice] = useState<Row | null>(null);
     if (!deal) return <><Back onClick={onBack} /><Loading error={error} reload={reload} /></>;
@@ -96,7 +96,7 @@ function Deal({ id, contacts, currency, onBack, onChanged }: { id: string; conta
 function Pipeline({ currency, onChanged }: { currency: string; onChanged: () => void }) {
     const { tr, say, money, day } = useWords();
     const dialogs = useDialogs();
-    const { run } = useRun();
+    const { run, notice } = useRun();
     const deals = useApi<Row>('/api/records/deals?all=1');
     const contacts = useApi<Row>('/api/records/contacts?all=1');
     const [open, setOpen] = useState<string | null>(null);
@@ -155,7 +155,7 @@ function Pipeline({ currency, onChanged }: { currency: string; onChanged: () => 
 
 function Contacts({ onChanged }: { onChanged: () => void }) {
     const { tr, label } = useWords();
-    const { busy, run } = useRun();
+    const { busy, run, notice } = useRun();
     const [open, setOpen] = useState<Row | null>(null);
     if (open) {
         return (
@@ -188,7 +188,7 @@ function Contacts({ onChanged }: { onChanged: () => void }) {
                 { key: 'source', label: ['Source', 'المصدر'], render: (r) => label(SOURCES, r.source) },
             ]}
             toolbar={(reload) => (
-                <Button variant="secondary" loading={busy === 'import'} onClick={() => void run('import', async () => post<{ imported: number }>('/api/sales/import-inbox')).then((r) => { if (r) { void run('done', async () => undefined, tr(`${r.imported} contacts added from the inbox.`, `أُضيف ${r.imported} من صندوق الوارد.`)); reload(); } })}>
+                <Button variant="secondary" loading={busy === 'import'} onClick={() => void run('import', async () => post<{ imported: number }>('/api/sales/import-inbox')).then((r) => { if (r) { notice(tr(`${r.imported} contacts added from the inbox.`, `أُضيف ${r.imported} من صندوق الوارد.`)); reload(); } })}>
                     <Inbox size={16} />{tr('From the inbox', 'من صندوق الوارد')}
                 </Button>
             )}

@@ -27,6 +27,52 @@ async function main() {
       messages: { create: { organization_id: org.id, direction: "in", body: "Hello, is this available?", status: "received", sent_at: hours(-1) } },
     },
   });
+  await business(org, user);
+}
+
+/** A little of everything, so that no section is shown empty. */
+async function business(org, user) {
+  const own = { organization_id: org.id };
+  const day = (n) => new Date(`${hours(n * 24).toISOString().slice(0, 10)}T00:00:00.000Z`);
+  await db.business_settings.create({ data: { ...own, currency: "EGP", tax_rate: 14, timezone: "Africa/Cairo", about: "A coffee roaster", slug: "smoketest", help_enabled: true, call_enabled: true } });
+  const sara = await db.crm_contacts.create({ data: { ...own, name: "سارة محمود", company: "Nile Studio", email: "sara@example.com", phone: "+20 100 000 0000", source: "website" } });
+  await db.crm_contacts.create({ data: { ...own, name: "Omar Ali", status: "customer" } });
+  for (const [title, stage, value] of [["Office coffee plan", "new", 12000], ["Opening event for a hundred and twenty people downtown", "proposal", 45500], ["توريد شهري للمكتب", "won", 8000]]) {
+    await db.crm_deals.create({ data: { ...own, title, stage, value, contact_id: sara.id, expected_close: day(20), closed_at: stage === "won" ? new Date() : null } });
+  }
+  const ali = await db.hr_employees.create({ data: { ...own, name: "Ali Hassan", job_title: "Barista", department: "Shop", salary: 9000, user_id: user.id, start_date: day(-300) } });
+  await db.hr_employees.create({ data: { ...own, name: "منى السيد", job_title: "محاسبة", department: "الإدارة", salary: 14000 } });
+  await db.hr_leaves.create({ data: { ...own, employee_id: ali.id, kind: "annual", from_date: day(3), to_date: day(5), reason: "Family trip" } });
+  const job = await db.hr_jobs.create({ data: { ...own, title: "Shop manager", department: "Shop", description: "Runs the shop" } });
+  await db.hr_candidates.create({ data: { ...own, job_id: job.id, name: "Laila Samir", resume: "Five years in retail" } });
+  await db.time_shifts.create({ data: { ...own, employee_id: ali.id, starts_at: hours(1), ends_at: hours(7) } });
+  await db.time_entries.create({ data: { ...own, user_id: user.id, description: "Design the menu", project: "Nile Studio", billable: true, started_at: hours(-5), ended_at: hours(-3) } });
+  await db.work_tasks.create({ data: { ...own, title: "Call the supplier", assignee_id: user.id, due_at: hours(-2), priority: "high" } });
+  const main = await db.warehouses.create({ data: { ...own, name: "Main" } });
+  const beans = await db.products.create({ data: { ...own, name: "Arabica beans 1 kg", price: 650, cost: 400, low_stock_at: 10 } });
+  await db.products.create({ data: { ...own, name: "تدريب باريستا", kind: "service", price: 3000 } });
+  await db.stock_moves.create({ data: { ...own, product_id: beans.id, warehouse_id: main.id, quantity: 8, reason: "purchase" } });
+  await db.orders.create({ data: { ...own, number: 1, contact_id: sara.id, items: [{ product_id: beans.id, name: beans.name, quantity: 2, price: 650 }], total: 1300 } });
+  const invoice = (number, status, extra) => db.finance_invoices.create({ data: { ...own, number, status, contact_id: sara.id, customer_name: "Nile Studio", currency: "EGP", items: [{ description: "Coffee supply", quantity: 2, unit_price: 5000 }], subtotal: 10000, tax_rate: 14, tax: 1400, total: 11400, issued_on: day(-40), due_on: day(-10), ...extra } });
+  await invoice(1, "sent", {});
+  await invoice(2, "paid", { paid_on: day(-15) });
+  await db.finance_expenses.create({ data: { ...own, spent_on: day(-12), category: "Rent", vendor: "Building", amount: 7000 } });
+  await db.bank_transactions.create({ data: { ...own, booked_on: day(-1), description: "TRANSFER NILE STUDIO", amount: 11400, fingerprint: "1" } });
+  await db.legal_documents.create({ data: { ...own, title: "Supply agreement", kind: "service", party: "Nile Studio", content: "1. The supplier delivers every month.", status: "active", ends_on: day(20) } });
+  await db.support_tickets.create({ data: { ...own, number: 1, subject: "Where is my order?", channel: "help", contact_name: "Sara", due_at: hours(-1) } }).then((t) => db.support_messages.create({ data: { ...own, ticket_id: t.id, author: "customer", body: "It should have arrived yesterday." } }));
+  await db.support_articles.create({ data: { ...own, title: "How long does delivery take?", body: "Two days inside Cairo.", published: true } });
+  await db.calls.create({ data: { ...own, token_hash: "x", caller_name: "Omar", phone: "+201000000001", status: "ended", outcome: "lead", summary: "Asked about monthly supply.", transcript: [{ from: "agent", text: "Welcome" }, { from: "caller", text: "I want coffee every month" }] } });
+  const checks = [["seo", "https", true, 12], ["seo", "title", true, 14], ["seo", "description", false, 12], ["local", "phone", true, 25], ["local", "map", false, 15]].map(([group, key, ok, weight]) => ({ group, key, ok, weight }));
+  await db.site_audits.create({ data: { ...own, url: "https://example.com/", score: 68, seo_score: 70, local_score: 63, checks, profile: { business: "A coffee roaster", category: "Coffee", audience: "Offices", improvements: ["Add a description"] } } });
+  await db.google_scores.create({ data: { ...own, url: "https://example.com/", total: 41, parts: { reviews: { weight: 35, score: 40, average: 3.5, count: 2, replied: 50 }, seo: { weight: 25, score: 70 }, profile: { weight: 25, score: 11, missing: ["photos", "posts"] }, local: { weight: 15, score: 63 }, failed: ["description", "map"] } } });
+  await db.site_pages.create({ data: { ...own, slug: "smoketest", title: "Nile Coffee", published: true, content: { tagline: "Fresh coffee for offices", cta: "Ask for a sample", form: true, language: "en", sections: [{ heading: "What we do", body: "We roast every week.", items: ["Beans", "Machines", "Training"] }] } } });
+  const auto = await db.automations.create({ data: { ...own, name: "Reply to price questions", trigger: "message.received", config: { contains: "price" }, steps: [{ type: "contact" }, { type: "notify", text: "{{name}} asked" }], active: true } });
+  await db.automation_runs.create({ data: { ...own, automation_id: auto.id, status: "failed", error: "Send failed.", log: [{ type: "contact", ok: true, detail: "Sara" }, { type: "notify", ok: false, detail: "Send failed." }] } });
+  const review = (author, rating, sentiment, content, topic) => db.reputation_items.create({ data: { ...own, source: "google", external_id: author, author, rating, sentiment, topic, content, posted_at: day(-3) } });
+  await review("Hany", 5, "positive", "Best coffee in town", "coffee");
+  await review("Dina", 2, "negative", "التوصيل اتأخر يومين ومحدش رد عليا", "التوصيل");
+  await db.ai_usage.create({ data: { ...own, user_id: user.id, feature: "content", model: "gpt-4o-mini", input_tokens: 900, output_tokens: 300, cost: 0.000315 } });
+  await db.activity_log.create({ data: { ...own, user_id: user.id, action: "created", entity: "contacts", label: "Omar Ali" } });
 }
 
 main().finally(() => db.$disconnect());

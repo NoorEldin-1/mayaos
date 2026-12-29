@@ -1,4 +1,4 @@
-import { AlertTriangle, Bell, Image as ImageIcon, Send, Target, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Bell, CheckSquare, Image as ImageIcon, LifeBuoy, Phone, Send, Target, UserPlus, type LucideIcon } from 'lucide-react';
 
 export interface Notif {
     id:         string;
@@ -13,10 +13,12 @@ export interface Notif {
 /** Icon + tint per backend notification type (NotificationService callers). */
 export function typeMeta(type: string | null): { icon: LucideIcon; chip: string } {
     const tp = type ?? '';
-    if (tp.endsWith('_failed')) return { icon: AlertTriangle, chip: 'bg-error-bg text-error' };
+    if (tp.endsWith('_failed') || ['reputation_crisis', 'stock_low', 'invoice_overdue'].includes(tp)) return { icon: AlertTriangle, chip: 'bg-error-bg text-error' };
     if (tp === 'post_published') return { icon: Send, chip: 'bg-success-bg text-success' };
     if (tp.startsWith('image_')) return { icon: ImageIcon, chip: 'bg-pulse-50 text-pulse-600 dark:bg-pulse-500/15 dark:text-pulse-400' };
     if (tp.startsWith('strategy_')) return { icon: Target, chip: 'bg-blaze-50 text-blaze-600 dark:bg-blaze-500/15 dark:text-blaze-400' };
+    const icon = tp.startsWith('task_') ? CheckSquare : tp.startsWith('ticket_') ? LifeBuoy : tp === 'lead_created' ? UserPlus : tp === 'call_transfer' ? Phone : null;
+    if (icon) return { icon, chip: 'bg-carbon-100 text-carbon-700' };
     return { icon: Bell, chip: 'bg-carbon-100 text-carbon-600' };
 }
 

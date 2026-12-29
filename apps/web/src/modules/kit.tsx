@@ -92,7 +92,7 @@ export function useRun() {
             setBusy(null);
         }
     };
-    return { busy, run };
+    return { busy, run, notice: (text: string) => show(text) };
 }
 
 export const post = <T = Row,>(url: string, body: object = {}) => axios.post<T>(url, body).then((r) => r.data);

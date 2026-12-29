@@ -2,7 +2,7 @@ import type React from 'react';
 import {
     Activity, BarChart3, Bot, Briefcase, CalendarDays, Clock, CreditCard, DollarSign, FileText, Gauge, Gavel,
     Headset, Image as ImageIcon, LayoutDashboard, Megaphone, MessageSquare, Mic, Monitor, Package,
-    Plug, Search, Settings, Shield, ShieldCheck, Sparkles, Target, UserCircle, Users, type LucideIcon,
+    Plug, Search, Settings, Shield, ShieldCheck, Target, UserCircle, Users, Workflow, type LucideIcon,
 } from 'lucide-react';
 import { MetaIcon, TikTokIcon, LinkedInIcon, XIcon, GoogleIcon } from './brandIcons';
 
@@ -11,8 +11,6 @@ export interface NavItem {
     labelKey: string;
     href:     string;
     icon:     LucideIcon | ((props: { size?: number; className?: string }) => React.ReactElement);
-    /** Shown with a "Soon" badge; opens the Coming-soon page for this module. */
-    soon?:    boolean;
 }
 
 export interface NavSection {
@@ -44,34 +42,42 @@ export const PRIMARY_NAV: NavSection[] = [
             { labelKey: 'app.googleAdsManager',   href: '/google-ads-manager',   icon: GoogleIcon },
         ],
     },
+    {
+        titleKey: 'shell.section.business',
+        items: [
+            { labelKey: 'module.sales',                    href: '/sales',                    icon: Briefcase },
+            { labelKey: 'module.products',                 href: '/products',                 icon: Package },
+            { labelKey: 'module.finance',                  href: '/finance',                  icon: DollarSign },
+            { labelKey: 'module.support',                  href: '/support',                  icon: Headset },
+            { labelKey: 'module.call-center',              href: '/call-center',              icon: Mic },
+        ],
+    },
+    {
+        titleKey: 'shell.section.people',
+        items: [
+            { labelKey: 'module.hr',                       href: '/hr',                       icon: Users },
+            { labelKey: 'module.time',                     href: '/time',                     icon: Clock },
+            { labelKey: 'module.legal-advisor',            href: '/legal-advisor',            icon: Gavel },
+        ],
+    },
+    {
+        titleKey: 'shell.section.growth',
+        items: [
+            { labelKey: 'module.website',                  href: '/website',                  icon: Monitor },
+            { labelKey: 'module.reputation-intelligence',  href: '/reputation-intelligence',  icon: ShieldCheck },
+            { labelKey: 'module.google-scoring',           href: '/google-scoring',           icon: Search },
+        ],
+    },
+    {
+        titleKey: 'shell.section.system',
+        items: [
+            { labelKey: 'module.operations-hub',           href: '/operations-hub',           icon: Activity },
+            { labelKey: 'module.smart-automations',        href: '/smart-automations',        icon: Workflow },
+            { labelKey: 'module.ai-agent',                 href: '/ai-agent',                 icon: Bot },
+            { labelKey: 'module.usage',                    href: '/usage',                    icon: Gauge },
+        ],
+    },
 ];
-
-/**
- * Modules from the MayaOS design that have no backend here yet. Each opens a
- * "Coming soon" page (src/app/[...path]). The slug is the URL path.
- */
-export const SOON_MODULES: { slug: string; icon: LucideIcon }[] = [
-    { slug: 'operations-hub',          icon: Activity },
-    { slug: 'sales',                   icon: Briefcase },
-    { slug: 'hr',                      icon: Users },
-    { slug: 'finance',                 icon: DollarSign },
-    { slug: 'products',                icon: Package },
-    { slug: 'time',                    icon: Clock },
-    { slug: 'legal-advisor',           icon: Gavel },
-    { slug: 'support',                 icon: Headset },
-    { slug: 'call-center',             icon: Mic },
-    { slug: 'website',                 icon: Monitor },
-    { slug: 'smart-automations',       icon: Sparkles },
-    { slug: 'reputation-intelligence', icon: ShieldCheck },
-    { slug: 'google-scoring',          icon: Search },
-    { slug: 'usage',                   icon: Gauge },
-    { slug: 'ai-agent',                icon: Bot },
-];
-
-export const SOON_NAV: NavSection = {
-    titleKey: 'shell.section.soon',
-    items: SOON_MODULES.map(m => ({ labelKey: `module.${m.slug}`, href: `/${m.slug}`, icon: m.icon, soon: true })),
-};
 
 /** Bottom of the sidebar: integrations + account pages. */
 export const SECONDARY_NAV: NavItem[] = [

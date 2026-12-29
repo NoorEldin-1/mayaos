@@ -1,0 +1,105 @@
+'use client';
+
+import { FilePlus2, ScanSearch, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import Button from '@components/UI/Button';
+import Panel from '@components/UI/Panel';
+import { cn } from '@/lib/utils';
+import { Back, Badge, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
+
+const KINDS: readonly Option[] = [
+    ['contract', ['Contract', 'عقد']], ['service', ['Service agreement', 'اتفاقية خدمات']], ['nda', ['Confidentiality (NDA)', 'اتفاقية سرية']], ['employment', ['Employment', 'عقد عمل']],
+    ['lease', ['Lease', 'عقد إيجار']], ['policy', ['Policy', 'سياسة']], ['other', ['Other', 'أخرى']],
+];
+const STATUS: readonly Option[] = [['draft', ['Draft', 'مسودة']], ['active', ['Active', 'سارٍ']], ['ended', ['Ended', 'منتهٍ']]];
+const LEVELS: readonly Option[] = [['high', ['High', 'مرتفع']], ['medium', ['Medium', 'متوسط']], ['low', ['Low', 'منخفض']]];
+const TONE: Record<string, Tone> = { high: 'bad', medium: 'warn', low: 'neutral' };
+const DETAILS: Field[] = [
+    { name: 'title', label: ['Title', 'العنوان'], required: true },
+    { name: 'kind', label: ['Type', 'النوع'], type: 'select', options: KINDS, half: true },
+    { name: 'status', label: ['Status', 'الحالة'], type: 'select', options: STATUS, half: true },
+    { name: 'party', label: ['Other party', 'الطرف الآخر'], half: true },
+    { name: 'value', label: ['Value', 'القيمة'], type: 'number', half: true },
+    { name: 'starts_on', label: ['Starts', 'يبدأ'], type: 'date', half: true },
+    { name: 'ends_on', label: ['Ends', 'ينتهي'], type: 'date', half: true, hint: ['Admins are reminded 30 days before.', 'يصل تذكير للمديرين قبلها بـ30 يومًا.'] },
+];
+
+function Document({ id, onBack }: { id: string; onBack: () => void }) {
+    const { tr, label, lang } = useWords();
+    const { data, error, reload } = useApi<Row>(`/api/records/documents/${id}`);
+    const { busy, run } = useRun();
+    const dialogs = useDialogs();
+    const [text, setText] = useState<string | null>(null);
+    if (!data) return <><Back onClick={onBack} /><Loading error={error} reload={reload} /></>;
+    const review = data.review;
+    const changed = text !== null && text !== data.content;
+    return (
+        <>
+            <Back onClick={onBack} />
+            <div className="grid items-start gap-5 lg:grid-cols-5">
+                <Panel className="lg:col-span-3" title={<span dir="auto">{data.title}</span>} sub={[label(KINDS, data.kind), data.party].filter(Boolean).join(' · ')} action={<Button size="sm" variant="secondary" onClick={() => dialogs.form(tr('Document details', 'بيانات المستند'), { fields: DETAILS, initial: data, keepEmpty: true, save: (body) => patch(`/api/records/documents/${id}`, body), onDone: reload })}>{tr('Details', 'البيانات')}</Button>}>
+                    <textarea dir="auto" aria-label={tr('Document text', 'نص المستند')} rows={24} value={text ?? data.content} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-3 leading-7')} />
+                    <div className="mt-3 flex justify-end"><Button disabled={!changed} loading={busy === 'save'} onClick={() => void run('save', () => patch(`/api/records/documents/${id}`, { content: text }), tr('Saved.', 'تم الحفظ.')).then((r) => { if (r) { setText(null); reload(); } })}>{tr('Save text', 'حفظ النص')}</Button></div>
+                </Panel>
+                <Panel className="lg:col-span-2" title={tr('Review', 'المراجعة')} sub={tr('Points out what to ask a lawyer about. It is not legal advice.', 'توضح ما يستحق سؤال محامٍ عنه، وليست استشارة قانونية.')}>
+                    {review && (
+                        <div dir="auto" className="mb-5 space-y-5 text-body-sm">
+                            <p className="text-carbon-700">{review.summary}</p>
+                            {review.risks.length > 0 && (
+                                <ul className="space-y-4">
+                                    {review.risks.map((r: Row, i: number) => (
+                                        <li key={i} className="border-t border-carbon-100 pt-4">
+                                            <div className="mb-1.5 flex items-start gap-2"><Badge tone={TONE[r.level]}>{label(LEVELS, r.level)}</Badge><b className="min-w-0">{r.problem}</b></div>
+                                            {r.clause && <blockquote className="border-s-2 border-carbon-200 ps-3 text-carbon-500">{r.clause}</blockquote>}
+                                            {r.suggestion && <p className="mt-1.5 text-carbon-700">{r.suggestion}</p>}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                            {([['missing', tr('Missing clauses', 'بنود ناقصة')], ['dates', tr('Dates to remember', 'مواعيد مهمة')]] as const).map(([key, name]) => review[key].length > 0 && <div key={key}><h3 className="font-semibold">{name}</h3><ul className="mt-1 list-disc space-y-1 ps-5 text-carbon-700">{review[key].map((s: string, i: number) => <li key={i}>{s}</li>)}</ul></div>)}
+                        </div>
+                    )}
+                    <Button variant="secondary" disabled={changed} loading={busy === 'review'} onClick={() => void run('review', () => post(`/api/legal/documents/${id}/review`, { language: lang })).then(reload)}><ScanSearch size={16} />{review ? tr('Review again', 'مراجعة مرة أخرى') : tr('Review this document', 'راجع هذا المستند')}</Button>
+                    {changed && <p className="mt-2 text-xs text-carbon-500">{tr('Save the text first.', 'احفظ النص أولًا.')}</p>}
+                </Panel>
+            </div>
+        </>
+    );
+}
+
+export default function Legal() {
+    const { tr, label, day, lang } = useWords();
+    const dialogs = useDialogs();
+    const [open, setOpen] = useState<string | null>(null);
+    const ending = (r: Row) => r.status === 'active' && r.ends_on && r.ends_on.slice(0, 10) <= isoToday(30);
+    const draft = () =>
+        dialogs.form(tr('Draft a document', 'صياغة مستند'), {
+            fields: [
+                { name: 'title', label: ['Title', 'العنوان'], required: true }, { name: 'kind', label: ['Type', 'النوع'], type: 'select', options: KINDS, half: true }, { name: 'party', label: ['Other party', 'الطرف الآخر'], half: true },
+                { name: 'terms', label: ['What was agreed?', 'ما الذي اتُّفق عليه؟'], type: 'textarea', rows: 6, required: true, hint: ['Price, duration, who does what. Anything missing stays in [brackets] for you to fill in.', 'السعر والمدة ودور كل طرف. وما لم تذكره يبقى بين [أقواس] لتكمله.'] },
+                { name: 'country', label: ['Country', 'الدولة'] },
+            ],
+            submit: tr('Draft', 'صياغة'), save: (body) => post('/api/legal/draft', { ...body, language: lang }), onDone: (r: Row) => setOpen(r.id),
+        });
+    return (
+        <Section admin module="legal-advisor">
+            {() => (open ? <Document key={open} id={open} onBack={() => setOpen(null)} /> : (
+                <Records
+                    resource="documents" onOpen={(r) => setOpen(r.id)} add={['Add a document', 'إضافة مستند']}
+                    fields={[...DETAILS, { name: 'content', label: ['Text', 'النص'], type: 'textarea', rows: 8, required: true }]}
+                    toolbar={() => <Button variant="secondary" onClick={draft}><Sparkles size={16} />{tr('Draft with AI', 'صياغة بالذكاء الاصطناعي')}</Button>}
+                    empty={['No documents yet. Draft one, or paste a contract you received to review it.', 'لا توجد مستندات بعد. صُغ مستندًا، أو ألصق عقدًا وصلك لمراجعته.']}
+                    filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }, { name: 'kind', label: ['Type', 'النوع'], options: KINDS }]}
+                    columns={[
+                        { key: 'title', label: ['Document', 'المستند'] },
+                        { key: 'kind', label: ['Type', 'النوع'], render: (r) => label(KINDS, r.kind) },
+                        { key: 'party', label: ['Other party', 'الطرف الآخر'], render: (r) => <span dir="auto">{r.party ?? '—'}</span> },
+                        { key: 'status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={r.status === 'active' ? 'good' : 'neutral'}>{label(STATUS, r.status)}</Badge> },
+                        { key: 'ends_on', label: ['Ends', 'ينتهي'], render: (r) => <span className="inline-flex flex-wrap items-center gap-2">{day(r.ends_on)}{ending(r) && <Badge tone="warn">{tr('Soon', 'قريبًا')}</Badge>}</span> },
+                        { key: 'review', label: ['Review', 'المراجعة'], render: (r) => (r.review ? <span className="inline-flex items-center gap-1"><FilePlus2 size={14} />{tr(`${r.review.risks.length} points`, `${r.review.risks.length} ملاحظة`)}</span> : '—') },
+                    ]}
+                />
+            ))}
+        </Section>
+    );
+}
