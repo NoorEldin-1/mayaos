@@ -6,6 +6,8 @@ import { button, code, escapeHtml, layout, muted, paragraph, rawUrl } from "./te
 const BRAND = "Kha Marketing";
 export const appUrl = (path = ""): string => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "") + path;
 
+export const mailReady = (): boolean => Boolean(process.env.SMTP_HOST);
+
 export interface LetterExtras {
   text?: string;
   replyTo?: string;
@@ -59,6 +61,23 @@ export class MailService {
       button("Verify email", url),
       muted(`This link expires in 60 minutes. If you didn't create a ${BRAND} account, you can safely ignore this email.`),
       rawUrl(url),
+    ]));
+  }
+
+  /** To the old address: the early warning when somebody else changed it. */
+  async emailChanged(to: string, next: string): Promise<void> {
+    await this.send(to, `Your ${BRAND} email was changed`, layout("Your email was changed", [
+      paragraph(`The email address on your ${BRAND} account was changed from ${escapeHtml(to)} to ${escapeHtml(next)}.`),
+      paragraph("If you made this change, no action is needed."),
+      paragraph("If you did NOT make this change, your account may be compromised — reset your password immediately and contact support."),
+    ]));
+  }
+
+  async passwordChanged(to: string): Promise<void> {
+    await this.send(to, `Your ${BRAND} password was changed`, layout("Your password was changed", [
+      paragraph(`The password of your ${BRAND} account was just changed, and your other devices were signed out.`),
+      paragraph("If you did NOT make this change, reset your password immediately and contact support."),
+      button("Reset password", appUrl("/forgot-password")),
     ]));
   }
 

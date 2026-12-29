@@ -1,8 +1,16 @@
-import { Controller, Get, HttpCode, Injectable, Logger, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Injectable, Logger, Param, Post, Query, Req } from "@nestjs/common";
 import type { Prisma, users } from "@prisma/client";
+import type { Request } from "express";
+import { z } from "zod";
 import { Ability, User } from "../auth/context";
 import { Db } from "../common/db";
-import { found } from "../common/http";
+import { found, parse } from "../common/http";
+import { effectivePrefs, SWITCH_OF } from "./prefs";
+
+/** What the marketing section tells about. */
+const MARKETING: Prisma.notificationsWhereInput = { OR: ["post_", "image_", "strategy_", "campaign_", "email_sent", "report_ready"].map((kind) => ({ type: { startsWith: kind } })) };
+/** A notification belongs to its workspace; what is about the account itself shows everywhere. */
+const seen = (user: users, req: Request): Prisma.notificationsWhereInput => ({ user_id: user.id, OR: [{ organization_id: null }, ...(req.ctx.organization ? [{ organization_id: req.ctx.organization.id }] : [])] });
 
 @Injectable()
 export class NotificationService {
@@ -11,6 +19,11 @@ export class NotificationService {
   constructor(private readonly db: Db) {}
 
   async notify(user: Pick<users, "id" | "email">, organizationId: string | null, type: string, content: string, url?: string, data: Prisma.InputJsonObject = {}) {
+    const key = SWITCH_OF[type];
+    if (key) {
+      const person = await this.db.users.findUnique({ where: { id: user.id }, select: { notification_prefs: true } });
+      if (!person || !effectivePrefs(person).account[key]) return null;
+    }
     const row = await this.db.notifications.create({ data: { user_id: user.id, organization_id: organizationId, type, content, url, data } });
     if (type === "post_failed") await this.slack(user.email, content);
     return row;
@@ -39,24 +52,26 @@ export class NotificationController {
 
   @Ability("notifications:read")
   @Get(["notifications", "v1/notifications"])
-  async index(@User() user: users, @Query("unread") unread?: string, @Query("limit") limit?: string) {
+  async index(@User() user: users, @Req() req: Request, @Query("unread") unread?: string, @Query("limit") limit?: string, @Query("scope") scope?: string) {
     const take = Math.min(Math.max(Number.parseInt(limit ?? "20", 10) || 0, 1), 100);
+    const mine = { ...seen(user, req), ...(scope === "marketing" ? { AND: [MARKETING] } : {}) };
     const [items, unread_count] = await Promise.all([
       this.db.notifications.findMany({
-        where: { user_id: user.id, ...(["1", "true"].includes(unread ?? "") ? { read_at: null } : {}) },
+        where: { ...mine, ...(["1", "true"].includes(unread ?? "") ? { read_at: null } : {}) },
         orderBy: { created_at: "desc" },
         take,
         select: { id: true, content: true, type: true, url: true, data: true, read_at: true, created_at: true },
       }),
-      this.db.notifications.count({ where: { user_id: user.id, read_at: null } }),
+      this.db.notifications.count({ where: { ...mine, read_at: null } }),
     ]);
     return { items, unread_count };
   }
 
   @Post("notifications/read-all")
   @HttpCode(200)
-  async markAllRead(@User() user: users) {
-    await this.db.notifications.updateMany({ where: { user_id: user.id, read_at: null }, data: { read_at: new Date() } });
+  async markAllRead(@Body() body: unknown, @User() user: users, @Req() req: Request) {
+    const { scope } = parse(z.object({ scope: z.string().max(40).nullish() }), body);
+    await this.db.notifications.updateMany({ where: { ...seen(user, req), read_at: null, ...(scope === "marketing" ? { AND: [MARKETING] } : {}) }, data: { read_at: new Date() } });
     return { ok: true };
   }
 

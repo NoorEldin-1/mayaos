@@ -14,8 +14,8 @@ interface VerifyEmailProps {
 }
 
 export default function VerifyEmail({ email }: VerifyEmailProps) {
-    const { t, isRtl } = useTranslation();
-    const { flash } = usePage<PageProps>().props;
+    const { t, isRtl, lang } = useTranslation();
+    const { flash, email_unverified: blocked } = usePage<PageProps>().props;
     const { post, processing } = useForm({});
 
     const resend: FormEventHandler = (e) => {
@@ -53,8 +53,8 @@ export default function VerifyEmail({ email }: VerifyEmailProps) {
             </form>
 
             <div className="mt-8 flex flex-col items-center gap-3 text-body-sm">
-                <AuthLink href="/dashboard" className="inline-flex items-center gap-1">
-                    {t('auth.verify.skip')}
+                <AuthLink href={blocked ? '/profile' : '/dashboard'} className="inline-flex items-center gap-1">
+                    {blocked ? (lang === 'ar' ? 'تعديل عنوان البريد' : 'Correct the address') : t('auth.verify.skip')}
                     <Arrow size={14} />
                 </AuthLink>
                 <button type="button" onClick={logout} className={`${authLinkButtonCls} !text-carbon-500 hover:!text-carbon-900`}>

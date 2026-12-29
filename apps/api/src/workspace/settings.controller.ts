@@ -4,7 +4,7 @@ import { z } from "zod";
 import { MinRole, Org, User } from "../auth/context";
 import { Db } from "../common/db";
 import { parse, pick } from "../common/http";
-import { effectivePrefs } from "./prefs";
+import { ACCOUNT_SWITCHES, effectivePrefs } from "./prefs";
 
 const flags = <T extends string>(...keys: T[]) => z.object(Object.fromEntries(keys.map((k) => [k, z.boolean().optional()]))).optional();
 
@@ -37,10 +37,14 @@ export class SettingsController {
       notification_prefs: z.object({
         email: flags("post_published", "post_failed", "weekly_digest"),
         push: flags("post_published", "post_failed"),
+        account: flags(...ACCOUNT_SWITCHES),
       }),
     });
     const { notification_prefs } = parse(schema, body);
-    const saved = await this.db.users.update({ where: { id: user.id }, data: { notification_prefs: notification_prefs as object } });
+    // Two screens change these, each its own part.
+    const now = effectivePrefs(user);
+    const next = { email: { ...now.email, ...notification_prefs.email }, push: { ...now.push, ...notification_prefs.push }, account: { ...now.account, ...notification_prefs.account } };
+    const saved = await this.db.users.update({ where: { id: user.id }, data: { notification_prefs: next as object } });
     return { notification_prefs: effectivePrefs(saved) };
   }
 }

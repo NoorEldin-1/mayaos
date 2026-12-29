@@ -5,7 +5,9 @@ import { FormEventHandler } from 'react';
 import { LockKeyhole } from 'lucide-react';
 import AuthLayout from '@components/Brand/AuthLayout';
 import InputField from '@components/Brand/InputField';
+import PasswordRules from '@components/Brand/PasswordRules';
 import PrimaryButton from '@components/Brand/PrimaryButton';
+import { localize } from '@/modules/messages';
 import { AuthHeading, AuthLink } from '@components/Brand/authParts';
 import { useTranslation } from '@hooks/useTranslation';
 
@@ -22,7 +24,7 @@ interface ResetForm {
 }
 
 export default function ResetPassword({ token, email = '' }: Props) {
-    const { t } = useTranslation();
+    const { t, lang } = useTranslation();
     const { data, setData, post, processing, errors } = useForm<ResetForm>({
         token,
         email,
@@ -63,12 +65,12 @@ export default function ResetPassword({ token, email = '' }: Props) {
                     placeholder={t('auth.newPasswordPh')}
                     value={data.password}
                     onChange={e => setData('password', e.target.value)}
-                    error={errors.password}
+                    error={errors.password && localize(errors.password, lang)}
                     autoComplete="new-password"
-                    minLength={8}
                     required
                     autoFocus
                 />
+                <PasswordRules value={data.password} />
                 <InputField
                     label={t('auth.confirmPassword')}
                     name="password_confirmation"
@@ -77,7 +79,6 @@ export default function ResetPassword({ token, email = '' }: Props) {
                     value={data.password_confirmation}
                     onChange={e => setData('password_confirmation', e.target.value)}
                     autoComplete="new-password"
-                    minLength={8}
                     required
                 />
 

@@ -7,6 +7,7 @@ import AppLayout from '@components/Layout/AppLayout';
 import PageHeader from '@components/UI/PageHeader';
 import Tabs from '@components/UI/Tabs';
 import { useTranslation } from '@hooks/useTranslation';
+import Alerts from '@/modules/alerts';
 import MailServer from '@/modules/mail-server';
 import Team from '@/modules/team';
 import { useIsAdmin } from '@/modules/kit';
@@ -16,18 +17,6 @@ interface OrgSettings {
     name: string;
     shortlink: 'NO' | 'ALL' | 'MIXED';
     subscription_tier: string;
-}
-
-interface NotificationPrefs {
-    email: {
-        post_published: boolean;
-        post_failed:    boolean;
-        weekly_digest:  boolean;
-    };
-    push: {
-        post_published: boolean;
-        post_failed:    boolean;
-    };
 }
 
 type Tab = 'general' | 'team' | 'email' | 'notifications' | 'tokens';
@@ -69,8 +58,6 @@ export default function Settings() {
     const [saving, setSaving]     = useState(false);
     const [name, setName]         = useState('');
     const [shortlink, setShortlink] = useState<'NO' | 'ALL' | 'MIXED'>('NO');
-    const [prefs, setPrefs]       = useState<NotificationPrefs | null>(null);
-    const [savingPrefs, setSavingPrefs] = useState(false);
     const [tokens, setTokens]               = useState<ApiToken[]>([]);
     const [tokenName, setTokenName]         = useState('');
     const [tokenAbilities, setTokenAbilities] = useState<string[]>(['*']);
@@ -132,32 +119,12 @@ export default function Settings() {
             setShortlink(r.data.organization.shortlink);
         });
         loadTokens();
-        axios.get('/api/settings/notifications').then(r => setPrefs(r.data.notification_prefs));
 
         // Keep tab in sync with hash changes (e.g., back/forward navigation)
         const onHash = () => setTabState(readTabFromHash());
         window.addEventListener('hashchange', onHash);
         return () => window.removeEventListener('hashchange', onHash);
     }, []);
-
-    const savePrefs = async () => {
-        if (!prefs) return;
-        setSavingPrefs(true);
-        try {
-            const res = await axios.put('/api/settings/notifications', { notification_prefs: prefs });
-            setPrefs(res.data.notification_prefs);
-        } finally {
-            setSavingPrefs(false);
-        }
-    };
-
-    const togglePref = (group: 'email' | 'push', key: string) => {
-        if (!prefs) return;
-        setPrefs({
-            ...prefs,
-            [group]: { ...prefs[group], [key]: !(prefs[group] as any)[key] },
-        });
-    };
 
     const save = async () => {
         setSaving(true);
@@ -233,70 +200,7 @@ export default function Settings() {
                     </div>
                 )}
 
-                {tab === 'notifications' && prefs && (
-                    <div className="bg-card border border-carbon-200 rounded-2xl p-6 max-w-[680px] flex flex-col gap-8">
-                        {/* Email section */}
-                        <div className="flex flex-col gap-[16px]">
-                            <div>
-                                <h2 className="text-body font-bold text-carbon-900 mb-1">{t('settings.notif.email.title')}</h2>
-                                <p className="text-[13px] text-carbon-500">{t('settings.notif.email.body')}</p>
-                            </div>
-                            {[
-                                { key: 'post_published', label: t('settings.notif.post_published'), hint: t('settings.notif.post_published.email.hint') },
-                                { key: 'post_failed',    label: t('settings.notif.post_failed'),    hint: t('settings.notif.post_failed.email.hint') },
-                                { key: 'weekly_digest',  label: t('settings.notif.weekly_digest'),  hint: t('settings.notif.weekly_digest.email.hint') },
-                            ].map(item => (
-                                <label key={item.key} className="flex items-start justify-between gap-[16px] cursor-pointer select-none">
-                                    <div className="flex flex-col gap-[2px]">
-                                        <span className="text-[14px] font-medium text-carbon-900">{item.label}</span>
-                                        <span className="text-[12px] text-carbon-500">{item.hint}</span>
-                                    </div>
-                                    <input
-                                        type="checkbox"
-                                        checked={(prefs.email as any)[item.key] ?? false}
-                                        onChange={() => togglePref('email', item.key)}
-                                        className="w-[40px] h-[22px] mt-[2px] appearance-none rounded-full bg-carbon-200 relative cursor-pointer transition-colors checked:bg-pulse-500 before:content-[''] before:absolute before:start-[2px] before:top-[2px] before:w-[18px] before:h-[18px] before:bg-white before:rounded-full before:transition-transform checked:before:translate-x-[18px] rtl:checked:before:-translate-x-[18px]"
-                                    />
-                                </label>
-                            ))}
-                        </div>
-
-                        {/* Push section */}
-                        <div className="flex flex-col gap-4 pt-6 border-t border-carbon-100">
-                            <div>
-                                <h2 className="text-body font-bold text-carbon-900 mb-1">{t('settings.notif.push.title')}</h2>
-                                <p className="text-[13px] text-carbon-500">{t('settings.notif.push.body')}</p>
-                            </div>
-                            {[
-                                { key: 'post_published', label: t('settings.notif.post_published'), hint: t('settings.notif.post_published.push.hint') },
-                                { key: 'post_failed',    label: t('settings.notif.post_failed'),    hint: t('settings.notif.post_failed.push.hint') },
-                            ].map(item => (
-                                <label key={item.key} className="flex items-start justify-between gap-[16px] cursor-pointer select-none">
-                                    <div className="flex flex-col gap-[2px]">
-                                        <span className="text-[14px] font-medium text-carbon-900">{item.label}</span>
-                                        <span className="text-[12px] text-carbon-500">{item.hint}</span>
-                                    </div>
-                                    <input
-                                        type="checkbox"
-                                        checked={(prefs.push as any)[item.key] ?? false}
-                                        onChange={() => togglePref('push', item.key)}
-                                        className="w-[40px] h-[22px] mt-[2px] appearance-none rounded-full bg-carbon-200 relative cursor-pointer transition-colors checked:bg-pulse-500 before:content-[''] before:absolute before:start-[2px] before:top-[2px] before:w-[18px] before:h-[18px] before:bg-white before:rounded-full before:transition-transform checked:before:translate-x-[18px] rtl:checked:before:-translate-x-[18px]"
-                                    />
-                                </label>
-                            ))}
-                        </div>
-
-                        <div className="flex justify-end">
-                            <button
-                                onClick={savePrefs}
-                                disabled={savingPrefs}
-                                className="h-10 px-5 rounded-lg text-[14px] font-semibold transition disabled:opacity-50 bg-carbon-900 text-carbon-0 hover:bg-carbon-800"
-                            >
-                                {savingPrefs ? t('settings.notif.savingPrefs') : t('settings.notif.savePrefs')}
-                            </button>
-                        </div>
-                    </div>
-                )}
+                {tab === 'notifications' && <Alerts />}
 
                 {tab === 'team' && <Team />}
 

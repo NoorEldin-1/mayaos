@@ -36,6 +36,9 @@ export function safeEqual(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/** A mark only this server can make. */
+export const hmac = (value: string): string => createHmac("sha256", appKey()).update(value).digest("hex");
+
 export const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
 
 export function randomString(length: number, alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"): string {

@@ -73,9 +73,9 @@ export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuCl
                             aria-expanded={open}
                             className="flex items-center gap-2 rounded-md px-2 py-1.5 text-body-sm text-carbon-900 hover:bg-carbon-100"
                         >
-                            <span className="flex size-7 items-center justify-center rounded-full bg-brand-gradient text-xs font-semibold text-white">
-                                {user.name?.charAt(0).toUpperCase() || 'U'}
-                            </span>
+                            {auth.picture
+                                ? <img src={auth.picture} alt="" width={28} height={28} className="size-7 shrink-0 rounded-full object-cover" />
+                                : <span className="flex size-7 items-center justify-center rounded-full bg-brand-gradient text-xs font-semibold text-white">{user.name?.charAt(0).toUpperCase() || 'U'}</span>}
                             <span dir="auto" className="hidden max-w-[160px] truncate font-medium sm:inline">{user.name}</span>
                             <ChevronDown size={15} className="text-carbon-400" />
                         </button>

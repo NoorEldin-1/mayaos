@@ -178,7 +178,7 @@ export default function NotificationBell() {
                     </div>
 
                     <a
-                        href="/settings#notifications"
+                        href="/profile?section=notifications"
                         onClick={() => setOpen(false)}
                         className="block shrink-0 border-t border-carbon-100 px-4 py-2.5 text-center text-caption font-semibold text-carbon-600 transition-colors hover:bg-carbon-50 hover:text-carbon-900"
                     >

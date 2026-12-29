@@ -144,7 +144,7 @@ export class InboxAi {
       this.db.products.findMany({ where: { organization_id: organizationId, active: true }, orderBy: { name: "asc" }, take: 60, select: { name: true, price: true, description: true } }),
     ]);
     return {
-      business: { name: org?.name, about: settings.about, opening_hours: settings.call_hours, open_now: settings.call_hours ? isOpen(settings) : undefined, currency: settings.currency },
+      business: { name: org?.name, about: settings.about, main_language: settings.language ?? undefined, opening_hours: settings.call_hours, open_now: settings.call_hours ? isOpen(settings) : undefined, currency: settings.currency },
       tone: agent?.tone || undefined, notes_from_the_owner: agent?.instructions || undefined, articles, documents: documents.map((d) => d.content),
       products: products.map((p) => ({ name: p.name, price: Number(p.price), description: p.description ? cut(p.description, 200) : undefined })),
     };

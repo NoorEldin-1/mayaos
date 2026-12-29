@@ -23,6 +23,7 @@ const settings = z.object({
     }
   }, "Unknown time zone."),
   about: z.string().max(5000).nullable(),
+  language: z.enum(["ar", "en"]).nullable(),
   help_enabled: z.boolean(),
   call_enabled: z.boolean(),
   call_greeting: z.string().max(500).nullable(),

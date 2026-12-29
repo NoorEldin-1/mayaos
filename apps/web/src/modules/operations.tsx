@@ -66,6 +66,7 @@ function Settings() {
                     { name: 'tax_rate', label: ['Tax %', 'الضريبة %'], type: 'number', required: true, half: true },
                     { name: 'country', label: ['Country', 'الدولة'], half: true },
                     { name: 'timezone', label: ['Time zone', 'المنطقة الزمنية'], type: 'select', options: list, half: true },
+                    { name: 'language', label: ['Main language of your customers', 'اللغة الأساسية لعملائك'], type: 'select', options: [['', ['Not chosen', 'غير محددة']], ['ar', ['Arabic', 'العربية']], ['en', ['English', 'الإنجليزية']]], half: true },
                     { name: 'digest_enabled', label: ['Send the admins the numbers of the week every Monday', 'إرسال أرقام الأسبوع إلى المديرين كل اثنين'], type: 'switch' },
                 ]}
                 save={(body) => axios.put('/api/business-settings', { ...body, currency: String(body.currency).trim().toUpperCase() })}

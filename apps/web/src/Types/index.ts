@@ -145,12 +145,18 @@ export interface Flash {
 }
 
 export type PageProps<T extends Record<string, unknown> = Record<string, unknown>> = T & {
-    auth: { user: User | null };
+    auth: { user: User | null; picture?: string | null };
     organization: Organization | null;
     /** The person's role in this workspace. */
     role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'USER' | null;
     /** On the team, but an admin put their seat on hold. */
     seat_paused?: boolean;
+    /** They changed their address and have not opened the link we sent to the new one. */
+    email_unverified?: boolean;
+    /** The password was right and the second step is still to come. */
+    two_factor?: boolean;
+    /** The other accounts a visitor can sign in with. */
+    social_logins?: string[];
     flash: Flash;
     impersonating?: boolean;
 };

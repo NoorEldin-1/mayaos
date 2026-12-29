@@ -41,7 +41,10 @@ import { MetaGrantCheck } from "./integrations/meta/grant-check";
 import { createProviders } from "./integrations/providers";
 import { IntegrationsService } from "./integrations/integrations.service";
 import { PROVIDERS, Registry } from "./integrations/registry";
+import { SecurityController } from "./auth/security.controller";
+import { SignInService } from "./auth/sign-in.service";
 import { SocialController } from "./auth/social.controller";
+import { TwoFactorService } from "./auth/two-factor.service";
 import { InboundService } from "./messaging/inbound.service";
 import { InboxController } from "./messaging/inbox.controller";
 import { OutboundService } from "./messaging/outbound.service";
@@ -65,6 +68,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     HealthController,
     AuthController,
     SocialController,
+    SecurityController,
     TeamController,
     SettingsController,
     MailSettingsController,
@@ -102,6 +106,8 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     ChannelSender,
     SessionService,
     AuthService,
+    TwoFactorService,
+    SignInService,
     NotificationService,
     SeatsService,
     MediaService,

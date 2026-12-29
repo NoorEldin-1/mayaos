@@ -3,11 +3,14 @@ import type { Prisma, sessions } from "@prisma/client";
 import type { Request, Response } from "express";
 import { randomString, sha256 } from "../common/crypto";
 import { Db } from "../common/db";
+import { seenFrom } from "./device";
 
 export const SESSION_COOKIE = "maya_session";
 export const CSRF_COOKIE = "XSRF-TOKEN";
 const SHORT_HOURS = 12;
 const REMEMBER_DAYS = 30;
+/** Written at most this often, or every request would write. */
+const TOUCH_MS = 5 * 60_000;
 
 type SessionData = Record<string, Prisma.InputJsonValue>;
 
@@ -29,11 +32,17 @@ export class SessionService {
     const token = randomString(64);
     const lifetime = remember ? REMEMBER_DAYS * 86_400_000 : SHORT_HOURS * 3_600_000;
     const session = await this.db.sessions.create({
-      data: { id: sha256(token), ...fields, data: fields.data ?? {}, expires_at: new Date(Date.now() + lifetime) },
+      data: { id: sha256(token), ...fields, ...(fields.user_id ? seenFrom(req) : {}), data: fields.data ?? {}, expires_at: new Date(Date.now() + lifetime) },
     });
     res.cookie(SESSION_COOKIE, token, { httpOnly: true, secure: secureCookies(), sameSite: "lax", path: "/", ...(remember ? { maxAge: lifetime } : {}) });
     req.ctx = { ...req.ctx, session };
     return session;
+  }
+
+  /** Keeps the list of devices true. A visitor is on no list. */
+  async touch(session: sessions, req: Request): Promise<void> {
+    if (!session.user_id || (session.last_active_at && Date.now() - session.last_active_at.getTime() < TOUCH_MS)) return;
+    await this.db.sessions.updateMany({ where: { id: session.id }, data: seenFrom(req) });
   }
 
   async end(req: Request, res: Response): Promise<void> {

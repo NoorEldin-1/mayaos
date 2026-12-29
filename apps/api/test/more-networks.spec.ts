@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "fs/promises";
 import { randomBytes } from "crypto";
 import { join } from "path";
 import sharp from "sharp";
+import { encryptString } from "../src/common/crypto";
 import type { LinkedInProvider } from "../src/integrations/linkedin.provider";
 import { IntegrationsService } from "../src/integrations/integrations.service";
 import { Registry } from "../src/integrations/registry";
@@ -153,13 +154,17 @@ describe("LinkedIn, YouTube, Pinterest, Reddit, Bluesky and social sign-in", () 
     expect(calls).toHaveLength(3);
   });
 
-  describe("Google sign-in", () => {
+  describe.each(["google", "facebook"])("sign-in with %s", (provider) => {
+    beforeAll(() => { process.env.FACEBOOK_LOGIN_CLIENT_ID = "fb"; process.env.FACEBOOK_LOGIN_CLIENT_SECRET = "s"; });
+    afterAll(() => { delete process.env.FACEBOOK_LOGIN_CLIENT_ID; delete process.env.FACEBOOK_LOGIN_CLIENT_SECRET; });
+
     async function signIn(email: string, verified = true) {
       const b = await h.browser();
-      const start = await b.get("/api/auth/social/google").expect(302);
+      const start = await b.get(`/api/auth/social/${provider}`).expect(302);
+      expect(new URL(start.headers.location).hostname).toBe(provider === "google" ? "accounts.google.com" : "www.facebook.com");
       const state = new URL(start.headers.location).searchParams.get("state");
-      fake(({ path }) => (path.endsWith("/token") ? { access_token: "t" } : { sub: "9", name: "Maya", email, email_verified: verified }));
-      const end = await b.get(`/api/auth/social/google/callback?code=c&state=${state}`).expect(302);
+      fake(({ path }) => (/token$/.test(path) ? { access_token: "t" } : { id: "9", sub: "9", name: "Maya", email, email_verified: verified }));
+      const end = await b.get(`/api/auth/social/${provider}/callback?code=c&state=${state}`).expect(302);
       jest.restoreAllMocks();
       return { to: end.headers.location, props: (await b.get("/api/page-props")).body };
     }
@@ -171,12 +176,48 @@ describe("LinkedIn, YouTube, Pinterest, Reddit, Bluesky and social sign-in", () 
       expect(await h.db.users.count()).toBe(2);
     });
 
+    it("shows its button only when it has its keys", async () => {
+      const b = await h.browser();
+      expect((await b.get("/api/page-props")).body.social_logins).toContain(provider);
+      const key = provider === "google" ? "GOOGLE_CLIENT_ID" : "FACEBOOK_LOGIN_CLIENT_ID";
+      const id = process.env[key];
+      delete process.env[key];
+      try {
+        expect((await b.get("/api/page-props")).body.social_logins).not.toContain(provider);
+        expect((await b.get(`/api/auth/social/${provider}`).expect(302)).headers.location).toBe("/login");
+      } finally {
+        process.env[key] = id;
+      }
+    });
+
+    it("survives a network that is down", async () => {
+      const b = await h.browser();
+      const start = await b.get(`/api/auth/social/${provider}`).expect(302);
+      jest.spyOn(global, "fetch").mockRejectedValue(new Error("down"));
+      const end = await b.get(`/api/auth/social/${provider}/callback?code=c&state=${new URL(start.headers.location).searchParams.get("state")}`).expect(302);
+      jest.restoreAllMocks();
+      expect(end.headers.location).toBe("/login");
+    });
+
+    it("proves an address nobody had confirmed yet", async () => {
+      const { user } = await h.account();
+      expect(user.email_verified_at).toBeNull();
+      await signIn("user@example.com");
+      expect((await h.db.users.findUniqueOrThrow({ where: { id: user.id } })).email_verified_at).not.toBeNull();
+    });
+
+    it("still asks for the second step", async () => {
+      const { user } = await h.account();
+      await h.db.users.update({ where: { id: user.id }, data: { two_factor_secret: encryptString("GEZDGNBVGY3TQOJQ"), two_factor_confirmed_at: new Date() } });
+      expect(await signIn("user@example.com")).toMatchObject({ to: "/two-factor-challenge", props: { auth: { user: null }, two_factor: true } });
+    });
+
     it("refuses an unverified address, a wrong state and a deleted account", async () => {
       const { user } = await h.account();
       expect(await signIn("user@example.com", false)).toMatchObject({ to: "/login", props: { auth: { user: null }, flash: { error: expect.stringContaining("did not share") } } });
       const b = await h.browser();
-      await b.get("/api/auth/social/google").expect(302);
-      expect((await b.get("/api/auth/social/google/callback?code=c&state=wrong").expect(302)).headers.location).toBe("/login");
+      await b.get(`/api/auth/social/${provider}`).expect(302);
+      expect((await b.get(`/api/auth/social/${provider}/callback?code=c&state=wrong`).expect(302)).headers.location).toBe("/login");
       await h.db.users.update({ where: { id: user.id }, data: { deleted_at: new Date() } });
       expect((await signIn("user@example.com")).to).toBe("/login");
       await b.get("/api/auth/social/myspace").expect(404);

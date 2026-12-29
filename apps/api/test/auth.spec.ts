@@ -1,5 +1,6 @@
 import request from "supertest";
 import { decryptString, encryptString, sha256 } from "../src/common/crypto";
+import { Cache } from "../src/common/redis";
 import { isPrivateAddress } from "../src/common/ssrf";
 import { MailService } from "../src/mail/mail.service";
 import { Harness, startApp } from "./harness";
@@ -75,7 +76,11 @@ describe("sign-in", () => {
     await b.post("/api/auth/login", { email: user.email, password: "correct-horse" }).expect(200);
     await b.post("/api/auth/forgot-password", { email: user.email }).expect(200);
     const token = /reset-password\/([^?]+)/.exec(sent.mock.calls[0][2])![1];
-    const body = { token, email: user.email, password: "new-password", password_confirmation: "new-password" };
+    for (const weak of ["short", "all-small-letters-1", "No-numbers-here", "NoSymbolsHere123"]) {
+      expect((await b.post("/api/auth/reset-password", { token, email: user.email, password: weak, password_confirmation: weak }).expect(422)).body.errors).toHaveProperty("password");
+      await h.app.get(Cache).redis.flushdb();
+    }
+    const body = { token, email: user.email, password: "New-password-1", password_confirmation: "New-password-1" };
     await b.post("/api/auth/reset-password", body).expect(200);
     expect((await b.agent.get("/api/page-props")).body.auth.user).toBeNull();
     await b.post("/api/auth/reset-password", body).expect(422);

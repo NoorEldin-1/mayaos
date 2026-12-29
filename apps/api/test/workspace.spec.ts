@@ -59,7 +59,7 @@ describe("workspace", () => {
     const { b, user } = await h.signedIn();
     const other = await h.browser();
     await other.post("/api/auth/login", { email: user.email, password: "correct-horse" }).expect(200);
-    const change = { password: "new-password", password_confirmation: "new-password" };
+    const change = { password: "New-password-1", password_confirmation: "New-password-1" };
     await b.put("/api/profile/password", { ...change, current_password: "nope" }).expect(422);
     await b.put("/api/profile/password", { ...change, current_password: "correct-horse" }).expect(200);
     await b.get("/api/profile").expect(200);

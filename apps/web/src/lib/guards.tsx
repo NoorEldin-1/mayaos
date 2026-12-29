@@ -10,7 +10,8 @@ export function SignedIn({ children, admin = false }: { children: ReactNode; adm
     const { props, url } = usePage();
     const next = useRouter();
     const { user } = props.auth;
-    const target = !user ? (url === '/dashboard' ? '/login' : `/login?intended=${encodeURIComponent(url)}`) : admin && !user.isSuperAdmin ? '/dashboard' : null;
+    const verify = props.email_unverified && !/^\/(profile|email\/verify)/.test(url);
+    const target = verify ? '/email/verify' : !user ? (url === '/dashboard' ? '/login' : `/login?intended=${encodeURIComponent(url)}`) : admin && !user.isSuperAdmin ? '/dashboard' : null;
 
     useEffect(() => {
         if (target) next.replace(target);

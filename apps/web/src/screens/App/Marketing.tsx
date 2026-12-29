@@ -105,7 +105,7 @@ export default function Marketing() {
     // the user leaves that tab, since they may have marked items read there.
     useEffect(() => {
         if (!userId) return;
-        axios.get('/api/notifications', { params: { limit: 1 } })
+        axios.get('/api/notifications', { params: { limit: 1, scope: 'marketing' } })
             .then(r => setUnread(Number(r.data?.unread_count) || 0))
             .catch(() => { /* badge is optional */ });
     }, [userId, tab === 'notifications']);

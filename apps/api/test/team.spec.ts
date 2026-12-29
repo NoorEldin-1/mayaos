@@ -15,7 +15,7 @@ describe("Team, roles and seats", () => {
   afterEach(() => jest.restoreAllMocks());
   afterAll(() => h.app.close());
 
-  const JOIN = { name: "Joiner", password: "strong-pass-1", password_confirmation: "strong-pass-1" };
+  const JOIN = { name: "Joiner", password: "Strong-pass-12", password_confirmation: "Strong-pass-12" };
   /** An owner, and room for `limit` people. */
   async function workspace(limit: number | null = null) {
     const owner = await h.signedIn("owner@example.com", "SUPERADMIN");

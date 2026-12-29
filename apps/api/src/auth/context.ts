@@ -5,7 +5,8 @@ import type { Request } from "express";
 import { safeEqual, sha256 } from "../common/crypto";
 import { aiScope } from "../common/ai-scope";
 import { Db } from "../common/db";
-import { ApiError } from "../common/http";
+import { abortIf, ApiError } from "../common/http";
+import { mailReady } from "../mail/mail.service";
 import { PlatformService } from "../platform/platform.service";
 import { CSRF_COOKIE, SessionService } from "./session.service";
 
@@ -57,6 +58,12 @@ export const Org = createParamDecorator((_: unknown, c: ExecutionContext): organ
   return org;
 });
 
+/** The keys of an account are only for the person: not for an access token, and not for an admin who looks in. */
+export const ownAccount = (req: Request): void => abortIf(req.ctx.token || req.ctx.session?.impersonator_id, 403, "Only the owner of this account can do this.");
+
+/** They changed their address and have not opened the link we sent to the new one. Without a mail server no link was sent. */
+export const mustVerify = (ctx: Ctx): boolean => Boolean(ctx.user?.email_changed_at && !ctx.user.email_verified_at && !ctx.session?.impersonator_id && mailReady());
+
 /** Signing out, changing the workspace, paying and going back from another account work even then. */
 const ALWAYS = /^\/api\/(auth|billing|admin\/stop-impersonation)(\/|$)/;
 /** A person whose seat is paused still reaches their own account and other invitations. */
@@ -80,6 +87,8 @@ export class AuthGuard implements CanActivate {
     if (meta<boolean>("public")) return true;
     if (!req.ctx.user) throw new ApiError(401, "Unauthenticated.");
     if (req.ctx.seatPaused && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Your seat in this workspace is paused. Ask an admin to resume it.", { reason_code: "seat_paused" });
+
+    if (mustVerify(req.ctx) && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Verify your new email address first.", { reason_code: "email_unverified" });
 
     if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !req.ctx.user.isSuperAdmin && !ALWAYS.test(req.path)) {
       if (req.ctx.role && !hasRole(req.ctx.role) && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Insufficient permissions.");
@@ -125,7 +134,9 @@ export class AuthGuard implements CanActivate {
       }
     }
     req.ctx.session = await this.sessions.load(req);
-    if (req.ctx.session?.user_id) req.ctx.user = await this.db.users.findUnique({ where: { id: req.ctx.session.user_id } });
+    if (!req.ctx.session?.user_id) return;
+    req.ctx.user = await this.db.users.findUnique({ where: { id: req.ctx.session.user_id } });
+    await this.sessions.touch(req.ctx.session, req);
   }
 
   /** Only workspaces the user belongs to can be selected; the old backend accepted any id here. */

@@ -27,6 +27,16 @@ model users {
   notification_prefs  Json?
   show_welcome_screen Boolean   @default(true)
   trial_period_end    DateTime?
+  /// Encrypted. Without `two_factor_confirmed_at` the setup was started and not finished.
+  two_factor_secret         String?
+  /// Encrypted list; each code works once.
+  two_factor_recovery_codes String?
+  two_factor_confirmed_at   DateTime?
+  /// The half minute of the last code that was used, so no code works twice.
+  two_factor_last_step      Int?
+  last_login_at             DateTime?
+  /// Set when somebody changes their address; until the new one is verified the app waits.
+  email_changed_at          DateTime?
   created_at          DateTime? @default(now())
   updated_at          DateTime? @updatedAt
   deleted_at          DateTime?
@@ -62,6 +72,9 @@ model sessions {
   organization_id String?
   impersonator_id String?
   data            Json     @default("{}")
+  ip              String?
+  user_agent      String?
+  last_active_at  DateTime?
   expires_at      DateTime
   created_at      DateTime @default(now())
 
@@ -811,6 +824,7 @@ model business_settings {
   tax_rate Decimal @default(0) @db.Decimal(5, 2)
   country String?
   timezone String @default("UTC")
+  language String?
   about String?
   slug String?
   help_enabled Boolean @default(false)

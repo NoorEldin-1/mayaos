@@ -9,7 +9,7 @@ const PUBLIC = [
 ];
 const PRIVATE = [
   "/dashboard", "/calendar", "/inbox", "/marketing", "/marketing#overview", "/marketing#content", "/marketing#timeline", "/marketing#campaigns", "/marketing#email", "/marketing#reports", "/strategy", "/analytics", "/media", "/ads", "/ads-manager", "/tiktok-ads-manager", "/linkedin-ads-manager",
-  "/twitter-ads-manager", "/google-ads-manager", "/integrations", "/profile", "/billing", "/settings", "/settings/team", "/settings#email", "/admin", "/admin/users", "/admin#tenants", "/admin#plans", "/admin#models", "/admin#usage", "/admin#prompts", "/admin#legal", "/admin#log", "/admin#settings", "/posts/ctestpost1",
+  "/twitter-ads-manager", "/google-ads-manager", "/integrations", "/profile", "/profile?section=subscription", "/profile?section=workspace", "/profile?section=notifications", "/profile?section=security", "/billing", "/settings", "/settings/team", "/settings#email", "/admin", "/admin/users", "/admin#tenants", "/admin#plans", "/admin#models", "/admin#usage", "/admin#prompts", "/admin#legal", "/admin#log", "/admin#settings", "/posts/ctestpost1",
   "/operations-hub", "/operations-hub#settings", "/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/hr", "/hr#leaves", "/hr#hiring", "/hr#me", "/hr#attendance", "/hr#payslips", "/hr#papers", "/hr#reviews", "/finance", "/finance#invoices", "/finance#expenses", "/finance#bank", "/finance#recurring", "/finance#budgets", "/finance#reports",
   "/products", "/products#stock", "/products#orders", "/products#purchases", "/products#suppliers", "/products#insights", "/time", "/time#tasks", "/time#shifts", "/time#projects", "/time#timesheet", "/legal-advisor", "/legal-advisor#templates", "/legal-advisor#dates", "/support", "/support#articles", "/support#help", "/support#macros", "/support#team", "/call-center", "/call-center#setup", "/call-center#appointments", "/call-center#insights",
   "/website", "/website#pages", "/website#watch", "/smart-automations", "/smart-automations#runs", "/operations-hub#goals", "/operations-hub#week", "/reputation-intelligence", "/reputation-intelligence#reviews", "/reputation-intelligence#ask", "/google-scoring", "/google-scoring#tools", "/google-scoring#competitors", "/usage", "/ai-agent", "/knowledge-base", "/onboarding", "/brand-voice", "/brand-voice#profile",
@@ -33,10 +33,10 @@ async function visit(page, where, path) {
       const root = document.documentElement;
       return { extra: Math.max(...[root, ...[...document.querySelectorAll("main")].filter((e) => getComputedStyle(e).overflowX !== "clip")].map((e) => e.scrollWidth - e.clientWidth)), text: document.body.innerText.trim().length, at: location.pathname };
     });
-    if (at !== path.split("#")[0]) report(`ended at ${at}`);
+    if (at !== path.split(/[?#]/)[0]) report(`ended at ${at}`);
     if (text < 40) report("the page is empty");
     if (extra > 1) report(`${extra}px wider than the screen`);
-    await page.screenshot({ path: `screens/${where}${path.replace(/[/#]/g, "_")}.jpg`, type: "jpeg", quality: 55 });
+    await page.screenshot({ path: `screens/${where}${path.replace(/[/#?=]/g, "_")}.jpg`, type: "jpeg", quality: 55 });
   } catch (e) {
     report(e.message.slice(0, 300));
   } finally {

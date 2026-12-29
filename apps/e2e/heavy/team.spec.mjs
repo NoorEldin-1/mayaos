@@ -15,11 +15,11 @@ test("invite somebody, who joins with the link and is paused and resumed", async
   const visitor = await open(null, { ip: "10.9.0.44" });
   await visitor.goto(link);
   await field(visitor, "Your name").fill("Nour Newbie");
-  await field(visitor, "Create a password").fill("strong-pass-1");
-  await visitor.locator('input[name="password_confirmation"]').fill("strong-pass-2");
+  await field(visitor, "Create a password").fill("Strong-pass-12");
+  await visitor.locator('input[name="password_confirmation"]').fill("Strong-pass-13");
   await button(visitor, "Accept invitation").click();
   await expect(visitor.getByText("The two passwords are not the same.")).toBeVisible();
-  await visitor.locator('input[name="password_confirmation"]').fill("strong-pass-1");
+  await visitor.locator('input[name="password_confirmation"]').fill("Strong-pass-12");
   await button(visitor, "Accept invitation").click();
   await visitor.waitForURL("**/dashboard");
 

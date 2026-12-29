@@ -6,8 +6,8 @@ import { ArrowLeft, ArrowRight, Mail } from 'lucide-react';
 import AuthLayout from '@components/Brand/AuthLayout';
 import InputField from '@components/Brand/InputField';
 import PrimaryButton from '@components/Brand/PrimaryButton';
-import SocialButton from '@components/Brand/SocialButton';
-import { AuthAlert, AuthHeading, AuthLink, OrDivider, authLinkButtonCls } from '@components/Brand/authParts';
+import SocialLogins from '@components/Brand/SocialLogins';
+import { AuthAlert, AuthHeading, AuthLink, authLinkButtonCls } from '@components/Brand/authParts';
 import { PageProps } from '@/Types';
 import { useTranslation } from '@hooks/useTranslation';
 import { useThemeStore } from '@stores/useThemeStore';
@@ -74,13 +74,7 @@ export default function Register() {
                 <>
                     <AuthHeading title={t('auth.joinTitle')} brand={BRAND} subtitle={t('auth.joinSub')} />
 
-                    <div className="mt-8 space-y-6">
-                        <SocialButton
-                            provider="google"
-                            onClick={() => (window.location.href = '/api/auth/social/google')}
-                        />
-                        <OrDivider label={t('auth.orEmail')} />
-                    </div>
+                    <SocialLogins />
 
                     <form onSubmit={submit} className="mt-6 space-y-4">
                         <InputField

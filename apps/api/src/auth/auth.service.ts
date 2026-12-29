@@ -72,6 +72,8 @@ export class AuthService {
   /** The account with this verified address, created on first sign-in; null when it was deleted. */
   async socialAccount(provider: string, social: { id: string; name: string; email: string }): Promise<{ user: users; isNew: boolean } | null> {
     const existing = await this.byEmail(social.email);
+    // The provider just proved the address, so no letter is waited for any more.
+    if (existing && !existing.email_verified_at) return { user: await this.db.users.update({ where: { id: existing.id }, data: { email_verified_at: new Date() } }), isNew: false };
     if (existing) return { user: existing, isNew: false };
     if (await this.isTaken(social.email)) return null;
     await this.assertOpen(social.email);
@@ -96,7 +98,7 @@ export class AuthService {
     this.mail.later(this.mail.passwordReset(user.email, user.name, appUrl(`/reset-password/${token}?email=${encodeURIComponent(user.email)}`)));
   }
 
-  async resetPassword(email: string, token: string, password: string): Promise<void> {
+  async resetPassword(email: string, token: string, password: string): Promise<users> {
     const failed = invalid({ email: "This password reset token is invalid." });
     const user = await this.byEmail(email);
     if (!user) throw failed;
@@ -109,6 +111,7 @@ export class AuthService {
       await tx.users.update({ where: { id: user.id }, data: { password: newHash } });
       await tx.sessions.deleteMany({ where: { user_id: user.id } });
     });
+    return user;
   }
 
   async sendVerification(user: users): Promise<void> {

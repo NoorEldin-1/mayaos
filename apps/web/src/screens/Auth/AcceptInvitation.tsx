@@ -6,6 +6,7 @@ import axios from 'axios';
 import { Loader2, Users } from 'lucide-react';
 import AuthLayout from '@components/Brand/AuthLayout';
 import InputField from '@components/Brand/InputField';
+import PasswordRules from '@components/Brand/PasswordRules';
 import PrimaryButton from '@components/Brand/PrimaryButton';
 import { AuthAlert, AuthHeading, fmt } from '@components/Brand/authParts';
 import { PageProps } from '@/Types';
@@ -141,8 +142,9 @@ function NewPerson({ token }: { token: string }) {
         <form onSubmit={(e) => void submit(e)} className="space-y-4 pt-2">
             {errors.form && <AuthAlert tone="error">{errors.form}</AuthAlert>}
             <InputField label={tr('Your name', 'اسمك')} name="name" type="text" autoComplete="name" maxLength={120} required autoFocus value={data.name} onChange={set('name')} error={errors.name} />
-            <InputField label={tr('Create a password', 'اختر كلمة مرور')} name="password" type="password" autoComplete="new-password" minLength={8} required value={data.password} onChange={set('password')} error={errors.password} />
-            <InputField label={t('auth.confirmPassword')} name="password_confirmation" type="password" autoComplete="new-password" minLength={8} required value={data.password_confirmation} onChange={set('password_confirmation')} error={errors.password_confirmation} />
+            <InputField label={tr('Create a password', 'اختر كلمة مرور')} name="password" type="password" autoComplete="new-password" required value={data.password} onChange={set('password')} error={errors.password} />
+            <PasswordRules value={data.password} />
+            <InputField label={t('auth.confirmPassword')} name="password_confirmation" type="password" autoComplete="new-password" required value={data.password_confirmation} onChange={set('password_confirmation')} error={errors.password_confirmation} />
             <PrimaryButton type="submit" size="md" loading={working} className="w-full">{t('invite.accept')}</PrimaryButton>
         </form>
     );

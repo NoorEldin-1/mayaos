@@ -4,7 +4,9 @@ import { hash } from "bcryptjs";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { MinRole, Org, Public, User } from "../auth/context";
+import { refuseLeaked, strongPassword } from "../auth/password";
 import { SessionService } from "../auth/session.service";
+import { SignInService } from "../auth/sign-in.service";
 import { randomString } from "../common/crypto";
 import { Db } from "../common/db";
 import { abortIf, found, invalid, parse, pick } from "../common/http";
@@ -19,7 +21,7 @@ const FULL = "This workspace has reached its seat limit.";
 
 @Controller("api")
 export class TeamController {
-  constructor(private readonly db: Db, private readonly mail: MailService, private readonly sessions: SessionService, private readonly seats: SeatsService) {}
+  constructor(private readonly db: Db, private readonly mail: MailService, private readonly sessions: SessionService, private readonly signIn: SignInService, private readonly seats: SeatsService) {}
 
   @Get("team")
   async index(@Org() org: organizations, @Req() req: Request) {
@@ -146,10 +148,11 @@ export class TeamController {
     // Somebody who has an account must sign in: the link alone would step around their password.
     abortIf(await this.account(invitation.email), 403, `Please sign in as ${invitation.email} to accept this invitation.`);
     const data = parse(
-      z.object({ name: z.string({ error: "The name field is required." }).min(1).max(120), password: z.string({ error: "The password field is required." }).min(8, "The password field must be at least 8 characters.").max(200), password_confirmation: z.string().nullish() })
+      z.object({ name: z.string({ error: "The name field is required." }).min(1).max(120), password: strongPassword, password_confirmation: z.string().nullish() })
         .refine((v) => v.password === v.password_confirmation, { path: ["password"], message: "The password field confirmation does not match." }),
       body,
     );
+    await refuseLeaked(data.password);
     const password = await hash(data.password, 12);
     const user = await this.db.$transaction(async (tx) => {
       await this.seats.lock(tx, invitation.organization_id);
@@ -162,7 +165,7 @@ export class TeamController {
       await this.seats.convertInvitation(invitation, member, tx);
       return created;
     });
-    await this.sessions.start(req, res, { user_id: user.id, organization_id: invitation.organization_id });
+    await this.signIn.open(req, res, user, true, invitation.organization_id);
     return { redirect: "/dashboard" };
   }
 

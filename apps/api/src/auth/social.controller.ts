@@ -2,11 +2,12 @@ import { Controller, Get, Logger, Param, Query, Req, Res } from "@nestjs/common"
 import type { Request, Response } from "express";
 import { randomString, safeEqual } from "../common/crypto";
 import { found } from "../common/http";
-import { bearer, call, env, getAs, Json, post } from "../integrations/meta/graph";
+import { bearer, call, env, facebookGraph, get, getAs, Json, post } from "../integrations/meta/graph";
 import { appUrl } from "../mail/mail.service";
 import { AuthService } from "./auth.service";
 import { Public } from "./context";
 import { secureCookies, SessionService } from "./session.service";
+import { SignInService } from "./sign-in.service";
 
 const COOKIE = "maya_social";
 const TEN_MINUTES = 600_000;
@@ -51,14 +52,29 @@ const PROVIDERS: Record<string, SocialProvider> = {
       return { id: String(profile.json.id), name: profile.json.name ?? profile.json.login ?? "", email: list.find((e) => e.primary && e.verified)?.email ?? null };
     },
   },
+  facebook: {
+    name: "Facebook",
+    // Signing in is an app of its own: the one that connects pages asks for much more.
+    app: () => ({ id: env("FACEBOOK_LOGIN_CLIENT_ID"), secret: env("FACEBOOK_LOGIN_CLIENT_SECRET") }),
+    authorizeUrl: "https://www.facebook.com/dialog/oauth",
+    scope: "email public_profile",
+    tokenUrl: "https://graph.facebook.com/oauth/access_token",
+    async user(token) {
+      const { json } = await get(`${facebookGraph()}/me`, { fields: "id,name,email", access_token: token });
+      return { id: String(json.id), name: json.name ?? "", email: json.email && json.email_verified !== false ? json.email : null };
+    },
+  },
 };
 
-/** Sign in with Google or GitHub. */
+/** The buttons the sign-in page shows: only what has its keys. */
+export const socialLogins = (): string[] => Object.keys(PROVIDERS).filter((key) => PROVIDERS[key].app().id && PROVIDERS[key].app().secret);
+
+/** Sign in with Google, Facebook or GitHub. */
 @Controller("api/auth/social")
 export class SocialController {
   private readonly log = new Logger("social");
 
-  constructor(private readonly auth: AuthService, private readonly sessions: SessionService) {}
+  constructor(private readonly auth: AuthService, private readonly sessions: SessionService, private readonly signIn: SignInService) {}
 
   @Public()
   @Get(":provider")
@@ -93,8 +109,8 @@ export class SocialController {
     if (!user.email) return this.fail(req, res, `${provider.name} did not share an email address with us. Please sign up with email instead.`);
     const account = await this.auth.socialAccount(key, { ...user, email: user.email.toLowerCase() });
     if (!account) return this.fail(req, res, "This account is no longer available.");
-    await this.sessions.start(req, res, { user_id: account.user.id });
-    return res.redirect(account.isNew ? "/onboarding" : "/dashboard");
+    const next = await this.signIn.enter(req, res, account.user);
+    return res.redirect(account.isNew ? "/onboarding" : next);
   }
 
   private async fail(req: Request, res: Response, error: string) {

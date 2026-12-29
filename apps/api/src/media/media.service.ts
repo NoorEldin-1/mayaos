@@ -44,6 +44,12 @@ export class MediaService {
     return appUrl(`/storage/${item.path}`);
   }
 
+  /** Null when there is no such file any more. */
+  async address(id: string | null): Promise<string | null> {
+    const item = id && (await this.db.media.findFirst({ where: { id }, select: { path: true } }));
+    return item ? this.url(item) : null;
+  }
+
   filePath(item: Pick<media, "path">): string {
     return uploadedFile(item.path);
   }

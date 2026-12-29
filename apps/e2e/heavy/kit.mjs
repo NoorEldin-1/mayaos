@@ -15,7 +15,13 @@ function watch(page, problems) {
   // Next says so when a link in view cannot be fetched ahead, then opens it the ordinary way.
   const quiet = /^Failed to (load resource|fetch RSC payload)/;
   page.on("console", (m) => m.type() === "error" && !quiet.test(m.text()) && problems.push(`console: ${m.text().slice(0, 400)}`));
-  page.on("response", (r) => r.url().startsWith(BASE) && r.status() >= 400 && !page.allowed.has(r.status()) && problems.push(`${r.status()} ${r.request().method()} ${r.url().slice(BASE.length)}`));
+  page.on("response", async (r) => {
+    if (!r.url().startsWith(BASE) || r.status() < 400) return;
+    const line = `${r.status()} ${r.request().method()} ${r.url().slice(BASE.length)}`;
+    if (!page.allowed.has(r.status())) problems.push(line);
+    // What was refused and why, for whoever reads a failed run.
+    if (r.request().method() !== "GET") console.log(`  ${line}: ${(await r.text().catch(() => "")).slice(0, 200)}`);
+  });
 }
 
 export const test = base.extend({

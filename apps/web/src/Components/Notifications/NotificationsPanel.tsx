@@ -16,7 +16,7 @@ export default function NotificationsPanel() {
 
     const load = useCallback(() => {
         setLoading(true);
-        axios.get('/api/notifications', { params: { limit: 100, unread: filter === 'unread' ? 1 : undefined } })
+        axios.get('/api/notifications', { params: { limit: 100, scope: 'marketing', unread: filter === 'unread' ? 1 : undefined } })
             .then(r => { setItems(r.data.items ?? []); setUnread(r.data.unread_count ?? 0); })
             .catch(() => setItems([]))
             .finally(() => setLoading(false));
@@ -33,7 +33,7 @@ export default function NotificationsPanel() {
     const markAll = async () => {
         setItems(prev => prev.map(n => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })));
         setUnread(0);
-        try { await axios.post('/api/notifications/read-all'); } catch { /* ignore */ }
+        try { await axios.post('/api/notifications/read-all', { scope: 'marketing' }); } catch { /* ignore */ }
     };
 
     const open = (n: Notif) => {

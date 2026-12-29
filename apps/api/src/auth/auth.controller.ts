@@ -2,11 +2,16 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, Res } from "@
 import type { users } from "@prisma/client";
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { ApiError, parse, pick } from "../common/http";
+import { ApiError, invalid, parse, pick } from "../common/http";
 import { Cache } from "../common/redis";
+import { MediaService } from "../media/media.service";
 import { AuthService } from "./auth.service";
-import { Public, User } from "./context";
+import { mustVerify, Public, User } from "./context";
+import { refuseLeaked, strongPassword } from "./password";
 import { SessionService } from "./session.service";
+import { SignInService } from "./sign-in.service";
+import { socialLogins } from "./social.controller";
+import { TwoFactorService, WRONG_CODE } from "./two-factor.service";
 
 const email = z
   .string({ error: "The email field is required." })
@@ -18,7 +23,10 @@ const required = (name: string) => z.string({ error: `The ${name} field is requi
 /** Form posts answer `{ redirect }`; the frontend navigates there. */
 @Controller("api")
 export class AuthController {
-  constructor(private readonly auth: AuthService, private readonly sessions: SessionService, private readonly cache: Cache) {}
+  constructor(
+    private readonly auth: AuthService, private readonly sessions: SessionService, private readonly signIn: SignInService,
+    private readonly twoFactor: TwoFactorService, private readonly media: MediaService, private readonly cache: Cache,
+  ) {}
 
   @Public()
   @Post("auth/login")
@@ -27,8 +35,21 @@ export class AuthController {
     const data = parse(z.object({ email, password: required("password"), remember: z.boolean().nullish() }), body);
     await this.throttle(req, data.email);
     const user = await this.auth.login(data.email, data.password);
-    await this.sessions.start(req, res, { user_id: user.id }, data.remember ?? false);
-    return { redirect: "/dashboard" };
+    return { redirect: await this.signIn.enter(req, res, user, data.remember ?? false) };
+  }
+
+  /** The second step. Nobody is signed in before it. */
+  @Public()
+  @Post("auth/two-factor")
+  @HttpCode(200)
+  async challenge(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const data = parse(z.object({ code: z.string().max(40).nullish(), recovery_code: z.string().max(60).nullish() }), body);
+    const waiting = await this.signIn.pending(req);
+    if (!waiting) return { redirect: "/login" };
+    await this.signIn.limitCodes(waiting.user.id);
+    if (!(await this.twoFactor.check(waiting.user, data))) throw invalid({ code: WRONG_CODE });
+    await this.signIn.rightCode(waiting.user.id);
+    return { redirect: await this.signIn.open(req, res, waiting.user, waiting.remember) };
   }
 
   @Public()
@@ -48,7 +69,7 @@ export class AuthController {
     const data = parse(z.object({ email, code: required("code").regex(/^\d{6}$/, "The code field must be 6 digits.") }), body);
     await this.throttle(req, data.email);
     const { user, organizationId, password } = await this.auth.register(data.email, data.code);
-    await this.sessions.start(req, res, { user_id: user.id, organization_id: organizationId });
+    await this.signIn.open(req, res, user, true, organizationId);
     // Returned once instead of being stored in the session.
     return { redirect: "/onboarding", flash: { new_account_password: password } };
   }
@@ -71,13 +92,14 @@ export class AuthController {
       .object({
         token: required("token"),
         email,
-        password: required("password").min(8, "The password field must be at least 8 characters."),
+        password: strongPassword,
         password_confirmation: z.string().nullish(),
       })
       .refine((v) => v.password === v.password_confirmation, { path: ["password"], message: "The password field confirmation does not match." });
     const data = parse(schema, body);
     await this.throttle(req, data.email);
-    await this.auth.resetPassword(data.email, data.token, data.password);
+    await refuseLeaked(data.password);
+    await this.signIn.passwordChanged(await this.auth.resetPassword(data.email, data.token, data.password));
     return { redirect: "/login", flash: { success: "Your password has been reset." } };
   }
 
@@ -114,10 +136,14 @@ export class AuthController {
     return {
       auth: {
         user: user ? pick(user, ["id", "name", "email", "isSuperAdmin", "timezone", "show_welcome_screen", "weekly_digest", "picture_id"]) : null,
+        picture: user ? await this.media.address(user.picture_id) : null,
       },
       organization: organization ? pick(organization, ["id", "name", "subscription_tier", "subscription_expires_at", "shortlink", "suspended_at"]) : null,
       role: req.ctx.role ?? null,
       seat_paused: req.ctx.seatPaused ?? false,
+      email_unverified: mustVerify(req.ctx),
+      social_logins: user ? [] : socialLogins(),
+      two_factor: !user && (await this.signIn.pending(req)) !== null,
       flash: (session && (await this.sessions.pull<Record<string, string>>(session, "flash"))) ?? {},
       impersonating: Boolean(session?.impersonator_id),
     };

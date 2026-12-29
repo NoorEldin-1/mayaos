@@ -70,7 +70,10 @@ async function submit(url: string, data: object = {}): Promise<void> {
     }
     if (answer.redirect) fresh = true;
     await load(answer.flash);
-    if (answer.redirect) go(url === '/login' ? afterSignIn() : answer.redirect);
+    if (!answer.redirect) return;
+    // The second step keeps in mind where they were heading.
+    if (answer.redirect === '/two-factor-challenge') go(answer.redirect + window.location.search);
+    else go(answer.redirect === '/dashboard' && ['/login', '/two-factor'].includes(url) ? afterSignIn() : answer.redirect);
 }
 
 /** Where someone was heading before signing in. Only pages of this site. */
@@ -86,6 +89,9 @@ export const router = {
     },
     post: (url: string) => submit(url),
 };
+
+/** Reads the shared props again, after the person changed something every page shows. */
+export const refresh = (): Promise<void> => load().catch(() => undefined);
 
 export function usePage<T = PageProps>(): { props: T; url: string } {
     const props = useShared((s) => s.props) as T;
