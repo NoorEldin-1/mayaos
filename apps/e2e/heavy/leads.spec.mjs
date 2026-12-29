@@ -60,7 +60,12 @@ test("lead: add, refuse, find, score, write, note, convert, and an offer to an i
   await expect(panel(page, "Versions")).toContainText("Version 1");
   // No mail server here: it says so, and does not claim that it was sent.
   await button(page, "Send by email").click();
-  await expect(page.getByRole("alert").filter({ hasText: "No email is connected yet" })).toBeVisible();
+  // At night the quiet hours speak first, and a manager may go past them.
+  const anyway = button(page, "Send anyway");
+  const missing = page.getByRole("alert").filter({ hasText: "No email is connected yet" });
+  await expect(anyway.or(missing).first()).toBeVisible();
+  if (await anyway.isVisible()) await anyway.click();
+  await expect(missing).toBeVisible();
   await button(page, "Make a quote with a link").click();
   await toast(page, "ready as a draft in the Quotes tab");
   await button(page, "Create the invoice").click();

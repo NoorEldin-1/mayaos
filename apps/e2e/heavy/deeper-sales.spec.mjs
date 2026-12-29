@@ -222,7 +222,7 @@ test("a contact becomes a customer by paying, and two files of one person become
   await expect(row(page, "Nadia Farouk")).toContainText("300");
   await button(page, "Nadia Farouk").click();
   await expect(card).toContainText("Customer since");
-  await expect(panel(page, "Activity")).toContainText("Became a customer on first settled payment");
+  await expect(panel(page, "Activity")).toContainText("With the first full payment");
 
   await button(card, "Merge").click();
   await field(dialog(page), "Find the other record").fill("9998877");
