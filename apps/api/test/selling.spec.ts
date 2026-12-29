@@ -74,6 +74,19 @@ describe("Sales, finance and stock in depth", () => {
     expect((await stranger.get("/api/sales/follow-ups").expect(200)).body.contacts).toEqual([]);
   });
 
+  it("calls it today by the clock of the workspace", async () => {
+    const { b, org } = await h.signedIn();
+    // Fourteen hours ahead or eleven behind: at any moment one of them is not on the day of UTC.
+    const timezone = new Date().getUTCHours() >= 10 ? "Pacific/Kiritimati" : "Pacific/Pago_Pago";
+    await h.db.business_settings.upsert({ where: { organization_id: org.id }, create: { organization_id: org.id, timezone }, update: { timezone } });
+    const theirs = (add: number) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(Date.now() + add * 86_400_000));
+    await add(b, "contacts", { name: "Now", follow_up_on: theirs(0) });
+    await add(b, "contacts", { name: "Later", follow_up_on: theirs(1) });
+    expect((await b.get("/api/sales/follow-ups").expect(200)).body.contacts).toMatchObject([{ name: "Now" }]);
+    const { attention } = (await b.get("/api/operations/overview").expect(200)).body;
+    expect(attention.find((a: { key: string }) => a.key === "follow_ups")).toMatchObject({ count: 1 });
+  });
+
   it("imports a contact list once and merges people who are here twice", async () => {
     const { b, org } = await h.signedIn();
     const csv = "الاسم,الهاتف,email\nسارة,0100 111 2222,sara@example.com\nOmar,0111,not-an-email\n,0122,x@example.com";

@@ -32,7 +32,7 @@ export class CustomerActions implements OnModuleInit {
       defineAction({ ...read, name: "get_customer_detail", input: z.object({ customer_id: id }), run: (ctx, input) => this.customers.detail(ctx.organizationId, input.customer_id, money(ctx)) }),
       defineAction({
         ...read, name: "find_customer",
-        input: z.object({ q: z.string().max(255).optional(), query: z.string().max(255).optional(), name: z.string().max(255).optional() }),
+        input: z.object({ q: z.string().max(255).nullish(), query: z.string().max(255).nullish(), name: z.string().max(255).nullish() }),
         run: async (ctx, input) => {
           const q = (input.q ?? input.query ?? input.name ?? "").trim();
           if (!q) throw refuse("VALIDATION", "A search term is required.");

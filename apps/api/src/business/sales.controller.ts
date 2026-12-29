@@ -13,7 +13,7 @@ import { CustomersService, leadCode } from "./crm/customers.service";
 import { Events } from "./events";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
-import { Actor, addDays, FACTS, hasRole, LANGUAGE, Me, monthOf, parseCsv, round2, settingsOf, today } from "./support";
+import { Actor, addDays, FACTS, hasRole, LANGUAGE, Me, monthOf, parseCsv, round2, settingsOf, todayAt } from "./support";
 
 /** Chance of winning at each stage; the forecast multiplies by it. */
 export const CHANCE: Record<string, number> = { new: 0.1, qualified: 0.3, proposal: 0.5, negotiation: 0.7, won: 1, lost: 0 };
@@ -112,14 +112,15 @@ export class SalesController {
   @Get("follow-ups")
   async followUps(@Me() me: Actor) {
     const own = { organization_id: me.org.id };
+    const day = await todayAt(this.db, me.org.id);
     const [contacts, deals, quotes] = await Promise.all([
-      this.db.crm_contacts.findMany({ where: { ...own, follow_up_on: { lte: today() } }, orderBy: { follow_up_on: "asc" }, take: 100, select: { id: true, name: true, company: true, phone: true, follow_up_on: true } }),
+      this.db.crm_contacts.findMany({ where: { ...own, follow_up_on: { lte: day } }, orderBy: { follow_up_on: "asc" }, take: 100, select: { id: true, name: true, company: true, phone: true, follow_up_on: true } }),
       this.db.crm_deals.findMany({ where: { ...own, stage: { notIn: ["won", "lost"] } }, orderBy: { updated_at: "asc" }, take: 500, select: { id: true, title: true, stage: true, value: true, expected_close: true, updated_at: true } }),
       this.db.sales_quotes.findMany({ where: { ...own, status: "sent" }, orderBy: { valid_until: "asc" }, take: 100, select: { id: true, number: true, title: true, customer_name: true, valid_until: true, viewed_at: true, total: true, currency: true } }),
     ]);
     const talked = new Map((await this.db.crm_activities.groupBy({ by: ["deal_id"], where: { ...own, deal_id: { in: deals.map((d) => d.id) } }, _max: { created_at: true } })).map((a) => [a.deal_id, a._max.created_at!]));
     const touched = deals.map((d) => ({ ...d, last: new Date(Math.max(d.updated_at.getTime(), talked.get(d.id)?.getTime() ?? 0)) }));
-    const late = touched.filter((d) => d.expected_close && d.expected_close < today());
+    const late = touched.filter((d) => d.expected_close && d.expected_close < day);
     return { contacts, late, quiet: touched.filter((d) => d.last < addDays(new Date(), -14) && !late.includes(d)), quotes };
   }
 
@@ -230,7 +231,7 @@ export class SalesController {
   @HttpCode(200)
   async send(@Param("id") id: string, @Me() me: Actor) {
     const quote = await this.records.own(resource("quotes"), id, me);
-    if (quote.status === "draft" && quote.valid_until < today()) throw new ApiError(422, "The quote ends before today. Change its date first.");
+    if (quote.status === "draft" && quote.valid_until < (await todayAt(this.db, me.org.id))) throw new ApiError(422, "The quote ends before today. Change its date first.");
     const { count } = await this.db.sales_quotes.updateMany({ where: { id, status: "draft" }, data: { status: "sent", slug: quote.slug ?? randomString(24) } });
     if (count) {
       await this.events.record(me.org.id, me.user.id, "quote_sent", "quotes", id, `#${quote.number}`);

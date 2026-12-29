@@ -44,6 +44,9 @@ export async function settingsOf(db: Pick<Db, "business_settings">, organization
   return db.business_settings.findUniqueOrThrow({ where });
 }
 
+/** Today where the workspace is: shortly after midnight in Cairo it is still yesterday in UTC. */
+export const todayAt = async (db: Pick<Db, "business_settings">, organizationId: string): Promise<Date> => zonedDay(new Date(), (await settingsOf(db, organizationId)).timezone);
+
 /** For pages without a sign-in. The address itself is not stored. */
 export async function limitVisitor(cache: Cache, req: Request, what: string, max: number, seconds = 3600): Promise<void> {
   if ((await cache.hit(`visitor:${what}:${sha256(req.ip ?? "").slice(0, 24)}`, seconds)) > max) throw new ApiError(429, "Too many attempts. Please try again later.");

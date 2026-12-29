@@ -7,7 +7,7 @@ import { BillingService } from "./billing.service";
 import { Events } from "./events";
 import { ADMIN_METRICS, MEASURES, METRICS, Metric } from "./measures";
 import { ReputationService } from "./reputation.service";
-import { Actor, addDays, hasRole, isoDay, today, zonedDay } from "./support";
+import { Actor, addDays, hasRole, isoDay, todayAt, zonedDay } from "./support";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const table = (db: unknown, model: string) => (db as Record<string, any>)[model]; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -52,7 +52,7 @@ export class OperationsService {
   /** Everything that waits for a person, from every section this person may see. */
   async overview(me: Actor) {
     const own = { organization_id: me.org.id };
-    const items = await Promise.all(this.items(me).map(async (i) => ({ key: i.key, section: i.section, href: i.href, level: i.level, count: await i.count() })));
+    const items = await Promise.all((await this.items(me)).map(async (i) => ({ key: i.key, section: i.section, href: i.href, level: i.level, count: await i.count() })));
     const attention = items.filter((i) => i.count > 0).sort((a, b) => a.level.localeCompare(b.level));
     const [automations, runs, queued, health] = await Promise.all([
       this.db.automations.count({ where: { ...own, active: true } }),
@@ -65,7 +65,7 @@ export class OperationsService {
 
   /** The first rows behind one line of the list. */
   async waiting(me: Actor, key: string): Promise<Waiting[]> {
-    return found(this.items(me).find((i) => i.key === key)).rows();
+    return found((await this.items(me)).find((i) => i.key === key)).rows();
   }
 
   /** From 100, less for each thing that waits. The list of what waits is the whole explanation. */
@@ -80,9 +80,10 @@ export class OperationsService {
     );
   }
 
-  private items(me: Actor): Item[] {
+  private async items(me: Actor): Promise<Item[]> {
     const own = { organization_id: me.org.id };
     const now = new Date();
+    const day = await todayAt(this.db, me.org.id);
     const admin = hasRole(me.role, "ADMIN");
     const week = addDays(now, -7);
     const of = (key: string, section: string, href: string, level: Item["level"], model: string, where: Row, label: (r: Row) => string, at: string): Item => ({
@@ -99,13 +100,13 @@ export class OperationsService {
       of("tasks_late", "time", "/time#tasks", "medium", "work_tasks", { status: { not: "done" }, due_at: { lt: now }, ...(admin ? {} : { OR: [{ assignee_id: me.user.id }, { assignee_id: null }] }) }, (r) => r.title, "due_at"),
       of("messages_unread", "inbox", "/inbox", "medium", "conversations", { unread_count: { gt: 0 } }, (r) => [r.contact_name, r.last_message_preview].filter(Boolean).join(": ") || r.channel, "last_message_at"),
       listed("stock_low", "products", "/products", "medium", () => this.lowStock(me.org.id)),
-      of("invoices_late", "finance", "/finance#invoices", "high", "finance_invoices", { status: "sent", due_on: { lt: today() } }, (r) => `#${r.number} ${r.customer_name}`, "due_on"),
+      of("invoices_late", "finance", "/finance#invoices", "high", "finance_invoices", { status: "sent", due_on: { lt: day } }, (r) => `#${r.number} ${r.customer_name}`, "due_on"),
       listed("budgets_over", "finance", "/finance#budgets", "medium", async () => (await this.billing.budgets(me.org.id)).filter((b) => b.spent > b.amount).map((b) => ({ id: b.id, label: `${b.category}: ${b.spent} / ${b.amount}`, at: null })), true),
-      { ...of("purchases_late", "products", "/products#purchases", "medium", "purchase_orders", { status: "ordered", expected_on: { lt: today() } }, (r) => `#${r.number}`, "expected_on"), admin: true },
-      of("follow_ups", "sales", "/sales#follow-up", "medium", "crm_contacts", { follow_up_on: { lte: today() } }, (r) => r.name, "follow_up_on"),
-      of("contracts_ending", "legal", "/legal-advisor", "medium", "legal_documents", { status: "active", ends_on: { gte: today(), lte: addDays(now, 30) } }, (r) => r.title, "ends_on"),
-      of("obligations_due", "legal", "/legal-advisor#dates", "medium", "legal_obligations", { done: false, due_on: { lte: addDays(today(), 7) } }, (r) => r.title, "due_on"),
-      of("papers_ending", "hr", "/hr#papers", "medium", "hr_papers", { expires_on: { lte: addDays(today(), 30) } }, (r) => r.title, "expires_on"),
+      { ...of("purchases_late", "products", "/products#purchases", "medium", "purchase_orders", { status: "ordered", expected_on: { lt: day } }, (r) => `#${r.number}`, "expected_on"), admin: true },
+      of("follow_ups", "sales", "/sales#follow-up", "medium", "crm_contacts", { follow_up_on: { lte: day } }, (r) => r.name, "follow_up_on"),
+      of("contracts_ending", "legal", "/legal-advisor", "medium", "legal_documents", { status: "active", ends_on: { gte: day, lte: addDays(day, 30) } }, (r) => r.title, "ends_on"),
+      of("obligations_due", "legal", "/legal-advisor#dates", "medium", "legal_obligations", { done: false, due_on: { lte: addDays(day, 7) } }, (r) => r.title, "due_on"),
+      of("papers_ending", "hr", "/hr#papers", "medium", "hr_papers", { expires_on: { lte: addDays(day, 30) } }, (r) => r.title, "expires_on"),
       of("appointments_soon", "calls", "/call-center#appointments", "medium", "appointments", { status: "booked", starts_at: { gte: now, lte: addDays(now, 1) } }, (r) => r.name, "starts_at"),
       of("sites_down", "website", "/website#watch", "high", "site_monitors", { down_since: { not: null } }, (r) => r.url, "down_since"),
       of("leaves_waiting", "hr", "/hr#leaves", "medium", "hr_leaves", { status: "pending" }, (r) => r.reason || r.kind, "from_date"),
@@ -155,7 +156,7 @@ export class OperationsService {
         const me = { org: { id: s.organization_id }, user: { id: "" }, role: "ADMIN" } as unknown as Actor;
         const said = (await this.week(me, now)).filter((m) => m.now > 0).map((m) => `${TOLD[m.metric]}: ${m.now}`);
         if (!said.length) continue;
-        const waiting = (await Promise.all(this.items(me).map((i) => i.count()))).filter(Boolean).length;
+        const waiting = (await Promise.all((await this.items(me)).map((i) => i.count()))).filter(Boolean).length;
         await this.events.tellAdmins(s.organization_id, "weekly_digest", `Last week. ${said.join(", ")}.${waiting ? ` ${waiting} kinds of work are waiting.` : ""}`, "/operations-hub#week");
       } catch (e) {
         this.log.error(`digest ${s.organization_id}: ${(e as Error).message}`);
