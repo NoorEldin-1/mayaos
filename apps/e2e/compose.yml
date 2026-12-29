@@ -6,6 +6,10 @@ x-app: &app
     REDIS_URL: redis://redis:6379
     APP_KEY: 0123456789abcdef0123456789abcdef
     APP_URL: http://localhost:3000
+    # A stand-in that costs nothing: fake-ai.js
+    OPENAI_BASE_URL: http://ai:4010/v1
+    OPENAI_API_KEY: test
+    OPENAI_MODEL: gpt-4o-mini
   depends_on:
     db: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -17,6 +21,10 @@ services:
   redis:
     image: redis:7
     healthcheck: { test: redis-cli ping, interval: 2s, retries: 30 }
+  ai:
+    image: maya-api
+    command: node /fake-ai.js
+    volumes: ['./fake-ai.js:/fake-ai.js:ro']
   api:
     <<: *app
     healthcheck:

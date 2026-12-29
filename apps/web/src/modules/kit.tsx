@@ -306,13 +306,13 @@ const toApi = (field: Field, value: unknown): unknown => {
 };
 
 /** People of the workspace, or the rows of another section. */
-export function Picker({ from, value, onChange, id, required, filter }: { from: string; value: string; onChange: (value: string, row?: Row) => void; id?: string; required?: boolean; filter?: (row: Row) => boolean }) {
+export function Picker({ from, value, onChange, id, label, required, filter }: { from: string; value: string; onChange: (value: string, row?: Row) => void; id?: string; label?: string; required?: boolean; filter?: (row: Row) => boolean }) {
     const { tr } = useWords();
     const { data } = useApi<Row>(from === 'member' ? '/api/team' : `/api/records/${from}?all=1`);
     const rows: Row[] = from === 'member' ? (data?.members ?? []).filter((m: Row) => !m.disabled).map((m: Row) => m.user) : (data?.data ?? []);
     const shown = filter ? rows.filter((r) => filter(r) || r.id === value) : rows;
     return (
-        <select id={id} required={required} value={value} onChange={(e) => onChange(e.target.value, rows.find((r) => r.id === e.target.value))} className={cn(inputClass, 'h-10')}>
+        <select id={id} aria-label={label} required={required} value={value} onChange={(e) => onChange(e.target.value, rows.find((r) => r.id === e.target.value))} className={cn(inputClass, 'h-10')}>
             <option value="">{data ? tr('None', 'بدون') : tr('Loading…', 'جارٍ التحميل…')}</option>
             {/* Keeps the choice until the list arrives. */}
             {value && !rows.some((r) => r.id === value) && <option value={value}>…</option>}

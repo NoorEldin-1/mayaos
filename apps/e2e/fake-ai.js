@@ -1,0 +1,69 @@
+// Stands in for the AI service in tests: answers at once, costs nothing, and says the same thing every time.
+const { createServer } = require("node:http");
+
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } };
+
+/** [words of the instructions, answer made from the data] */
+const ANSWERS = [
+  ["You coach a salesperson", (d) => ({ next_step: `Call about ${d.deal.title}`, why: `The deal is at ${d.deal.stage}`, message: `Hello ${d.contact?.name ?? "there"}, shall we talk tomorrow?` })],
+  ["Write a job description", (d) => `We are looking for a ${d.title}. Notes: ${d.notes ?? "none"}`],
+  ["compare a CV with a job", (d) => ({ score: 82, summary: `Fits ${d.job.title}`, strengths: ["Five years in shops"], gaps: ["No stock experience"], questions: ["How do you handle a long queue?"] })],
+  ["You draft business documents", (d) => `1. Parties: ${d.first_party} and ${d.second_party ?? "[second party]"}.\n2. Terms: ${d.terms}\n3. Start: [start date]`],
+  ["You review a contract", (d, raw) => ({ summary: `Read ${raw.length} letters`, risks: [{ level: "high", clause: "1.", problem: "No end date", suggestion: "Ask for an end date" }, { level: "low", clause: "", problem: "No contact person", suggestion: "" }], missing: ["Termination"], dates: ["Renewal in a year"] })],
+  ["Write a public reply", (d) => `Thank you ${d.author ?? "friend"}, we read every word.`],
+  ["next reply of a support agent", (d) => `Hello ${d.ticket.customer ?? "there"}, about "${d.ticket.subject}": ${d.articles[0]?.body ?? "a colleague will check"}`],
+  ["You read customer feedback", (d) => ({ summary: `${d.length} opinions read`, actions: [{ title: "Deliver on time", why: "Several people waited" }] })],
+  ["Classify customer texts", (d) => ({ items: d.map((x) => ({ i: x.i, sentiment: /late|cold|rude|متأخر/i.test(x.text) ? "negative" : /best|love|great|ممتاز/i.test(x.text) ? "positive" : "neutral", topic: /deliver|late|متأخر/i.test(x.text) ? "delivery" : "coffee" })) })],
+  ["You answer the phone", phone],
+  ["Summarize a phone call", (d) => { const all = d.filter((t) => t.from === "caller").map((t) => t.text).join(" "); return { summary: `Caller said: ${all.slice(0, 120)}`, wants: /broken|مكسور/i.test(all) ? "help" : "buy" }; }],
+  ["Read a web page and classify", (d) => ({ business: `A site named ${d.title}`, category: "Example", audience: "Everyone", improvements: ["Add a phone number", "Write a description"] })],
+  ["one-page website", (d) => ({ title: `${d.business.name} page`, tagline: "Fresh every week", cta: "Ask us", sections: [{ heading: "What we do", body: d.brief, items: ["Beans", "Training"] }, { heading: "Where we are", body: "Downtown", items: [] }] })],
+  ["You write short texts for a business", (d) => `Written for you: ${d.task}`],
+];
+
+function phone(d) {
+  const text = d.conversation.at(-1).text;
+  const number = /\+?\d[\d ]{7,}\d/.exec(text)?.[0].replace(/ /g, "") ?? null;
+  const name = /(?:my name is|اسمي) (\S+)/i.exec(text)?.[1] ?? null;
+  const product = d.products.find((p) => text.toLowerCase().includes(p.name.toLowerCase()));
+  if (/person|موظف/i.test(text)) return { reply: "I will pass you to a person.", action: "transfer", name, phone: number, email: null };
+  if (/bye|مع السلامة/i.test(text)) return { reply: "Goodbye, thank you.", action: "end", name, phone: number, email: null };
+  return { reply: product ? `${product.name} costs ${product.price}.` : number ? `Thank you ${name}, we will call ${number}.` : "What is your name and number?", action: "continue", name, phone: number, email: null };
+}
+
+/** Looks things up with the tools first, the way the real model is told to. */
+function agent(messages) {
+  const at = messages.findLastIndex((m) => m.role === "user");
+  const asked = messages[at].content;
+  const results = messages.slice(at + 1).filter((m) => m.role === "tool").map((m) => parse(m.content));
+  const call = (name, args) => ({ role: "assistant", content: null, tool_calls: [{ id: `call_${results.length}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
+  const say = (content) => ({ role: "assistant", content });
+  const [first, last] = [results[0], results.at(-1)];
+  if (last?.error) return say(`I could not do that: ${last.error}`);
+  const propose = (args) => (last?.status ? say("Please confirm this change.") : call("propose_action", args));
+  let m;
+  if ((m = /add a task to (.+)/i.exec(asked))) return propose({ action: "create", resource: "tasks", data: { title: m[1], priority: "high" } });
+  if ((m = /add an expense of (\d+) for (\w+)/i.exec(asked))) return propose({ action: "create", resource: "expenses", data: { spent_on: new Date().toISOString().slice(0, 10), category: m[2], amount: Number(m[1]) } });
+  if ((m = /mark the task (.+) as done/i.exec(asked))) return first ? propose({ action: "update", resource: "tasks", id: first.rows[0].id, data: { status: "done" } }) : call("find_records", { resource: "tasks", query: m[1] });
+  if ((m = /draft post about (.+)/i.exec(asked))) return propose({ action: "draft_post", resource: "", data: { content: `A post about ${m[1]}` } });
+  if ((m = /how many (\w+)/i.exec(asked))) return first ? say(`You have ${first.total} ${m[1]}.`) : call("find_records", { resource: m[1] });
+  if (/attention/i.test(asked)) return first ? say(`Waiting for you: ${first.attention.map((a) => `${a.key} ${a.count}`).join(", ") || "nothing"}.`) : call("overview", {});
+  return say(`You said: ${asked}`);
+}
+
+createServer((req, res) => {
+  let body = "";
+  req.on("data", (c) => (body += c)).on("end", () => {
+    const send = (status, json) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(json));
+    const { model, messages = [], tools } = parse(body);
+    // The word that makes the service fail, to see how the screens take it.
+    if (body.includes("AI-BREAKS")) return send(500, { error: { message: "The model is overloaded" } });
+    if (req.url.includes("/images")) return send(200, { data: [{ b64_json: PNG }], usage: { input_tokens: 10, output_tokens: 100 } });
+    const [system, user] = [messages[0]?.content ?? "", messages.at(-1)?.content ?? ""];
+    const answer = ANSWERS.find(([words]) => system.includes(words));
+    const content = tools ? null : answer ? answer[1](parse(user), user) : "OK";
+    const message = tools ? agent(messages) : { role: "assistant", content: typeof content === "string" ? content : JSON.stringify(content) };
+    send(200, { model, choices: [{ message }], usage: { prompt_tokens: 1000, completion_tokens: 500 } });
+  });
+}).listen(4010);

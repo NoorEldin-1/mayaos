@@ -18,7 +18,7 @@ export function Lines({ value, onChange, products }: { value: Row[] | ''; onChan
                 <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-carbon-50 p-2">
                     <div className="w-full">
                         {products
-                            ? <Picker from="products" required value={r.product_id} filter={(p) => p.active} onChange={(id, p) => set(i, { product_id: id, price: p?.price ?? '' })} />
+                            ? <Picker from="products" label={tr('Product', 'المنتج')} required value={r.product_id} filter={(p) => p.active} onChange={(id, p) => set(i, { product_id: id, price: p?.price ?? '' })} />
                             : <input required dir="auto" aria-label={tr('Description', 'الوصف')} placeholder={tr('Description', 'الوصف')} value={r.description} onChange={(e) => set(i, { description: e.target.value })} className={cn(inputClass, 'h-10')} />}
                     </div>
                     <input required type="number" min={products ? 1 : 0.01} step={products ? 1 : 'any'} aria-label={tr('Quantity', 'الكمية')} placeholder={tr('Quantity', 'الكمية')} value={r.quantity} onChange={(e) => set(i, { quantity: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-16')} />

@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { API } from "../ai/ai.service";
 import { aiMeter } from "../common/ai-scope";
 import { ApiError } from "../common/http";
 import { env, postJson } from "../integrations/meta/graph";
@@ -41,7 +42,7 @@ export async function draftCampaign<T extends z.ZodType>({ system, schema }: Bri
 
 async function draftWithOpenAi<T extends z.ZodType>(system: string, schema: T, brief: string): Promise<z.infer<T>> {
   const { $schema: _, ...shape } = z.toJSONSchema(schema);
-  const res = await postJson(env("OPENAI_API_KEY"), "https://api.openai.com/v1/chat/completions", {
+  const res = await postJson(env("OPENAI_API_KEY"), `${API}/chat/completions`, {
     model: env("OPENAI_MODEL") || "gpt-5.4-mini",
     messages: [{ role: "system", content: system }, { role: "user", content: brief }],
     response_format: { type: "json_schema", json_schema: { name: "campaign", strict: true, schema: shape } },

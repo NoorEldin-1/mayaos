@@ -28,6 +28,29 @@ async function main() {
     },
   });
   await business(org, user);
+  await heavy();
+}
+
+/** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
+async function heavy() {
+  const password = hashSync("correct-horse", 6);
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini"]) {
+    const org = await db.organizations.create({ data: { name: `Studio ${key}` } });
+    for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"]]) {
+      const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false } });
+      await db.user_organizations.create({ data: { user_id: user.id, organization_id: org.id, role } });
+    }
+    if (key !== "office") await db.business_settings.create({ data: { organization_id: org.id, currency: "EGP", tax_rate: 14 } });
+    const card = (identifier, provider) => db.integrations.create({ data: { id: `c${key}${identifier}`, identifier, name: `Page ${key}`, username: key, organization_id: org.id, provider_identifier: provider } });
+    await card("facebook", `fb-${key}`);
+    const whatsapp = await card("whatsapp", `wa-${key}`);
+    await db.conversations.create({
+      data: {
+        organization_id: org.id, integration_id: whatsapp.id, channel: "whatsapp", contact_id: "201055500011", contact_name: "Mona Adel", last_message_at: hours(-1), last_message_preview: "The delivery was late again", window_expires_at: hours(20),
+        messages: { create: { organization_id: org.id, direction: "in", type: "text", body: "The delivery was late again, please help", status: "received", sent_at: hours(-1) } },
+      },
+    });
+  }
 }
 
 /** A little of everything, so that no section is shown empty. */

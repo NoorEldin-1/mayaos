@@ -1,0 +1,123 @@
+// The same work in Arabic on a small phone: nothing may be cut off, hidden or left in English.
+import { button, dialog, expect, field, fill, go, PHONE, row, test, toast } from "./kit.mjs";
+
+const start = (open) => open("mini", { ...PHONE, lang: "ar" });
+const fits = async (page, name) => {
+  await page.screenshot({ path: `screens/phone-ar-${name}.jpg`, type: "jpeg", quality: 60 });
+  const wide = await page.evaluate(() => {
+    const d = document.querySelector('[role="dialog"]');
+    return [document.documentElement, ...(d ? [d, d.lastElementChild] : [])].map((e) => e.scrollWidth - e.clientWidth);
+  });
+  expect(Math.max(...wide), `${name} is wider than the phone`).toBeLessThanOrEqual(1);
+};
+const send = async (page, values, error) => {
+  const d = dialog(page);
+  await fill(d, values);
+  await d.locator('button[type="submit"]').click();
+  if (error) await expect(d).toContainText(error);
+  else await expect(d).toBeHidden();
+};
+
+test("sales", async ({ open }) => {
+  const page = await start(open);
+  await go(page, "/sales#contacts");
+  await button(page, "إضافة عميل").first().click();
+  await fits(page, "contact-form");
+  page.allowed.add(422);
+  await send(page, { "الاسم": "شركة النيل للتجارة والتوزيع والخدمات اللوجستية المتكاملة", "البريد الإلكتروني": "a@b" }, "اكتب بريدًا إلكترونيًا صحيحًا.");
+  await send(page, { "البريد الإلكتروني": "very.long.address.of.a.customer@subdomain.example.com", "الهاتف": "+20 100 111 2222" });
+  await expect(row(page, "شركة النيل")).toBeVisible();
+  await fits(page, "contacts");
+  await button(page, "شركة النيل للتجارة والتوزيع والخدمات اللوجستية المتكاملة").click();
+  await fits(page, "contact");
+  await go(page, "/sales");
+  await button(page, "إضافة صفقة").click();
+  await send(page, { "الصفقة": "توريد القهوة الشهري لكل الفروع", "القيمة": "125000.75" });
+  await fits(page, "pipeline");
+  await button(page, "توريد القهوة الشهري لكل الفروع").click();
+  await button(page, "اقترح الخطوة التالية").click();
+  await expect(page.getByText("Call about توريد القهوة الشهري لكل الفروع")).toBeVisible();
+  await fits(page, "deal");
+});
+
+test("products, an order and its invoice", async ({ open }) => {
+  const page = await start(open);
+  await go(page, "/products");
+  await button(page, "إضافة منتج").first().click();
+  await fits(page, "product-form");
+  await send(page, { "الاسم": "بن أرابيكا", "السعر": "650" });
+  await go(page, "/products#stock");
+  await button(page, "حركة مخزون").click();
+  await send(page, { "المنتج": "بن أرابيكا", "الكمية": "3" });
+  await fits(page, "stock");
+  await go(page, "/products#orders");
+  await button(page, "طلب جديد").first().click();
+  await field(dialog(page), "المنتج").selectOption({ label: "بن أرابيكا" });
+  await button(dialog(page), "إضافة بند").click();
+  await fits(page, "order-form");
+  await field(dialog(page), "حذف البند").nth(1).click();
+  await send(page, { "الكمية": "9", "العميل": "شركة النيل للتجارة والتوزيع والخدمات اللوجستية المتكاملة" });
+  page.allowed.add(422);
+  await button(page, "تأكيد").click();
+  await toast(page, "المخزون لا يكفي من بن أرابيكا: المتاح 3 والمطلوب 9.");
+  await button(page, "#1").click();
+  await send(page, { "الكمية": "2" });
+  await button(page, "تأكيد").click();
+  await expect(row(page, "#1")).toContainText("مؤكد");
+  await fits(page, "orders");
+  await page.getByRole("button", { name: /فاتورة/ }).click();
+  await page.waitForURL("**/finance#invoices");
+  await button(page, "#1").click();
+  await expect(page.locator("#invoice")).toContainText("1,482");
+  await fits(page, "invoice");
+});
+
+test("a ticket, an automation, a page, a shift and the agent", async ({ open }) => {
+  const page = await start(open);
+  await go(page, "/support");
+  await button(page, "فتح تذكرة").first().click();
+  await fits(page, "ticket-form");
+  await dialog(page).locator("input").first().fill("الطلب متأخر");
+  await dialog(page).locator('button[type="submit"]').click();
+  await expect(dialog(page)).toBeHidden();
+  await fits(page, "ticket");
+  await go(page, "/smart-automations");
+  await page.getByRole("button", { name: /^منشور أسبوعي/ }).click();
+  await fits(page, "automation");
+  await go(page, "/website#pages");
+  await button(page, "إنشاء صفحة").first().click();
+  await dialog(page).locator("textarea").fill("محمصة قهوة للمكاتب في القاهرة");
+  await dialog(page).locator('button[type="submit"]').click();
+  await expect(dialog(page)).toBeHidden();
+  await fits(page, "page-editor");
+  await button(page, "نشر").click();
+  const url = await page.getByRole("link", { name: /\/s\// }).first().getAttribute("href");
+  const visitor = await open(null, { ...PHONE, lang: "ar" });
+  await visitor.goto(url);
+  await expect(visitor.getByRole("heading", { level: 1 })).toBeVisible();
+  await fits(visitor, "public-page");
+  await go(page, "/hr");
+  await button(page, "إضافة موظف").first().click();
+  await fits(page, "employee-form");
+  await dialog(page).locator("input").first().fill("علي حسن");
+  await dialog(page).locator('button[type="submit"]').click();
+  await expect(dialog(page)).toBeHidden();
+  await go(page, "/time#shifts");
+  await button(page, "إضافة وردية").click();
+  await fits(page, "shift-form");
+  await go(page, "/ai-agent");
+  await page.locator("main textarea").fill("كم عميل لدينا؟");
+  await button(page, "إرسال").click();
+  await expect(page.getByText("You said: كم عميل لدينا؟")).toBeVisible();
+  await fits(page, "agent");
+});
+
+test("the menu opens every section", async ({ open }) => {
+  const page = await start(open);
+  for (const name of ["مركز العمليات", "المالية", "الاستهلاك", "الوكيل الذكي"]) {
+    await go(page, "/dashboard");
+    await page.locator("header button").filter({ has: page.locator("svg.lucide-menu") }).click();
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  }
+});

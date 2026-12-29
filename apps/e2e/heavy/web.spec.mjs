@@ -1,0 +1,186 @@
+import { button, expect, field, fill, go, panel, remove, row, submit, test, toast } from "./kit.mjs";
+
+test("calls: turn on, greeting, a visitor asks and leaves a number, then a lead", async ({ open }) => {
+  const page = await open("web");
+  await go(page, "/products");
+  await button(page, "Add a product").first().click();
+  await submit(page, { Name: "Latte", Price: "80" });
+  await go(page, "/call-center");
+  await expect(page.getByText("No calls yet.")).toBeVisible();
+  await page.getByRole("tab", { name: "Setup" }).click();
+  await button(page, "Start taking calls").click();
+  const link = page.getByRole("link", { name: /\/call\// });
+  const url = await link.getAttribute("href");
+  await fill(page, { Greeting: "Hello from the web studio", "About the business": "Open from 9 to 5", Instructions: "Ask for the city", "Number for a person": "+20 111 222 3333" });
+  await button(page, "Save").click();
+  await toast(page, "Saved.");
+  await page.reload();
+  await expect(field(page, "Greeting")).toHaveValue("Hello from the web studio");
+
+  const visitor = await open(null);
+  await visitor.goto(url);
+  const say = async (text, answer) => {
+    await visitor.getByLabel("Write instead of speaking").fill(text);
+    await button(visitor, "Send").click();
+    await expect(visitor.getByText(answer)).toBeVisible();
+  };
+  await button(visitor, "Start the call").click();
+  await expect(visitor.getByText("Hello from the web studio")).toBeVisible();
+  await say("How much is the latte?", "Latte costs 80.");
+  await say("my name is Omar and my number is +20 100 555 6666", "Thank you Omar, we will call +201005556666.");
+  await say("bye", "Goodbye, thank you.");
+  await expect(visitor.getByText("The call has ended. Thank you.")).toBeVisible();
+
+  await button(visitor, "Call again").click();
+  await say("I want a person", "I will pass you to a person.");
+  await expect(visitor.getByRole("link", { name: "+20 111 222 3333" })).toHaveAttribute("href", "tel:+20 111 222 3333");
+
+  await button(visitor, "Call again").click();
+  await expect(button(visitor, "End call")).toBeVisible();
+  await button(visitor, "End call").click();
+  await expect(visitor.getByText("The call has ended. Thank you.")).toBeVisible();
+
+  // Closing the page in the middle ends the call too.
+  await button(visitor, "Call again").click();
+  await say("my machine is broken", "What is your name and number?");
+  await visitor.goto("about:blank");
+
+  await go(page, "/call-center");
+  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await expect(row(page, "Omar")).toContainText("New lead");
+  await expect(row(page, "Asked for a person")).toBeVisible();
+  await expect(row(page, "Hung up")).toBeVisible();
+  await expect(async () => { await page.reload(); await expect(row(page, "my machine is broken")).toContainText("Answered", { timeout: 2000 }); }).toPass({ timeout: 20_000 });
+  await page.getByRole("combobox", { name: "Result" }).selectOption({ label: "New lead" });
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await button(page, "Omar").click();
+  await expect(panel(page, "What was said")).toContainText("How much is the latte?");
+  await page.getByRole("link", { name: "Open contacts" }).click();
+  await expect(row(page, "Omar")).toContainText("+201005556666");
+  await go(page, "/support");
+  // One from the caller who wanted a person, one from the broken machine.
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+
+  await go(page, "/call-center");
+  await remove(page, "Delete Omar");
+  await expect(page.locator("tbody tr")).toHaveCount(3);
+  await page.getByRole("tab", { name: "Setup" }).click();
+  await button(page, "Stop taking calls").click();
+  await expect(link).toHaveCount(0);
+  visitor.allowed.add(404);
+  await visitor.goto(url);
+  await expect(visitor.getByText("This page is not available.")).toBeVisible();
+});
+
+test("website check: a real page, a second one, and wrong addresses", async ({ open }) => {
+  const page = await open("web");
+  await go(page, "/website");
+  const check = async (address) => {
+    await page.getByLabel("Website address").fill(address);
+    await button(page, "Check").click();
+  };
+  page.allowed.add(422);
+  await check("nothing-here.invalid");
+  await toast(page, "Cannot resolve host");
+  // The server must not be used to look inside its own network.
+  await check("http://127.0.0.1:4000");
+  await toast(page, "private/reserved");
+  await check("example.com");
+  await expect(panel(page, "What we found")).toContainText("https://example.com/", { timeout: 40_000 });
+  await expect(panel(page, "What we found")).toContainText("Add a meta description");
+  await expect(panel(page, "The business")).toContainText("A site named Example Domain");
+  await check("https://example.org");
+  await expect(panel(page, "Earlier checks")).toContainText("example.org", { timeout: 40_000 });
+  await panel(page, "Earlier checks").getByRole("button", { name: /example\.com/ }).click();
+  await expect(panel(page, "What we found")).toContainText("https://example.com/");
+});
+
+test("pages: write, edit everything, publish, a visitor becomes a lead, take down, delete", async ({ open }) => {
+  const page = await open("web");
+  await go(page, "/website#pages");
+  await button(page, "Create a page").first().click();
+  page.allowed.add(422);
+  await submit(page, { "Describe the business and what the page is for": "Short" }, { error: "Describe the business in a sentence or two." });
+  await submit(page, { "Describe the business and what the page is for": "A coffee roaster for offices" });
+  await page.locator("label").filter({ hasText: /^Title/ }).locator("input").fill("Web Coffee");
+  await page.locator("label").filter({ hasText: "Line under the title" }).locator("textarea").fill("Roasted today");
+  await page.getByLabel("Section title").first().fill("What we roast");
+  await page.getByLabel("List, one per line").first().fill("Beans\nMachines\n");
+  await button(page, "Remove section").nth(1).click();
+  await button(page, "Add a section").click();
+  await page.getByLabel("Section title").nth(1).fill("Visit us");
+  await page.getByLabel("Section text").nth(1).fill("Every day");
+  await page.locator("label").filter({ hasText: "Button text" }).locator("input").fill("Get a sample");
+  await button(page, "Publish").click();
+  await toast(page, "Saved.");
+  const url = await page.getByRole("link", { name: /\/s\// }).first().getAttribute("href");
+
+  const visitor = await open(null);
+  await visitor.goto(url);
+  for (const text of ["Web Coffee", "Roasted today", "What we roast", "Machines", "Visit us", "Every day"]) await expect(visitor.getByText(text, { exact: true }).first()).toBeVisible();
+  await expect(visitor.getByText("Downtown")).toHaveCount(0);
+  await visitor.getByRole("link", { name: "Get a sample" }).click();
+  visitor.allowed.add(422);
+  await fill(visitor, { Name: "Visitor One" });
+  await button(visitor, "Send").click();
+  await expect(visitor.getByText("Write an email or a phone number.")).toBeVisible();
+  await fill(visitor, { Phone: "01000000000", Message: "Two kilos" });
+  await button(visitor, "Send").click();
+  await expect(visitor.getByText("Thank you. We will contact you soon.")).toBeVisible();
+
+  await page.getByLabel("Contact form (answers become leads in Sales)").uncheck();
+  await button(page, "Save").click();
+  await visitor.reload();
+  await expect(visitor.getByText("Web Coffee").first()).toBeVisible();
+  await expect(button(visitor, "Send")).toHaveCount(0);
+  await button(page, "Take it down").click();
+  await expect(button(page, "Publish")).toBeVisible();
+  visitor.allowed.add(404);
+  await visitor.reload();
+  await expect(visitor.getByText("This page is not available.")).toBeVisible();
+  await button(page, "Back").click();
+  await expect(row(page, "Web Coffee")).toContainText("Draft");
+  await button(page, "Web Coffee").click();
+  await expect(page.getByLabel("Section title").nth(1)).toHaveValue("Visit us");
+  await button(page, "Back").click();
+  await remove(page, "Delete Web Coffee");
+  await go(page, "/sales#contacts");
+  await expect(row(page, "Visitor One")).toContainText("Website");
+});
+
+test("google score: tick the profile, measure, and see the parts add up", async ({ open }) => {
+  const page = await open("web");
+  await go(page, "/google-scoring");
+  await page.getByLabel("I own the profile on Google").check();
+  await expect(page.getByLabel("Phone number")).toBeEnabled();
+  await page.getByLabel("Phone number").check();
+  await expect(page.getByLabel("Phone number")).toBeEnabled();
+  await page.reload();
+  await expect(page.getByLabel("I own the profile on Google")).toBeChecked();
+  await expect(page.getByLabel("Phone number")).toBeChecked();
+  await go(page, "/reputation-intelligence#reviews");
+  await button(page, "Add a review").first().click();
+  await submit(page, { "Stars (1–5)": "5", "What they wrote": "Best place" });
+  await go(page, "/google-scoring");
+  await page.getByLabel("Website address").fill("example.com");
+  await button(page, "Measure").click();
+  // One review of 5 stars: 60 + 1/20 of 25 = 61. Two of nine ticks: 22.
+  const part = (name) => page.locator("li").filter({ hasText: name });
+  await expect(part("Reviews ·")).toContainText("61", { timeout: 40_000 });
+  await expect(part("Business Profile ·")).toContainText("22");
+  await expect(panel(page, "Fix next")).toContainText("Google profile: 10 photos or more");
+  await expect(panel(page, "Fix next")).not.toContainText("Google profile: Phone number");
+  await button(page, "Measure").click();
+  await expect(page.getByText("Last time:")).toBeVisible({ timeout: 40_000 });
+});
+
+test("an ordinary member can look but not publish", async ({ open }) => {
+  const page = await open("web-staff");
+  await go(page, "/website#pages");
+  await expect(page.getByText("No pages yet.")).toBeVisible();
+  await expect(button(page, "Create a page")).toHaveCount(0);
+  await go(page, "/call-center#setup");
+  await expect(page.getByText("An admin can turn calls on.")).toBeVisible();
+  await go(page, "/google-scoring");
+  await expect(page.getByLabel("I own the profile on Google")).toBeDisabled();
+});

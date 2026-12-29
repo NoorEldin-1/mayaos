@@ -22,3 +22,4 @@ dist/
 /data/
 !/apps/api/prisma/migrations/**/*.sql
 apps/e2e/screens
+apps/e2e/.auth

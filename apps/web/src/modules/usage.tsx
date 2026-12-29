@@ -30,7 +30,7 @@ function Body() {
                 <KpiCard accent="neutral" icon={Sparkles} label={tr('AI requests', 'طلبات الذكاء الاصطناعي')} value={num(data.calls)} />
                 <KpiCard accent="neutral" icon={Cpu} label={tr('Tokens', 'التوكنز')} value={new Intl.NumberFormat('en', { notation: 'compact' }).format(data.tokens)} />
                 <KpiCard accent="neutral" icon={ImageIcon} label={tr('Images', 'الصور')} value={num(data.images)} />
-                <KpiCard accent="neutral" icon={Coins} label={tr('Estimated cost', 'التكلفة التقديرية')} value={<span className="text-2xl">{usd(data.cost)}</span>} hint={data.unpriced ? tr(`${data.unpriced} requests without a known price`, `${data.unpriced} طلب بلا سعر معروف`) : undefined} />
+                <KpiCard accent="neutral" icon={Coins} label={tr('Estimated cost', 'التكلفة التقديرية')} value={<span dir="ltr" className="block text-lg sm:text-2xl rtl:text-end">{usd(data.cost)}</span>} hint={data.unpriced ? tr(`${data.unpriced} requests without a known price`, `${data.unpriced} طلب بلا سعر معروف`) : undefined} />
             </div>
             <Panel title={tr('Requests by day', 'الطلبات يوميًا')}><Columns title={tr('Requests by day', 'الطلبات يوميًا')} series={[tr('Requests', 'الطلبات')]} rows={data.daily.map((d: Row) => ({ name: day(d.day), values: [d.calls] }))} format={(n) => num(n)} /></Panel>
             <div className="grid items-start gap-5 lg:grid-cols-3">

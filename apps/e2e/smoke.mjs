@@ -56,57 +56,9 @@ async function bluesky(page, where) {
   await page.screenshot({ path: `screens/${where}_bluesky.jpg`, type: "jpeg", quality: 55 });
 }
 
-/** Adds, opens and changes records the way a person does. */
-async function business(page, where) {
-  const name = `Deal ${where}`;
-  await page.goto(`${BASE}/sales`);
-  await page.getByRole("button", { name: "Add a deal" }).first().click();
-  await page.getByLabel("Deal", { exact: false }).first().fill(name);
-  await page.getByLabel("Value").fill("1200");
-  await page.locator('[role="dialog"] button[type="submit"]').click();
-  await page.getByRole("button", { name, exact: true }).click();
-  await page.getByLabel("What happened?").fill("Called them");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByText("Called them").waitFor();
-  await page.screenshot({ path: `screens/${where}_deal.jpg`, type: "jpeg", quality: 55 });
-
-  await page.goto(`${BASE}/finance#invoices`);
-  await page.getByRole("button", { name: "#1", exact: true }).filter({ visible: true }).click();
-  await page.locator("#invoice").waitFor();
-  await page.screenshot({ path: `screens/${where}_invoice.jpg`, type: "jpeg", quality: 55 });
-
-  await page.goto(`${BASE}/products#orders`);
-  await page.getByRole("button", { name: "New order" }).first().click();
-  await page.getByLabel("Quantity").waitFor();
-  await page.screenshot({ path: `screens/${where}_order_form.jpg`, type: "jpeg", quality: 55 });
-  await page.getByLabel("Quantity").fill("2");
-  const picker = page.locator('[role="dialog"] select').last();
-  await picker.selectOption({ index: 1 });
-  await page.locator('[role="dialog"] button[type="submit"]').click();
-  await page.locator('[role="dialog"]').waitFor({ state: "detached" });
-
-  await page.goto(`${BASE}/support`);
-  await page.getByRole("button", { name: /Where is my order/ }).filter({ visible: true }).click();
-  await page.getByLabel("Write a reply").fill("On its way");
-  await page.getByRole("button", { name: "Save as note" }).click();
-  await page.getByText("Internal note").first().waitFor();
-  await page.screenshot({ path: `screens/${where}_ticket.jpg`, type: "jpeg", quality: 55 });
-
-  await page.goto(`${BASE}/smart-automations`);
-  await page.getByRole("button", { name: /Low stock/ }).click();
-  await page.locator('form button[type="submit"]').click();
-  await page.getByText("Create a task").first().waitFor();
-  await page.screenshot({ path: `screens/${where}_automation.jpg`, type: "jpeg", quality: 55 });
-
-  await page.goto(`${BASE}/website#pages`);
-  await page.getByRole("button", { name: "Nile Coffee", exact: true }).filter({ visible: true }).click();
-  await page.getByLabel("Section title").first().waitFor();
-  await page.screenshot({ path: `screens/${where}_page_editor.jpg`, type: "jpeg", quality: 55 });
-}
-
 async function run(browser, size, lang) {
   const context = await browser.newContext({ viewport: SIZES[size], isMobile: size === "phone" });
-  await context.addInitScript((l) => localStorage.setItem("kha.lang", l), lang);
+  await context.addInitScript((l) => location.protocol === "http:" && localStorage.setItem("kha.lang", l), lang);
   const page = await context.newPage();
   const where = `${size}-${lang}`;
   for (const path of PUBLIC) await visit(page, where, path);
@@ -116,7 +68,6 @@ async function run(browser, size, lang) {
   await page.waitForURL("**/dashboard", { timeout: 15_000 });
   for (const path of PRIVATE) await visit(page, where, path);
   await bluesky(page, where);
-  if (lang === "en") await business(page, where);
   await context.close();
 }
 

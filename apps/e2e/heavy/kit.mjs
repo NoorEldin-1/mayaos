@@ -1,0 +1,139 @@
+// What every heavy test shares: a signed-in page that fails on any error nobody expected, and words for filling forms.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
+import { test as base, expect } from "@playwright/test";
+
+export { expect };
+export const BASE = "http://localhost:3000";
+const OPTIONS = { baseURL: BASE, viewport: { width: 1440, height: 900 }, timezoneId: "Africa/Cairo", locale: "en-GB", permissions: ["clipboard-read", "clipboard-write"], acceptDownloads: true };
+export const PHONE = { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true };
+
+function watch(page, problems) {
+  /** Answers the test expects, such as 422 for a form that must be refused. */
+  page.allowed = new Set();
+  page.on("pageerror", (e) => problems.push(`crash: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && problems.push(`console: ${m.text().slice(0, 400)}`));
+  page.on("response", (r) => r.url().startsWith(BASE) && r.status() >= 400 && !page.allowed.has(r.status()) && problems.push(`${r.status()} ${r.request().method()} ${r.url().slice(BASE.length)}`));
+}
+
+export const test = base.extend({
+  /** open("sell") is the admin of the workspace "sell", open("sell-staff") its ordinary member, open(null) a visitor. */
+  open: async ({ browser }, use) => {
+    const problems = [];
+    const contexts = [];
+    const start = async (options, lang) => {
+      const context = await browser.newContext({ ...OPTIONS, ...options });
+      contexts.push(context);
+      await context.addInitScript((l) => location.protocol === "http:" && localStorage.setItem("kha.lang", l), lang);
+      return context;
+    };
+    await use(async (who, { lang = "en", ...options } = {}) => {
+      const file = `.auth/${who}.json`;
+      if (who && !existsSync(file)) {
+        mkdirSync(".auth", { recursive: true });
+        const context = await start({}, lang);
+        const page = await context.newPage();
+        await page.goto("/login");
+        await page.fill('input[name="email"]', `${who}@example.com`);
+        await page.fill('input[name="password"]', "correct-horse");
+        await page.click('button[type="submit"]');
+        await page.waitForURL("**/dashboard");
+        await context.storageState({ path: file });
+        await context.close();
+      }
+      const context = await start({ ...options, ...(who ? { storageState: file } : {}) }, lang);
+      const page = await context.newPage();
+      watch(page, problems);
+      return page;
+    });
+    for (const context of contexts) await context.close().catch(() => undefined);
+    expect(problems, "errors nobody expected").toEqual([]);
+  },
+});
+
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const field = (scope, label) => scope.getByLabel(new RegExp(`^${escape(label)}( \\*)?$`));
+export const button = (scope, name) => scope.getByRole("button", { name, exact: true });
+export const dialog = (page) => page.getByRole("dialog");
+export const row = (page, text) => page.locator("tbody tr, main li").filter({ hasText: text }).filter({ visible: true });
+/** A card with a title: numbers at the top, or a box of the page. */
+export const panel = (page, title) => page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+export const kpi = (page, label) => page.locator("div.rounded-2xl, a.rounded-2xl").filter({ has: page.getByText(label, { exact: true }) }).filter({ has: page.locator(".font-display") });
+export const toast = (page, text) => expect(page.getByRole("status").filter({ hasText: text }).first()).toBeVisible();
+
+/** Fills fields by the words beside them, whatever kind they are. */
+export async function fill(scope, values) {
+  for (const [label, value] of Object.entries(values)) {
+    const input = field(scope, label).first();
+    await input.waitFor();
+    const kind = await input.evaluate((e) => (e.tagName === "INPUT" ? e.type : e.tagName));
+    if (kind === "SELECT") await input.selectOption(value === "" ? "" : { label: value });
+    else if (kind === "checkbox") await input.setChecked(value);
+    else await input.fill(String(value));
+  }
+}
+
+/** Fills the open window and saves it. With `error`, it must stay open and say why. */
+export async function submit(page, values = {}, { error } = {}) {
+  const d = dialog(page);
+  await fill(d, values);
+  await d.locator('button[type="submit"]').click();
+  if (error) await expect(d).toContainText(error);
+  else await expect(d).toBeHidden();
+}
+
+/** Presses delete on a row, first changes their mind, then means it. */
+export async function remove(page, label) {
+  await button(page, label).click();
+  await expect(dialog(page)).toContainText("cannot be undone");
+  await button(dialog(page), "Cancel").click();
+  await expect(dialog(page)).toBeHidden();
+  await button(page, label).click();
+  await button(dialog(page), "Delete").click();
+  await expect(dialog(page)).toBeHidden();
+}
+
+/** The browser itself refuses an empty field that must be filled. */
+export async function needs(page, label) {
+  await dialog(page).locator('button[type="submit"]').click();
+  await expect(field(dialog(page), label).first()).toHaveJSProperty("validity.valid", false);
+  await expect(dialog(page)).toBeVisible();
+}
+
+export async function go(page, path) {
+  // A change of the #part alone would not load the page again.
+  await page.goto("about:blank");
+  await page.goto(path);
+}
+
+export async function search(page, text) {
+  await page.getByRole("searchbox", { name: "Search", exact: true }).first().fill(text);
+}
+
+/** Saves the CSV of a list and returns its text. */
+export async function csv(page) {
+  const [file] = await Promise.all([page.waitForEvent("download"), button(page, "Export as CSV").click()]);
+  const chunks = [];
+  for await (const c of await file.createReadStream()) chunks.push(c);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+export const csvFile = (text, name = "file.csv") => ({ name, mimeType: "text/csv", buffer: Buffer.isBuffer(text) ? text : Buffer.from(text) });
+
+/** The day in Cairo, as a date field takes it. */
+export const day = (add = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date(Date.now() + add * 86_400_000));
+export const shownDay = (add = 0) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${day(add)}T00:00:00Z`));
+
+/** Runs a script inside the API container: for what the clock, or a network such as WhatsApp, would start. */
+export const inside = (code) => execFileSync("docker", ["compose", "-f", "compose.yml", "exec", "-T", "api", "node", "-e", code], { encoding: "utf8", timeout: 60_000 });
+export const job = (name, data = {}) => inside(`const {Queue}=require('bullmq');const IORedis=require('ioredis');const q=new Queue(require('/app/apps/api/dist/posts/publish.queue').QUEUE,{connection:new IORedis(process.env.REDIS_URL,{maxRetriesPerRequest:null})});q.add(${JSON.stringify(name)},${JSON.stringify(data)}).then(()=>process.exit(0))`);
+
+/** Calls the API as the person signed in on this page: to prepare data that another test already enters by hand. */
+export const api = (page, method, path, body) =>
+  page.evaluate(async ([m, p, b]) => {
+    const token = decodeURIComponent(/(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1] ?? "");
+    const r = await fetch(p, { method: m, headers: { "Content-Type": "application/json", Accept: "application/json", "X-XSRF-TOKEN": token }, body: b && JSON.stringify(b) });
+    const json = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(`${r.status} ${m} ${p}: ${JSON.stringify(json)}`);
+    return json;
+  }, [method, path, body]);

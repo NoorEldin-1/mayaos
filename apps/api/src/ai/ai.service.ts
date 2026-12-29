@@ -4,7 +4,8 @@ import { ApiError } from "../common/http";
 import { safeFetch } from "../common/ssrf";
 import { bearer, call, env, getAs, Json, postJson } from "../integrations/meta/graph";
 
-const API = "https://api.openai.com/v1";
+/** Tests point this at a stand-in. */
+export const API = process.env.OPENAI_BASE_URL || "https://api.openai.com/v1";
 const VIDEO_LIMIT_MS = 9 * 60_000;
 
 export const VIDEO_SECONDS = [4, 8, 12];

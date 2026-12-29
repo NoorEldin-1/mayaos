@@ -1,0 +1,229 @@
+import { api, button, csvFile, day, dialog, expect, field, go, job, kpi, needs, panel, remove, row, search, submit, test, toast } from "./kit.mjs";
+
+const label = (page, text) => page.locator("label").filter({ hasText: text });
+const run = (page, name) => page.locator("details").filter({ hasText: name });
+const addStep = (page, name) => page.getByRole("combobox", { name: "Add a step" }).selectOption({ label: name });
+const step = (page, title) => page.locator("ol > li").filter({ has: page.getByRole("heading", { name: title }) });
+const save = (page) => page.locator('form button[type="submit"]').click();
+
+/** Runs happen in the background service, so the list is asked again until they are there. */
+async function ended(page, name, status) {
+  await go(page, "/smart-automations#runs");
+  await expect(async () => {
+    await button(page, "Refresh").click();
+    await expect(run(page, name).first()).toContainText(status, { timeout: 1500 });
+  }).toPass({ timeout: 40_000 });
+  await run(page, name).first().locator("summary").click();
+  return run(page, name).first();
+}
+
+test("editor: every step, order, variables, refusals, and a run that does it all", async ({ open }) => {
+  const page = await open("robots");
+  await go(page, "/smart-automations");
+  await button(page, "Empty automation").click();
+  await label(page, "Name").locator("input").first().fill("Everything");
+  await label(page, "When").locator("select").selectOption({ label: "Only when I press Run" });
+  await expect(button(page, "Save")).toBeDisabled();
+  await addStep(page, "Notify the admins");
+  await step(page, "1. Notify the admins").getByLabel("Message").fill("Finished: ");
+  await step(page, "1. Notify the admins").getByRole("button", { name: "Text written by AI" }).click();
+  await expect(page.getByLabel("Message")).toHaveValue("Finished: {{ai_text}}");
+  await addStep(page, "Write a text with AI");
+  await page.getByLabel("What should it write?").fill("A tip about coffee");
+  await button(step(page, "2. Write a text with AI"), "Move up").click();
+  await expect(step(page, "1. Write a text with AI")).toBeVisible();
+  await addStep(page, "Make a picture with AI");
+  await page.getByLabel("Describe the picture").fill("A cup, {{ai_text}}");
+  await addStep(page, "Create a post");
+  await page.getByLabel("Channel").selectOption({ label: "Page robots · facebook" });
+  await label(page, "Use the picture made before").locator("input").check();
+  await addStep(page, "Create a task");
+  await step(page, "5. Create a task").getByLabel("Task").fill("Check the post");
+  await label(page, "Assigned to").locator("select").selectOption({ label: "Member robots" });
+  await label(page, "Due after (days)").locator("input").fill("2");
+  await addStep(page, "Save as a contact");
+  await addStep(page, "Open a ticket");
+  await step(page, "7. Open a ticket").getByLabel("Subject").fill("From the automation");
+  await addStep(page, "Label the conversation");
+  await expect(page.getByText("This step needs a trigger that comes from a customer.")).toBeVisible();
+  page.allowed.add(422);
+  await save(page);
+  await expect(page.locator('form [role="alert"]')).toContainText("Replying needs a trigger that comes from a customer.");
+  await button(step(page, "8. Label the conversation"), "Remove step").click();
+  await save(page);
+  await expect(row(page, "Everything")).toContainText("On");
+  await button(page, "Run now: Everything").click();
+  await toast(page, "Started. See Runs for the result.");
+  const log = await ended(page, "Everything", "Done");
+  for (const text of ["Written for you: A tip about coffee", "Finished: Written for you", "Draft for Page robots", "Check the post", "New lead", "#1"]) await expect(log).toContainText(text);
+
+  await go(page, "/time#tasks");
+  await expect(row(page, "Check the post")).toContainText("Member robots");
+  await go(page, "/support");
+  await expect(row(page, "From the automation")).toContainText("Open");
+  await go(page, "/smart-automations");
+  await expect(row(page, "Everything")).toContainText("1 done");
+  await button(page, "Edit: Everything").click();
+  await expect(step(page, "4. Create a post")).toBeVisible();
+  await expect(label(page, "Use the picture made before").locator("input")).toBeChecked();
+  await button(page, "Back").click();
+});
+
+test("examples open ready to save", async ({ open }) => {
+  const page = await open("robots");
+  await go(page, "/smart-automations");
+  for (const name of ["New customer message → lead and task", "Weekly post: picture + text", "Negative review → urgent task", "Low stock → order more", "Overdue invoice → follow up"]) {
+    await page.getByRole("button", { name: new RegExp(`^${name.replace("+", "\\+")}`) }).last().click();
+    await expect(label(page, "Name").locator("input").first()).toHaveValue(name);
+    if (name.startsWith("Weekly")) await page.getByLabel("Channel").selectOption({ index: 1 });
+    // Off, so that they do not mix with the next test.
+    await label(page, "Turned on").locator("input").uncheck();
+    await save(page);
+    await expect(row(page, name).first()).toContainText("Off");
+  }
+});
+
+test("every trigger starts its automation", async ({ open }) => {
+  const page = await open("robots");
+  await go(page, "/smart-automations");
+  const hour = String(Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Africa/Cairo" }).format(new Date()))).padStart(2, "0");
+  const triggers = {
+    "A customer writes in the inbox": "message", "A new lead arrives": "lead", "A deal is won": "deal", "A support ticket is opened": "ticket", "An order is confirmed": "order", "A product runs low": "stock",
+    "An invoice becomes overdue": "invoice", "A contract is about to end": "contract", "A negative review arrives": "review", "At a set time": "schedule",
+  };
+  for (const [trigger, name] of Object.entries(triggers)) {
+    await button(page, "Empty automation").click();
+    await label(page, "Name").locator("input").first().fill(`On ${name}`);
+    await label(page, "When").locator("select").first().selectOption({ label: trigger });
+    if (name === "message") await label(page, "Only if the message has one of these words").locator("input").fill("price, سعر");
+    if (name === "schedule") await label(page, "Hour").locator("select").selectOption({ label: `${hour}:00` });
+    await addStep(page, "Notify the admins");
+    await page.getByLabel("Message").fill(`${name} from {{name}}`);
+    await save(page);
+    await expect(row(page, `On ${name}`)).toContainText("On");
+  }
+  await api(page, "PUT", "/api/business-settings", { timezone: "Africa/Cairo" });
+  const contact = await api(page, "POST", "/api/records/contacts", { name: "Lead Lina" });
+  await api(page, "POST", "/api/records/deals", { title: "Big deal", stage: "won", value: 5 });
+  await api(page, "POST", "/api/support/tickets", { subject: "Help", contact_name: "Ticket Tamer" });
+  const product = await api(page, "POST", "/api/records/products", { name: "Cups", price: 1, low_stock_at: 5 });
+  await api(page, "POST", "/api/stock/moves", { product_id: product.id, quantity: 6, reason: "purchase" });
+  const order = await api(page, "POST", "/api/records/orders", { contact_id: contact.id, items: [{ product_id: product.id, quantity: 2, price: 1 }] });
+  await api(page, "POST", `/api/stock/orders/${order.id}/confirm`);
+  const invoice = await api(page, "POST", "/api/records/invoices", { customer_name: "Late Layla", items: [{ description: "x", quantity: 1, unit_price: 1 }], issued_on: day(-20), due_on: day(-5) });
+  await api(page, "POST", `/api/finance/invoices/${invoice.id}/status`, { status: "sent" });
+  await api(page, "POST", "/api/records/documents", { title: "Lease", party: "Landlord Lotfy", content: "x", status: "active", ends_on: day(10) });
+  await api(page, "POST", "/api/records/reviews", { source: "google", author: "Angry Adam", content: "Cold and late", rating: 1, posted_at: day() });
+  await api(page, "POST", "/api/reputation/refresh");
+  const message = (id, text) => ({ id, from: "201055500099", timestamp: String(Math.floor(Date.now() / 1000)), type: "text", text: { body: text } });
+  job("meta-webhook", { object: "whatsapp_business_account", entry: [{ changes: [{ field: "messages", value: { metadata: { phone_number_id: "wa-robots" }, contacts: [{ wa_id: "201055500099", profile: { name: "Writer Wael" } }], messages: [message("wamid.robots1", "Good morning to you all"), message("wamid.robots2", "What is the PRICE please?")] } }] }] });
+  job("reminders");
+  job("automation-tick");
+  const said = { message: "Writer Wael", lead: "Lead Lina", deal: "Big deal", ticket: "Ticket Tamer", order: "#1", stock: "Cups", invoice: "Late Layla", contract: "Landlord Lotfy", review: "Angry Adam", schedule: "" };
+  for (const [name, who] of Object.entries(said)) await expect(await ended(page, `On ${name}`, "Done")).toContainText(`${name} from ${who}`);
+  // "Good morning" has none of the words, so only one of the two messages counts.
+  await expect(run(page, "On message")).toHaveCount(1);
+  await expect(run(page, "On stock")).toHaveCount(1);
+});
+
+test("a failed run says why, is repeated on request, and an automation that is off stays quiet", async ({ open }) => {
+  const page = await open("robots");
+  await go(page, "/smart-automations");
+  await button(page, "Empty automation").click();
+  await label(page, "Name").locator("input").first().fill("Answer leads");
+  await label(page, "When").locator("select").selectOption({ label: "A new lead arrives" });
+  await addStep(page, "Reply to the customer");
+  await page.getByLabel("Reply text").fill("Hello {{name}}");
+  await save(page);
+  await expect(row(page, "Answer leads")).toBeVisible();
+  await api(page, "POST", "/api/records/contacts", { name: "No conversation" });
+  const log = await ended(page, "Answer leads", "Failed");
+  await expect(log).toContainText("This step needs a customer conversation");
+  await button(log, "Run again").click();
+  await toast(page, "Started again from the first step.");
+  await expect(async () => { await button(page, "Refresh").click(); await expect(run(page, "Answer leads").filter({ hasText: "Failed" })).toHaveCount(2, { timeout: 1500 }); }).toPass({ timeout: 30_000 });
+  await go(page, "/operations-hub");
+  await expect(page.getByRole("link", { name: /Automations that failed this week/ })).toContainText("2");
+  await go(page, "/smart-automations");
+  await button(row(page, "Answer leads"), "Turn off").click();
+  await expect(row(page, "Answer leads")).toContainText("Off");
+  await api(page, "POST", "/api/records/contacts", { name: "Quiet one" });
+  await expect(await ended(page, "On lead", "Done")).toContainText("Quiet one");
+  await expect(run(page, "Answer leads")).toHaveCount(2);
+  await go(page, "/smart-automations");
+  await remove(page, "Delete: Answer leads");
+  await expect(row(page, "Answer leads")).toHaveCount(0);
+});
+
+test("an ordinary member sees automations and cannot change them", async ({ open }) => {
+  const page = await open("robots-staff");
+  await go(page, "/smart-automations");
+  await expect(row(page, "Everything")).toBeVisible();
+  await expect(button(page, "Empty automation")).toHaveCount(0);
+  await expect(button(page, "Run now: Everything")).toHaveCount(0);
+});
+
+test("reputation: read the inbox, add, import, answer, advice, alarm", async ({ open }) => {
+  const page = await open("repute");
+  await go(page, "/reputation-intelligence");
+  await expect(page.getByText("Nothing to read yet.")).toBeVisible();
+  await button(page, "Read new feedback").click();
+  await toast(page, "1 new messages, 1 read.");
+  await expect(kpi(page, "Negative").first()).toContainText("1");
+  page.allowed.add(422);
+  await button(page, "Advise me").click();
+  await toast(page, "There is not enough feedback yet.");
+  await page.getByRole("tab", { name: "Reviews" }).click();
+  await button(page, "Add a review").first().click();
+  await needs(page, "What they wrote");
+  await submit(page, { Where: "Facebook", "Who wrote it": "Hany", "Stars (1–5)": "7", "What they wrote": "Best coffee in town" }, { error: /5/ });
+  await submit(page, { "Stars (1–5)": "5", Link: "https://example.com/review" });
+  await expect(row(page, "Best coffee in town")).toContainText("5/5");
+  await expect(row(page, "Best coffee in town")).toContainText("Not read");
+  await button(page, "Import").click();
+  await field(dialog(page), "CSV file").setInputFiles(csvFile("a,b\n1,2"));
+  await submit(page, {}, { error: "needs a column named text or review" });
+  const reviews = `date,author,rating,text\n${day(-1)},Dina,1,"Late, and nobody answered"\n${day(-2)},سامي,2,التوصيل متأخر جدا\n${day(-3)},Ola,3,It was fine\n,,,\n`;
+  await field(dialog(page), "CSV file").setInputFiles(csvFile(reviews));
+  await submit(page);
+  await toast(page, "3 reviews added.");
+  await button(page, "Import").click();
+  await field(dialog(page), "CSV file").setInputFiles(csvFile(reviews));
+  await submit(page);
+  await toast(page, "0 reviews added.");
+  await page.getByRole("tab", { name: "Overview" }).click();
+  await button(page, "Read new feedback").click();
+  await toast(page, "0 new messages, 4 read.");
+  await expect(page.getByRole("alert").filter({ hasText: "Negative feedback rose sharply" })).toBeVisible();
+  // 5, 1, 2 and 3 stars
+  await expect(kpi(page, "Average stars")).toContainText("2.8");
+  await expect(kpi(page, "Negative, no reply")).toContainText("2");
+  await expect(panel(page, "What people talk about")).toContainText("3 negative");
+  await button(page, "Advise me").click();
+  await expect(page.getByText("Deliver on time")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Reviews" }).click();
+  await page.getByRole("combobox", { name: "Mood" }).selectOption({ label: "Negative" });
+  await expect(page.locator("tbody tr")).toHaveCount(3);
+  await page.getByRole("combobox", { name: "Source" }).selectOption({ label: "Google" });
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await button(page, "Late, and nobody answered").click();
+  await expect(button(page, "Copy")).toBeDisabled();
+  await button(page, "Suggest a reply").click();
+  await expect(page.getByLabel("Reply")).toHaveValue("Thank you Dina, we read every word.");
+  await button(page, "Copy").click();
+  await toast(page, "Copied.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Thank you Dina, we read every word.");
+  await button(page, "Mark as answered").click();
+  await expect(button(page, "Mark as not answered")).toBeVisible();
+  await button(page, "Back").click();
+  await page.getByRole("combobox", { name: "Reply" }).selectOption({ label: "Answered" });
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page.getByRole("combobox", { name: "Reply" }).selectOption("");
+  await button(page, "Edit Hany").click();
+  await submit(page, { "Stars (1–5)": "4" });
+  await expect(row(page, "Best coffee in town")).toContainText("4/5");
+  await search(page, "fine");
+  await remove(page, "Delete Ola");
+  await expect(page.getByText("Nothing matches your search.")).toBeVisible();
+});

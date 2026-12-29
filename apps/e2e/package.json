@@ -2,6 +2,12 @@
   "name": "e2e",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "start": "node smoke.mjs" },
-  "dependencies": { "playwright": "^1.49.0" }
+  "scripts": {
+    "start": "node smoke.mjs",
+    "heavy": "playwright test"
+  },
+  "dependencies": {
+    "@playwright/test": "^1.51.1",
+    "playwright": "^1.49.0"
+  }
 }
