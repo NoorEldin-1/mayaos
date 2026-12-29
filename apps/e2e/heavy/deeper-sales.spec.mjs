@@ -177,9 +177,11 @@ test("suppliers, purchases, moving, counting and what to buy", async ({ open }) 
   await expect(field(dialog(page), "Arrived Beans")).toHaveValue("6");
   await submit(page);
   await expect(row(page, "#1")).toContainText("Received");
-  await go(page, "/products#stock");
+  await go(page, "/products#warehouses");
   await button(page, "Add a warehouse").first().click();
-  await submit(page, { Name: "Branch" });
+  await submit(page, { Name: "Branch", Code: "br" });
+  await expect(row(page, "Branch")).toContainText("BR");
+  await go(page, "/products#stock");
   await button(page, "Move between warehouses").click();
   await submit(page, { Product: "Beans", From: "Main", To: "Branch", Quantity: "3" });
   const cells = panel(page, "On hand").locator("tbody tr").first().locator("td");

@@ -174,6 +174,9 @@ export function registerFields(registry: ActionRegistry, db: Db): void {
         available: Boolean(input.key && input.entityType) && !(await db.catalog_fields.count({ where: { organization_id: org, entity_type: input.entityType!, field_key: input.key!, ...(input.excludeId ? { id: { not: input.excludeId } } : {}) } })),
       }),
     }),
-    defineAction({ ...read, name: "fields.usage", input: z.object({ id, targetType: words(30) }), run: async (ctx, input) => usage(db, await one(ctx.organizationId, input.id), input.targetType) }),
+    defineAction({ ...read, name: "fields.usage", input: z.object({ id, targetType: words(30) }), run: async (ctx, input) => {
+      const field = await one(ctx.organizationId, input.id);
+      return { ...(await usage(db, field, input.targetType)), conversion: input.targetType ? classify(field.type, input.targetType) : null };
+    } }),
   ]);
 }

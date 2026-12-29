@@ -87,7 +87,9 @@ describe("Catalog: products, services, stock and warehouses", () => {
 
     it("are found, filtered and sorted", async () => {
       const { org, b } = await h.signedIn("a@example.com");
-      const { warehouse, bin9 } = await places(h, org.id);
+      // Pieces with no place of their own lie in the first warehouse.
+      const first = await places(h, org.id);
+      const { warehouse, bin9 } = await places(h, org.id, "SHOP");
       await chair(b, { warehouseId: warehouse.id, binId: bin9.id, barcode: "777" });
       await chair(b, { name: "Lamp 50%", sku: "LMP-1", balance: 2, price: 10 });
       await done(b, "product.create", { input: { ...course, sku: "CRS-1", status: "inactive" } });
@@ -96,6 +98,9 @@ describe("Catalog: products, services, stock and warehouses", () => {
       expect(await names({ status: "active", sort: "price", dir: "asc" })).toEqual(["Lamp 50%", "Oak Chair"]);
       expect(await names({ stockStatus: "low_stock" })).toEqual(["Lamp 50%"]);
       expect(await names({ warehouseId: warehouse.id })).toEqual(["Oak Chair"]);
+      expect(await names({ warehouseId: first.warehouse.id })).toEqual(["Lamp 50%"]);
+      expect(await names({ dtype: "course" })).toEqual(["Course"]);
+      expect(await names({ dtype: "ebook" })).toEqual([]);
       expect(await names({ q: "777" })).toEqual(["Oak Chair"]);
       expect(await names({ q: "50%" })).toEqual(["Lamp 50%"]);
       expect(await names({ sort: "name", dir: "asc", perPage: 1, page: 2 })).toEqual(["Lamp 50%"]);

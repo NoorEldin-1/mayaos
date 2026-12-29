@@ -110,6 +110,12 @@ export async function needs(page, label) {
   await expect(dialog(page)).toBeVisible();
 }
 
+/** Opens the menu of a row and picks from it. */
+export async function choose(page, name, item) {
+  await button(page, `Actions for ${name}`).first().click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
 export async function go(page, path) {
   // A change of the #part alone would not load the page again.
   await page.goto("about:blank");

@@ -99,7 +99,7 @@ test("strange words are shown as they are, everywhere, on a desktop and on a pho
 
   const phone = await open("clumsy", PHONE);
   const places = [
-    "/operations-hub", "/sales", "/sales#contacts", "/sales#forecast", "/hr", "/hr#leaves", "/hr#hiring", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders",
+    "/operations-hub", "/sales", "/sales#contacts", "/sales#forecast", "/hr", "/hr#leaves", "/hr#hiring", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#services", "/products#warehouses", "/products#settings", "/products#stock", "/products#orders",
     "/time", "/time#tasks", "/time#shifts", "/legal-advisor", "/support", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/usage",
   ];
   await Promise.all([[page, "desktop"], [phone, "phone"]].map(async ([p, size]) => {

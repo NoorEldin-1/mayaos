@@ -185,11 +185,12 @@ export function registerProducts(registry: ActionRegistry, db: Db, events: Event
   registry.register([
     defineAction({
       ...read, name: "product.list",
-      input: z.object({ ...page, ...taxonomyFilter, kind: z.enum(["physical", "digital"]).nullish(), status: state.nullish(), stockStatus: words(30), warehouseId: id.nullish() }),
+      input: z.object({ ...page, ...taxonomyFilter, kind: z.enum(["physical", "digital"]).nullish(), status: state.nullish(), stockStatus: words(30), warehouseId: id.nullish(), dtype: words(20) }),
       run: async ({ organizationId: org }, input) => {
         const where = [Prisma.sql`p.kind <> 'service'`];
         if (input.kind) where.push(Prisma.sql`p.kind = ${input.kind}`);
         if (input.status) where.push(Prisma.sql`p.active = ${input.status === "active"}`);
+        if (input.dtype) where.push(Prisma.sql`p.dtype = ${input.dtype}`);
         if (input.stockStatus) where.push(Prisma.sql`i.status = ${input.stockStatus}`);
         if (input.warehouseId) where.push(Prisma.sql`i.warehouse_id = ${input.warehouseId}`);
         const entities = input.kind ? [`product_${input.kind}`] : ["product_physical", "product_digital"];
