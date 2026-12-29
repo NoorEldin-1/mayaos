@@ -11,6 +11,9 @@ import { BillingController } from "./billing/billing.controller";
 import { PaymentWebhooksController } from "./billing/payment-webhooks.controller";
 import { AiController } from "./ai/ai.controller";
 import { AiService } from "./ai/ai.service";
+import { QuotaService } from "./ai/quota.service";
+import { AiRegistry } from "./ai/registry.service";
+import { AiSpine } from "./ai/spine.service";
 import { StrategyController } from "./ai/strategy.controller";
 import { StrategyService } from "./ai/strategy.service";
 import { AuthController } from "./auth/auth.controller";
@@ -108,6 +111,9 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     InboundService,
     OutboundService,
     AiService,
+    AiRegistry,
+    QuotaService,
+    AiSpine,
     StrategyService,
     PublishQueue,
     Publisher,

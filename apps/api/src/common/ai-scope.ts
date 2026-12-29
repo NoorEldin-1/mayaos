@@ -13,9 +13,18 @@ export interface AiCall {
   input?: number;
   output?: number;
   images?: number;
+  /** For a price that does not follow from the tokens, such as a minute of sound. */
+  cost?: number;
+  provider?: string;
+  fn?: string;
+  skill?: string;
+  source?: "api" | "batch";
+  requested_model?: string;
+  /** Who it is for, when that is not the request under way. */
+  by?: AiScope;
 }
 
-/** Filled in by UsageMeter; code that calls a model without Nest's injection reports here too. */
+/** Filled in by QuotaService and UsageMeter; code that calls a model without Nest's injection reports here too. */
 export const aiMeter: { check: () => Promise<void>; record: (call: AiCall) => Promise<void> } = {
   check: async () => undefined,
   record: async () => undefined,
@@ -27,7 +36,7 @@ export const aiPolicy: {
   /** Empty when nothing was chosen. */
   model: (kind: "text" | "reasoning" | "image", feature: string) => Promise<string>;
   rules: (feature: string) => Promise<string[]>;
-  price: (model: string) => Promise<{ input: number | null; output: number | null; image: number | null } | null>;
+  price: (model: string) => Promise<{ input: number | null; output: number | null; image: number | null; multiplier: number } | null>;
 } = { check: async () => undefined, model: async () => "", rules: async () => [], price: async () => null };
 
 const FEATURES: Record<string, string> = {
@@ -36,6 +45,8 @@ const FEATURES: Record<string, string> = {
 
 /** "/api/legal/draft" belongs to "legal". */
 export function featureOf(path: string): string {
-  const part = path.split("/")[2] ?? "other";
+  const [, , first, second] = path.split("/");
+  // "/api/app/sales/run" is a request to Sales.
+  const part = (first === "app" ? second : first) ?? "other";
   return FEATURES[part] ?? (part.includes("ads") ? "ads" : part);
 }

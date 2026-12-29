@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AiService } from "../ai/ai.service";
 import { PlatformAdmin, User } from "../auth/context";
 import { isPlan, loadPlans, PAID } from "../billing/plans";
+import { MODULE_KEYS } from "../business/modules";
 import { DAY, isoDay, parseDay, round2 } from "../business/support";
 import { monthStart } from "../business/usage.service";
 import { Db } from "../common/db";
@@ -16,6 +17,8 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 const limit = z.coerce.number().int().min(-1).max(1e6);
 const amount = z.coerce.number().min(0).max(1e6).transform(round2);
 const model = z.string().max(100).nullable();
+const dollars = z.coerce.number().min(0).max(1e6).nullable();
+const perMinute = z.coerce.number().int().min(0).max(100_000).nullable();
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 
 /** The rooms of the platform admin. Every change here is written to the audit log. */
@@ -58,17 +61,18 @@ export class PlatformController {
   async tenant(@Param("id") id: string) {
     const org = await this.org(id);
     const own = { organization_id: id };
-    const [members, channels, posts, contacts, usage, payments, last] = await Promise.all([
-      this.db.user_organizations.findMany({ where: own, orderBy: { created_at: "asc" }, take: 100, include: { user: { select: { id: true, name: true, email: true, deleted_at: true } } } }),
+    const [members, channels, posts, contacts, usage, payments, last, spent] = await Promise.all([
+      this.db.user_organizations.findMany({ where: own, orderBy: { created_at: "asc" }, take: 100, include: { user: { select: { id: true, name: true, email: true, deleted_at: true, ai_monthly_cap: true } } } }),
       this.db.integrations.findMany({ where: { ...own }, orderBy: { created_at: "asc" }, take: 100, select: { id: true, name: true, identifier: true, disabled: true } }),
       this.db.posts.count({ where: own }), this.db.crm_contacts.count({ where: own }),
       this.db.$queryRaw<{ month: string; calls: number; cost: number }[]>`SELECT to_char(created_at, 'YYYY-MM') AS month, COUNT(*)::int AS calls, COALESCE(SUM(cost), 0)::float8 AS cost FROM ai_usage WHERE organization_id = ${id} GROUP BY 1 ORDER BY 1 DESC LIMIT 6`,
       this.db.subscriptions.findMany({ where: own, orderBy: { created_at: "desc" }, take: 20, select: { id: true, identifier: true, type: true, period: true, status: true, created_at: true, next_cycle: true } }),
       this.db.activity_log.findFirst({ where: own, orderBy: { created_at: "desc" }, select: { created_at: true } }),
+      this.db.ai_usage.groupBy({ by: ["user_id"], where: { ...own, created_at: { gte: monthStart() } }, _sum: { cost: true } }),
     ]);
     return {
-      ...pick(org, ["id", "name", "website", "subscription_tier", "subscription_expires_at", "suspended_at", "suspended_reason", "admin_note", "ai_cap", "created_at"]),
-      members: members.map((m) => ({ ...m.user, role: m.role, disabled: m.disabled || Boolean(m.user.deleted_at) })), channels, posts, contacts, usage, payments, last_activity: last?.created_at ?? null,
+      ...pick(org, ["id", "name", "website", "subscription_tier", "subscription_expires_at", "suspended_at", "suspended_reason", "admin_note", "ai_cap", "ai_enabled", "ai_daily_cap", "ai_bonus", "ai_rate_limit", "created_at"]),
+      members: members.map((m) => ({ ...m.user, role: m.role, disabled: m.disabled || Boolean(m.user.deleted_at), ai_spent: Number(spent.find((s) => s.user_id === m.user_id)?._sum.cost ?? 0) })), channels, posts, contacts, usage, payments, last_activity: last?.created_at ?? null,
       public_channels: channels.filter((c) => !NON_ORGANIC.includes(c.identifier)).length,
     };
   }
@@ -78,7 +82,7 @@ export class PlatformController {
     const data = parse(
       z.object({
         subscription_tier: z.enum(["FREE", ...PAID]), subscription_expires_at: z.string().refine((v) => parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!).nullable(),
-        ai_cap: z.coerce.number().min(0).max(1e6).nullable(), admin_note: z.string().max(3000).nullable(), suspended: z.boolean(), suspended_reason: z.string().max(500).nullable(),
+        ai_cap: dollars, ai_enabled: z.boolean(), ai_daily_cap: dollars, ai_bonus: dollars, ai_rate_limit: perMinute, admin_note: z.string().max(3000).nullable(), suspended: z.boolean(), suspended_reason: z.string().max(500).nullable(),
       }).partial(),
       body,
     );
@@ -89,6 +93,17 @@ export class PlatformController {
     await this.db.organizations.update({ where: { id }, data: values });
     const action = suspended === undefined ? "updated" : suspended ? "suspended" : "resumed";
     await this.platform.log(admin, action, "tenants", id, old.name, { before: pick(old, Object.keys(values) as (keyof typeof old)[]), after: values });
+    return this.tenant(id);
+  }
+
+  /** What one person may spend on AI in a month. Empty takes the limit away. */
+  @Put("tenants/:id/members/:user/budget")
+  async budget(@Param("id") id: string, @Param("user") userId: string, @Body() body: unknown, @User() admin: users) {
+    const { ai_monthly_cap } = parse(z.object({ ai_monthly_cap: dollars }), body);
+    const org = await this.org(id);
+    if (!(await this.db.user_organizations.count({ where: { organization_id: id, user_id: userId } }))) throw new ApiError(403, "This person is not a member of the workspace.");
+    const person = await this.db.users.update({ where: { id: userId }, data: { ai_monthly_cap }, select: { email: true } });
+    await this.platform.log(admin, "updated", "tenants", id, org.name, { person: person.email, ai_monthly_cap });
     return this.tenant(id);
   }
 
@@ -113,13 +128,19 @@ export class PlatformController {
       z.object({
         amount_monthly: amount.refine((n) => n > 0, "Write the amount."), amount_yearly: amount.refine((n) => n > 0, "Write the amount."), channels: limit, posts_per_month: limit, team_members: limit, ai_images: limit,
         webhooks: z.boolean(), analytics: z.boolean(), visible: z.boolean(), stripe_monthly: price, stripe_yearly: price,
+        ai_monthly_usd: dollars, ai_daily_usd: dollars, ai_rate_limit_per_min: perMinute, feature_quotas: z.partialRecord(z.enum(MODULE_KEYS), z.coerce.number().min(0).max(1e6)),
       }).partial(),
       body,
     );
+    const { ai_monthly_usd, ai_daily_usd, ai_rate_limit_per_min, feature_quotas, ...columns } = data;
     const old = (await loadPlans(this.db))[key];
-    const next = { ...old, ...data };
+    const { limits, ...details } = { ...old, ...columns };
+    // A budget of 0 for a section means no budget. What is not written here stays as it was.
+    const quotas = feature_quotas && Object.fromEntries(Object.entries(feature_quotas).filter(([, n]) => Number(n) > 0));
+    const written = Object.fromEntries(Object.entries({ ai_monthly_usd, ai_daily_usd, ai_rate_limit_per_min, feature_quotas: quotas }).filter(([, v]) => v !== undefined));
+    const next = { ...details, limits: { ...limits, ...written } as Prisma.InputJsonObject };
     await this.db.billing_plans.upsert({ where: { key }, create: { key, ...next }, update: next });
-    await this.platform.log(admin, "updated", "plans", key, key, { before: pick(old, Object.keys(data) as (keyof typeof old)[]), after: data });
+    await this.platform.log(admin, "updated", "plans", key, key, { before: { ...pick(old, Object.keys(columns) as (keyof typeof old)[]), ...(Object.keys(written).length ? { limits } : {}) }, after: data });
     return this.plans();
   }
 
@@ -135,12 +156,12 @@ export class PlatformController {
     const sums = { _count: { _all: true as const }, _sum: { cost: true as const, input_tokens: true as const, output_tokens: true as const, images: true as const } };
     const [total, previous, unpriced, orgs, features, models, days] = await Promise.all([
       this.db.ai_usage.aggregate({ where, ...sums }), this.db.ai_usage.aggregate({ where: { created_at: { gte: before, lt: from } }, ...sums }), this.db.ai_usage.groupBy({ by: ["model"], where: { ...where, cost: null }, _count: { _all: true } }),
-      this.db.ai_usage.groupBy({ by: ["organization_id"], where, ...sums }), this.db.ai_usage.groupBy({ by: ["feature"], where, ...sums }), this.db.ai_usage.groupBy({ by: ["model"], where, ...sums }),
+      this.db.ai_usage.groupBy({ by: ["organization_id"], where: { ...where, organization_id: { not: null } }, ...sums }), this.db.ai_usage.groupBy({ by: ["feature"], where, ...sums }), this.db.ai_usage.groupBy({ by: ["model"], where, ...sums }),
       this.db.$queryRaw<{ day: string; calls: number; cost: number }[]>`SELECT to_char(created_at, 'YYYY-MM-DD') AS day, COUNT(*)::int AS calls, COALESCE(SUM(cost), 0)::float8 AS cost FROM ai_usage WHERE created_at >= ${from} AND created_at < ${to} GROUP BY 1 ORDER BY 1`,
     ]);
     const shape = (r: { _count: { _all: number }; _sum: Record<string, unknown> }) => ({ calls: r._count._all, cost: Number(r._sum.cost ?? 0), tokens: Number(r._sum.input_tokens ?? 0) + Number(r._sum.output_tokens ?? 0), images: Number(r._sum.images ?? 0) });
     const byCost = (a: { cost: number; calls: number }, b: { cost: number; calls: number }) => b.cost - a.cost || b.calls - a.calls;
-    const top = orgs.map((o) => ({ id: o.organization_id, ...shape(o) })).sort(byCost).slice(0, 50);
+    const top = orgs.map((o) => ({ id: o.organization_id!, ...shape(o) })).sort(byCost).slice(0, 50);
     const names = await this.db.organizations.findMany({ where: { id: { in: top.map((t) => t.id) }, deleted_at: undefined }, select: { id: true, name: true, ai_cap: true, subscription_tier: true } });
     const length = Math.round((to.getTime() - from.getTime()) / DAY);
     return {
@@ -168,18 +189,50 @@ export class PlatformController {
       z.object({
         registration_open: z.boolean(), maintenance: z.boolean(), maintenance_message: z.string().max(500).nullable(), support_email: z.email("The email field must be a valid email address.").max(255).nullable(),
         ai_enabled: z.boolean(), text_model: model, reasoning_model: model, image_model: model, feature_models: z.partialRecord(z.enum(FEATURES), z.string().max(100)),
+        ai_emergency_stop: z.boolean(), ai_global_daily_usd: dollars, ai_rate_limit_per_min: perMinute, module_caps: z.partialRecord(z.enum(MODULE_KEYS), z.coerce.number().min(0).max(1e6)),
+        ai_auto_switch: z.boolean(), ai_auto_switch_at: z.coerce.number().int().min(1).max(100), ai_economy_text_model: model, ai_economy_image_model: model, ai_markup: z.coerce.number().min(0).max(100),
       }).partial(),
       body,
     );
     const models = await this.db.ai_models.findMany({ where: { active: true } });
     const known = (name: string | null | undefined, kind: string) => !name || models.some((m) => m.name === name && m.kind === kind);
-    for (const field of ["text_model", "reasoning_model"] as const) if (!known(data[field], "text")) throw invalid({ [field]: "Choose an active model from the registry." });
-    if (!known(data.image_model, "image")) throw invalid({ image_model: "Choose an active model from the registry." });
+    for (const field of ["text_model", "reasoning_model", "ai_economy_text_model"] as const) if (!known(data[field], "text")) throw invalid({ [field]: "Choose an active model from the registry." });
+    for (const field of ["image_model", "ai_economy_image_model"] as const) if (!known(data[field], "image")) throw invalid({ [field]: "Choose an active model from the registry." });
     if (Object.values(data.feature_models ?? {}).some((m) => !known(m, "text"))) throw invalid({ feature_models: "Choose an active model from the registry." });
     const old = await this.platform.settings();
     await this.platform.save(data as Partial<typeof old>);
     await this.platform.log(admin, "updated", "settings", null, null, { before: pick(old, Object.keys(data) as (keyof typeof old)[]), after: data });
     return this.settings();
+  }
+
+  @Get("ai-routing")
+  async routing() {
+    const [providers, routes] = await Promise.all([this.db.ai_providers.findMany({ orderBy: [{ priority: "asc" }, { label: "asc" }] }), this.db.ai_feature_routes.findMany({ orderBy: { module_key: "asc" } })]);
+    return { providers, routes };
+  }
+
+  @Patch("ai-providers/:id")
+  async provider(@Param("id") id: string, @Body() body: unknown, @User() admin: users) {
+    const data = parse(z.object({ enabled: z.boolean(), priority: z.coerce.number().int().min(0).max(1000), monthly_budget: dollars }).partial(), body);
+    const old = found(await this.db.ai_providers.findUnique({ where: { id } }));
+    await this.db.ai_providers.update({ where: { id }, data });
+    await this.platform.changed();
+    await this.platform.log(admin, "updated", "ai_providers", id, old.label, { before: pick(old, Object.keys(data) as (keyof typeof old)[]), after: data });
+    return this.routing();
+  }
+
+  /** The models of one section. Both empty gives the section back to the models of the platform. */
+  @Put("ai-routes/:module")
+  async route(@Param("module") module: string, @Body() body: unknown, @User() admin: users) {
+    const module_key = parse(z.object({ module: z.enum(MODULE_KEYS) }), { module }).module;
+    const data = parse(z.object({ default_model: model, fallback_model: model }).partial(), body);
+    const names = Object.values(data).filter((n): n is string => Boolean(n));
+    if ((await this.db.ai_models.count({ where: { name: { in: names }, active: true, kind: "text" } })) < new Set(names).size) throw invalid({ default_model: "Choose an active model from the registry." });
+    const row = await this.db.ai_feature_routes.upsert({ where: { module_key }, create: { module_key, ...data }, update: data });
+    if (!row.default_model && !row.fallback_model) await this.db.ai_feature_routes.delete({ where: { module_key } });
+    await this.platform.changed();
+    await this.platform.log(admin, "updated", "ai_routes", module_key, module_key, data);
+    return this.routing();
   }
 
   /** One tiny request, so a wrong name is found here and not by a customer. */
@@ -227,6 +280,7 @@ export class PlatformController {
     const r = this.resource(name);
     const data = await this.prepare(name, parse(r.schema, body) as Row, null);
     const row = await this.table(r).create({ data });
+    await this.onlyDefault(name, row);
     await this.done(admin, "created", name, r, row);
     return row;
   }
@@ -237,6 +291,7 @@ export class PlatformController {
     const old = found(await this.table(r).findUnique({ where: { id } })) as Row;
     const data = await this.prepare(name, parse(r.schema.partial(), body) as Row, old);
     const row = await this.table(r).update({ where: { id }, data });
+    if (data.is_default) await this.onlyDefault(name, row);
     await this.done(admin, "updated", name, r, row, { fields: Object.keys(data) });
     return row;
   }
@@ -262,9 +317,14 @@ export class PlatformController {
     return data;
   }
 
+  private async onlyDefault(name: string, row: Row): Promise<void> {
+    if (name === "models" && row.is_default) await this.db.ai_models.updateMany({ where: { kind: row.kind, id: { not: row.id } }, data: { is_default: false } });
+  }
+
   private async unused(name: string): Promise<void> {
     const s = await this.platform.settings();
-    if ([s.text_model, s.reasoning_model, s.image_model, ...Object.values(s.feature_models)].includes(name)) throw new ApiError(422, "This model is in use. Choose another one in its place first.");
+    const routed = await this.db.ai_feature_routes.count({ where: { OR: [{ default_model: name }, { fallback_model: name }] } });
+    if (routed || [s.text_model, s.reasoning_model, s.image_model, s.ai_economy_text_model, s.ai_economy_image_model, ...Object.values(s.feature_models)].includes(name)) throw new ApiError(422, "This model is in use. Choose another one in its place first.");
   }
 
   private resource(name: string): PlatformResource {

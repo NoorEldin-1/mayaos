@@ -65,6 +65,7 @@ interface Call {
   query: URLSearchParams;
   auth: string | null;
   type: string | null;
+  headers: Headers;
   body: any; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 type Handler = (call: Call) => object | undefined;
@@ -76,7 +77,7 @@ export function fake(handler: Handler): Call[] {
     const url = new URL(String(input));
     const raw = init?.body;
     const body = typeof raw === "string" ? JSON.parse(raw) : raw instanceof URLSearchParams || raw instanceof FormData ? Object.fromEntries(raw as unknown as Iterable<[string, string]>) : {};
-    const call = { path: url.host + url.pathname, query: url.searchParams, auth: new Headers(init?.headers).get("authorization"), type: new Request(url, init).headers.get("content-type"), body };
+    const call = { path: url.host + url.pathname, query: url.searchParams, auth: new Headers(init?.headers).get("authorization"), type: new Request(url, init).headers.get("content-type"), headers: new Headers(init?.headers), body };
     calls.push(call);
     const { headers, ...answer } = (handler(call) ?? { data: {} }) as { status?: number; headers?: Record<string, string> };
     // Smaller numbers are a field of the network's own answer.

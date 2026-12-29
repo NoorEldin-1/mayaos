@@ -64,6 +64,13 @@ function agent(messages) {
   return say(`You said: ${asked}`);
 }
 
+/** Texts that share words get vectors that look alike, which is all a search needs. */
+function vector(text) {
+  const v = Array(64).fill(0);
+  for (const word of String(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []) v[[...word].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 64, 7)] += 1;
+  return v;
+}
+
 createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c)).on("end", () => {
@@ -71,6 +78,9 @@ createServer((req, res) => {
     const { model, messages = [], tools } = parse(body);
     // The word that makes the service fail, to see how the screens take it.
     if (body.includes("AI-BREAKS")) return send(500, { error: { message: "The model is overloaded" } });
+    if (req.url.includes("/embeddings")) return send(200, { model, data: [parse(body).input].flat().map((text, index) => ({ index, embedding: vector(text) })), usage: { prompt_tokens: 10 } });
+    if (req.url.includes("/audio/transcriptions")) return send(200, { text: "We agreed to deliver the order on Sunday." });
+    if (req.url.includes("/audio/speech")) return res.writeHead(200, { "Content-Type": "audio/mpeg" }).end(Buffer.from("ID3 sound"));
     if (req.url.includes("/images")) return send(200, { data: [{ b64_json: PNG }], usage: { input_tokens: 10, output_tokens: 100 } });
     const [system, user] = [messages[0]?.content ?? "", messages.at(-1)?.content ?? ""];
     const answer = ANSWERS.find(([words]) => system.includes(words));

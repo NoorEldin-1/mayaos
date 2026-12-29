@@ -21,7 +21,8 @@ export interface PlatformResource {
 export const PLATFORM_RESOURCES: Record<string, PlatformResource> = {
   models: {
     model: "ai_models", label: "name", search: ["name", "notes"], filters: ["kind"], order: [{ active: "desc" }, { name: "asc" }],
-    schema: z.object({ name: z.string().max(100).regex(/^[\w.:/-]+$/, "Write the exact name the AI service uses, without spaces."), kind: z.enum(["text", "image"]).optional(), input_price: price, output_price: price, image_price: price, active: z.boolean().optional(), notes: maybe(1000) }),
+    schema: z.object({ name: z.string().max(100).regex(/^[\w.:/-]+$/, "Write the exact name the AI service uses, without spaces."), kind: z.enum(["text", "image"]).optional(), input_price: price, output_price: price, image_price: price, active: z.boolean().optional(), notes: maybe(1000),
+      provider: z.enum(["openai", "gemini", "claude", "cloudflare", "cloudflare_run"]).nullish(), cost_multiplier: z.coerce.number().min(0).max(1000).optional(), is_default: z.boolean().optional(), sort: z.coerce.number().int().min(0).max(10_000).optional() }),
   },
   prompts: {
     model: "platform_prompts", label: "title", search: ["title", "body"], filters: ["kind", "feature"], order: [{ kind: "asc" }, { created_at: "desc" }],
