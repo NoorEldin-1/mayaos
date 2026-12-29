@@ -35,7 +35,7 @@ describe("workspace", () => {
     const admin = await h.signedIn();
     const owner = await h.account("owner@example.com", "SUPERADMIN", admin.org.id);
     const member = await h.account("member@example.com", "USER", admin.org.id);
-    await admin.b.patch(`/api/team/members/${member.user.id}/role`, { role: "SUPERADMIN" }).expect(403);
+    await admin.b.patch(`/api/team/members/${member.user.id}/role`, { role: "SUPERADMIN" }).expect(422);
     await admin.b.patch(`/api/team/members/${owner.user.id}/role`, { role: "USER" }).expect(403);
     await admin.b.del(`/api/team/members/${owner.user.id}`).expect(403);
     await admin.b.patch(`/api/team/members/${member.user.id}/role`, { role: "ADMIN" }).expect(200);

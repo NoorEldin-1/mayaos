@@ -49,6 +49,7 @@ import { AdminController } from "./workspace/admin.controller";
 import { NotificationController, NotificationService } from "./workspace/notifications";
 import { ProfileController } from "./workspace/profile.controller";
 import { SettingsController } from "./workspace/settings.controller";
+import { SeatsService } from "./workspace/seats.service";
 import { TeamController } from "./workspace/team.controller";
 import { TokensController } from "./workspace/tokens.controller";
 import { WebhooksController } from "./workspace/webhooks.controller";
@@ -93,6 +94,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     SessionService,
     AuthService,
     NotificationService,
+    SeatsService,
     MediaService,
     IntegrationsService,
     { provide: PROVIDERS, useFactory: createProviders, inject: [IntegrationsService, Db, Cache] },

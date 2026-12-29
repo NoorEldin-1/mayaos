@@ -9,7 +9,6 @@ import { ApiError } from "../common/http";
 import type { Cache } from "../common/redis";
 
 export const DAY = 86_400_000;
-const RANK: Record<string, number> = { USER: 1, ADMIN: 2, SUPERADMIN: 3 };
 
 /** The person behind a request, in the workspace they work in. */
 export interface Actor {
@@ -25,7 +24,7 @@ export const Me = createParamDecorator((_: unknown, c: ExecutionContext): Actor 
   return { org: organization, user, role };
 });
 
-export const hasRole = (role: string, needed: Role = "USER"): boolean => (RANK[role] ?? 0) >= RANK[needed];
+export { hasRole } from "../auth/context";
 
 export const round2 = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
 export const isoDay = (date: Date): string => date.toISOString().slice(0, 10);

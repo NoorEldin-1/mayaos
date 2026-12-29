@@ -7,27 +7,13 @@ import AppLayout from '@components/Layout/AppLayout';
 import PageHeader from '@components/UI/PageHeader';
 import Tabs from '@components/UI/Tabs';
 import { useTranslation } from '@hooks/useTranslation';
+import Team from '@/modules/team';
 
 interface OrgSettings {
     id: string;
     name: string;
     shortlink: 'NO' | 'ALL' | 'MIXED';
     subscription_tier: string;
-}
-
-interface Member {
-    id: string;
-    user: { id: string; name: string; email: string };
-    role: string;
-    disabled: boolean;
-}
-
-interface Invitation {
-    id:         string;
-    email:      string;
-    role:       string;
-    expires_at: string;
-    created_at: string;
 }
 
 interface NotificationPrefs {
@@ -76,27 +62,12 @@ const readTabFromHash = (): Tab => {
 export default function Settings() {
     const { t } = useTranslation();
     const [settings, setSettings] = useState<OrgSettings | null>(null);
-    const [team, setTeam]         = useState<Member[]>([]);
-    const [invitations, setInvitations] = useState<Invitation[]>([]);
     const [tab, setTabState]      = useState<Tab>(readTabFromHash);
     const [saving, setSaving]     = useState(false);
     const [name, setName]         = useState('');
     const [shortlink, setShortlink] = useState<'NO' | 'ALL' | 'MIXED'>('NO');
     const [prefs, setPrefs]       = useState<NotificationPrefs | null>(null);
     const [savingPrefs, setSavingPrefs] = useState(false);
-    const [inviteEmail, setInviteEmail] = useState('');
-    const [inviteRole,  setInviteRole]  = useState<'ADMIN' | 'USER'>('USER');
-    const [inviting,    setInviting]    = useState(false);
-    const [teamError,   setTeamError]   = useState<string | null>(null);
-    const [teamFlash,   setTeamFlash]   = useState<string | null>(null);
-
-    const loadTeam = () => {
-        axios.get('/api/team').then(r => {
-            setTeam(r.data.members);
-            setInvitations(r.data.invitations);
-        });
-    };
-
     const [tokens, setTokens]               = useState<ApiToken[]>([]);
     const [tokenName, setTokenName]         = useState('');
     const [tokenAbilities, setTokenAbilities] = useState<string[]>(['*']);
@@ -157,7 +128,6 @@ export default function Settings() {
             setName(r.data.organization.name);
             setShortlink(r.data.organization.shortlink);
         });
-        loadTeam();
         loadTokens();
         axios.get('/api/settings/notifications').then(r => setPrefs(r.data.notification_prefs));
 
@@ -203,53 +173,6 @@ export default function Settings() {
             return r?.data?.message ?? t('settings.actionFailed');
         }
         return t('settings.actionFailed');
-    };
-
-    const sendInvite = async () => {
-        setInviting(true);
-        setTeamError(null);
-        setTeamFlash(null);
-        try {
-            await axios.post('/api/team/invite', { email: inviteEmail.trim(), role: inviteRole });
-            setInviteEmail('');
-            setTeamFlash(t('settings.invite.sent'));
-            loadTeam();
-        } catch (e: unknown) {
-            setTeamError(errorMessage(e));
-        } finally {
-            setInviting(false);
-        }
-    };
-
-    const revokeInvite = async (id: string) => {
-        setTeamError(null);
-        try {
-            await axios.delete(`/api/team/invitations/${id}`);
-            loadTeam();
-        } catch (e: unknown) {
-            setTeamError(errorMessage(e));
-        }
-    };
-
-    const changeRole = async (userId: string, role: string) => {
-        setTeamError(null);
-        try {
-            await axios.patch(`/api/team/members/${userId}/role`, { role });
-            loadTeam();
-        } catch (e: unknown) {
-            setTeamError(errorMessage(e));
-        }
-    };
-
-    const removeMember = async (userId: string) => {
-        if (!window.confirm(t('settings.removeConfirm'))) return;
-        setTeamError(null);
-        try {
-            await axios.delete(`/api/team/members/${userId}`);
-            loadTeam();
-        } catch (e: unknown) {
-            setTeamError(errorMessage(e));
-        }
     };
 
     return (
@@ -372,144 +295,7 @@ export default function Settings() {
                     </div>
                 )}
 
-                {tab === 'team' && (
-                    <div className="flex flex-col gap-[16px] max-w-[900px]">
-                        {/* Invite form */}
-                        <div className="bg-card border border-carbon-200 rounded-2xl p-5 flex flex-col gap-3">
-                            <div className="flex flex-col gap-[4px]">
-                                <h2 className="text-body font-bold text-carbon-900">{t('settings.invite.title')}</h2>
-                                <p className="text-[12px] text-carbon-500">{t('settings.invite.body')}</p>
-                            </div>
-                            <div className="flex flex-col sm:flex-row gap-[8px]">
-                                <input
-                                    type="email"
-                                    value={inviteEmail}
-                                    onChange={e => setInviteEmail(e.target.value)}
-                                    placeholder="teammate@company.com"
-                                    dir="ltr" className="flex-1 h-10 px-3 text-start bg-card border border-carbon-200 rounded-lg text-[14px] outline-none transition focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5"
-                                />
-                                <select
-                                    value={inviteRole}
-                                    onChange={e => setInviteRole(e.target.value as 'ADMIN' | 'USER')}
-                                    className="h-10 px-3 bg-card border border-carbon-200 rounded-lg text-[14px] outline-none transition focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5"
-                                >
-                                    <option value="USER">USER</option>
-                                    <option value="ADMIN">ADMIN</option>
-                                </select>
-                                <button
-                                    onClick={sendInvite}
-                                    disabled={inviting || inviteEmail.trim() === ''}
-                                    className="h-10 px-5 rounded-lg text-[14px] font-semibold transition disabled:opacity-50 bg-carbon-900 text-carbon-0 hover:bg-carbon-800"
-                                >
-                                    {inviting ? t('settings.invite.sending') : t('settings.invite.send')}
-                                </button>
-                            </div>
-                            {teamFlash && (
-                                <div className="text-[13px] text-success">{teamFlash}</div>
-                            )}
-                            {teamError && (
-                                <div className="text-[13px] text-error">{teamError}</div>
-                            )}
-                        </div>
-
-                        {/* Pending invitations */}
-                        {invitations.length > 0 && (
-                            <div className="bg-card border border-carbon-200 rounded-2xl overflow-hidden">
-                                <div className="px-5 py-4 border-b border-carbon-100">
-                                    <h3 className="flex items-center gap-2 text-[14px] font-bold text-carbon-900">{t('settings.pending')} <span className="rounded-full bg-carbon-100 px-2 py-0.5 font-mono text-[11px] font-medium text-carbon-500">{invitations.length}</span></h3>
-                                </div>
-                                <table className="w-full border-collapse">
-                                    <thead>
-                                        <tr className="h-10 bg-carbon-50 border-b border-carbon-100">
-                                            <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('settings.team.email')}</th>
-                                            <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('settings.team.role')}</th>
-                                            <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('settings.expires')}</th>
-                                            <th className="px-4 text-end"></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {invitations.map(inv => (
-                                            <tr key={inv.id} className="border-b border-carbon-100 last:border-0">
-                                                <td className="px-[16px] py-[12px] text-[14px] text-carbon-900"><bdi>{inv.email}</bdi></td>
-                                                <td className="px-[16px] py-[12px] text-[14px]">
-                                                    <span className="px-2 py-0.5 bg-pulse-500/10 text-pulse-600 rounded-full font-mono text-[11px] font-semibold">{inv.role}</span>
-                                                </td>
-                                                <td className="px-[16px] py-[12px] text-[12px] text-carbon-500">
-                                                    {new Date(inv.expires_at).toLocaleDateString()}
-                                                </td>
-                                                <td className="px-[16px] py-[12px] text-end">
-                                                    <button
-                                                        onClick={() => revokeInvite(inv.id)}
-                                                        className="text-[12px] px-[10px] py-[4px] rounded-[6px] border border-error-border text-error hover:bg-error-bg transition-colors"
-                                                    >
-                                                        {t('settings.revoke')}
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-
-                        {/* Members */}
-                        <div className="bg-card border border-carbon-200 rounded-2xl overflow-hidden">
-                            <div className="px-5 py-4 border-b border-carbon-100">
-                                <h3 className="flex items-center gap-2 text-[14px] font-bold text-carbon-900">{t('settings.members')} <span className="rounded-full bg-carbon-100 px-2 py-0.5 font-mono text-[11px] font-medium text-carbon-500">{team.length}</span></h3>
-                            </div>
-                            <table className="w-full border-collapse">
-                                <thead>
-                                    <tr className="h-10 bg-carbon-50 border-b border-carbon-100">
-                                        <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('settings.team.name')}</th>
-                                        <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('settings.team.email')}</th>
-                                        <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('settings.team.role')}</th>
-                                        <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('settings.team.status')}</th>
-                                        <th className="px-4 text-end"></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {team.map(m => (
-                                        <tr key={m.user.id} className="border-b border-carbon-100 hover:bg-carbon-50 last:border-0">
-                                            <td className="px-[16px] py-[12px] text-[14px] font-medium text-carbon-900"><bdi>{m.user.name}</bdi></td>
-                                            <td className="px-[16px] py-[12px] text-[14px] text-carbon-500"><bdi>{m.user.email}</bdi></td>
-                                            <td className="px-[16px] py-[12px] text-[14px]">
-                                                <select
-                                                    value={m.role}
-                                                    onChange={e => changeRole(m.user.id, e.target.value)}
-                                                    className="bg-card border border-carbon-200 rounded-md px-2 py-1 font-mono text-[11px] outline-none focus:border-carbon-400"
-                                                >
-                                                    <option value="SUPERADMIN">SUPERADMIN</option>
-                                                    <option value="ADMIN">ADMIN</option>
-                                                    <option value="USER">USER</option>
-                                                </select>
-                                            </td>
-                                            <td className="px-[16px] py-[12px] text-[14px]">
-                                                <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${m.disabled ? 'text-error' : 'text-success'}`}><span className={`size-1.5 rounded-full ${m.disabled ? 'bg-error' : 'bg-success'}`} />
-                                                    {m.disabled ? t('settings.team.disabled') : t('settings.team.active')}
-                                                </span>
-                                            </td>
-                                            <td className="px-[16px] py-[12px] text-end">
-                                                <button
-                                                    onClick={() => removeMember(m.user.id)}
-                                                    className="text-[12px] px-[10px] py-[4px] rounded-[6px] border border-error-border text-error hover:bg-error-bg transition-colors"
-                                                >
-                                                    {t('settings.remove')}
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {team.length === 0 && (
-                                        <tr>
-                                            <td colSpan={5} className="px-[16px] py-[24px] text-center text-[14px] text-carbon-500">
-                                                {t('settings.team.empty')}
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                )}
+                {tab === 'team' && <Team />}
 
                 {tab === 'tokens' && (
                     <div className="flex flex-col gap-[16px] max-w-[900px]">

@@ -33,6 +33,7 @@ export const CONTACT_FIELDS: Field[] = [
 
 /** Names of the sections, for the activity log. */
 export const ENTITIES: Record<string, Words> = {
+    team: ['', ''],
     contacts: ['contact', 'عميل'], deals: ['deal', 'صفقة'], activities: ['activity', 'متابعة'], tasks: ['task', 'مهمة'], shifts: ['shift', 'وردية'],
     employees: ['employee', 'موظف'], leaves: ['leave', 'إجازة'], jobs: ['job', 'وظيفة'], candidates: ['candidate', 'مرشح'], products: ['product', 'منتج'],
     warehouses: ['warehouse', 'مستودع'], orders: ['order', 'طلب'], invoices: ['invoice', 'فاتورة'], expenses: ['expense', 'مصروف'], bank: ['bank line', 'حركة بنكية'],

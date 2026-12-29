@@ -148,7 +148,9 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
     auth: { user: User | null };
     organization: Organization | null;
     /** The person's role in this workspace. */
-    role: 'SUPERADMIN' | 'ADMIN' | 'USER' | null;
+    role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'USER' | null;
+    /** On the team, but an admin put their seat on hold. */
+    seat_paused?: boolean;
     flash: Flash;
     impersonating?: boolean;
 };

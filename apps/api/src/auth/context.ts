@@ -9,14 +9,19 @@ import { ApiError } from "../common/http";
 import { PlatformService } from "../platform/platform.service";
 import { CSRF_COOKIE, SessionService } from "./session.service";
 
-export type Role = "USER" | "ADMIN" | "SUPERADMIN";
-const RANK: Record<string, number> = { USER: 1, ADMIN: 2, SUPERADMIN: 3 };
+/** Agent, manager, admin and owner of a workspace. The stored names are older than the names on the screens. */
+export type Role = "USER" | "MANAGER" | "ADMIN" | "SUPERADMIN";
+export const RANK: Record<string, number> = { USER: 1, MANAGER: 2, ADMIN: 3, SUPERADMIN: 4 };
+/** A role nobody knows is worth nothing. */
+export const hasRole = (role: string | undefined, needed: Role = "USER"): boolean => (RANK[role ?? ""] ?? 0) >= RANK[needed];
 
 export interface Ctx {
   session?: sessions | null;
   user?: users | null;
   organization?: organizations | null;
   role?: Role;
+  /** On the team, but their seat is on hold: they keep the account and cannot use the workspace. */
+  seatPaused?: boolean;
   token?: personal_access_tokens;
 }
 
@@ -54,6 +59,8 @@ export const Org = createParamDecorator((_: unknown, c: ExecutionContext): organ
 
 /** Signing out, changing the workspace, paying and going back from another account work even then. */
 const ALWAYS = /^\/api\/(auth|billing|admin\/stop-impersonation)(\/|$)/;
+/** A person whose seat is paused still reaches their own account and other invitations. */
+const WITHOUT_SEAT = /^\/api\/(auth|profile|invitations|admin)(\/|$)/;
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -72,14 +79,18 @@ export class AuthGuard implements CanActivate {
     if (req.ctx.user) await this.organization(req);
     if (meta<boolean>("public")) return true;
     if (!req.ctx.user) throw new ApiError(401, "Unauthenticated.");
+    if (req.ctx.seatPaused && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Your seat in this workspace is paused. Ask an admin to resume it.", { reason_code: "seat_paused" });
 
-    if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !req.ctx.user.isSuperAdmin && !ALWAYS.test(req.path)) await this.writable(req);
+    if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !req.ctx.user.isSuperAdmin && !ALWAYS.test(req.path)) {
+      if (req.ctx.role && !hasRole(req.ctx.role) && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Insufficient permissions.");
+      await this.writable(req);
+    }
 
     if (meta<boolean>("platformAdmin") && (!req.ctx.user.isSuperAdmin || req.ctx.token)) throw new ApiError(403, "Forbidden.");
     const role = meta<Role>("role");
     if (role) {
       if (!req.ctx.organization) throw new ApiError(403, "Organization context required.");
-      if (RANK[req.ctx.role ?? ""] === undefined || RANK[req.ctx.role!] < RANK[role]) throw new ApiError(403, "Insufficient permissions.");
+      if (!hasRole(req.ctx.role, role)) throw new ApiError(403, "Insufficient permissions.");
     }
     if (req.ctx.token) {
       const granted = (req.ctx.token.abilities as string[] | null) ?? [];
@@ -119,14 +130,18 @@ export class AuthGuard implements CanActivate {
 
   /** Only workspaces the user belongs to can be selected; the old backend accepted any id here. */
   private async organization(req: Request): Promise<void> {
-    const wanted = req.headers["x-organization-id"] ?? req.query.organization_id ?? req.ctx.session?.organization_id;
+    const asked = req.headers["x-organization-id"] ?? req.query.organization_id;
     const memberships = await this.db.user_organizations.findMany({
       where: { user_id: req.ctx.user!.id, disabled: false, organization: { deleted_at: null } },
-      include: { organization: true },
+      include: { organization: true, seat: { select: { status: true } } },
       orderBy: { created_at: "asc" },
     });
-    const chosen = memberships.find((m) => m.organization_id === wanted) ?? memberships[0];
+    const usable = (m: (typeof memberships)[number]) => !m.seat || m.seat.status === "active" || req.ctx.user!.isSuperAdmin;
+    const remembered = memberships.find((m) => m.organization_id === req.ctx.session?.organization_id);
+    // Nobody is kept in a workspace that paused them while another one is open to them.
+    const chosen = memberships.find((m) => m.organization_id === asked) ?? (remembered && usable(remembered) ? remembered : undefined) ?? memberships.find(usable) ?? remembered ?? memberships[0];
     if (!chosen) return;
+    req.ctx.seatPaused = !usable(chosen);
     req.ctx.organization = chosen.organization;
     req.ctx.role = chosen.role as Role;
     const scope = aiScope.getStore();

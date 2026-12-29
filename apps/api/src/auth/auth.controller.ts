@@ -117,6 +117,7 @@ export class AuthController {
       },
       organization: organization ? pick(organization, ["id", "name", "subscription_tier", "subscription_expires_at", "shortlink", "suspended_at"]) : null,
       role: req.ctx.role ?? null,
+      seat_paused: req.ctx.seatPaused ?? false,
       flash: (session && (await this.sessions.pull<Record<string, string>>(session, "flash"))) ?? {},
       impersonating: Boolean(session?.impersonator_id),
     };

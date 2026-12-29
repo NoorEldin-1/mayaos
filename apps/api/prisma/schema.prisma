@@ -85,6 +85,8 @@ model organizations {
   suspended_reason String?
   admin_note String?
   ai_cap Decimal? @db.Decimal(10, 2)
+  /// More or fewer seats than the plan gives. Empty means the plan decides.
+  seat_limit Int?
   created_at              DateTime? @default(now())
   updated_at              DateTime? @updatedAt
   deleted_at              DateTime?
@@ -108,6 +110,7 @@ model user_organizations {
 
   user         users         @relation(fields: [user_id], references: [id], onDelete: Cascade)
   organization organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  seat         workspace_seats?
 
   @@unique([user_id, organization_id])
 }
@@ -126,6 +129,7 @@ model organization_invitations {
 
   organization organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   inviter      users         @relation(fields: [invited_by], references: [id], onDelete: Cascade)
+  seat         workspace_seats?
 
   @@unique([organization_id, email])
 }
@@ -1952,4 +1956,23 @@ model workspace_modules {
   updated_at DateTime @updatedAt
 
   @@id([organization_id, module])
+}
+
+model workspace_seats {
+  id String @id @default(uuid())
+  organization_id String
+  member_id String? @unique
+  invitation_id String? @unique
+  status String @default("active")
+  paused_reason String?
+  assigned_at DateTime @default(now())
+  paused_at DateTime?
+  released_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  member user_organizations? @relation(fields: [member_id], references: [id], onDelete: Cascade)
+  invitation organization_invitations? @relation(fields: [invitation_id], references: [id], onDelete: Cascade)
+
+  @@index([organization_id, status])
 }
