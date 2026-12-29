@@ -1,0 +1,138 @@
+// The marketing page: what was published, campaigns, emails to customers and reports.
+import { api, button, day, dialog, expect, field, fill, go, kpi, panel, remove, row, submit, test, toast } from "./kit.mjs";
+
+const post = (page, text) => page.locator("main li").filter({ hasText: text });
+
+test("overview: numbers, what needs attention, and the way to it", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing");
+  await expect(kpi(page, "Posts published")).toContainText("5");
+  await expect(kpi(page, "Engagement")).toContainText("65");
+  await expect(panel(page, "Best posts").locator("li").first()).toContainText("Market post 1");
+  await expect(panel(page, "Best times").locator("li").first()).toBeVisible();
+  await page.getByRole("link", { name: /failed/i }).first().click();
+  await expect(page.locator("main li")).toHaveCount(1);
+  await expect(post(page, "Never went out")).toContainText("The page refused it");
+});
+
+test("content: search, filter, copy to another channel, campaign, delete", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing#campaigns");
+  await button(page, "New campaign").click();
+  await submit(page, { Name: "Spring", Goal: "Engagement", "Target number": 100, "Page the campaign sends people to": "https://example.com/spring" });
+  await go(page, "/marketing#content");
+  await expect(page.locator("main li")).toHaveCount(6);
+  await field(page, "Search posts").fill("post 2");
+  await expect(page.locator("main li")).toHaveCount(1);
+  await field(page, "Search posts").fill("");
+  await field(page, "Order").selectOption("likes");
+  await expect(page.locator("main li").first()).toContainText("Market post 1");
+  await button(post(page, "Market post 1"), "Copy as a draft").click();
+  await expect(dialog(page)).toContainText("Nothing is published");
+  await dialog(page).getByRole("checkbox").first().check();
+  await dialog(page).getByRole("button", { name: /draft/i }).click();
+  await expect(dialog(page)).toBeHidden();
+  await field(page, "Status").selectOption("DRAFT");
+  await expect(page.locator("main li")).toHaveCount(1);
+  await post(page, "Market post 1").getByRole("checkbox").check();
+  await button(page, "Delete").click();
+  await button(dialog(page), "Delete").click();
+  await expect(page.locator("main")).toContainText("No post matches.");
+  await field(page, "Status").selectOption("PUBLISHED");
+  for (const n of [1, 5]) await post(page, `Market post ${n}`).getByRole("checkbox").check();
+  await expect(page.getByRole("region", { name: "Chosen posts" })).toContainText("2 chosen");
+  await field(page, "Put in a campaign").selectOption({ label: "Spring" });
+  await expect(post(page, "Market post 5")).toContainText("Spring");
+});
+
+test("campaign: results from posts, visits and customers", async ({ open }) => {
+  const page = await open("market");
+  const visitor = await open(null, { ip: "10.9.0.1" });
+  const [c] = (await (await go(page, "/marketing#campaigns"), api(page, "GET", "/api/marketing/campaigns"))).campaigns;
+  // The address itself is outside: only where it leads matters.
+  await visitor.route("https://example.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>Spring</title>" }));
+  await visitor.goto(`/go/${c.code}`);
+  expect(visitor.url()).toBe(`https://example.com/spring?utm_source=mayaos&utm_campaign=${c.code}`);
+  await go(page, "/sales#contacts");
+  await button(page, "Add a contact").click();
+  await submit(page, { Name: "Nadia", Email: "nadia@example.com", "Came through campaign": "Spring" });
+  await go(page, "/marketing#campaigns");
+  await page.getByText("Spring", { exact: true }).first().click();
+  await expect(kpi(page, "Engagement")).toContainText("52");
+  await expect(kpi(page, "Visits")).toContainText("1");
+  await expect(kpi(page, "Customers")).toContainText("1");
+  await expect(page.getByRole("progressbar", { name: "Progress to the target" })).toHaveAttribute("aria-valuenow", "52");
+  await expect(panel(page, "Short link")).toContainText(`/go/${c.code}`);
+});
+
+test("feed: every page beside the other", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing#timeline");
+  const feed = page.getByRole("region", { name: "Page market" }).first();
+  await expect(feed.getByRole("article")).toHaveCount(5);
+  await expect(feed.getByRole("article").first()).toContainText("Market post 1");
+});
+
+test("emails: write with AI, choose who, keep the draft; sending waits for a mail server", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing#email");
+  await expect(page.getByRole("note")).toContainText("not set up");
+  await button(page, "New email").click();
+  await field(page, "What is the email about?").fill("We open on Fridays");
+  await button(page, "Write a draft").click();
+  await expect(field(page, "Subject")).toHaveValue("News: We open on Fridays");
+  await expect(page.frameLocator('iframe[title="Preview of the email"]').getByText("Have a look")).toBeVisible();
+  const audience = panel(page, "Who gets it");
+  await expect(audience).toContainText("1 people will get it");
+  await button(audience, "Customer").click();
+  await expect(audience).toContainText("0 people will get it");
+  await button(audience, "Customer").click();
+  await expect(button(page, "Send")).toBeDisabled();
+  await button(page, "Save draft").click();
+  await expect(row(page, "News: We open on Fridays").first()).toContainText("Draft");
+  await row(page, "News: We open on Fridays").first().getByText("News: We open on Fridays").first().click();
+  await fill(page, { Subject: "Fridays too" });
+  await button(page, "Save draft").click();
+  await expect(row(page, "Fridays too").first()).toBeVisible();
+  await remove(page, "Delete News: We open on Fridays");
+  const member = await open("market-staff");
+  await go(member, "/marketing#email");
+  await expect(member.locator("main")).toContainText("Only admins");
+});
+
+test("reports: make one, let AI sum it up, share it, stop sharing", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing#reports");
+  await page.getByRole("combobox", { name: /Automatic report/ }).selectOption("week");
+  await toast(page, "Saved");
+  await button(page, "New report").click();
+  await submit(page, { Title: "Spring report", From: day(-6), To: day() });
+  await expect(page.getByRole("heading", { name: "Spring report" })).toBeVisible();
+  await page.getByRole("button", { name: /Write/ }).click();
+  await expect(panel(page, "Summary")).toContainText("You published 5 posts and got 65 engagements.");
+  await page.getByRole("button", { name: "Share" }).first().click();
+  const link = panel(page, "Anyone with this link can read the report");
+  await expect(link).toBeVisible();
+  const path = /\/marketing-report\/[\w-]+/.exec((await link.innerText()) + (await link.innerHTML()))[0];
+  const visitor = await open(null, { ip: "10.9.0.2", lang: "ar" });
+  await go(visitor, path);
+  await expect(visitor.getByRole("heading", { name: "Spring report" })).toBeVisible();
+  await expect(visitor.getByText("You published 5 posts")).toBeVisible();
+  await button(page, "Stop sharing").click();
+  await expect(link).toHaveCount(0);
+  visitor.allowed.add(404);
+  await go(visitor, path);
+  await expect(visitor.getByText("You published 5 posts")).toHaveCount(0);
+});
+
+test("composer: write a post with AI from a ready prompt", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing#compose");
+  await page.getByRole("button", { name: "New post" }).first().click();
+  await button(page, "Write with AI").click();
+  await page.getByRole("group", { name: "Ready prompts" }).getByRole("button").first().click();
+  await expect(field(page, "What is the post about?")).not.toHaveValue("");
+  await field(page, "What is the post about?").fill("Fresh beans");
+  await button(page, "Write").click();
+  await expect(page.locator("textarea").filter({ visible: true }).first()).toHaveValue(/Written: Topic: Fresh beans/);
+});

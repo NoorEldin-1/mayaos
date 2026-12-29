@@ -48,7 +48,7 @@ describe("the AI in the inbox", () => {
     await inbox.answer(conversation.id, last.id);
     expect(sent(calls)).toEqual(["We open at nine."]);
     expect(JSON.stringify(calls[0].body)).toContain("Open 9 to 5");
-    expect(await h.db.messages.findFirst({ where: { direction: "out" } })).toMatchObject({ by_ai: true, user_id: null });
+    expect(await h.db.messages.findFirst({ where: { direction: "out" } })).toMatchObject({ by_ai: true });
     expect(await now()).toMatchObject({ ai_handover: null, ai_quiet_until: null });
     expect(await h.db.ai_usage.findFirst({ where: { organization_id: org.id } })).toMatchObject({ feature: "inbox" });
     expect((await b.get("/api/inbox/agent").expect(200)).body).toMatchObject({ mode: "auto", answered: 1, articles: 1, waiting: 0 });

@@ -73,6 +73,8 @@ test("records: every field, every wrong value", async ({ open }) => {
     purchases: { supplier_id: supplier.id, warehouse_id: warehouse.id, items: [{ product_id: product.id, quantity: 1, cost: 1 }], expected_on: day(5), notes: "x" },
     documents: { title: "x", kind: "nda", party: "x", content: "x", status: "draft", starts_on: day(), ends_on: day(5), value: 1 },
     articles: { title: "x", body: "x", published: true },
+    campaigns: { name: "x", goal: "sales", target: 5, status: "active", budget: 5, starts_on: day(), ends_on: day(5), landing_url: "https://example.com", notes: "x" },
+    emails: { name: "x", subject: "x", preview: "x", body: "x", language: "en", campaign_id: null, audience: { status: ["lead"], source: [], campaign_id: null } },
     reviews: { source: "google", author: "x", rating: 5, content: "x", posted_at: day(), url: "https://example.com", reply: "x", replied: false },
   };
   const requests = NASTY.flatMap((value) => [["POST", "/api/records/comments", { task_id: task.id, body: value }], ["POST", "/api/records/comments", { task_id: value, body: "x" }], ["POST", "/api/records/tasks", { title: "x", checklist: [{ title: value, done: value }] }], ["POST", "/api/records/appraisals", { employee_id: person.id, period: "x", scores: { quality: value } }]]);
@@ -94,10 +96,10 @@ test("records: every field, every wrong value", async ({ open }) => {
   expect(failures).toEqual([]);
 
   // What was accepted must not have spoiled any page that reads it.
-  const reads = ["/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/finance/reports", "/api/sales/follow-ups", "/api/sales/performance", "/api/sales/duplicates", `/api/sales/contacts/${contact.id}`, "/api/stock/insights", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/hr/attendance", "/api/hr/payslips", "/api/time/projects", "/api/support/team", "/api/calls/insights", "/api/website/monitors", "/api/google/score", "/api/operations/week", "/api/operations/goals", "/api/operations/waiting/tasks_late", "/api/usage/rows", "/api/agent/memos", "/api/agent/brief", "/api/support/gaps", `/api/legal/documents/${document.id}/more`, "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
+  const reads = ["/api/marketing/overview", "/api/marketing/content", "/api/marketing/campaigns", "/api/marketing/email/status", "/api/operations", "/api/sales/summary", "/api/finance/summary", "/api/finance/bank", "/api/finance/reports", "/api/sales/follow-ups", "/api/sales/performance", "/api/sales/duplicates", `/api/sales/contacts/${contact.id}`, "/api/stock/insights", "/api/stock", "/api/stock/moves", "/api/time/entries", `/api/time/shifts?from=${day()}`, "/api/hr/leaves", "/api/hr/me", "/api/hr/attendance", "/api/hr/payslips", "/api/time/projects", "/api/support/team", "/api/calls/insights", "/api/website/monitors", "/api/google/score", "/api/operations/week", "/api/operations/goals", "/api/operations/waiting/tasks_late", "/api/usage/rows", "/api/agent/memos", "/api/agent/brief", "/api/support/gaps", `/api/legal/documents/${document.id}/more`, "/api/support/summary", "/api/reputation/summary", "/api/usage", "/api/automations", "/api/agent/threads"];
   const after = await storm(page, [...reads, ...Object.keys(BASE).map((n) => `/api/records/${n}?all=1`)].map((p) => ["GET", p]));
   expect(after.failures).toEqual([]);
-  for (const place of ["/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/finance#recurring", "/finance#budgets", "/finance#reports", "/products#purchases", "/products#insights", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/time#projects", "/time#timesheet", "/hr#attendance", "/hr#payslips", "/hr#papers", "/hr#reviews", "/support#macros", "/call-center#appointments", "/call-center#insights", "/call-center#setup", "/google-scoring#competitors", "/google-scoring#tools", "/reputation-intelligence#ask", "/website#watch", "/operations-hub#goals", "/operations-hub#week", "/ai-agent", "/usage", "/support#team", "/legal-advisor#templates", "/legal-advisor#dates", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
+  for (const place of ["/marketing#campaigns", "/marketing#email", "/marketing#content", "/sales", "/sales#contacts", "/sales#forecast", "/sales#follow-up", "/sales#quotes", "/sales#performance", "/finance#recurring", "/finance#budgets", "/finance#reports", "/products#purchases", "/products#insights", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#stock", "/products#orders", "/hr", "/hr#hiring", "/time#tasks", "/time#shifts", "/time#projects", "/time#timesheet", "/hr#attendance", "/hr#payslips", "/hr#papers", "/hr#reviews", "/support#macros", "/call-center#appointments", "/call-center#insights", "/call-center#setup", "/google-scoring#competitors", "/google-scoring#tools", "/reputation-intelligence#ask", "/website#watch", "/operations-hub#goals", "/operations-hub#week", "/ai-agent", "/usage", "/support#team", "/legal-advisor#templates", "/legal-advisor#dates", "/legal-advisor", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/operations-hub"]) {
     await go(page, place);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
@@ -117,6 +119,9 @@ test("lists: wrong pages, searches, filters and ids", async ({ open }) => {
   const requests = names.flatMap((n) => [...queries.map((q) => ["GET", `/api/records/${n}?${q}`]), ...ids.flatMap((id) => [["GET", `/api/records/${n}/${id}`], ["PATCH", `/api/records/${n}/${id}`, {}], ["DELETE", `/api/records/${n}/${id}`, {}]])]);
   for (const n of ["__proto__", "constructor", "users", "%00", "toString"]) requests.push(["GET", `/api/records/${n}`], ["POST", `/api/records/${n}`, { name: "x" }]);
   for (const v of ["", "abc", "0026-01-01", "9999-12-31", "2026-02-30", "%00"]) requests.push(["GET", `/api/time/entries?from=${v}&to=${v}`], ["GET", `/api/time/entries?from[]=${v}`], ["GET", `/api/time/shifts?from=${v}`], ["GET", `/api/time/shifts?from[]=${v}`]);
+  for (const v of ["", "abc", "2026-02-30", "9999-12-31", "%00"]) requests.push(["GET", `/api/marketing/overview?days=${v}`], ["GET", `/api/marketing/overview?days[]=${v}`]);
+  for (const q of queries) requests.push(["GET", `/api/marketing/content?${q}`]);
+  for (const id of ids) requests.push(["GET", `/go/${id}`], ["GET", `/e/${id}/0`], ["GET", `/api/marketing/shared/${id}`], ["GET", `/api/public/email/${id}`], ["GET", `/api/marketing/campaigns/${id}`], ["GET", `/api/marketing/email/${id}`]);
   for (const v of ["-1", "abc", "1e9", "99999999999999999999", "%00"]) requests.push(["GET", `/api/usage?days=${v}`], ["GET", `/api/usage?days[]=${v}`]);
   const { failures, seen } = await storm(page, requests);
   console.log(`${requests.length} requests`, seen);
@@ -148,6 +153,10 @@ test("actions: every button's request with wrong data", async ({ open }) => {
   const paper = await make("documents", { title: "Target", content: "x" });
   const other = await api(page, "POST", "/api/support/tickets", { subject: "Other" });
   const step = { type: "notify", text: "x" };
+  const campaign = await make("campaigns", { name: "Target" });
+  const email = await make("emails", { name: "x", subject: "x", body: "x" });
+  const report = await api(page, "POST", "/api/marketing/reports", { from: day(-6), to: day() });
+  const chat = (await api(page, "GET", "/api/inbox/conversations")).conversations[0];
   const ACTIONS = [
     ["POST", "/api/stock/moves", { product_id: product.id, warehouse_id: null, quantity: 1, reason: "purchase", note: "x" }],
     ["POST", "/api/time/start", { description: "x", project: "x", billable: true }],
@@ -190,6 +199,22 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     ["POST", "/api/google/tasks", { items: [{ key: "x", title: "x" }] }],
     ["POST", "/api/google/posts", { topic: "x", language: "en" }],
     ["POST", "/api/website/monitors", { url: "http://127.0.0.1" }],
+    ["POST", "/api/marketing/content/bulk", { ids: ["x"], action: "campaign", campaign_id: campaign.id }],
+    ["POST", "/api/marketing/content/x/copy", { integration_ids: ["x"] }],
+    ["PUT", `/api/marketing/campaigns/${campaign.id}/ads`, { ids: ["x"] }],
+    ["POST", "/api/marketing/reports", { title: "x", from: day(-6), to: day() }],
+    ["PUT", "/api/marketing/reports/schedule", { every: "week" }],
+    ["POST", `/api/marketing/reports/${report.id}/share`, { on: true }],
+    ["POST", `/api/marketing/reports/${report.id}/summary`, { language: "en" }],
+    ["POST", "/api/marketing/email/audience", { status: ["lead"], source: ["x"], campaign_id: campaign.id }],
+    ["POST", "/api/marketing/email/preview", { subject: "x", preview: "x", body: "[x](https://example.com)", language: "en" }],
+    ["POST", "/api/marketing/email/write", { brief: "xxx", language: "en" }],
+    ["POST", `/api/marketing/email/${email.id}/send`, { at: `${day(2)}T10:00:00Z` }],
+    ["PUT", "/api/inbox/agent", { mode: "off", hours: "always", max_replies: 3, channels: ["whatsapp"], tone: "x", instructions: "x", handoff_message: "x", open_ticket: true }],
+    ["POST", "/api/inbox/agent/try", { text: "x" }],
+    ["PATCH", `/api/inbox/conversations/${chat.id}/agent`, { paused: false }],
+    ["POST", `/api/inbox/conversations/${chat.id}/insights`, { language: "en" }],
+    ["POST", `/api/inbox/conversations/${chat.id}/template`, { name: "x", language: "en", values: ["x"] }],
   ];
   const requests = ACTIONS.flatMap(([method, path, base]) => [
     ...Object.keys(base).flatMap((field) => NASTY.map((value) => [method, path, { ...base, [field]: value }])),

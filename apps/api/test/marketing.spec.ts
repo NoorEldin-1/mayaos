@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { EmailCampaigns, emailHtml, linksOf } from "../src/marketing/email.service";
 import { lastPeriod, ReportsService } from "../src/marketing/reports.service";
 import { MailService } from "../src/mail/mail.service";
@@ -23,9 +24,9 @@ describe("marketing", () => {
   });
   type Browser = Awaited<ReturnType<Harness["signedIn"]>>["b"];
   const add = async (b: Browser, resource: string, data: object) => (await b.post(`/api/records/${resource}`, data).expect(201)).body;
-  const card = (organization_id: string, identifier = "facebook", extra = {}) => h.db.integrations.create({ data: { organization_id, identifier, name: identifier, username: identifier, provider_identifier: `${organization_id}-${identifier}`, ...extra } });
+  const card = (organization_id: string, identifier = "facebook", extra = {}) => h.db.integrations.create({ data: { id: randomUUID(), organization_id, identifier, name: identifier, username: identifier, provider_identifier: `${organization_id}-${identifier}`, ...extra } });
   const posted = (organization_id: string, integration_id: string, days: number, likes?: number, extra = {}) =>
-    h.db.posts.create({ data: { organization_id, integration_id, state: "PUBLISHED", content: `Post ${days}`, published_at: new Date(Date.now() - days * DAY), ...(likes === undefined ? {} : { metric: { create: { likes, reach: likes * 10 } } }), ...extra } });
+    h.db.posts.create({ data: { id: randomUUID(), organization_id, integration_id, state: "PUBLISHED", content: `Post ${days}`, published_at: new Date(Date.now() - days * DAY), ...(likes === undefined ? {} : { metric: { create: { likes, reach: likes * 10 } } }), ...extra } });
 
   it("shows the numbers of a period beside the one before, and what waits", async () => {
     const { b, org } = await h.signedIn();
@@ -37,7 +38,7 @@ describe("marketing", () => {
     await posted(org.id, page.id, 5);
     await posted(org.id, page.id, 10, 2);
     await posted(other.id, theirs.id, 1, 1000);
-    await h.db.posts.create({ data: { organization_id: org.id, integration_id: page.id, state: "ERROR", content: "Broken", error: "No" } });
+    await h.db.posts.create({ data: { id: randomUUID(), organization_id: org.id, integration_id: page.id, state: "ERROR", content: "Broken", error: "No" } });
     const { body } = await b.get("/api/marketing/overview?days=7").expect(200);
     expect(body).toMatchObject({ totals: { posts: 6, measured: 5, likes: 20, engagement: 20, reach: 200 }, before: { posts: 1, engagement: 2 }, channels: [{ name: "facebook", posts: 6 }] });
     expect(body.days).toHaveLength(7);
@@ -52,7 +53,7 @@ describe("marketing", () => {
     const [page, second, theirs] = [await card(org.id), await card(org.id, "instagram"), await card(other.id)];
     const mine = await posted(org.id, page.id, 1, 9, { content: "Coffee 100% fresh", settings: { secret: 1 } });
     const foreign = await posted(other.id, theirs.id, 1, 9, { content: "Coffee" });
-    const queued = await h.db.posts.create({ data: { organization_id: org.id, integration_id: page.id, state: "QUEUE", content: "Tea", published_at: new Date(Date.now() + DAY) } });
+    const queued = await h.db.posts.create({ data: { id: randomUUID(), organization_id: org.id, integration_id: page.id, state: "QUEUE", content: "Tea", published_at: new Date(Date.now() + DAY) } });
     const list = async (query: string) => (await b.get(`/api/marketing/content?${query}`).expect(200)).body;
     expect(await list("")).toMatchObject({ total: 2, states: { PUBLISHED: 1, QUEUE: 1 } });
     expect((await list("q=100%25")).data).toMatchObject([{ id: mine.id, metric: { likes: 9 }, integration: { name: "facebook" } }]);

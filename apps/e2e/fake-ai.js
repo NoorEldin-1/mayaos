@@ -22,6 +22,12 @@ const ANSWERS = [
   ["one-page website", (d) => ({ title: `${d.business.name} page`, tagline: "Fresh every week", cta: "Ask us", sections: [{ heading: "What we do", body: d.brief, items: ["Beans", "Training"] }, { heading: "Where we are", body: "Downtown", items: [] }] })],
   ["posts for a Google Business Profile", (d) => ({ posts: [1, 2, 3].map((n) => `Post ${n} from ${d.business}. Visit us today.`) })],
   ["Write the daily brief", (d) => `- Late tasks: ${d.waiting.find((w) => w.what === "tasks_late")?.count ?? 0}\n- Appointments: ${d.appointments.length}`],
+  ["You write a marketing email", (d) => ({ subject: `News: ${d.brief}`.slice(0, 60), preview: "Read it in a minute", body: `Hello {{name}},\n\n${d.brief}\n\n[Have a look](https://example.com/offer)` })],
+  ["You write the summary of a marketing report", (d) => `You published ${d.totals.posts} posts and got ${d.totals.engagement} engagements.`],
+  ["next reply of a team member", (d) => `Hello ${d.customer}, sorry about that. We are checking it now.`],
+  ["help a team understand a conversation", (d) => ({ sentiment: /late/i.test(d.messages.at(-1).text) ? "negative" : "neutral", summary: `${d.customer} wrote ${d.messages.length} messages`, wants: "The delivery", next_step: "Call the driver", reply: "The driver is on the way.", labels: [] })],
+  ["You answer customers of a business in a chat", (d) => { const text = d.messages.at(-1).text; const found = d.articles.find((a) => text.toLowerCase().includes(a.title.toLowerCase())); return found ? { reply: found.body, handover: false, reason: "" } : { reply: "", handover: true, reason: "Not in the articles" }; }],
+  ["You are a social media content expert", (_d, raw) => ({ posts: [`Written: ${raw}`] })],
   ["You write short texts for a business", (d) => `Written for you: ${d.task}`],
 ];
 

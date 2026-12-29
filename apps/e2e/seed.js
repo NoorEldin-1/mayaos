@@ -34,15 +34,21 @@ async function main() {
 /** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
 async function heavy() {
   const password = hashSync("correct-horse", 6);
-  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "desk", "deed", "line", "chief"]) {
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "desk", "deed", "line", "chief", "market", "chat", "boss"]) {
     const org = await db.organizations.create({ data: { name: `Studio ${key}` } });
     for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"]]) {
-      const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false } });
+      const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false, isSuperAdmin: email === "boss" } });
       await db.user_organizations.create({ data: { user_id: user.id, organization_id: org.id, role } });
     }
     if (key !== "office") await db.business_settings.create({ data: { organization_id: org.id, currency: "EGP", tax_rate: 14 } });
     const card = (identifier, provider) => db.integrations.create({ data: { id: `c${key}${identifier}`, identifier, name: `Page ${key}`, username: key, organization_id: org.id, provider_identifier: provider } });
-    await card("facebook", `fb-${key}`);
+    const page = await card("facebook", `fb-${key}`);
+    if (key === "market") {
+      for (const [n, likes] of [[1, 40], [2, 5], [3, 8], [4, 0], [5, 12]]) {
+        await db.posts.create({ data: { id: `cmarketpost${n}`, organization_id: org.id, integration_id: page.id, state: "PUBLISHED", content: `Market post ${n}`, published_at: hours(-24 * n), metric: { create: { likes, reach: 100 * n } } } });
+      }
+      await db.posts.create({ data: { id: "cmarketfailed", organization_id: org.id, integration_id: page.id, state: "ERROR", content: "Never went out", error: "The page refused it" } });
+    }
     const whatsapp = await card("whatsapp", `wa-${key}`);
     await db.conversations.create({
       data: {
@@ -123,7 +129,36 @@ async function business(org, user) {
   await review("Hany", 5, "positive", "Best coffee in town", "coffee");
   await review("Dina", 2, "negative", "التوصيل اتأخر يومين ومحدش رد عليا", "التوصيل");
   await db.ai_usage.create({ data: { ...own, user_id: user.id, feature: "content", model: "gpt-4o-mini", input_tokens: 900, output_tokens: 300, cost: 0.000315 } });
+  await marketing(own, user, day);
   await db.activity_log.create({ data: { ...own, user_id: user.id, action: "created", entity: "contacts", label: "Omar Ali" } });
+}
+
+/** Marketing, the AI agent of the inbox, and what the owner of the platform writes. */
+async function marketing(own, user, day) {
+  const campaign = await db.marketing_campaigns.create({ data: { ...own, name: "عروض رمضان", goal: "engagement", target: 200, status: "active", starts_on: day(-10), ends_on: day(20), code: "smokego", visits: 34, landing_url: "https://example.com/" } });
+  await db.posts.update({ where: { id: "ctestpost1" }, data: { campaign_id: campaign.id, metric: { create: { reach: 1200, likes: 90, comments: 12, shares: 4 } } } });
+  const totals = { posts: 1, measured: 1, reach: 1200, impressions: 0, likes: 90, comments: 12, shares: 4, clicks: 0, engagement: 106 };
+  await db.marketing_reports.create({
+    data: {
+      ...own, title: "December in numbers", from_day: day(-7), to_day: day(-1), slug: "smokereport", summary: "One post did most of the work.\nPublish more in the evening.",
+      data: {
+        timezone: "Africa/Cairo", totals, before: { ...totals, posts: 2, reach: 900, engagement: 70 }, days: [7, 6, 5, 4, 3, 2, 1].map((n) => ({ day: day(-n).toISOString().slice(0, 10), posts: n === 2 ? 1 : 0, reach: 0, engagement: n === 2 ? 106 : 0 })),
+        channels: [{ id: "x", name: "Test Page", identifier: "facebook", posts: 1, reach: 1200, engagement: 106 }], followers: [{ name: "Test Page", identifier: "facebook", now: 5400, change: 32 }],
+        top: [{ id: "ctestpost1", content: "A post that is already out", channel: "Test Page", published_at: hours(-30), engagement: 106 }], best_times: [{ weekday: 1, hour: 18, posts: 5, average: 21.2 }],
+      },
+    },
+  });
+  const email = await db.email_campaigns.create({ data: { ...own, name: "Weekend offer", subject: "For {{name}}", body: "Hello {{name}}", status: "sent", campaign_id: campaign.id, finished_at: hours(-3) } });
+  await db.email_sends.create({ data: { ...own, email_id: email.id, email: "sara@example.com", token: "smokeemail", status: "sent", clicks: 1 } });
+  await db.email_campaigns.create({ data: { ...own, name: "رسالة العيد", subject: "كل سنة وأنت طيب", body: "أهلًا {{name}}", language: "ar" } });
+  await db.inbox_agents.create({ data: { ...own, mode: "draft" } });
+  const chat = await db.conversations.findFirst({ where: own });
+  await db.conversations.update({ where: { id: chat.id }, data: { ai_draft: "Yes, it is available.", insights: { sentiment: "neutral", summary: "Asks about a product.", wants: "To buy", next_step: "Send the price", reply: "It costs 650.", labels: [], at: new Date().toISOString(), last_message_id: null } } });
+  await db.status_days.createMany({ data: ["site", "api", "database", "queue"].flatMap((part) => [3, 2, 1].map((n) => ({ part, day: day(-n), checks: 288, failures: part === "queue" && n === 2 ? 4 : 0 }))) });
+  await db.status_incidents.create({ data: { title: "Posts went out late", title_ar: "تأخر نشر المنشورات", body: "Fixed after an hour.", state: "resolved", started_at: hours(-50), resolved_at: hours(-49) } });
+  await db.customer_stories.create({ data: { company: "Nile Studio", person: "Sara", role: "Owner", quote: "We answer everybody the same day now.", quote_ar: "أصبحنا نرد على الجميع في نفس اليوم.", consent: true, published: true } });
+  await db.legal_sources.create({ data: { title: "قانون العمل، مدة الإخطار", country: "Egypt", kind: "employment", body: "Test text only." } });
+  await db.platform_log.create({ data: { user_id: user.id, user_email: "owner@example.com", action: "updated", entity: "tenants", label: "Test Studio", details: { before: { subscription_tier: "FREE" }, after: { subscription_tier: "PRO" } } } });
 }
 
 main().finally(() => db.$disconnect());
