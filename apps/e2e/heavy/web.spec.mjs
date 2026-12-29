@@ -118,7 +118,7 @@ test("pages: write, edit everything, publish, a visitor becomes a lead, take dow
 
   const visitor = await open(null);
   await visitor.goto(url);
-  for (const text of ["Web Coffee", "Roasted today", "What we roast", "Machines", "Visit us", "Every day"]) await expect(visitor.getByText(text, { exact: true }).first()).toBeVisible();
+  for (const text of ["Web Coffee", "Roasted today", "What we roast", "Machines", "Visit us", "Every day"]) await expect(visitor.getByRole("main").getByText(text, { exact: true }).first()).toBeVisible();
   await expect(visitor.getByText("Downtown")).toHaveCount(0);
   await visitor.getByRole("link", { name: "Get a sample" }).click();
   visitor.allowed.add(422);
