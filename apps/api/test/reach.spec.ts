@@ -76,7 +76,7 @@ describe("Calls, websites and reputation in depth", () => {
     const call = (await visitor.post(`/api/public/call/${slug}/start`, { language: "en" }).expect(201)).body;
     const say = async (text: string) => (await visitor.post(`/api/public/calls/${call.id}/say`, { token: call.token, text }).expect(200)).body;
     expect((await say("Tomorrow please")).reply).toContain("name and phone number");
-    expect((await say("+20100111222")).reply).toContain("not free");
+    expect((await say("+20100111222")).reply).toMatch(/not free\. The nearest are .+ at \d\d:\d\d, or .+ at \d\d:\d\d\./);
     expect(await h.db.appointments.count()).toBe(0);
     expect(await say("The first one, I am Omar")).toMatchObject({ reply: expect.stringContaining(slot.label.slice(11)), action: "continue", booked: slot.at.toISOString() });
     expect(await h.db.appointments.findFirst()).toMatchObject({ name: "Omar", phone: "+20100111222", status: "booked" });
