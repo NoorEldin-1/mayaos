@@ -215,6 +215,23 @@ describe("Business sections", () => {
     expect(await h.db.ai_usage.count({ where: { organization_id: org.id, feature: "calls" } })).toBe(2);
   });
 
+  it("keeps talking when the model gives the caller's details without a sentence", async () => {
+    const { b, org } = await h.signedIn();
+    const { slug } = (await b.put("/api/business-settings", { call_enabled: true, currency: "EGP" }).expect(200)).body;
+    const visitor = await h.browser();
+    const replies: object[] = [{ name: "Omar", phone: "0100", reply: null }, {}, { reply: " " }, {}, { reply: "Beans cost 100." }];
+    const asked = fake(() => answer(replies.shift() ?? {}));
+    const call = (await visitor.post(`/api/public/call/${slug}/start`, { language: "ar" }).expect(201)).body;
+    const say = async (text: string) => (await visitor.post(`/api/public/calls/${call.id}/say`, { token: call.token, text }).expect(200)).body.reply;
+    expect(await say("I am Omar, 0100")).toContain("شكرًا");
+    expect(asked).toHaveLength(1);
+    expect(await say("hm")).toContain("عذرًا");
+    expect(await say("How much?")).toBe("Beans cost 100.");
+    expect(asked).toHaveLength(5);
+    expect(asked[0].body.messages[1].content).toContain("جنيه مصري");
+    expect(await h.db.calls.findFirst({ where: { organization_id: org.id } })).toMatchObject({ caller_name: "Omar", phone: "0100", status: "active" });
+  });
+
   it("answers a customer by itself, once per message", async () => {
     const { b, org } = await h.signedIn();
     await h.app.get(IntegrationsService).create(org.id, "messenger", { name: "Page", provider_identifier: "p9", access_token: "t" });
