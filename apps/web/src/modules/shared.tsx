@@ -1,0 +1,39 @@
+'use client';
+
+import type { Field, Option, Row, Words } from './kit';
+import { useApi } from './kit';
+
+export function useSettings() {
+    const { data, reload } = useApi<Row>('/api/business-settings');
+    return { settings: data, currency: (data?.currency as string | undefined) ?? 'USD', reload };
+}
+
+export const PRIORITY: readonly Option[] = [
+    ['normal', ['Normal', 'عادية']], ['low', ['Low', 'منخفضة']], ['high', ['High', 'مرتفعة']], ['urgent', ['Urgent', 'عاجلة']],
+];
+
+export const SOURCES: readonly Option[] = [
+    ['manual', ['Added by hand', 'إضافة يدوية']], ['website', ['Website', 'الموقع']], ['call', ['Call', 'مكالمة']], ['whatsapp', ['WhatsApp', 'واتساب']],
+    ['messenger', ['Messenger', 'ماسنجر']], ['instagram_dm', ['Instagram', 'إنستجرام']], ['referral', ['Referral', 'توصية']], ['automation', ['Automation', 'أتمتة']], ['other', ['Other', 'أخرى']],
+];
+
+export const CONTACT_STATUS: readonly Option[] = [['lead', ['Lead', 'عميل محتمل']], ['customer', ['Customer', 'عميل']], ['inactive', ['Inactive', 'غير نشط']]];
+
+export const CONTACT_FIELDS: Field[] = [
+    { name: 'name', label: ['Name', 'الاسم'], required: true, half: true },
+    { name: 'company', label: ['Company', 'الشركة'], half: true },
+    { name: 'email', label: ['Email', 'البريد الإلكتروني'], type: 'email', half: true },
+    { name: 'phone', label: ['Phone', 'الهاتف'], type: 'tel', half: true },
+    { name: 'status', label: ['Status', 'الحالة'], type: 'select', options: CONTACT_STATUS, half: true },
+    { name: 'source', label: ['Source', 'المصدر'], type: 'select', options: SOURCES, half: true },
+    { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea' },
+];
+
+/** Names of the sections, for the activity log. */
+export const ENTITIES: Record<string, Words> = {
+    contacts: ['contact', 'عميل'], deals: ['deal', 'صفقة'], activities: ['activity', 'متابعة'], tasks: ['task', 'مهمة'], shifts: ['shift', 'وردية'],
+    employees: ['employee', 'موظف'], leaves: ['leave', 'إجازة'], jobs: ['job', 'وظيفة'], candidates: ['candidate', 'مرشح'], products: ['product', 'منتج'],
+    warehouses: ['warehouse', 'مستودع'], orders: ['order', 'طلب'], invoices: ['invoice', 'فاتورة'], expenses: ['expense', 'مصروف'], bank: ['bank line', 'حركة بنكية'],
+    documents: ['document', 'مستند'], tickets: ['ticket', 'تذكرة'], articles: ['article', 'مقال'], calls: ['call', 'مكالمة'], reviews: ['review', 'رأي'],
+    pages: ['page', 'صفحة'], automations: ['automation', 'أتمتة'],
+};

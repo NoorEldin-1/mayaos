@@ -147,6 +147,8 @@ export interface Flash {
 export type PageProps<T extends Record<string, unknown> = Record<string, unknown>> = T & {
     auth: { user: User | null };
     organization: Organization | null;
+    /** The person's role in this workspace. */
+    role: 'SUPERADMIN' | 'ADMIN' | 'USER' | null;
     flash: Flash;
     impersonating?: boolean;
 };

@@ -1,0 +1,607 @@
+'use client';
+
+/** The parts every business section is built from. */
+import axios from 'axios';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Download, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { FormEvent, ReactNode, useCallback, useEffect, useId, useState } from 'react';
+import AppLayout from '@components/Layout/AppLayout';
+import Button from '@components/UI/Button';
+import PageHeader from '@components/UI/PageHeader';
+import Tabs from '@components/UI/Tabs';
+import { useTranslation } from '@hooks/useTranslation';
+import { Head, usePage } from '@/lib/inertia';
+import { cn } from '@/lib/utils';
+import { useModalStore } from '@stores/useModalStore';
+import { useToastStore } from '@stores/useToastStore';
+import { fieldErrors, messageOf } from './messages';
+
+export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+/** The same words in English and Arabic. */
+export type Words = readonly [en: string, ar: string];
+export type Option = readonly [value: string, label: Words];
+
+/* ── Language, numbers, dates ─────────────────────────────────────────── */
+
+export function useWords() {
+    const { t, lang, isRtl } = useTranslation();
+    const ar = lang === 'ar';
+    const locale = ar ? 'ar-EG-u-nu-latn' : 'en-GB';
+    const day = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+    return {
+        t, lang, isRtl,
+        tr: (en: string, arabic: string) => (ar ? arabic : en),
+        say: (words: Words) => words[ar ? 1 : 0],
+        label: (options: readonly Option[], value: unknown) => options.find(([v]) => v === value)?.[1][ar ? 1 : 0] ?? String(value ?? ''),
+        num: (n: number, digits = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(n),
+        money: (n: number, currency = 'USD') => new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n),
+        /** A calendar day: the same everywhere in the world. */
+        day: (d: string | null | undefined) => (d ? new Intl.DateTimeFormat(locale, { ...day, timeZone: 'UTC' }).format(new Date(d)) : '—'),
+        month: (m: string) => new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(`${m}-01T00:00:00Z`)),
+        /** A moment, in the reader's own time. */
+        moment: (d: string | null | undefined) => (d ? new Intl.DateTimeFormat(locale, { ...day, hour: '2-digit', minute: '2-digit' }).format(new Date(d)) : '—'),
+        clock: (d: string) => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date(d)),
+        hours: (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`,
+    };
+}
+
+export const isoToday = (add = 0): string => {
+    const d = new Date(Date.now() + add * 86_400_000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/* ── Data ─────────────────────────────────────────────────────────────── */
+
+export function useIsAdmin(): boolean {
+    return ['ADMIN', 'SUPERADMIN'].includes(usePage().props.role ?? '');
+}
+
+/** Reads an address and reads it again on `reload`. The old answer stays on screen meanwhile. */
+export function useApi<T = Row>(url: string | null) {
+    const { lang } = useTranslation();
+    const [state, setState] = useState<{ data: T | null; error: unknown }>({ data: null, error: null });
+    const [turn, setTurn] = useState(0);
+    useEffect(() => {
+        if (!url) return;
+        let live = true;
+        axios.get<T>(url).then(
+            (r) => live && setState({ data: r.data, error: null }),
+            (error: unknown) => live && setState((s) => ({ data: s.data, error })),
+        );
+        return () => { live = false; };
+    }, [url, turn]);
+    const reload = useCallback(() => setTurn((n) => n + 1), []);
+    const setData = useCallback((data: T) => setState({ data, error: null }), []);
+    return { data: state.data, error: state.error ? messageOf(state.error, lang) : null, reload, setData };
+}
+
+/** Runs one action at a time per key and says how it ended. */
+export function useRun() {
+    const { lang } = useTranslation();
+    const show = useToastStore((s) => s.show);
+    const [busy, setBusy] = useState<string | null>(null);
+    const run = async <T,>(key: string, work: () => Promise<T>, done?: string): Promise<T | undefined> => {
+        setBusy(key);
+        try {
+            const result = await work();
+            if (done) show(done);
+            return result;
+        } catch (e) {
+            show(messageOf(e, lang), 'error');
+            return undefined;
+        } finally {
+            setBusy(null);
+        }
+    };
+    return { busy, run };
+}
+
+export const post = <T = Row,>(url: string, body: object = {}) => axios.post<T>(url, body).then((r) => r.data);
+export const patch = (url: string, body: object) => axios.patch<Row>(url, body).then((r) => r.data);
+
+/* ── Page frame ───────────────────────────────────────────────────────── */
+
+export interface Tab {
+    key: string;
+    label: Words;
+    count?: number;
+    /** Only admins see it. */
+    admin?: boolean;
+}
+
+/** One section: title, purpose, tabs kept in the address (#tasks), and the open tab. */
+export function Section({ module, tabs = [], admin, actions, children }: { module: string; tabs?: Tab[]; admin?: boolean; actions?: ReactNode; children: (tab: string, go: (tab: string) => void) => ReactNode }) {
+    const { t, tr, say } = useWords();
+    const isAdmin = useIsAdmin();
+    const shown = tabs.filter((tab) => !tab.admin || isAdmin);
+    const [hash, setHash] = useState(() => window.location.hash.slice(1));
+    useEffect(() => {
+        const read = () => setHash(window.location.hash.slice(1));
+        window.addEventListener('hashchange', read);
+        return () => window.removeEventListener('hashchange', read);
+    }, []);
+    const active = shown.some((tab) => tab.key === hash) ? hash : (shown[0]?.key ?? '');
+    const go = (key: string) => {
+        history.replaceState(null, '', `#${key}`);
+        setHash(key);
+    };
+    const title = t(`module.${module}`);
+    return (
+        <AppLayout>
+            <Head title={title} />
+            <div className="mx-auto max-w-6xl">
+                <PageHeader title={title} subtitle={t(`module.${module}.mission`)} actions={admin && !isAdmin ? undefined : actions} />
+                {admin && !isAdmin ? (
+                    <Empty icon={<Lock size={20} />} text={tr('Only admins of this workspace can open this section.', 'هذا القسم متاح لمديري مساحة العمل فقط.')} />
+                ) : (
+                    <>
+                        {shown.length > 1 && <Tabs tabs={shown.map((tab) => ({ key: tab.key, label: say(tab.label), count: tab.count }))} active={active} onChange={go} ariaLabel={title} />}
+                        {children(active, go)}
+                    </>
+                )}
+            </div>
+        </AppLayout>
+    );
+}
+
+export function Empty({ icon, text, action }: { icon?: ReactNode; text: ReactNode; action?: ReactNode }) {
+    return (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-carbon-200 bg-card px-6 py-12 text-center">
+            {icon && <span className="flex size-10 items-center justify-center rounded-xl bg-carbon-100 text-carbon-500">{icon}</span>}
+            <p className="max-w-md text-pretty text-body-sm text-carbon-500">{text}</p>
+            {action}
+        </div>
+    );
+}
+
+export function Loading({ error, reload }: { error?: string | null; reload?: () => void }) {
+    const { tr } = useWords();
+    if (error) return <Empty text={error} action={reload && <Button variant="secondary" size="sm" onClick={reload}>{tr('Try again', 'إعادة المحاولة')}</Button>} />;
+    return (
+        <div role="status" aria-label={tr('Loading', 'جارٍ التحميل')} className="space-y-3">
+            {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-carbon-100" />)}
+        </div>
+    );
+}
+
+export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info';
+const TONES: Record<Tone, string> = {
+    neutral: 'bg-carbon-100 text-carbon-700',
+    good: 'bg-success-bg text-green-800 dark:text-green-300',
+    warn: 'bg-warning-bg text-orange-800 dark:text-orange-300',
+    bad: 'bg-error-bg text-red-800 dark:text-red-300',
+    info: 'bg-info-bg text-blue-800 dark:text-blue-300',
+};
+export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
+    return <span className={cn('inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', TONES[tone])}>{children}</span>;
+}
+
+export function Back({ onClick }: { onClick: () => void }) {
+    const { tr } = useWords();
+    return (
+        <button type="button" onClick={onClick} className="mb-4 inline-flex items-center gap-1.5 rounded-md text-body-sm font-medium text-carbon-500 hover:text-carbon-900">
+            <ArrowLeft size={16} className="rtl:-scale-x-100" />
+            {tr('Back', 'رجوع')}
+        </button>
+    );
+}
+
+/** Amounts by name, longest first. One ink, because the length already says it all. */
+export function Bars({ rows, empty }: { rows: { name: string; value: number; text: string }[]; empty: string }) {
+    const max = Math.max(...rows.map((r) => r.value), 0);
+    if (!max) return <p className="text-body-sm text-carbon-500">{empty}</p>;
+    return (
+        <ul className="space-y-3">
+            {rows.map((r) => (
+                <li key={r.name}>
+                    <div className="mb-1 flex items-baseline justify-between gap-3 text-body-sm">
+                        <span dir="auto" className="min-w-0 truncate text-carbon-700">{r.name}</span>
+                        <span className="shrink-0 font-medium tabular-nums text-carbon-900">{r.text}</span>
+                    </div>
+                    <div className="h-2 rounded-e bg-carbon-100">
+                        <div className="h-2 rounded-e bg-carbon-700" style={{ width: `${Math.max((r.value / max) * 100, 1)}%` }} />
+                    </div>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** Columns over time for one or two series, with the numbers on hover, on focus and in a table. */
+export function Columns({ rows, series, format, title }: { rows: { name: string; values: number[] }[]; series: string[]; format: (n: number) => string; title: string }) {
+    const { tr } = useWords();
+    const [at, setAt] = useState<number | null>(null);
+    const max = Math.max(...rows.flatMap((r) => r.values), 1);
+    const inks = ['bg-carbon-800', 'bg-carbon-300'];
+    const row = at === null ? null : rows[at];
+    return (
+        <figure>
+            <div className="mb-3 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-carbon-600">
+                {row && <span className="font-semibold text-carbon-900">{row.name}</span>}
+                {series.map((s, i) => (
+                    <span key={s} className="inline-flex items-center gap-1.5">
+                        <span className={cn('size-2.5 rounded-sm', inks[i])} aria-hidden />
+                        {s}
+                        {row && <span className="font-medium tabular-nums text-carbon-900">{format(row.values[i])}</span>}
+                    </span>
+                ))}
+            </div>
+            <div className="flex h-40 items-stretch gap-px border-b border-carbon-200 sm:gap-1" onMouseLeave={() => setAt(null)} aria-hidden>
+                {rows.map((r, i) => (
+                    <div key={r.name} onMouseEnter={() => setAt(i)} onClick={() => setAt(i)} className={cn('flex min-w-0 flex-1 items-end justify-center gap-0.5 rounded-t', at === i && 'bg-carbon-50')}>
+                        {r.values.map((v, s) => <div key={series[s]} className={cn('w-full max-w-4 rounded-t', inks[s])} style={{ height: v > 0 ? `${Math.max((v / max) * 100, 1.5)}%` : 0 }} />)}
+                    </div>
+                ))}
+            </div>
+            <div className="mt-1.5 flex justify-between text-xs text-carbon-500">
+                <span>{rows[0]?.name}</span>
+                <span>{rows.at(-1)?.name}</span>
+            </div>
+            <details className="mt-3 text-body-sm">
+                <summary className="cursor-pointer text-xs font-medium text-carbon-500 hover:text-carbon-900">{tr('Show as a table', 'عرض كجدول')}</summary>
+                <div className="mt-2 max-h-64 overflow-auto">
+                    <table className="w-full text-start tabular-nums">
+                        <caption className="sr-only">{title}</caption>
+                        <thead><tr className="text-xs text-carbon-500"><td />{series.map((s) => <th key={s} scope="col" className="py-1 text-end font-medium">{s}</th>)}</tr></thead>
+                        <tbody>{rows.map((r) => <tr key={r.name} className="border-t border-carbon-100"><th scope="row" className="py-1 text-start font-normal text-carbon-600">{r.name}</th>{r.values.map((v, i) => <td key={series[i]} className="py-1 text-end">{format(v)}</td>)}</tr>)}</tbody>
+                    </table>
+                </div>
+            </details>
+        </figure>
+    );
+}
+
+/** A public address of this workspace, to copy or open. */
+export function ShareLink({ path }: { path: string }) {
+    const { tr } = useWords();
+    const [copied, setCopied] = useState(false);
+    const url = `${window.location.origin}${path}`;
+    return (
+        <div className="flex items-center gap-2 rounded-lg border border-carbon-200 bg-carbon-50 p-1.5 ps-3">
+            <a href={url} target="_blank" rel="noreferrer" dir="ltr" className="min-w-0 flex-1 truncate text-body-sm text-carbon-700 underline underline-offset-2">{url}</a>
+            <Button
+                type="button" size="sm" variant="secondary" aria-label={tr('Copy link', 'نسخ الرابط')}
+                onClick={() => void navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
+            >
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+            </Button>
+        </div>
+    );
+}
+
+/* ── Forms ────────────────────────────────────────────────────────────── */
+
+export const inputClass = 'w-full min-w-0 rounded-lg border border-carbon-200 bg-card px-3 text-sm text-carbon-900 outline-none transition-colors placeholder:text-carbon-400 focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5 disabled:opacity-60';
+
+export interface Field {
+    name: string;
+    label: Words;
+    type?: 'text' | 'textarea' | 'number' | 'date' | 'moment' | 'select' | 'switch' | 'email' | 'tel' | 'url' | 'ref' | 'member' | 'custom';
+    options?: readonly Option[];
+    /** Section whose rows are offered. */
+    from?: string;
+    required?: boolean;
+    hint?: Words;
+    rows?: number;
+    step?: string;
+    /** Two of these share a line. */
+    half?: boolean;
+    render?: (value: any, onChange: (value: unknown) => void, all: Row) => ReactNode; // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+
+const localMoment = (iso: string): string => {
+    const d = new Date(iso);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+const toInput = (field: Field, value: unknown): unknown => {
+    if (value === null || value === undefined) return field.type === 'switch' ? false : '';
+    if (field.type === 'date') return String(value).slice(0, 10);
+    if (field.type === 'moment') return localMoment(String(value));
+    return value;
+};
+const toApi = (field: Field, value: unknown): unknown => {
+    if (value === '' || value === undefined) return null;
+    if (field.type === 'moment') return new Date(String(value)).toISOString();
+    if (field.type === 'number') return Number(value);
+    return value;
+};
+
+/** People of the workspace, or the rows of another section. */
+export function Picker({ from, value, onChange, id, required, filter }: { from: string; value: string; onChange: (value: string, row?: Row) => void; id?: string; required?: boolean; filter?: (row: Row) => boolean }) {
+    const { tr } = useWords();
+    const { data } = useApi<Row>(from === 'member' ? '/api/team' : `/api/records/${from}?all=1`);
+    const rows: Row[] = from === 'member' ? (data?.members ?? []).filter((m: Row) => !m.disabled).map((m: Row) => m.user) : (data?.data ?? []);
+    const shown = filter ? rows.filter((r) => filter(r) || r.id === value) : rows;
+    return (
+        <select id={id} required={required} value={value} onChange={(e) => onChange(e.target.value, rows.find((r) => r.id === e.target.value))} className={cn(inputClass, 'h-10')}>
+            <option value="">{data ? tr('None', 'بدون') : tr('Loading…', 'جارٍ التحميل…')}</option>
+            {/* Keeps the choice until the list arrives. */}
+            {value && !rows.some((r) => r.id === value) && <option value={value}>…</option>}
+            {shown.map((r) => <option key={r.id} value={r.id}>{r.name ?? r.title}{r.company ? ` · ${r.company}` : ''}</option>)}
+        </select>
+    );
+}
+
+export function FieldBox({ field, value, onChange, error, all = {} }: { field: Field; value: any; onChange: (value: unknown) => void; error?: string; all?: Row }) { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const { say } = useWords();
+    const id = useId();
+    const label = say(field.label);
+    const common = { id, required: field.required, 'aria-invalid': Boolean(error), 'aria-describedby': error || field.hint ? `${id}-note` : undefined };
+    const note = (error || field.hint) && <p id={`${id}-note`} className={cn('text-pretty text-xs', error ? 'text-error' : 'text-carbon-500')}>{error || say(field.hint!)}</p>;
+    if (field.type === 'switch') {
+        return (
+            <div className="space-y-1 sm:col-span-2">
+                <label htmlFor={id} className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-carbon-800">
+                    <input {...common} required={false} type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} className="size-4 shrink-0 accent-pulse-600" />
+                    {label}
+                </label>
+                {note}
+            </div>
+        );
+    }
+    let control: ReactNode;
+    if (field.type === 'custom') control = field.render!(value, onChange, all);
+    else if (field.type === 'select') control = <select {...common} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>{field.options!.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>;
+    else if (field.type === 'ref' || field.type === 'member') control = <Picker id={id} from={field.type === 'member' ? 'member' : field.from!} required={field.required} value={value ?? ''} onChange={(v) => onChange(v)} />;
+    else if (field.type === 'textarea') control = <textarea {...common} dir="auto" rows={field.rows ?? 4} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2 leading-relaxed')} />;
+    else {
+        const type = field.type === 'moment' ? 'datetime-local' : (field.type ?? 'text');
+        const latin = ['email', 'tel', 'url'].includes(type);
+        control = <input {...common} type={type} dir={latin ? 'ltr' : type === 'text' ? 'auto' : undefined} step={type === 'number' ? (field.step ?? 'any') : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', latin && 'rtl:text-right')} />;
+    }
+    return (
+        <div className={cn('min-w-0 space-y-1.5', !field.half && 'sm:col-span-2')}>
+            {field.type === 'custom'
+                ? <span className="block text-sm font-medium text-carbon-800">{label}</span>
+                : <label htmlFor={id} className="block text-sm font-medium text-carbon-800">{label}{field.required && <span className="text-carbon-400" aria-hidden> *</span>}</label>}
+            {control}
+            {note}
+        </div>
+    );
+}
+
+/** Fields, their errors beside them, and one button. */
+export function Form({ fields, initial = {}, submit, save, onDone, onCancel, keepEmpty = false, children }: {
+    fields: Field[]; initial?: Row; submit?: string; save: (data: Row) => Promise<unknown>; onDone?: (result: any) => void; onCancel?: () => void; // eslint-disable-line @typescript-eslint/no-explicit-any
+    /** Send emptied fields as null. Without it they are left out. */
+    keepEmpty?: boolean; children?: ReactNode;
+}) {
+    const { tr, lang } = useWords();
+    const [values, setValues] = useState<Row>(() => Object.fromEntries(fields.map((f) => [f.name, toInput(f, initial[f.name] ?? (f.type === 'select' ? f.options![0][0] : undefined))])));
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [busy, setBusy] = useState(false);
+    const onSubmit = async (e: FormEvent) => {
+        e.preventDefault();
+        setBusy(true);
+        setErrors({});
+        try {
+            const data = Object.fromEntries(fields.map((f) => [f.name, toApi(f, values[f.name])] as const).filter(([, v]) => keepEmpty || v !== null));
+            onDone?.(await save(data));
+        } catch (error) {
+            const found = fieldErrors(error, lang);
+            const shown = fields.some((f) => found[f.name]);
+            setErrors(shown ? found : { form: messageOf(error, lang) });
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <form onSubmit={(e) => void onSubmit(e)} className="space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+                {fields.map((f) => <FieldBox key={f.name} field={f} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
+            </div>
+            {children}
+            {errors.form && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{errors.form}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+                {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{tr('Cancel', 'إلغاء')}</Button>}
+                <Button type="submit" loading={busy}>{submit ?? tr('Save', 'حفظ')}</Button>
+            </div>
+        </form>
+    );
+}
+
+function Confirm({ text, action, work, onDone }: { text: string; action: string; work: () => Promise<unknown>; onDone: () => void }) {
+    const { tr, lang } = useWords();
+    const close = useModalStore((s) => s.close);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const go = async () => {
+        setBusy(true);
+        try {
+            await work();
+            close();
+            onDone();
+        } catch (e) {
+            setError(messageOf(e, lang));
+            setBusy(false);
+        }
+    };
+    return (
+        <div className="space-y-5">
+            <p dir="auto" className="text-pretty text-body-sm text-carbon-600">{text}</p>
+            {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
+            <div className="flex justify-end gap-2">
+                <Button variant="ghost" onClick={close} autoFocus>{tr('Cancel', 'إلغاء')}</Button>
+                <Button variant="danger" loading={busy} onClick={() => void go()}>{action}</Button>
+            </div>
+        </div>
+    );
+}
+
+/** Opens forms and questions in the window every page already has. */
+export function useDialogs() {
+    const { tr } = useWords();
+    const { open, close } = useModalStore();
+    return {
+        open, close,
+        form: (title: string, props: Parameters<typeof Form>[0]) =>
+            open(title, <Form {...props} onCancel={close} onDone={(r) => { close(); props.onDone?.(r); }} />),
+        confirm: (title: string, text: string, action: string, work: () => Promise<unknown>, onDone: () => void) =>
+            open(title, <Confirm text={text} action={action} work={work} onDone={onDone} />),
+        remove: (url: string, name: string, onDone: () => void) =>
+            open(tr('Delete', 'حذف'), <Confirm text={tr(`Delete “${name}”? This cannot be undone.`, `هل تريد حذف «${name}»؟ لا يمكن التراجع عن ذلك.`)} action={tr('Delete', 'حذف')} work={() => axios.delete(url)} onDone={onDone} />),
+    };
+}
+
+/* ── Lists ────────────────────────────────────────────────────────────── */
+
+export interface Column {
+    key: string;
+    label: Words;
+    render?: (row: Row) => ReactNode;
+    /** Numbers line up at the end. */
+    end?: boolean;
+}
+
+interface ListProps {
+    resource: string;
+    /** The first column names the row. */
+    columns: Column[];
+    fields: Field[];
+    add?: Words;
+    empty: Words;
+    filters?: { name: string; label: Words; options: readonly Option[] }[];
+    /** Fixed filter, for example "job_id=…". */
+    query?: string;
+    defaults?: Row;
+    write?: boolean;
+    canEdit?: (row: Row) => boolean;
+    canDelete?: (row: Row) => boolean;
+    onOpen?: (row: Row) => void;
+    actions?: (row: Row, reload: () => void) => ReactNode;
+    toolbar?: (reload: () => void) => ReactNode;
+    onChanged?: () => void;
+}
+
+const safeCell = (value: unknown): string => {
+    const text = value === null || value === undefined ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+    // A cell that starts like a formula would run in a spreadsheet.
+    return `"${(/^[=+\-@\t\r]/.test(text) && !/^-?\d/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
+};
+
+async function exportCsv(resource: string, params: string, fields: Field[], header: string[]): Promise<void> {
+    const rows: Row[] = [];
+    for (let page = 1, last = 1; page <= last && page <= 40; page++) {
+        const { data } = await axios.get<Row>(`/api/records/${resource}?all=1&page=${page}&${params}`);
+        rows.push(...data.data);
+        last = data.last_page;
+    }
+    const csv = [header.map(safeCell).join(','), ...rows.map((r) => fields.map((f) => safeCell(f.type === 'date' && r[f.name] ? String(r[f.name]).slice(0, 10) : r[f.name])).join(','))].join('\r\n');
+    // The mark lets Excel read Arabic.
+    const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${resource}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Search, filters, add, change, delete, export: a table on wide screens and cards on phones. */
+export function Records({ resource, columns, fields, add, empty, filters = [], query = '', defaults, write = true, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged }: ListProps) {
+    const { tr, say, isRtl } = useWords();
+    const dialogs = useDialogs();
+    const { busy, run } = useRun();
+    const [typed, setTyped] = useState('');
+    const [q, setQ] = useState('');
+    const [picked, setPicked] = useState<Record<string, string>>({});
+    const [page, setPage] = useState(1);
+    useEffect(() => {
+        const wait = setTimeout(() => { setQ(typed.trim()); setPage(1); }, 300);
+        return () => clearTimeout(wait);
+    }, [typed]);
+    const params = [new URLSearchParams({ ...(q ? { q } : {}), ...Object.fromEntries(Object.entries(picked).filter(([, v]) => v)) }).toString(), query].filter(Boolean).join('&');
+    const url = `/api/records/${resource}`;
+    const { data, error, reload } = useApi<Row>(`${url}?page=${page}&${params}`);
+    const changed = () => { reload(); onChanged?.(); };
+    const rows: Row[] = data?.data ?? [];
+    const name = (row: Row) => String(row.name ?? row.title ?? row.subject ?? (row.number ? `#${row.number}` : (row.category ?? row.author ?? '')));
+    const edit = (row?: Row) =>
+        dialogs.form(row ? tr('Edit', 'تعديل') : say(add ?? ['Add', 'إضافة']), {
+            fields, initial: row ?? defaults, keepEmpty: Boolean(row),
+            save: (body) => (row ? patch(`${url}/${row.id}`, body) : post(url, { ...defaults, ...body })),
+            onDone: changed,
+        });
+    const open = (row: Row) => (onOpen ? onOpen(row) : write && fields.length && canEdit(row) ? edit(row) : undefined);
+    const cell = (c: Column, row: Row) => (c.render ? c.render(row) : (row[c.key] ?? '—'));
+    const title = (row: Row) => (
+        onOpen || (write && fields.length && canEdit(row))
+            ? <button type="button" onClick={() => open(row)} dir="auto" className="max-w-full rounded text-start font-medium text-carbon-900 underline-offset-4 [overflow-wrap:anywhere] hover:underline">{cell(columns[0], row)}</button>
+            : <span dir="auto" className="font-medium text-carbon-900 [overflow-wrap:anywhere]">{cell(columns[0], row)}</span>
+    );
+    const buttons = (row: Row) => (
+        <div className="flex flex-wrap items-center justify-end gap-1">
+            {actions?.(row, changed)}
+            {write && fields.length > 0 && onOpen && canEdit(row) && <Button variant="ghost" size="sm" className="px-2" aria-label={`${tr('Edit', 'تعديل')} ${name(row)}`} onClick={() => edit(row)}><Pencil size={15} /></Button>}
+            {write && canDelete(row) && <Button variant="ghost" size="sm" className="px-2" aria-label={`${tr('Delete', 'حذف')} ${name(row)}`} onClick={() => dialogs.remove(`${url}/${row.id}`, name(row), changed)}><Trash2 size={15} /></Button>}
+        </div>
+    );
+    const addButton = add && write && <Button onClick={() => edit()}><Plus size={16} />{say(add)}</Button>;
+    const narrowed = Boolean(q || Object.values(picked).some(Boolean));
+    const arrows = [<ChevronLeft key="b" size={16} />, <ChevronRight key="f" size={16} />];
+
+    return (
+        <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-0 flex-1 basis-48">
+                    <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-carbon-400" aria-hidden />
+                    <input type="search" dir="auto" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={tr('Search', 'بحث')} placeholder={tr('Search', 'بحث')} className={cn(inputClass, 'h-10 ps-9')} />
+                </div>
+                {filters.map((f) => (
+                    <select key={f.name} aria-label={say(f.label)} value={picked[f.name] ?? ''} onChange={(e) => { setPicked((s) => ({ ...s, [f.name]: e.target.value })); setPage(1); }} className={cn(inputClass, 'h-10 w-auto max-w-44')}>
+                        <option value="">{say(f.label)}: {tr('all', 'الكل')}</option>
+                        {f.options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
+                    </select>
+                ))}
+                {fields.length > 0 && rows.length > 0 && (
+                    <Button variant="secondary" loading={busy === 'csv'} aria-label={tr('Export as CSV', 'تصدير CSV')} title={tr('Export as CSV', 'تصدير CSV')} className="px-3" onClick={() => void run('csv', () => exportCsv(resource, params, fields.filter((f) => f.type !== 'custom'), fields.filter((f) => f.type !== 'custom').map((f) => say(f.label))))}>
+                        <Download size={16} />
+                    </Button>
+                )}
+                {toolbar?.(changed)}
+                {addButton}
+            </div>
+
+            {!data ? <Loading error={error} reload={reload} /> : !rows.length ? (
+                <Empty text={narrowed ? tr('Nothing matches your search.', 'لا توجد نتائج مطابقة.') : say(empty)} action={!narrowed && addButton} />
+            ) : (
+                <>
+                    <div className="hidden overflow-x-auto rounded-2xl border border-carbon-200 bg-card md:block">
+                        <table className="w-full text-body-sm">
+                            <thead>
+                                <tr className="border-b border-carbon-100 text-xs text-carbon-500">
+                                    {columns.map((c) => <th key={c.key} scope="col" className={cn('px-4 py-3 font-medium', c.end ? 'text-end' : 'text-start')}>{say(c.label)}</th>)}
+                                    <th scope="col" className="px-4 py-3"><span className="sr-only">{tr('Actions', 'إجراءات')}</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map((row) => (
+                                    <tr key={row.id} className="border-b border-carbon-100 last:border-0 hover:bg-carbon-50">
+                                        {columns.map((c, i) => <td key={c.key} className={cn('px-4 py-3 text-carbon-600', i === 0 && 'max-w-xs', c.end && 'text-end tabular-nums')}>{i === 0 ? title(row) : cell(c, row)}</td>)}
+                                        <td className="px-2 py-2">{buttons(row)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <ul className="space-y-3 md:hidden">
+                        {rows.map((row) => (
+                            <li key={row.id} className="rounded-2xl border border-carbon-200 bg-card p-4">
+                                <div className="text-body">{title(row)}</div>
+                                <dl className="mt-3 space-y-1.5 text-body-sm">
+                                    {columns.slice(1).map((c) => <div key={c.key} className="flex items-start justify-between gap-4"><dt className="shrink-0 text-carbon-500">{say(c.label)}</dt><dd className="min-w-0 text-end tabular-nums text-carbon-800 [overflow-wrap:anywhere]">{cell(c, row)}</dd></div>)}
+                                </dl>
+                                <div className="mt-3 border-t border-carbon-100 pt-2 empty:hidden">{buttons(row)}</div>
+                            </li>
+                        ))}
+                    </ul>
+                    {data.last_page > 1 && (
+                        <nav aria-label={tr('Pages', 'الصفحات')} className="flex items-center justify-center gap-3 text-body-sm tabular-nums text-carbon-600">
+                            <Button variant="secondary" size="sm" aria-label={tr('Previous page', 'الصفحة السابقة')} disabled={page <= 1} onClick={() => setPage(page - 1)}>{arrows[isRtl ? 1 : 0]}</Button>
+                            {page} / {data.last_page}
+                            <Button variant="secondary" size="sm" aria-label={tr('Next page', 'الصفحة التالية')} disabled={page >= data.last_page} onClick={() => setPage(page + 1)}>{arrows[isRtl ? 0 : 1]}</Button>
+                        </nav>
+                    )}
+                </>
+            )}
+        </div>
+    );
+}

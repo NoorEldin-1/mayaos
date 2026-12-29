@@ -116,6 +116,7 @@ export class AuthController {
         user: user ? pick(user, ["id", "name", "email", "isSuperAdmin", "timezone", "show_welcome_screen", "weekly_digest", "picture_id"]) : null,
       },
       organization: organization ? pick(organization, ["id", "name", "subscription_tier", "subscription_expires_at", "shortlink"]) : null,
+      role: req.ctx.role ?? null,
       flash: (session && (await this.sessions.pull<Record<string, string>>(session, "flash"))) ?? {},
       impersonating: Boolean(session?.impersonator_id),
     };

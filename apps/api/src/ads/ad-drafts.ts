@@ -33,7 +33,7 @@ export async function draftCampaign<T extends z.ZodType>({ system, schema }: Bri
     if (e instanceof Anthropic.APIError) throw new ApiError(422, `The AI service could not draft this campaign (${e.status ?? "no answer"}). Please try again.`);
     throw new ApiError(422, "The AI returned an unreadable draft. Please try again.");
   }
-  await aiMeter.record({ model: message.model, input: message.usage.input_tokens, output: message.usage.output_tokens });
+  await aiMeter.record({ model: message.model ?? "", input: message.usage.input_tokens, output: message.usage.output_tokens });
   if (message.stop_reason === "refusal") throw new ApiError(422, "The AI declined to draft this campaign. Rephrase the brief and try again.");
   if (message.stop_reason !== "end_turn" || !message.parsed_output) throw new ApiError(422, "The AI returned an unreadable draft. Please try again.");
   return message.parsed_output as z.infer<T>;

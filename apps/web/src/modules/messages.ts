@@ -1,0 +1,106 @@
+import axios from 'axios';
+import type { Language } from '@stores/useThemeStore';
+
+/** The API answers in English; these are the answers people meet in the business sections. */
+const AR: Record<string, string> = {
+    'Insufficient permissions.': 'ليست لديك صلاحية لهذا الإجراء.',
+    'Not found.': 'العنصر غير موجود.',
+    'The date is not valid.': 'التاريخ غير صحيح.',
+    'The time is not valid.': 'الوقت غير صحيح.',
+    'The link is not valid.': 'الرابط غير صحيح.',
+    'The email field must be a valid email address.': 'اكتب بريدًا إلكترونيًا صحيحًا.',
+    'The selected item does not exist.': 'العنصر المختار لم يعد موجودًا.',
+    'Add at least one line.': 'أضف بندًا واحدًا على الأقل.',
+    'Add at least one product.': 'أضف منتجًا واحدًا على الأقل.',
+    'Add at least one step.': 'أضف خطوة واحدة على الأقل.',
+    'Choose a customer or write their name.': 'اختر عميلًا أو اكتب اسمه.',
+    'Choose a category for the new expense.': 'اختر تصنيفًا للمصروف الجديد.',
+    'Choose a month.': 'اختر الشهر.',
+    'Choose a channel.': 'اختر قناة.',
+    'Choose one of your channels.': 'اختر إحدى قنواتك.',
+    'Choose someone from your team.': 'اختر شخصًا من فريقك.',
+    'Replying needs a trigger that comes from a customer.': 'الرد يحتاج إلى حدث قادم من عميل.',
+    'The shift must end after it starts.': 'نهاية الوردية يجب أن تكون بعد بدايتها.',
+    'A shift cannot be longer than 24 hours.': 'لا يمكن أن تتجاوز الوردية 24 ساعة.',
+    'This person already has a shift at that time.': 'لدى هذا الشخص وردية في هذا الوقت.',
+    'This person is on approved leave at that time.': 'هذا الشخص في إجازة معتمدة في هذا الوقت.',
+    'This account already belongs to another employee.': 'هذا الحساب مرتبط بموظف آخر.',
+    'Only a draft order can be changed.': 'يمكن تعديل الطلب وهو مسودة فقط.',
+    'Cancel this order instead: it already moved stock.': 'ألغِ الطلب بدلًا من حذفه، فقد أثّر على المخزون.',
+    'Only a draft invoice can be changed.': 'يمكن تعديل الفاتورة وهي مسودة فقط.',
+    'Void this invoice instead: it was already sent.': 'ألغِ الفاتورة بدلًا من حذفها، فقد أُرسلت.',
+    'The due date is before the invoice date.': 'تاريخ الاستحقاق قبل تاريخ الفاتورة.',
+    'The end date is before the start date.': 'تاريخ النهاية قبل تاريخ البداية.',
+    'Services have no stock.': 'الخدمات ليس لها مخزون.',
+    'The quantity cannot be zero.': 'الكمية لا يمكن أن تكون صفرًا.',
+    'Confirm the order first.': 'أكّد الطلب أولًا.',
+    'This order has no customer.': 'هذا الطلب بلا عميل.',
+    'The order is no longer in a state that allows this.': 'حالة الطلب تغيّرت ولم تعد تسمح بهذا.',
+    'This invoice is matched to a bank line. Unmatch it first.': 'الفاتورة مطابقة لحركة بنكية. ألغِ المطابقة أولًا.',
+    'Someone else changed this invoice. Refresh the page.': 'عدّل شخص آخر هذه الفاتورة. حدّث الصفحة.',
+    'The first line needs a date column and an amount column.': 'السطر الأول يجب أن يحتوي على عمود للتاريخ وعمود للمبلغ.',
+    'The first line needs a column named text or review.': 'السطر الأول يجب أن يحتوي على عمود باسم text أو review أو نص.',
+    'This line is already matched.': 'هذه الحركة مطابقة بالفعل.',
+    'The amounts are not the same.': 'المبلغان غير متساويين.',
+    'Only a sent invoice can be matched.': 'يمكن مطابقة الفواتير المرسلة فقط.',
+    'This expense is already matched.': 'هذا المصروف مطابق بالفعل.',
+    'Your account is not linked to an employee yet. Ask an admin to link it.': 'حسابك غير مرتبط بملف موظف بعد. اطلب من المدير ربطه.',
+    'This request was already decided.': 'تم البت في هذا الطلب من قبل.',
+    'No active employee has a salary for this month.': 'لا يوجد موظف نشط له راتب في هذا الشهر.',
+    'The salaries of this month are already in the expenses.': 'رواتب هذا الشهر مسجلة في المصروفات بالفعل.',
+    'Paste the CV text first.': 'ألصق نص السيرة الذاتية أولًا.',
+    'This person is already an employee.': 'هذا الشخص موظف بالفعل.',
+    'The last day is before the first day.': 'آخر يوم قبل أول يوم.',
+    'A leave cannot be longer than a year.': 'لا يمكن أن تتجاوز الإجازة سنة.',
+    'There is already a leave in these days.': 'توجد إجازة في هذه الأيام بالفعل.',
+    'The end must be after the start.': 'وقت النهاية يجب أن يكون بعد البداية.',
+    'One entry cannot be longer than 24 hours.': 'لا يمكن أن يتجاوز التسجيل الواحد 24 ساعة.',
+    'This conversation already has an open ticket.': 'لهذه المحادثة تذكرة مفتوحة بالفعل.',
+    'The email could not be sent.': 'تعذر إرسال البريد.',
+    'Write the website address.': 'اكتب عنوان الموقع.',
+    'The website did not answer. Check the address.': 'الموقع لا يستجيب. تأكد من العنوان.',
+    'Describe the business in a sentence or two.': 'صف نشاطك في جملة أو جملتين.',
+    'The AI answer could not be read. Please try again.': 'تعذرت قراءة رد الذكاء الاصطناعي. حاول مرة أخرى.',
+    'There is not enough feedback yet.': 'لا توجد آراء كافية بعد (ثلاثة على الأقل).',
+    'Please wait for the answer.': 'انتظر الرد الحالي أولًا.',
+    'There is nothing to confirm.': 'لا يوجد ما يحتاج إلى تأكيد.',
+    'This conversation is long. Start a new one.': 'المحادثة طويلة. ابدأ محادثة جديدة.',
+    'This call has ended.': 'انتهت المكالمة.',
+    'Calls are not available right now.': 'المكالمات غير متاحة الآن.',
+    'The line is busy. Please try again later.': 'الخط مشغول. حاول لاحقًا.',
+    'Write your name.': 'اكتب اسمك.',
+    'Write an email or a phone number.': 'اكتب بريدًا أو رقم هاتف.',
+    'Too many attempts. Please try again later.': 'محاولات كثيرة. حاول لاحقًا.',
+    'This workspace reached its monthly AI limit. An admin can raise it on the Usage page.': 'وصلت مساحة العمل إلى حد الذكاء الاصطناعي الشهري. يمكن للمدير رفعه من صفحة الاستهلاك.',
+    'Use a three-letter currency code, for example USD.': 'اكتب رمز العملة من ثلاثة أحرف، مثل USD.',
+    'Unknown time zone.': 'المنطقة الزمنية غير معروفة.',
+    'Some sent invoices are still unpaid in the old currency. Close them first.': 'توجد فواتير مرسلة لم تُدفع بالعملة القديمة. أغلقها أولًا.',
+};
+const PATTERNS: [RegExp, string][] = [
+    [/^Not enough stock of (.+): (-?\d+) left, (\d+) ordered\.$/, 'المخزون لا يكفي من $1: المتاح $2 والمطلوب $3.'],
+    [/^Only (-?\d+) in this warehouse\.$/, 'المتاح في هذا المستودع $1 فقط.'],
+    [/^Only (-?\d+) days of annual leave are left\.$/, 'المتبقي من الإجازة السنوية $1 يوم فقط.'],
+    [/^The website answered with an error \((\d+)\)\.$/, 'الموقع رد بخطأ ($1).'],
+    [/^Import at most ([\d,]+) lines at a time\.$/, 'استورد $1 سطر على الأكثر في المرة الواحدة.'],
+];
+
+function localize(message: string, lang: Language): string {
+    if (lang !== 'ar') return message;
+    if (AR[message]) return AR[message];
+    for (const [pattern, text] of PATTERNS) if (pattern.test(message)) return message.replace(pattern, text);
+    return message;
+}
+
+export function messageOf(error: unknown, lang: Language): string {
+    const fallback = lang === 'ar' ? 'حدث خطأ. حاول مرة أخرى.' : 'Something went wrong. Please try again.';
+    if (!axios.isAxiosError(error)) return fallback;
+    const body = error.response?.data as { message?: string; errors?: Record<string, string[]> } | undefined;
+    return localize(Object.values(body?.errors ?? {})[0]?.[0] ?? body?.message ?? '', lang) || fallback;
+}
+
+/** Messages by field. A nested field ("items.0.price") also counts for its first part. */
+export function fieldErrors(error: unknown, lang: Language): Record<string, string> {
+    if (!axios.isAxiosError(error)) return {};
+    const errors = (error.response?.data as { errors?: Record<string, string[]> } | undefined)?.errors ?? {};
+    return Object.fromEntries(Object.entries(errors).flatMap(([name, list]) => [[name.split('.')[0], localize(list[0], lang)], [name, localize(list[0], lang)]]));
+}

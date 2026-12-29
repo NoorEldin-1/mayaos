@@ -9,6 +9,8 @@ import { Actor, hasRole } from "./support";
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const table = (db: unknown, model: string) => (db as Record<string, any>)[model]; // eslint-disable-line @typescript-eslint/no-explicit-any
 
+const NUMBERED = ["orders", "finance_invoices", "support_tickets"];
+
 /** Listing, reading and changing the rows of every business section, always inside one workspace. */
 @Injectable()
 export class RecordsService {
@@ -22,7 +24,7 @@ export class RecordsService {
       if (typeof value === "string" && value) where[f] = value === "true" ? true : value === "false" ? false : value;
     }
     const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
-    if (q) where.OR = [...r.search.map((f) => ({ [f]: { contains: q, mode: "insensitive" } })), ...(r.label === "number" && /^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : [])];
+    if (q) where.OR = [...r.search.map((f) => ({ [f]: { contains: q, mode: "insensitive" } })), ...(NUMBERED.includes(r.model) && /^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : [])];
     // Pickers and boards ask for everything at once.
     const size = query.all ? 500 : 50;
     const page = pageOf(query.page);

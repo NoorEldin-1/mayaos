@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { aiMeter, aiScope, AiCall } from "../common/ai-scope";
 import { Db } from "../common/db";
 import { ApiError } from "../common/http";
@@ -35,11 +35,14 @@ export const monthStart = (now = new Date()): Date => new Date(Date.UTC(now.getU
 /** Counts every AI call of a workspace and stops at its monthly limit. */
 @Injectable()
 export class UsageMeter implements OnModuleInit {
+  private readonly log = new Logger("usage");
+
   constructor(private readonly db: Db) {}
 
   onModuleInit(): void {
     aiMeter.check = () => this.check();
-    aiMeter.record = (call) => this.record(call);
+    // The answer is already here and paid for: a failed count must not lose it.
+    aiMeter.record = (call) => this.record(call).catch((e: Error) => this.log.error(e.message));
   }
 
   private async check(): Promise<void> {
