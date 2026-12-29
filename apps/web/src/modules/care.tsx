@@ -116,7 +116,7 @@ export function Team() {
                 <KpiCard accent="neutral" label={tr('Tickets, last 30 days', 'تذاكر آخر 30 يومًا')} value={num(data.all.tickets)} />
                 <KpiCard accent="neutral" label={tr('Solved', 'محلولة')} value={num(data.all.solved)} />
                 <KpiCard accent="neutral" label={tr('Answered in time', 'رد في الموعد')} value={percent(data.all.on_time)} />
-                <KpiCard accent="neutral" label={tr('Rating', 'التقييم')} value={data.all.rating ?? '—'} hint={tr(`${data.all.rated} ratings`, `${data.all.rated} تقييم`)} />
+                <KpiCard accent="neutral" label={tr('Rating', 'التقييم')} value={data.all.rating ?? '—'} hint={tr(`From ${data.all.rated}`, `${data.all.rated} تقييم`)} />
             </div>
             <Panel title={tr('Each person', 'كل شخص')} bodyClassName="relative overflow-x-auto p-5">
                 {!data.people.length ? <p className="text-body-sm text-carbon-500">{tr('Give tickets an owner to compare people here.', 'حدد مسؤولًا لكل تذكرة لتقارن الأداء هنا.')}</p> : (

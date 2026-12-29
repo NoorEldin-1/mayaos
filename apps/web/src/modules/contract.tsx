@@ -86,7 +86,7 @@ function Obligation({ row, title, onChange, onEdit }: { row: Row; title?: string
     return (
         <li className="flex items-start gap-3">
             <input type="checkbox" checked={row.done} disabled={busy === row.id} aria-label={`${tr('Done:', 'تم:')} ${row.title}`} onChange={(e) => void run(row.id, () => patch(`/api/records/obligations/${row.id}`, { done: e.target.checked })).then(onChange)} className="mt-0.5 size-5 shrink-0 accent-carbon-900" />
-            <span className="min-w-0 flex-1">{onEdit ? <button type="button" dir="auto" onClick={onEdit} className={cn('rounded text-start [overflow-wrap:anywhere] hover:underline', row.done && 'text-carbon-500 line-through')}>{row.title}</button> : <span dir="auto" className={cn('[overflow-wrap:anywhere]', row.done && 'text-carbon-500 line-through')}>{row.title}</span>}<span className={cn('block text-xs text-carbon-500', late && 'font-semibold text-error')}>{day(row.due_on)}{title && <span dir="auto"> · {title}</span>}</span></span>
+            <span className="min-w-0 flex-1">{onEdit ? <button type="button" dir="auto" onClick={onEdit} className={cn('rounded text-start [overflow-wrap:anywhere] hover:underline', row.done && 'text-carbon-500 line-through')}>{row.title}</button> : <span dir="auto" className={cn('[overflow-wrap:anywhere]', row.done && 'text-carbon-500 line-through')}>{row.title}</span>}<span className={cn('block text-xs text-carbon-500', late && 'font-semibold text-error')}>{day(row.due_on)}{title && <> · <bdi>{title}</bdi></>}</span></span>
         </li>
     );
 }

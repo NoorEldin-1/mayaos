@@ -18,11 +18,12 @@ export async function startApp(providers?: Provider[]) {
   await app.init();
   const db = app.get(Db);
 
-  let tables: string | undefined;
   async function reset(): Promise<void> {
-    // Most sections keep the workspace's id without a foreign key, so every table is named.
-    tables ??= (await db.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`).map((t) => `"${t.tablename}"`).join(", ");
-    await db.$executeRawUnsafe(`TRUNCATE ${tables} CASCADE`);
+    await db.$executeRawUnsafe("TRUNCATE users, organizations, sessions, registration_otps, password_reset_tokens, personal_access_tokens, media, notifications, webhooks CASCADE");
+    // Most sections keep the workspace's id without a foreign key. Emptying small tables is far quicker than truncating a hundred.
+    await db.$executeRawUnsafe(`DO $$ DECLARE t text; BEGIN
+      FOR t IN SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables b USING (table_schema, table_name) WHERE c.table_schema = 'public' AND c.column_name = 'organization_id' AND b.table_type = 'BASE TABLE'
+      LOOP EXECUTE format('DELETE FROM %I', t); END LOOP; END $$`);
     await app.get(Cache).redis.flushdb();
   }
 

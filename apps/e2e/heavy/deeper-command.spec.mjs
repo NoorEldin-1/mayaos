@@ -75,6 +75,7 @@ test("the new examples open ready to save", async ({ open }) => {
 
 test("operations: what waits, health, goals and the week", async ({ open }) => {
   const page = await open("chief");
+  await go(page, "/time");
   await api(page, "POST", "/api/records/tasks", { title: "Send the offer", due_at: "2026-01-01T08:00:00Z" });
   await go(page, "/operations-hub");
   await button(page, "Show: Late tasks").click();
