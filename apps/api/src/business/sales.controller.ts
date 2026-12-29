@@ -1,15 +1,18 @@
-import type { Prisma } from "@prisma/client";
+import type { crm_contacts } from "@prisma/client";
 import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
 import { z } from "zod";
 import { limitAi } from "../ai/ai.controller";
 import { AiService } from "../ai/ai.service";
+import { MinRole } from "../auth/context";
 import { Db } from "../common/db";
 import { randomString } from "../common/crypto";
 import { ApiError, cut, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
+import { emailKey, phoneTail } from "./crm/contact-key";
+import { CustomersService, leadCode } from "./crm/customers.service";
 import { Events } from "./events";
 import { RecordsService } from "./records.service";
-import { RESOURCES, resource } from "./resources";
+import { resource } from "./resources";
 import { Actor, addDays, FACTS, hasRole, LANGUAGE, Me, monthOf, parseCsv, round2, settingsOf, today } from "./support";
 
 /** Chance of winning at each stage; the forecast multiplies by it. */
@@ -18,7 +21,7 @@ const lang = z.enum(["ar", "en"]).default("ar");
 
 @Controller("api/sales")
 export class SalesController {
-  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events, private readonly customers: CustomersService) {}
 
   @Get("summary")
   async summary(@Me() me: Actor) {
@@ -73,14 +76,14 @@ export class SalesController {
     const contact = await this.records.get("contacts", id, me);
     const mine = { organization_id: me.org.id, contact_id: id };
     const latest = { where: mine, orderBy: { created_at: "desc" as const }, take: 50 };
-    const [deals, quotes, orders, tickets, calls, activities, conversation, settings] = await Promise.all([
+    const [deals, quotes, orders, tickets, calls, activities, conversations, settings] = await Promise.all([
       this.db.crm_deals.findMany({ ...latest, select: { id: true, title: true, stage: true, value: true, created_at: true } }),
       this.db.sales_quotes.findMany({ ...latest, select: { id: true, number: true, title: true, status: true, total: true, currency: true, valid_until: true, created_at: true } }),
       this.db.orders.findMany({ ...latest, select: { id: true, number: true, status: true, total: true, created_at: true } }),
       this.db.support_tickets.findMany({ ...latest, select: { id: true, number: true, subject: true, status: true, created_at: true } }),
       this.db.calls.findMany({ ...latest, select: { id: true, summary: true, outcome: true, created_at: true } }),
       this.db.crm_activities.findFirst({ where: mine, orderBy: { created_at: "desc" }, select: { created_at: true } }),
-      contact.conversation_id ? this.db.conversations.findFirst({ where: { id: contact.conversation_id, organization_id: me.org.id }, select: { last_message_at: true } }) : null,
+      this.customers.conversations(contact as crm_contacts),
       settingsOf(this.db, me.org.id),
     ]);
     let money: { paid: number; left: number; invoices: object[] } | null = null;
@@ -99,10 +102,10 @@ export class SalesController {
         ["open_deal", 20, deals.some((d) => !["won", "lost"].includes(d.stage))],
         ["bought", 20, contact.status === "customer" || deals.some((d) => d.stage === "won") || orders.some((o) => ["confirmed", "fulfilled"].includes(o.status))],
         ["quote_waiting", 10, quotes.some((q) => q.status === "sent")],
-        ["active", 15, recent(activities?.created_at, 14) || recent(conversation?.last_message_at, 14) || recent(calls[0]?.created_at, 14)],
+        ["active", 15, recent(activities?.created_at, 14) || recent(conversations[0]?.last_message_at, 14) || recent(calls[0]?.created_at, 14)],
       ] as const
     ).filter(([, , yes]) => yes).map(([key, points]) => ({ key, points }));
-    return { contact, currency: settings.currency, score: { value: reasons.reduce((s, r) => s + r.points, 0), reasons }, deals, quotes, orders, tickets, calls, money };
+    return { contact: { ...contact, lead_code: leadCode(contact.lead_number) }, currency: settings.currency, score: { value: reasons.reduce((s, r) => s + r.points, 0), reasons }, deals, quotes, orders, tickets, calls, conversations, money };
   }
 
   /** Who waits for a call, which deals went quiet, and which passed their date. */
@@ -211,29 +214,14 @@ export class SalesController {
     return { groups: found.slice(0, 50) };
   }
 
-  /** Moves everything of one contact to another, fills what was empty, and deletes the first. */
+  /** Two records of one person become one. */
   @Post("contacts/:id/merge")
+  @MinRole("ADMIN")
   @HttpCode(200)
   async merge(@Param("id") id: string, @Body() body: unknown, @Me() me: Actor) {
     const { from } = parse(z.object({ from: z.string().max(64) }), body);
-    if (from === id) throw new ApiError(422, "Choose two different contacts.");
-    const own = { organization_id: me.org.id };
-    await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM crm_contacts WHERE id = ANY(${[id, from].sort()}) ORDER BY id FOR UPDATE`;
-      const [keep, gone] = await Promise.all([id, from].map((x) => tx.crm_contacts.findFirst({ where: { ...own, id: x } })));
-      if (!keep || !gone) throw new ApiError(404, "Not found.");
-      for (const [table, field] of RESOURCES.contacts.links!) await (tx as unknown as Record<string, { updateMany(a: object): Promise<unknown> }>)[table].updateMany({ where: { ...own, [field]: from }, data: { [field]: id } });
-      const conversations = [...((keep.merged_conversations ?? []) as string[]), ...((gone.merged_conversations ?? []) as string[]), ...(gone.conversation_id ? [gone.conversation_id] : [])].filter((c) => c !== (keep.conversation_id ?? gone.conversation_id));
-      await tx.crm_contacts.delete({ where: { id: from } });
-      await tx.crm_contacts.update({
-        where: { id },
-        data: {
-          company: keep.company ?? gone.company, email: keep.email ?? gone.email, phone: keep.phone ?? gone.phone, conversation_id: keep.conversation_id ?? gone.conversation_id, follow_up_on: keep.follow_up_on ?? gone.follow_up_on,
-          status: [keep.status, gone.status].includes("customer") ? "customer" : keep.status, notes: cut([keep.notes, gone.notes].filter(Boolean).join("\n\n"), 5000) || null, campaign_id: keep.campaign_id ?? gone.campaign_id, merged_conversations: conversations as Prisma.InputJsonArray,
-        },
-      });
-    });
-    await this.events.record(me.org.id, me.user.id, "merged", "contacts", id, (await this.records.get("contacts", id, me)).name);
+    const { contact } = await this.customers.merge(me.org.id, id, from);
+    await this.events.record(me.org.id, me.user.id, "merged", "contacts", id, contact.name);
     return this.records.get("contacts", id, me);
   }
 
@@ -279,8 +267,8 @@ export class SalesController {
   }
 }
 
-/** What tells two rows are the same person. Numbers are compared by their last nine digits, so +20 and 0 are the same. */
+/** What tells two rows may be the same person. Numbers are compared by their last nine digits: a guess for a person to confirm. */
 const marks = ({ email, phone }: { email: string | null; phone: string | null }): string[] => {
-  const digits = (phone ?? "").replace(/\D/g, "");
-  return [...(email ? [`@${email.toLowerCase()}`] : []), ...(digits.length >= 8 ? [`#${digits.slice(-9)}`] : [])];
+  const [address, tail] = [emailKey(email), phoneTail(phone)];
+  return [...(address ? [`@${address}`] : []), ...(tail ? [`#${tail}`] : [])];
 };

@@ -70,7 +70,7 @@ export class FinanceController {
     if (!NEXT[invoice.status].includes(status)) throw new ApiError(422, `A ${invoice.status} invoice cannot become ${status}.`);
     if (invoice.status === "paid" && (await this.db.bank_transactions.count({ where: { organization_id: me.org.id, invoice_id: id } }))) throw new ApiError(422, "This invoice is matched to a bank line. Unmatch it first.");
     if (status === "paid") await this.billing.told(await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, { paid_on: today(), method: "other" })));
-    else if (invoice.status === "paid") await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id));
+    else if (invoice.status === "paid") await this.billing.told(await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id)));
     else {
       if (Number(invoice.paid_amount) > 0) throw new ApiError(422, "Remove the payments of this invoice first.");
       const { count } = await this.db.finance_invoices.updateMany({ where: { id, status: invoice.status, paid_amount: 0 }, data: { status } });
@@ -108,6 +108,7 @@ export class FinanceController {
     const row = found(await this.db.finance_payments.findFirst({ where: { id: payment, invoice_id: id, organization_id: me.org.id } }));
     if (row.bank_id) throw new ApiError(422, "This payment came from a bank line. Unmatch it in the bank.");
     const invoice = await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id, { id: payment }));
+    await this.billing.told(invoice);
     await this.events.record(me.org.id, me.user.id, "payment_removed", "invoices", id, `#${invoice.number}`);
     return this.records.get("invoices", id, me);
   }

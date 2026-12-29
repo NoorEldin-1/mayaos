@@ -19,6 +19,10 @@ export const SOURCES: readonly Option[] = [
 
 export const CONTACT_STATUS: readonly Option[] = [['lead', ['Lead', 'عميل محتمل']], ['customer', ['Customer', 'عميل']], ['inactive', ['Inactive', 'غير نشط']]];
 
+export const CHANNELS: readonly Option[] = [
+    ['', ['Any', 'أي وسيلة']], ['whatsapp', ['WhatsApp', 'واتساب']], ['phone', ['Phone', 'الهاتف']], ['email', ['Email', 'البريد']], ['messenger', ['Messenger', 'ماسنجر']], ['instagram_dm', ['Instagram', 'إنستجرام']],
+];
+
 export const CONTACT_FIELDS: Field[] = [
     { name: 'name', label: ['Name', 'الاسم'], required: true, half: true },
     { name: 'company', label: ['Company', 'الشركة'], half: true },
@@ -26,6 +30,7 @@ export const CONTACT_FIELDS: Field[] = [
     { name: 'phone', label: ['Phone', 'الهاتف'], type: 'tel', half: true },
     { name: 'status', label: ['Status', 'الحالة'], type: 'select', options: CONTACT_STATUS, half: true },
     { name: 'source', label: ['Source', 'المصدر'], type: 'select', options: SOURCES, half: true },
+    { name: 'preferred_channel', label: ['Prefers to be reached by', 'وسيلة التواصل المفضلة'], type: 'select', options: CHANNELS },
     { name: 'follow_up_on', label: ['Follow up on', 'موعد المتابعة'], type: 'date', hint: ['They appear in Follow-up on that day.', 'يظهر في تبويب المتابعة في ذلك اليوم.'] },
     { name: 'campaign_id', label: ['Came through campaign', 'جاء من حملة'], type: 'ref', from: 'campaigns' },
     { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea' },

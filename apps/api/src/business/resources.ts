@@ -5,7 +5,7 @@ import { randomString } from "../common/crypto";
 import { ApiError, found, invalid, literal } from "../common/http";
 import { bookedEvent, claim } from "./appointments.service";
 import type { Events } from "./events";
-import { Actor, addDays, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
+import { Actor, addDays, hasRole, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
 
 /* Fields left out of a request stay as they are, so no field here has a default: the database has them. */
 const text = (max = 255) => z.string().min(1).max(max);
@@ -28,6 +28,8 @@ export interface Resource {
   schema: z.ZodObject;
   /** Field that names a row in the activity log and in pickers. */
   label: string;
+  /** Columns only an admin is shown. */
+  private?: string[];
   search: string[];
   filters?: string[];
   order?: object[];
@@ -41,7 +43,7 @@ export interface Resource {
   closed?: ("create" | "update" | "delete")[];
   /** Changes or refuses a write; runs inside its transaction. */
   before?(tx: Tx, data: Row, old: Row | null, me: Actor): Promise<Row>;
-  beforeDelete?(row: Row): void;
+  beforeDelete?(row: Row, db: Pick<Tx, "orders" | "finance_invoices">): void | Promise<void>;
   /** Runs after the write is saved. */
   after?(events: Events, row: Row, old: Row | null, me: Actor): Promise<void>;
 }
@@ -124,12 +126,22 @@ async function taskChange(data: Row, old: Row | null): Promise<Row> {
 
 export const RESOURCES: Record<string, Resource> = {
   contacts: {
-    model: "crm_contacts", label: "name", search: ["name", "company", "email", "phone"], filters: ["status", "source", "campaign_id"], refs: { campaign_id: "marketing_campaigns" },
-    schema: z.object({ name: text(), company: maybe(), email, phone: maybe(50), status: z.enum(["lead", "customer", "inactive"]).optional(), source: z.string().max(50).optional(), notes: maybe(5000), follow_up_on: day.nullish(), campaign_id: id.nullish() }),
+    model: "crm_contacts", label: "name", search: ["name", "company", "email", "phone"], filters: ["status", "source", "campaign_id", "lifecycle", "lead_status"], refs: { campaign_id: "marketing_campaigns" },
+    private: ["total_spend", "credit_limit", "credit_balance", "avg_days_to_pay", "collections_risk_score"],
+    schema: z.object({ name: text(), company: maybe(), email, phone: maybe(50), status: z.enum(["lead", "customer", "inactive"]).optional(), source: z.string().max(50).optional(), notes: maybe(5000), follow_up_on: day.nullish(), campaign_id: id.nullish(), preferred_channel: maybe(50), timezone: maybe(64) }),
     links: [
       ["crm_deals", "contact_id", "clear"], ["crm_activities", "contact_id", "delete"], ["orders", "contact_id", "clear"], ["finance_invoices", "contact_id", "clear"], ["support_tickets", "contact_id", "clear"], ["calls", "contact_id", "clear"],
-      ["sales_quotes", "contact_id", "clear"], ["finance_recurring", "contact_id", "clear"], ["time_projects", "contact_id", "clear"],
+      ["sales_quotes", "contact_id", "clear"], ["finance_recurring", "contact_id", "clear"], ["time_projects", "contact_id", "clear"], ["appointments", "contact_id", "clear"], ["email_sends", "contact_id", "clear"],
     ],
+    before: async (_tx, data, old, me) => {
+      // Being a customer is earned by paying. Saying it by hand says something about money, so it is for admins.
+      if (data.status && data.status !== "inactive" && (data.status === "customer") !== (old?.lifecycle === "customer") && !hasRole(me.role, "ADMIN")) throw invalid({ status: "Only an admin can change this by hand. A contact becomes a customer with the first payment." });
+      return data;
+    },
+    beforeDelete: async (row, db) => {
+      const where = { organization_id: row.organization_id, contact_id: row.id };
+      if ((await db.orders.count({ where })) + (await db.finance_invoices.count({ where }))) throw new ApiError(422, "This contact has orders or invoices. Merge them into another contact instead.");
+    },
     after: async (events, row, old, me) => {
       if (!old) await events.emit(me.org.id, "lead.created", { contact_id: row.id, conversation_id: row.conversation_id, name: row.name, text: row.notes, email: row.email, phone: row.phone });
     },

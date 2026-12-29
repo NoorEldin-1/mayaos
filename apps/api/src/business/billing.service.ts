@@ -2,6 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { finance_invoices, finance_recurring, Prisma } from "@prisma/client";
 import { Db } from "../common/db";
 import { ApiError, found, invalid, parse } from "../common/http";
+import { LifecycleService } from "./crm/lifecycle.service";
 import { Events } from "./events";
 import { following, RESOURCES } from "./resources";
 import { Actor, addDays, isoDay, monthOf, round2, settingsOf, today } from "./support";
@@ -21,7 +22,7 @@ export interface NewPayment {
 export class BillingService {
   private readonly log = new Logger("billing");
 
-  constructor(private readonly db: Db, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly events: Events, private readonly lifecycle: LifecycleService) {}
 
   /** An invoice made by the system: from a quote, a plan that repeats, or worked hours. */
   async createInvoice(tx: Tx, organizationId: string, input: object, extra: Partial<Prisma.finance_invoicesUncheckedCreateInput> = {}): Promise<finance_invoices> {
@@ -45,8 +46,9 @@ export class BillingService {
     return tx.finance_invoices.update({ where: { id: invoiceId }, data: { paid_amount: paid, ...(full ? { status: "paid", paid_on: payment.paid_on } : {}) } });
   }
 
-  /** Says that an invoice was paid in full, once the payment is saved. */
+  /** After a payment is saved or taken back: the customer's file follows, and a full payment is announced. */
   async told(invoice: finance_invoices): Promise<void> {
+    await this.lifecycle.invoice(invoice);
     if (invoice.status === "paid") await this.events.emit(invoice.organization_id, "invoice.paid", { invoice_id: invoice.id, contact_id: invoice.contact_id, name: invoice.customer_name, title: `#${invoice.number}`, amount: Number(invoice.total) });
   }
 

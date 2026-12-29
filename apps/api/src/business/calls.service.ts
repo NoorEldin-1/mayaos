@@ -8,6 +8,7 @@ import { Db } from "../common/db";
 import { ApiError, cut, found } from "../common/http";
 import { Cache } from "../common/redis";
 import { AppointmentsService, bookedEvent, isOpen, Slot } from "./appointments.service";
+import { PartyService } from "./crm/party.service";
 import { Events } from "./events";
 import { KnowledgeService } from "./knowledge/knowledge.service";
 import { SupportService } from "./support.service";
@@ -69,7 +70,7 @@ const quality = (r: z.infer<typeof summary>, reachable: boolean): number | null 
 /** Talks with callers from the browser: the visitor's own browser hears and speaks, the model answers. */
 @Injectable()
 export class CallsService {
-  constructor(private readonly db: Db, private readonly ai: AiService, private readonly cache: Cache, private readonly support: SupportService, private readonly appointments: AppointmentsService, private readonly events: Events, private readonly documents: KnowledgeService) {}
+  constructor(private readonly db: Db, private readonly ai: AiService, private readonly cache: Cache, private readonly support: SupportService, private readonly appointments: AppointmentsService, private readonly events: Events, private readonly documents: KnowledgeService, private readonly party: PartyService) {}
 
   async start(settings: business_settings, org: organizations, language: "ar" | "en") {
     if (!this.ai.isEnabled()) throw new ApiError(503, "Calls are not available right now.");
@@ -167,7 +168,7 @@ export class CallsService {
 
   /** The person behind a number, new or known. */
   async contact(organizationId: string, data: { name: string; phone: string; topic?: string | null }) {
-    const known = await this.db.crm_contacts.findFirst({ where: { organization_id: organizationId, phone: data.phone } });
+    const known = await this.party.find(organizationId, { phone: data.phone });
     if (known) return known;
     const contact = await this.db.crm_contacts.create({ data: { organization_id: organizationId, name: data.name, phone: data.phone, source: "call", notes: data.topic } });
     await this.events.emit(organizationId, "lead.created", { contact_id: contact.id, name: data.name, text: data.topic, phone: data.phone });
@@ -204,7 +205,7 @@ export class CallsService {
     const who = call.caller_name || call.phone || "Caller";
     let contactId: string | null = null;
     if (call.phone || call.email) {
-      const known = await this.db.crm_contacts.findFirst({ where: { organization_id: org.id, OR: [...(call.phone ? [{ phone: call.phone }] : []), ...(call.email ? [{ email: call.email }] : [])] } });
+      const known = await this.party.find(org.id, { phone: call.phone, email: call.email });
       const contact = known ?? (await this.db.crm_contacts.create({ data: { organization_id: org.id, name: who, phone: call.phone, email: z.email().safeParse(call.email).success ? call.email : null, source: "call", notes: result.summary } }));
       contactId = contact.id;
       await this.db.crm_activities.create({ data: { organization_id: org.id, contact_id: contact.id, kind: "call", content: result.summary || cut(turns.filter((t) => t.from === "caller").map((t) => t.text).join("\n"), 2000) } });

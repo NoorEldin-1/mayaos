@@ -42,11 +42,12 @@ export class RecordsService {
       table(this.db, r.model).findMany({ where, orderBy: r.order ?? [{ created_at: "desc" }], skip: (page - 1) * size, take: size }),
       table(this.db, r.model).count({ where }),
     ]);
-    return paginated((rows as Row[]).map(shown), page, size, total);
+    return paginated((rows as Row[]).map((row) => shown(row, r, me)), page, size, total);
   }
 
   async get(name: string, id: string, me: Actor): Promise<Row> {
-    return shown(await this.own(this.open(name, me, "read"), id, me));
+    const r = this.open(name, me, "read");
+    return shown(await this.own(r, id, me), r, me);
   }
 
   async create(name: string, input: unknown, me: Actor, extra: Row = {}): Promise<Row> {
@@ -58,7 +59,7 @@ export class RecordsService {
       return table(tx, r.model).create({ data: { ...writable(values), organization_id: me.org.id } });
     });
     await this.done("created", name, r, row, null, me);
-    return shown(row);
+    return shown(row, r, me);
   }
 
   async update(name: string, id: string, input: unknown, me: Actor): Promise<Row> {
@@ -71,13 +72,13 @@ export class RecordsService {
       return [await table(tx, r.model).update({ where: { id }, data: values }), before] as [Row, Row];
     });
     await this.done("updated", name, r, row, old, me);
-    return shown(row);
+    return shown(row, r, me);
   }
 
   async remove(name: string, id: string, me: Actor): Promise<void> {
     const r = this.open(name, me, "write", "delete");
     const row = await this.own(r, id, me);
-    r.beforeDelete?.(row);
+    await r.beforeDelete?.(row, this.db);
     const where = (field: string) => ({ organization_id: me.org.id, [field]: id });
     await this.db.$transaction(async (tx) => {
       for (const [model, field, how] of r.links ?? []) {
@@ -118,4 +119,7 @@ export class RecordsService {
   }
 }
 
-const shown = ({ token_hash: _, ...row }: Row): Row => row;
+const shown = ({ token_hash: _, ...row }: Row, r: Resource, me: Actor): Row => {
+  if (r.private && !hasRole(me.role, "ADMIN")) for (const column of r.private) delete row[column];
+  return row;
+};

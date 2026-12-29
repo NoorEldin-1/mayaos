@@ -202,3 +202,50 @@ test("suppliers, purchases, moving, counting and what to buy", async ({ open }) 
   await button(page, "Make purchases").click();
   await expect(row(page, "#2")).toContainText("Roaster");
 });
+
+test("a contact becomes a customer by paying, and two files of one person become one", async ({ open }) => {
+  const page = await open("grow");
+  await go(page, "/sales#contacts");
+  const make = (name, more = {}) => api(page, "POST", "/api/records/contacts", { name, ...more });
+  const lead = await make("Nadia Farouk", { email: "nadia@example.com", preferred_channel: "whatsapp" });
+  await make("N. Farouk", { phone: "+201009998877" });
+  const invoice = await api(page, "POST", "/api/records/invoices", { contact_id: lead.id, items: [{ description: "Beans", quantity: 1, unit_price: 300 }], tax_rate: 0 });
+  await api(page, "POST", `/api/finance/invoices/${invoice.id}/status`, { status: "sent" });
+  await page.reload();
+  await button(page, "Nadia Farouk").click();
+  const card = panel(page, "Nadia Farouk");
+  await expect(card).toContainText("LEAD-");
+  await expect(card).toContainText("WhatsApp");
+  await expect(card).not.toContainText("Customer since");
+  await api(page, "POST", `/api/finance/invoices/${invoice.id}/status`, { status: "paid" });
+  await page.reload();
+  await expect(row(page, "Nadia Farouk")).toContainText("300");
+  await button(page, "Nadia Farouk").click();
+  await expect(card).toContainText("Customer since");
+  await expect(panel(page, "Activity")).toContainText("Became a customer on first settled payment");
+
+  await button(card, "Merge").click();
+  await field(dialog(page), "Find the other record").fill("9998877");
+  await button(dialog(page), "Search").click();
+  await dialog(page).getByRole("button", { name: /N\. Farouk/ }).click();
+  await expect(dialog(page)).toContainText("cannot be undone");
+  await button(dialog(page), "Merge records").click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(card).toContainText("+201009998877");
+  await button(card, "Back to prospect").click();
+  await button(dialog(page), "Confirm").click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(button(card, "Mark as a customer")).toBeVisible();
+  // The date it once became true stays.
+  await expect(card).toContainText("Customer since");
+  await button(page, "Back").click();
+  await expect(row(page, "N. Farouk")).toHaveCount(0);
+
+  const staff = await open("grow-staff");
+  await go(staff, "/sales#contacts");
+  await expect(row(staff, "Nadia Farouk")).toBeVisible();
+  await expect(button(staff, "Duplicates")).toHaveCount(0);
+  await expect(staff.getByText("Paid by all of them")).toHaveCount(0);
+  await button(staff, "Nadia Farouk").click();
+  await expect(button(staff, "Merge")).toHaveCount(0);
+});

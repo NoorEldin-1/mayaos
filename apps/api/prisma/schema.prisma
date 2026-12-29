@@ -868,10 +868,43 @@ model crm_contacts {
   follow_up_on DateTime? @db.Date
   merged_conversations Json?
   campaign_id String?
+  /// The three below, the number of the lead, and lifecycle beside status are kept right by a trigger of the table.
+  email_normalized String?
+  phone_normalized String?
+  phone_tail String?
+  lifecycle String @default("prospect")
+  became_customer_at DateTime?
+  total_spend Decimal @default(0) @db.Decimal(14, 2)
+  credit_limit Decimal? @db.Decimal(14, 2)
+  credit_balance Decimal @default(0) @db.Decimal(14, 2)
+  preferred_channel String?
+  timezone String?
+  customer_tier String?
+  interaction_count Int @default(0)
+  last_interaction DateTime?
+  avg_days_to_pay Decimal? @db.Decimal(8, 2)
+  collections_risk_score Int?
+  zoho_id String?
+  zoho_synced_at DateTime?
+  lead_number Int?
+  /// Null for somebody who was never a lead, such as a walk-in.
+  lead_status String? @default("new")
+  industry String?
+  score Int?
+  classification String?
+  last_score Int?
+  last_classification String?
+  last_reasoning String?
+  last_scored_at DateTime?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@index([organization_id, email_normalized])
+  @@index([organization_id, phone_tail])
+  @@index([organization_id, lifecycle, name])
+  @@index([organization_id, zoho_id])
+  @@unique([organization_id, lead_number])
 }
 
 model crm_deals {

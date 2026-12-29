@@ -37,7 +37,7 @@ export const keyOf = (a: Pick<Action, "engine" | "name">): string => `${a.engine
 const STATUS: Record<string, number> = { not_found: 404, permission_denied: 403, module_disabled: 403 };
 
 /** A refusal the screens, the agent and the automations can all tell apart by its code. */
-export const refuse = (code: string, message: string, extra: Record<string, unknown> = {}): ApiError => new ApiError(STATUS[code] ?? 422, message, { reason_code: code, ...extra });
+export const refuse = (code: string, message: string, extra: Record<string, unknown> = {}): ApiError => new ApiError(STATUS[code.toLowerCase()] ?? 422, message, { reason_code: code, ...extra });
 
 /** Everything the system can do, by name. Screens, the agent, automations and the public API all come through here. */
 @Injectable()

@@ -1,13 +1,13 @@
 'use client';
 
-import { CalendarClock, Handshake, Inbox, Lightbulb, Percent, Plus, Trophy } from 'lucide-react';
-import { useState } from 'react';
+import { CalendarClock, Handshake, Inbox, Lightbulb, Percent, Plus, Trophy, UserCheck, Users, Wallet } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
-import { Back, Badge, Bars, Empty, Field, Form, inputClass, Loading, Option, isoToday, patch, post, Records, Row, Section, useApi, useDialogs, useRun, useWords } from './kit';
-import { Customer, DuplicatesButton, FollowUps, ImportContacts, LOST, Performance } from './customer';
+import { Back, Badge, Bars, Empty, Field, Form, inputClass, Loading, Option, isoToday, patch, post, Records, Row, Section, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
+import { Customer, DuplicatesButton, FollowUps, ImportContacts, LOST, Performance, sales } from './customer';
 import { QUOTE_FIELDS, QuoteBadge, Quotes } from './quotes';
 import { CONTACT_FIELDS, CONTACT_STATUS, SOURCES, useSettings } from './shared';
 
@@ -15,6 +15,7 @@ const STAGES: readonly Option[] = [
     ['new', ['New', 'جديدة']], ['qualified', ['Qualified', 'مؤهلة']], ['proposal', ['Proposal', 'عرض سعر']], ['negotiation', ['Negotiation', 'تفاوض']], ['won', ['Won', 'مكسوبة']], ['lost', ['Lost', 'خاسرة']],
 ];
 const KINDS: readonly Option[] = [['note', ['Note', 'ملاحظة']], ['call', ['Call', 'مكالمة']], ['meeting', ['Meeting', 'اجتماع']], ['email', ['Email', 'بريد']]];
+const SYSTEM: readonly Option[] = [['converted', ['Became a customer', 'أصبح عميلًا']]];
 const DEAL: Field[] = [
     { name: 'title', label: ['Deal', 'الصفقة'], required: true },
     { name: 'contact_id', label: ['Contact', 'العميل'], type: 'ref', from: 'contacts', half: true },
@@ -26,9 +27,16 @@ const DEAL: Field[] = [
     { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea' },
 ];
 
+/** Lines the system writes by itself. */
+const said = (text: string, ar: boolean): string => {
+    const quote = /^Accepted quote #(\d+)$/.exec(text);
+    if (!ar) return text;
+    return quote ? `قبِل عرض السعر #${quote[1]}` : text === 'Became a customer on first settled payment' ? 'أصبح عميلًا مع أول دفعة كاملة' : text;
+};
+
 /** What was said and done with a contact or in a deal. */
 function Timeline({ by, id }: { by: 'contact_id' | 'deal_id'; id: string }) {
-    const { tr, label, moment } = useWords();
+    const { tr, label, moment, lang } = useWords();
     const { data, error, reload } = useApi<Row>(`/api/records/activities?all=1&${by}=${id}`);
     const [turn, setTurn] = useState(0);
     return (
@@ -45,8 +53,8 @@ function Timeline({ by, id }: { by: 'contact_id' | 'deal_id'; id: string }) {
                     <ol className="space-y-4">
                         {data.data.map((a: Row) => (
                             <li key={a.id} className="border-s-2 border-carbon-200 ps-3">
-                                <div className="text-xs text-carbon-500">{label(KINDS, a.kind)} · {moment(a.created_at)}</div>
-                                <p dir="auto" className="mt-0.5 whitespace-pre-wrap text-body-sm text-carbon-800 [overflow-wrap:anywhere]">{a.content}</p>
+                                <div className="text-xs text-carbon-500">{label([...KINDS, ...SYSTEM], a.kind)} · {moment(a.created_at)}</div>
+                                <p dir="auto" className="mt-0.5 whitespace-pre-wrap text-body-sm text-carbon-800 [overflow-wrap:anywhere]">{a.kind === 'converted' ? said(a.content, lang === 'ar') : a.content}</p>
                             </li>
                         ))}
                     </ol>
@@ -180,13 +188,25 @@ function Pipeline({ currency, onChanged, open, setOpen }: { currency: string; on
     );
 }
 
-function Contacts({ onChanged, open, setOpen }: { onChanged: () => void; open: string | null; setOpen: (id: string | null) => void }) {
-    const { tr, label } = useWords();
+function Contacts({ currency, onChanged, open, setOpen }: { currency: string; onChanged: () => void; open: string | null; setOpen: (id: string | null) => void }) {
+    const { tr, label, num, money } = useWords();
     const { busy, run, notice } = useRun();
+    const admin = useIsAdmin();
+    const [counts, setCounts] = useState<Row | null>(null);
+    const count = useCallback(() => void sales('list_customers', { per_page: 1 }).then((r) => setCounts(r.kpis), () => undefined), []);
+    useEffect(count, [count, open]);
     if (open) return <Customer id={open} onBack={() => setOpen(null)} timeline={<Timeline by="contact_id" id={open} />} />;
     return (
+        <>
+        {counts && counts.total > 0 && (
+            <div className="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                <KpiCard accent="neutral" icon={UserCheck} label={tr('Customers', 'عملاء')} value={num(counts.customers)} hint={tr('Paid at least once', 'دفعوا مرة على الأقل')} />
+                <KpiCard accent="neutral" icon={Users} label={tr('Prospects', 'عملاء محتملون')} value={num(counts.prospects)} hint={tr('Have not bought yet', 'لم يشتروا بعد')} />
+                {admin && <KpiCard accent="neutral" icon={Wallet} className="col-span-2 sm:col-span-1" label={tr('Paid by all of them', 'إجمالي ما دفعوه')} value={money(counts.lifetime_value ?? 0, currency)} />}
+            </div>
+        )}
         <Records
-            resource="contacts" fields={CONTACT_FIELDS} add={['Add a contact', 'إضافة عميل']} onOpen={(r) => setOpen(r.id)} onChanged={onChanged}
+            resource="contacts" fields={CONTACT_FIELDS} add={['Add a contact', 'إضافة عميل']} onOpen={(r) => setOpen(r.id)} onChanged={() => { count(); onChanged(); }}
             empty={['No contacts yet. Add one, or bring in everyone who wrote to you in the inbox.', 'لا يوجد عملاء بعد. أضف عميلًا، أو استورد كل من راسلك في صندوق الوارد.']}
             filters={[{ name: 'status', label: ['Status', 'الحالة'], options: CONTACT_STATUS }, { name: 'source', label: ['Source', 'المصدر'], options: SOURCES }]}
             columns={[
@@ -195,17 +215,19 @@ function Contacts({ onChanged, open, setOpen }: { onChanged: () => void; open: s
                 { key: 'phone', label: ['Phone', 'الهاتف'], render: (r) => (r.phone ? <span dir="ltr">{r.phone}</span> : '—') },
                 { key: 'status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={r.status === 'customer' ? 'good' : r.status === 'lead' ? 'info' : 'neutral'}>{label(CONTACT_STATUS, r.status)}</Badge> },
                 { key: 'source', label: ['Source', 'المصدر'], render: (r) => label(SOURCES, r.source) },
+                ...(admin ? [{ key: 'total_spend', label: ['Paid', 'دفع'] as const, end: true, render: (r: Row) => (r.total_spend > 0 ? money(r.total_spend, currency) : '—') }] : []),
             ]}
             toolbar={(reload) => (
                 <>
-                <Button variant="secondary" loading={busy === 'import'} onClick={() => void run('import', async () => post<{ imported: number }>('/api/sales/import-inbox')).then((r) => { if (r) { notice(tr(`${r.imported} contacts added from the inbox.`, `أُضيف ${r.imported} من صندوق الوارد.`)); reload(); } })}>
+                <Button variant="secondary" loading={busy === 'import'} onClick={() => void run('import', async () => post<{ imported: number }>('/api/sales/import-inbox')).then((r) => { if (r) { notice(tr(`${r.imported} contacts added from the inbox.`, `أُضيف ${r.imported} من صندوق الوارد.`)); reload(); count(); } })}>
                     <Inbox size={16} />{tr('From the inbox', 'من صندوق الوارد')}
                 </Button>
-                <ImportContacts onDone={reload} />
-                <DuplicatesButton onDone={reload} />
+                <ImportContacts onDone={() => { reload(); count(); }} />
+                <DuplicatesButton onDone={() => { reload(); count(); }} />
                 </>
             )}
         />
+        </>
     );
 }
 
@@ -220,7 +242,7 @@ export default function Sales() {
             {(tab, go) => (
                 <>
                     {tab === 'pipeline' && <Pipeline currency={currency} onChanged={reload} open={deal} setOpen={setDeal} />}
-                    {tab === 'contacts' && <Contacts onChanged={reload} open={contact} setOpen={setContact} />}
+                    {tab === 'contacts' && <Contacts currency={currency} onChanged={reload} open={contact} setOpen={setContact} />}
                     {tab === 'follow-up' && <FollowUps currency={currency} openContact={(id) => { setContact(id); go('contacts'); }} openDeal={(id) => { setDeal(id); go('pipeline'); }} />}
                     {tab === 'quotes' && <Quotes onChanged={reload} />}
                     {tab === 'performance' && <Performance currency={currency} />}

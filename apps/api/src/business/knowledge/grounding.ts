@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { crm_contacts } from "@prisma/client";
 import { Db } from "../../common/db";
-import { literal } from "../../common/http";
+import { emailKey, phoneTail } from "../crm/contact-key";
 import { KnowledgeService } from "./knowledge.service";
 
 /**
@@ -33,13 +33,13 @@ export class AgentGrounding {
   }
 }
 
-/** The customer behind an email address or a phone number, however the number was written down. */
-export async function contactOf(db: Pick<Db, "$queryRaw" | "crm_contacts">, organizationId: string, contactId: string | null | undefined): Promise<crm_contacts | null> {
+/**
+ * The customer behind an email address or a phone number, however the number was written down. The last nine digits
+ * are enough for a greeting; for an order or a ticket ask PartyService, which compares the whole number.
+ */
+export async function contactOf(db: Pick<Db, "crm_contacts">, organizationId: string, contactId: string | null | undefined): Promise<crm_contacts | null> {
   const id = contactId?.trim() ?? "";
-  if (id.includes("@")) return db.crm_contacts.findFirst({ where: { organization_id: organizationId, email: { equals: literal(id), mode: "insensitive" } }, orderBy: { created_at: "asc" } });
-  // The last nine digits are the same with and without the code of the country.
-  const tail = id.replace(/\D/g, "").slice(-9);
-  if (tail.length < 7) return null;
-  const [row] = await db.$queryRaw<{ id: string }[]>`SELECT id FROM crm_contacts WHERE organization_id = ${organizationId} AND regexp_replace(phone, '\\D', '', 'g') LIKE ${`%${tail}`} ORDER BY created_at LIMIT 1`;
-  return row ? db.crm_contacts.findFirst({ where: { id: row.id } }) : null;
+  const key = id.includes("@") ? { email_normalized: emailKey(id) } : { phone_tail: phoneTail(id) };
+  if (!Object.values(key)[0]) return null;
+  return db.crm_contacts.findFirst({ where: { organization_id: organizationId, ...key }, orderBy: { created_at: "asc" } });
 }

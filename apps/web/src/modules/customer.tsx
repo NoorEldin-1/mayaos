@@ -2,16 +2,19 @@
 
 /** One customer in every section, and the lists that say who to talk to next. */
 import { CalendarClock, GitMerge, Upload } from 'lucide-react';
-import { ChangeEvent, ReactNode, useState } from 'react';
+import { ChangeEvent, FormEvent, ReactNode, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { readCsv } from './csv';
-import { Back, Badge, Bars, Empty, Loading, Option, patch, post, Row, useApi, useDialogs, useRun, useWords, Words } from './kit';
+import { Back, Badge, Bars, Empty, inputClass, Loading, Option, patch, post, Row, useApi, useDialogs, useIsAdmin, useRun, useWords, Words } from './kit';
 import { QuoteBadge } from './quotes';
-import { CONTACT_FIELDS, CONTACT_STATUS, SOURCES } from './shared';
+import { CHANNELS, CONTACT_FIELDS, CONTACT_STATUS, SOURCES } from './shared';
+
+/** Runs one of the named actions of the sales section. */
+export const sales = (action: string, input: object = {}) => post<Row>('/api/app/sales/run', { action, input });
 
 export const LOST: readonly Option[] = [
     ['', ['Not said', 'غير محدد']], ['price', ['Price', 'السعر']], ['competitor', ['Went to a competitor', 'اختار منافسًا']], ['timing', ['Not the right time', 'الوقت غير مناسب']],
@@ -39,10 +42,17 @@ export function Customer({ id, onBack, timeline }: { id: string; onBack: () => v
     const { tr, say, label, money, day, moment, num } = useWords();
     const { data, error, reload } = useApi<Row>(`/api/sales/contacts/${id}`);
     const dialogs = useDialogs();
+    const admin = useIsAdmin();
     if (!data) return <><Back onClick={onBack} /><Loading error={error} reload={reload} /></>;
     const { contact, score } = data;
     const line = 'flex justify-between gap-4';
-    const none = !data.deals.length && !data.quotes.length && !data.orders.length && !data.tickets.length && !data.calls.length && !data.money?.invoices.length;
+    const none = !data.deals.length && !data.quotes.length && !data.orders.length && !data.tickets.length && !data.calls.length && !data.conversations.length && !data.money?.invoices.length;
+    const paying = contact.lifecycle === 'customer';
+    const turn = () => dialogs.confirm(
+        paying ? tr('Back to prospect', 'إرجاع إلى عميل محتمل') : tr('Mark as a customer', 'تعيين كعميل'),
+        paying ? tr('Their records stay, and so does the date they first became a customer.', 'تبقى سجلاته وتاريخ تحوله الأول إلى عميل كما هي.') : tr('This happens by itself with the first full payment. Do it by hand when the payment is not recorded here.', 'يحدث هذا تلقائيًا مع أول دفعة كاملة. افعله يدويًا إذا كانت الدفعة غير مسجلة هنا.'),
+        tr('Confirm', 'تأكيد'), () => sales('set_customer_lifecycle', { customer_id: id, lifecycle: paying ? 'prospect' : 'customer' }), reload,
+    );
     return (
         <>
             <Back onClick={onBack} />
@@ -54,9 +64,18 @@ export function Customer({ id, onBack, timeline }: { id: string; onBack: () => v
                             <div className={line}><dt className="text-carbon-500">{tr('Phone', 'الهاتف')}</dt><dd className="min-w-0 text-end [overflow-wrap:anywhere]">{contact.phone ? <a dir="ltr" className="underline underline-offset-2" href={`tel:${contact.phone}`}>{contact.phone}</a> : '—'}</dd></div>
                             <div className={line}><dt className="text-carbon-500">{tr('Source', 'المصدر')}</dt><dd>{label(SOURCES, contact.source)}</dd></div>
                             <div className={line}><dt className="text-carbon-500">{tr('Customer or lead', 'النوع')}</dt><dd>{label(CONTACT_STATUS, contact.status)}</dd></div>
+                            {contact.became_customer_at && <div className={line}><dt className="text-carbon-500">{tr('Customer since', 'عميل منذ')}</dt><dd>{day(contact.became_customer_at)}</dd></div>}
+                            {contact.lead_code && <div className={line}><dt className="text-carbon-500">{tr('Lead number', 'رقم العميل المحتمل')}</dt><dd dir="ltr" className="tabular-nums">{contact.lead_code}</dd></div>}
+                            {contact.preferred_channel && <div className={line}><dt className="text-carbon-500">{tr('Prefers', 'يفضل التواصل عبر')}</dt><dd>{label(CHANNELS, contact.preferred_channel)}</dd></div>}
                             <div className={line}><dt className="text-carbon-500">{tr('Next follow-up', 'المتابعة القادمة')}</dt><dd>{day(contact.follow_up_on)}</dd></div>
                         </dl>
                         {contact.notes && <p dir="auto" className="mt-4 whitespace-pre-wrap border-t border-carbon-100 pt-4 text-body-sm text-carbon-700">{contact.notes}</p>}
+                        {admin && (
+                            <div className="mt-4 flex flex-wrap gap-2 border-t border-carbon-100 pt-4">
+                                <Button size="sm" variant="secondary" onClick={turn}>{paying ? tr('Back to prospect', 'إرجاع إلى عميل محتمل') : tr('Mark as a customer', 'تعيين كعميل')}</Button>
+                                <Button size="sm" variant="secondary" onClick={() => dialogs.open(tr('Merge another record into this one', 'دمج سجل آخر في هذا السجل'), <Merge keep={contact} onDone={() => { dialogs.close(); reload(); }} />)}><GitMerge size={14} />{tr('Merge', 'دمج')}</Button>
+                            </div>
+                        )}
                     </Panel>
                     {data.money && (data.money.paid > 0 || data.money.left > 0) && (
                         <div className="grid grid-cols-2 gap-4">
@@ -71,13 +90,14 @@ export function Customer({ id, onBack, timeline }: { id: string; onBack: () => v
                             : <p className="mt-4 text-body-sm text-carbon-500">{tr('Nothing is known about them yet.', 'لا نعرف عنه شيئًا بعد.')}</p>}
                     </Panel>
                     <Panel title={tr('In every section', 'في كل الأقسام')}>
-                        {none ? <p className="text-body-sm text-carbon-500">{tr('Deals, quotes, orders, tickets, calls and invoices of this person appear here.', 'تظهر هنا صفقات هذا الشخص وعروضه وطلباته وتذاكره ومكالماته وفواتيره.')}</p> : (
+                        {none ? <p className="text-body-sm text-carbon-500">{tr('Deals, quotes, orders, tickets, conversations, calls and invoices of this person appear here.', 'تظهر هنا صفقات هذا الشخص وعروضه وطلباته وتذاكره ومحادثاته ومكالماته وفواتيره.')}</p> : (
                             <div className="space-y-5">
                                 <Linked title={tr('Deals', 'الصفقات')} rows={data.deals}>{(r) => <><Name>{r.title}</Name><span className="shrink-0 tabular-nums">{money(r.value, data.currency)}</span></>}</Linked>
                                 <Linked title={tr('Quotes', 'عروض الأسعار')} rows={data.quotes}>{(r) => <><Name>#{r.number} {r.title}</Name><QuoteBadge row={r} /></>}</Linked>
                                 <Linked title={tr('Invoices', 'الفواتير')} href="/finance#invoices" rows={data.money?.invoices ?? []}>{(r) => <><Name>#{r.number}</Name><span className="shrink-0 tabular-nums">{money(r.total, r.currency)} · {r.status === 'paid' ? tr('Paid', 'مدفوعة') : tr(`due ${day(r.due_on)}`, `تستحق ${day(r.due_on)}`)}</span></>}</Linked>
                                 <Linked title={tr('Orders', 'الطلبات')} href="/products#orders" rows={data.orders}>{(r) => <><Name>#{r.number}</Name><span className="shrink-0 tabular-nums">{money(r.total, data.currency)}</span></>}</Linked>
                                 <Linked title={tr('Tickets', 'التذاكر')} href="/support" rows={data.tickets}>{(r) => <><Name>#{r.number} {r.subject}</Name><span className="shrink-0 text-xs text-carbon-500">{moment(r.created_at)}</span></>}</Linked>
+                                <Linked title={tr('Conversations', 'المحادثات')} href="/inbox" rows={data.conversations}>{(r) => <><Name>{label(SOURCES, r.channel)}{r.last_message_preview ? ` · ${r.last_message_preview}` : ''}</Name><span className="shrink-0 text-xs text-carbon-500">{moment(r.last_message_at)}</span></>}</Linked>
                                 <Linked title={tr('Calls', 'المكالمات')} href="/call-center" rows={data.calls}>{(r) => <><Name>{r.summary ?? '—'}</Name><span className="shrink-0 text-xs text-carbon-500">{moment(r.created_at)}</span></>}</Linked>
                             </div>
                         )}
@@ -86,6 +106,42 @@ export function Customer({ id, onBack, timeline }: { id: string; onBack: () => v
                 {timeline}
             </div>
         </>
+    );
+}
+
+/** Finds the other record of the same person, says what will happen, and only then does it. */
+function Merge({ keep, onDone }: { keep: Row; onDone: () => void }) {
+    const { tr, label } = useWords();
+    const { busy, run } = useRun();
+    const [words, setWords] = useState('');
+    const [rows, setRows] = useState<Row[] | null>(null);
+    const [picked, setPicked] = useState<Row | null>(null);
+    const search = (q: string) => run('search', () => sales('list_customers', { q, per_page: 20 })).then((r) => { if (r) { setRows(r.items.filter((c: Row) => c.id !== keep.id)); setPicked(null); } });
+    // The first page is often enough: two names that are almost the same stand beside each other.
+    useEffect(() => { void search(''); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    const find = (e: FormEvent) => { e.preventDefault(); void search(words.trim()); };
+    return (
+        <div className="space-y-4">
+            <p className="text-body-sm text-carbon-600">{tr(`Everything of the record you choose moves to “${keep.name}”, and the record you chose is removed.`, `ينتقل كل ما يخص السجل الذي تختاره إلى «${keep.name}»، ثم يُحذف السجل المختار.`)}</p>
+            <form onSubmit={find} className="flex gap-2">
+                <input type="search" value={words} onChange={(e) => setWords(e.target.value)} aria-label={tr('Find the other record', 'ابحث عن السجل الآخر')} placeholder={tr('Name, email or phone', 'الاسم أو البريد أو الهاتف')} dir="auto" className={cn(inputClass, 'h-10')} />
+                <Button type="submit" variant="secondary" loading={busy === 'search'}>{tr('Search', 'بحث')}</Button>
+            </form>
+            {!rows ? <Loading /> : !rows.length ? <p className="py-4 text-center text-body-sm text-carbon-500">{tr('Nobody else to merge.', 'لا يوجد سجل آخر للدمج.')}</p> : (
+                <ul className="max-h-64 divide-y divide-carbon-100 overflow-y-auto rounded-xl border border-carbon-200">
+                    {rows.map((c) => (
+                        <li key={c.id}>
+                            <button type="button" aria-pressed={picked?.id === c.id} onClick={() => setPicked(c)} className={cn('flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start text-body-sm', picked?.id === c.id ? 'bg-carbon-100' : 'hover:bg-carbon-50')}>
+                                <span className="min-w-0"><Name><b>{c.name}</b></Name><span className="block text-xs text-carbon-500 [overflow-wrap:anywhere]">{c.email ?? c.phone ?? '—'}</span></span>
+                                <Badge tone={c.lifecycle === 'customer' ? 'good' : 'neutral'}>{label(CONTACT_STATUS, c.lifecycle === 'customer' ? 'customer' : 'lead')}</Badge>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {picked && <p role="status" className="rounded-lg bg-carbon-100 px-3 py-2 text-body-sm text-carbon-800">{tr(`“${picked.name}” will be removed and its records move to “${keep.name}”. This cannot be undone.`, `سيُحذف «${picked.name}» وتنتقل سجلاته إلى «${keep.name}». لا يمكن التراجع عن ذلك.`)}</p>}
+            <div className="flex justify-end"><Button disabled={!picked} loading={busy === 'merge'} onClick={() => void run('merge', () => sales('merge_customers', { customer_id: keep.id, merge_id: picked!.id }), tr('Merged. Everything they had is kept.', 'تم الدمج، وكل ما يخصهم محفوظ.')).then((r) => r && onDone())}>{tr('Merge records', 'دمج السجلين')}</Button></div>
+        </div>
     );
 }
 
@@ -167,6 +223,7 @@ export function ImportContacts({ onDone }: { onDone: () => void }) {
 export function DuplicatesButton({ onDone }: { onDone: () => void }) {
     const { tr } = useWords();
     const dialogs = useDialogs();
+    if (!useIsAdmin()) return null;
     return <Button variant="secondary" onClick={() => dialogs.open(tr('People who are here twice', 'عملاء مكررون'), <Duplicates onDone={onDone} />)}><GitMerge size={16} />{tr('Duplicates', 'المكررون')}</Button>;
 }
 
