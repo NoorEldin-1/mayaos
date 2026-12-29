@@ -1,3 +1,5 @@
+import { ActionRegistry } from "./actions/registry";
+import { RunController } from "./actions/run.controller";
 import { AgentController } from "./agent.controller";
 import { AppointmentsService } from "./appointments.service";
 import { AutomationsController } from "./automations.controller";
@@ -36,9 +38,11 @@ import { UsageMeter } from "./usage.service";
 import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
+  RunController,
   RecordsController, SalesController, PurchasingController, StockController, FinanceController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
   WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController,
 ];
 export const businessProviders = [
+  ActionRegistry,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService,
 ];

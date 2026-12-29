@@ -1943,3 +1943,13 @@ model customer_stories {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 }
+
+model workspace_modules {
+  organization_id String
+  module String
+  enabled Boolean @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@id([organization_id, module])
+}

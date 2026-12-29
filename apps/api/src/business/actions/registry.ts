@@ -1,0 +1,87 @@
+import { Injectable } from "@nestjs/common";
+import { z } from "zod";
+import type { Role } from "../../auth/context";
+import { ApiError, parse } from "../../common/http";
+import { Db } from "../../common/db";
+import { Events } from "../events";
+import { type Actor, hasRole } from "../support";
+
+export type Via = "http" | "agent" | "flow" | "api" | "job";
+
+export interface ActionContext {
+  organizationId: string;
+  /** Null when a job or a customer's message started it. */
+  me: Actor | null;
+  via: Via;
+}
+
+export interface Action<I extends z.ZodType = z.ZodType> {
+  /** Same engine and name as the reference, e.g. "Sales" and "create_lead". */
+  engine: string;
+  name: string;
+  /** Section that must be switched on for the workspace. */
+  module: string;
+  role: Role;
+  risk: "safe" | "risky" | "critical";
+  via: readonly Via[];
+  /** Only looks things up, so it leaves no line in the activity log. */
+  reads?: boolean;
+  input: I;
+  run(ctx: ActionContext, input: z.output<I>): Promise<unknown>;
+}
+
+// The registry holds actions of every shape; each one checks its own input before it runs.
+export const defineAction = <I extends z.ZodType>(action: Action<I>): Action => action as unknown as Action;
+export const keyOf = (a: Pick<Action, "engine" | "name">): string => `${a.engine}:${a.name}`;
+
+const STATUS: Record<string, number> = { not_found: 404, permission_denied: 403, module_disabled: 403 };
+
+/** A refusal the screens, the agent and the automations can all tell apart by its code. */
+export const refuse = (code: string, message: string, extra: Record<string, unknown> = {}): ApiError => new ApiError(STATUS[code] ?? 422, message, { reason_code: code, ...extra });
+
+/** Everything the system can do, by name. Screens, the agent, automations and the public API all come through here. */
+@Injectable()
+export class ActionRegistry {
+  private readonly actions = new Map<string, Action>();
+
+  constructor(private readonly db: Db, private readonly events: Events) {}
+
+  register(actions: readonly Action[]): void {
+    for (const action of actions) {
+      const key = keyOf(action);
+      if (this.actions.has(key)) throw new Error(`The action ${key} is registered twice.`);
+      this.actions.set(key, action);
+    }
+  }
+
+  get(engine: string, name: string): Action | undefined {
+    return this.actions.get(`${engine}:${name}`);
+  }
+
+  keys(): string[] {
+    return [...this.actions.keys()];
+  }
+
+  /** The order of the checks is fixed: nobody learns about a section they may not use. */
+  async run(ctx: ActionContext, engine: string, name: string, input: unknown): Promise<unknown> {
+    const action = this.get(engine, name);
+    if (!action) throw refuse("UNKNOWN_ACTION", "Unknown action.");
+    if (!(await this.enabled(ctx.organizationId, action.module))) throw refuse("module_disabled", "This section is not enabled for your workspace.", { module: action.module });
+    if (!action.via.includes(ctx.via)) throw refuse("UNKNOWN_ACTION", "Unknown action.");
+    if (ctx.me && !hasRole(ctx.me.role, action.role)) throw refuse("permission_denied", "Insufficient permissions.");
+    const result = await action.run(ctx, parse(action.input, input));
+    if (!action.reads) await this.events.record(ctx.organizationId, ctx.me?.user.id ?? null, action.name, action.module, idOf(result));
+    return result;
+  }
+
+  /** Sections are open until a workspace, or the platform, switches one off. */
+  async enabled(organizationId: string, module: string): Promise<boolean> {
+    const row = await this.db.workspace_modules.findUnique({ where: { organization_id_module: { organization_id: organizationId, module } } });
+    return row?.enabled ?? true;
+  }
+}
+
+function idOf(result: unknown): string | null {
+  const id = (result as { id?: unknown } | null)?.id;
+  return typeof id === "string" ? id : null;
+}

@@ -165,7 +165,7 @@ export class OperationsService {
 
   /** What the team and the system did lately. Admin sections stay with admins. */
   async activity(me: Actor) {
-    const hidden = hasRole(me.role, "ADMIN") ? [] : ["employees", "jobs", "candidates", "invoices", "expenses", "documents", "bank", "leaves", "recurring", "budgets", "suppliers", "purchases", "papers", "appraisals", "templates", "obligations"];
+    const hidden = hasRole(me.role, "ADMIN") ? [] : ["employees", "jobs", "candidates", "invoices", "expenses", "documents", "bank", "leaves", "recurring", "budgets", "suppliers", "purchases", "papers", "appraisals", "templates", "obligations", "finance", "collections", "hr", "legal"];
     const rows = await this.db.activity_log.findMany({ where: { organization_id: me.org.id, entity: { notIn: hidden } }, orderBy: { created_at: "desc" }, take: 40 });
     const users = await this.db.users.findMany({ where: { id: { in: rows.flatMap((r) => r.user_id ?? []) }, deleted_at: undefined }, select: { id: true, name: true } });
     return rows.map((r) => ({ id: r.id, action: r.action, entity: r.entity, label: r.label, created_at: r.created_at, user_name: users.find((u) => u.id === r.user_id)?.name ?? null }));
