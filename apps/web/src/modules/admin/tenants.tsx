@@ -13,8 +13,7 @@ export const TIERS: readonly Option[] = [['FREE', ['Free', 'مجانية']], ['S
 
 /** AI costs are in dollars, whatever currency a workspace works in. */
 export function useUsd() {
-    const { lang } = useWords();
-    return (n: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n && n < 1 ? 4 : 2 }).format(n);
+    return (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n && n < 1 ? 4 : 2 }).format(n);
 }
 
 export function Pager({ page, last, onChange }: { page: number; last: number; onChange: (page: number) => void }) {
