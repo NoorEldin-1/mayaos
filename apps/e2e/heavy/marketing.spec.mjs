@@ -135,6 +135,7 @@ test("composer: write a post with AI from a ready prompt", async ({ open }) => {
   await button(page, "Write").click();
   await expect(page.locator(".ProseMirror")).toHaveText("Written: Topic: Fresh beans");
   await button(page, "Save Draft").click();
+  await expect(page.locator(".ProseMirror")).toHaveCount(0);
   await go(page, "/marketing#content");
   await expect(post(page, "Written: Topic: Fresh beans")).toContainText("Draft");
 });

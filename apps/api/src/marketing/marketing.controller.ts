@@ -206,7 +206,7 @@ export class MarketingController {
     await limitAi(this.cache, me.user.id);
     const { days: _d, ...numbers } = report.data as Prisma.JsonObject;
     const summary = await this.ai.text(
-      `You write the summary of a marketing report for the owner of the business. In 4 to 6 short sentences say what changed against the period before, what worked, and one or two things to do next. Say so when there are too few numbers to judge. ${FACTS} Write in ${LANGUAGE[data.language]}.`,
+      `You write the summary of a marketing report for the owner of the business. In 4 to 6 short sentences say what changed against the period before, what worked, and one or two things to do next. Say so when there are too few numbers to judge. "measured" is how many of the "posts" have numbers from their network: the rest are unknown, not zero, so when it is lower than "posts" say that some numbers are missing and do not call the results weak. ${FACTS} Write in ${LANGUAGE[data.language]}.`,
       JSON.stringify(numbers),
     );
     return this.db.marketing_reports.update({ where: { id }, data: { summary: cut(summary, 5000) } });
