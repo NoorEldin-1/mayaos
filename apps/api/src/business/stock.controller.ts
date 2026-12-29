@@ -78,7 +78,7 @@ export class StockController {
           const level = have.get(key) ?? 0;
           if (level < quantity) throw new ApiError(422, `Not enough stock of ${name}: ${level} left, ${quantity} ordered.`);
         }
-        await tx.stock_moves.createMany({ data: [...goods.values()].map((g) => ({ organization_id: me.org.id, product_id: g.id, variant_id: g.variant_id, warehouse_id: warehouse, quantity: -g.taken, reason: "sale", order_id: id, user_id: me.user.id, user_name: me.user.name })) });
+        await tx.stock_moves.createMany({ data: [...goods.values()].map((g) => ({ organization_id: me.org.id, product_id: g.id, variant_id: g.variant_id ?? undefined, warehouse_id: warehouse, quantity: -g.taken, reason: "sale", order_id: id, user_id: me.user.id, user_name: me.user.name })) });
         return goods;
       });
       await this.warnLow(me, [...taken.values()]);

@@ -20,13 +20,14 @@ export const SERVICE = {
 };
 export type ServiceInput = z.output<z.ZodObject<typeof SERVICE>>;
 
+const NOTHING: Record<string, unknown> = { employee_id: null, duration_min: null, max_attendees: null, platform: null, task_type: null, service_location: null, available_time: null, client_location_required: false };
 /** Everything that belongs to one type is written again, so nothing of the old type stays behind. */
 async function columns(tx: Tx, org: string, type: Type, data: ServiceInput): Promise<Record<string, unknown>> {
   const need = type === "time" ? (data.durationMin ?? 0) < 1 && "durationMin" : type === "task" ? !data.taskType && "taskType" : type === "instore" && !data.location && "location";
   if (need) throw wrong(`${need} is required for this type of service.`, { field: need });
   if (type === "time" && data.employeeId && !(await tx.hr_employees.count({ where: { id: data.employeeId, organization_id: org } }))) throw missing("This employee no longer exists.");
   return {
-    ...common(data), service_type: type, service_cat: catOf(type), employee_id: null, duration_min: null, max_attendees: null, platform: null, task_type: null, service_location: null, available_time: null, client_location_required: false,
+    ...common(data), service_type: type, service_cat: catOf(type), ...NOTHING,
     ...(type === "time" ? { employee_id: data.employeeId ?? null, duration_min: data.durationMin, max_attendees: data.maxAttendees || 1, platform: data.platform ?? "google_meet" }
       : type === "task" ? { task_type: data.taskType }
       : type === "instore" ? { service_location: data.location, available_time: data.availableTime ?? "" }
