@@ -13,6 +13,8 @@ import { LABELS } from "../messaging/messaging";
 import { OutboundService } from "../messaging/outbound.service";
 import { PublishQueue } from "../posts/publish.queue";
 import { Publisher } from "../posts/publisher.service";
+import { stageChange } from "./crm/deal-rules";
+import { LeadsService } from "./crm/leads.service";
 import { Condition, EventData, Events, FIELDS, holds, matches, OPS, TRIGGERS } from "./events";
 import { SupportService } from "./support.service";
 import { addDays, FACTS, MAX_MONEY, round2 } from "./support";
@@ -62,7 +64,7 @@ const REPLIES_AN_HOUR = 5;
 export class AutomationsService {
   constructor(
     private readonly db: Db, private readonly ai: AiService, private readonly media: MediaService, private readonly publisher: Publisher,
-    private readonly outbound: OutboundService, private readonly events: Events, private readonly support: SupportService, private readonly cache: Cache, private readonly queue: PublishQueue,
+    private readonly outbound: OutboundService, private readonly events: Events, private readonly support: SupportService, private readonly cache: Cache, private readonly queue: PublishQueue, private readonly leads: LeadsService,
   ) {}
 
   /** Hourly: starts what is planned for this hour in the workspace's own time zone. */
@@ -216,15 +218,13 @@ export class AutomationsService {
       case "contact": {
         if (vars.contact_id) return "Already a contact";
         const conversation = vars.conversation_id ? await this.conversation(org, vars) : null;
-        const known = conversation && (await this.db.crm_contacts.findFirst({ where: { organization_id: org, conversation_id: conversation.id } }));
-        const contact = known ?? (await this.db.crm_contacts.create({
-          data: {
-            organization_id: org, name: cut(String(vars.name || conversation?.contact_name || "New lead"), 255), source: conversation?.channel ?? "automation", conversation_id: conversation?.id,
-            phone: conversation?.channel === "whatsapp" ? conversation.contact_id : null, notes: vars.text ? cut(String(vars.text), 2000) : null,
-          },
-        }));
-        vars.contact_id = contact.id;
-        return contact.name;
+        const text = vars.text ? cut(String(vars.text), 2000) : null;
+        const answer = await this.leads.ensure(org, null, conversation, { name: vars.name ? String(vars.name) : null, email: vars.email ? String(vars.email) : null, phone: vars.phone ? String(vars.phone) : null, notes: text, source: conversation ? null : "automation", oneEach: true });
+        if (!answer) throw new Error("The sales section is switched off, or could not add this lead.");
+        // They asked again in the same conversation: the lead is one, and what they said is added to it.
+        if (!answer.made && text) await this.leads.log(org, answer.lead.id, null, "note", text);
+        vars.contact_id = answer.lead.id;
+        return answer.lead.name;
       }
       case "ticket": {
         const ticket = await this.support.open({ id: org }, { subject: fill(s.title), body: vars.text ? cut(String(vars.text), 5000) : null, channel: "automation", contact_name: vars.name ? String(vars.name) : null, contact_id: vars.contact_id ? String(vars.contact_id) : null, conversation_id: vars.conversation_id ? String(vars.conversation_id) : null }, null, { quiet: true });
@@ -237,7 +237,7 @@ export class AutomationsService {
       }
       case "deal": {
         const contact = vars.contact_id ? await this.db.crm_contacts.findFirst({ where: { id: String(vars.contact_id), organization_id: org } }) : null;
-        const deal = await this.db.crm_deals.create({ data: { organization_id: org, title: cut(fill(s.title).trim() || "New deal", 255), value: amountOf(fill(s.value ?? "")), contact_id: contact?.id } });
+        const deal = await this.db.crm_deals.create({ data: { organization_id: org, title: cut(fill(s.title).trim() || "New deal", 255), value: amountOf(fill(s.value ?? "")), contact_id: contact?.id, ...stageChange("new", null, null) } });
         vars.deal_id = deal.id;
         return `${deal.title} · ${Number(deal.value)}`;
       }

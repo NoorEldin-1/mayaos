@@ -149,7 +149,7 @@ export class MarketingController {
       this.db.email_sends.count({ where: { organization_id: c.organization_id, clicked_at: { not: null }, email_id: { in: await this.emailIds(c) } } }),
       this.db.crm_contacts.findMany({ where: own, take: 5000, select: { id: true } }),
     ]);
-    const { _sum, _count } = await this.db.crm_deals.aggregate({ where: { organization_id: c.organization_id, stage: "won", contact_id: { in: contacts.map((x) => x.id) } }, _sum: { value: true }, _count: { _all: true } });
+    const { _sum, _count } = await this.db.crm_deals.aggregate({ where: { organization_id: c.organization_id, origin: "manual", stage: "won", contact_id: { in: contacts.map((x) => x.id) } }, _sum: { value: true }, _count: { _all: true } });
     const won = Number(_sum.value ?? 0);
     const reached: Record<string, number> = { awareness: numbers.reach, engagement: numbers.engagement, traffic: c.visits, leads: contacts.length, sales: won };
     return { numbers, planned, ads_count: ads, emails_sent: sent, emails_clicked: clicked, leads: contacts.length, won, won_deals: _count._all, reached: reached[c.goal] ?? 0 };

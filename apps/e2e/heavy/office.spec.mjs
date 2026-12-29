@@ -162,7 +162,7 @@ test("usage: counts, periods, and a limit that really stops the AI", async ({ op
   await go(page, "/usage");
   await fill(page, { "Stop AI after this many requests a month": "" });
   await button(page, "Save").click();
-  await expect(panel(page, "Monthly limit")).toContainText("no limit");
+  await expect(panel(page, "Monthly limit")).toContainText("this month, no limit.");
   await go(page, "/ai-agent");
   await ask(page, "One more question");
   await expect(page.getByText("You said: One more question")).toBeVisible();

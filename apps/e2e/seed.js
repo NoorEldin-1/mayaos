@@ -40,7 +40,7 @@ async function heavy() {
       const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false, isSuperAdmin: email === "boss" } });
       await db.user_organizations.create({ data: { user_id: user.id, organization_id: org.id, role } });
     }
-    if (key !== "office") await db.business_settings.create({ data: { organization_id: org.id, currency: "EGP", tax_rate: 14 } });
+    if (key !== "office") await db.business_settings.create({ data: { organization_id: org.id, currency: "EGP", tax_rate: 14, timezone: "Africa/Cairo" } });
     const card = (identifier, provider) => db.integrations.create({ data: { id: `c${key}${identifier}`, identifier, name: `Page ${key}`, username: key, organization_id: org.id, provider_identifier: provider } });
     const page = await card("facebook", `fb-${key}`);
     if (key === "market") {

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { MinRole } from "../auth/context";
 import { Db } from "../common/db";
 import { ApiError, found, invalid, parse } from "../common/http";
+import { OrderDealService } from "./crm/order-deal.service";
 import { Events } from "./events";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
@@ -19,7 +20,7 @@ interface Item {
 /** Stock is the sum of its moves, so every number can be traced to what changed it. */
 @Controller("api/stock")
 export class StockController {
-  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly events: Events, private readonly orderDeals: OrderDealService) {}
 
   @Get()
   async levels(@Me() me: Actor) {
@@ -81,6 +82,7 @@ export class StockController {
         await tx.stock_moves.createMany({ data: moves.map((m) => ({ organization_id: me.org.id, product_id: m.product_id, warehouse_id: m.warehouse_id, quantity: -m.quantity, reason: "return", order_id: id, user_id: me.user.id })) });
       });
     } else throw new ApiError(404, "Not found.");
+    await this.orderDeals.project(me.org.id, id);
     await this.events.record(me.org.id, me.user.id, `order_${step}`, "orders", id, `#${order.number}`);
     return this.records.get("orders", id, me);
   }
@@ -102,6 +104,7 @@ export class StockController {
       await this.records.remove("invoices", invoice.id, me);
       return { invoice_id: (await this.records.own(resource("orders"), id, me)).invoice_id };
     }
+    await this.orderDeals.project(me.org.id, id);
     return { invoice_id: invoice.id as string };
   }
 

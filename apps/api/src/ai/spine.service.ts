@@ -22,6 +22,8 @@ export interface AiCallMeta {
   /** "generate_message": what exactly was asked. */
   skill?: string;
   failure?: { code: string; message: string };
+  /** The model that answered. */
+  model?: string;
 }
 /** For the `ai_error` of an answer: null when the call worked. */
 export const aiError = (meta: AiCallMeta, failed: boolean): string | null => (failed ? (meta.failure?.code ?? "empty_response") : null);
@@ -255,6 +257,7 @@ export class AiSpine {
     return this.each(meta, await this.textModels(meta, options), options, async (provider, model) => {
       const result = await chatWith(provider, model, ready, options);
       await this.record(meta, result, { requested_model: options.model, source: options.source });
+      meta.model = result.model;
       return result;
     }, true);
   }

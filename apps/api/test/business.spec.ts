@@ -54,7 +54,7 @@ describe("Business sections", () => {
     expect((await b.post("/api/sales/import-inbox").expect(200)).body).toEqual({ imported: 0 });
     const deal = await add(b, "deals", { title: "Website", value: "1000", stage: "proposal", expected_close: day(5) });
     expect(deal.value).toBe(1000);
-    expect((await b.get("/api/sales/summary").expect(200)).body).toMatchObject({ open: { count: 1, value: 1000 }, forecast: [{ value: 500 }], win_rate: null });
+    expect((await b.get("/api/sales/summary").expect(200)).body).toMatchObject({ open: { count: 1, value: 1000, expected: 600, avg_win: 60, closing_soon: 1 }, forecast: [{ value: 600 }], win_rate: null });
     const won = (await b.patch(`/api/records/deals/${deal.id}`, { stage: "won" }).expect(200)).body;
     expect(won).toMatchObject({ value: 1000, stage: "won", closed_at: expect.any(String) });
     expect((await b.get("/api/sales/summary").expect(200)).body).toMatchObject({ won_this_month: 1000, win_rate: 100 });

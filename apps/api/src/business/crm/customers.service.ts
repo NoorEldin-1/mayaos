@@ -3,7 +3,7 @@ import type { crm_contacts, Prisma } from "@prisma/client";
 import { Db } from "../../common/db";
 import { cut, literal } from "../../common/http";
 import { refuse } from "../actions/registry";
-import { RESOURCES } from "../resources";
+import { RESOURCES, unlink } from "../resources";
 import { phoneKey } from "./contact-key";
 import { LifecycleService } from "./lifecycle.service";
 
@@ -80,6 +80,14 @@ export class CustomersService {
     ]);
     const leads = contact.lead_status ? [{ id: contact.id, lead_number: leadCode(contact.lead_number), name: contact.name, status: contact.lead_status, source: contact.source }] : [];
     return { customer: this.row(contact, money), leads, orders, deals, quotes, invoices, tickets, conversations };
+  }
+
+  /** Removes a file nothing else needs, with what was written in it. */
+  async erase(organizationId: string, id: string): Promise<void> {
+    await this.db.$transaction(async (tx) => {
+      await unlink(tx, RESOURCES.contacts.links!, organizationId, id);
+      await tx.crm_contacts.deleteMany({ where: { id, organization_id: organizationId } });
+    });
   }
 
   /** Moves everything of one record to another, fills what was empty, and only then removes the first. */

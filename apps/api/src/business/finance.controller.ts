@@ -8,7 +8,7 @@ import { BillingService } from "./billing.service";
 import { Events } from "./events";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
-import { CHANCE } from "./sales.controller";
+import { chanceOf, PIPELINE } from "./crm/deal-rules";
 import { Actor, addDays, DAY, isoDay, MAX_MONEY, Me, monthOf, parseCsv, parseDay, round2, settingsOf, today } from "./support";
 
 const NEXT: Record<string, string[]> = { draft: ["sent"], sent: ["paid", "void"], paid: ["sent"], void: [] };
@@ -28,7 +28,7 @@ export class FinanceController {
       this.db.finance_payments.findMany({ where: { ...own, currency, paid_on: { gte: from } }, select: { amount: true, paid_on: true } }),
       this.db.finance_invoices.findMany({ where: { ...own, currency, status: "sent" }, select: { total: true, paid_amount: true, due_on: true } }),
       this.db.finance_expenses.findMany({ where: { ...own, spent_on: { gte: from } }, select: { amount: true, spent_on: true, category: true } }),
-      this.db.crm_deals.findMany({ where: { ...own, stage: { notIn: ["won", "lost"] }, expected_close: { gte: now } }, select: { value: true, stage: true, expected_close: true } }),
+      this.db.crm_deals.findMany({ where: { ...own, ...PIPELINE, stage: { notIn: ["won", "lost"] }, expected_close: { gte: now } }, select: { value: true, stage: true, probability: true, expected_close: true } }),
       this.db.finance_invoices.count({ where: { ...own, currency: { not: currency }, status: { in: ["sent", "paid"] } } }),
     ]);
     const months = Array.from({ length: 12 }, (_, i) => monthOf(new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + i, 1))));
@@ -53,7 +53,7 @@ export class FinanceController {
       forecast: [30, 60, 90].map((days) => {
         const until = addDays(now, days);
         const invoices = left(sent.filter((s) => s.due_on <= until));
-        const pipeline = round2(deals.filter((d) => d.expected_close! <= until).reduce((s, d) => s + Number(d.value) * CHANCE[d.stage], 0));
+        const pipeline = round2(deals.filter((d) => d.expected_close! <= until).reduce((s, d) => s + Number(d.value) * chanceOf(d), 0));
         const costs = round2((monthly * days) / 30);
         return { days, invoices, deals: pipeline, expenses: costs, net: round2(invoices + pipeline - costs) };
       }),

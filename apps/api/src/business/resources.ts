@@ -3,7 +3,9 @@ import { z } from "zod";
 import type { Role } from "../auth/context";
 import { randomString } from "../common/crypto";
 import { ApiError, found, invalid, literal } from "../common/http";
+import { refuse } from "./actions/registry";
 import { bookedEvent, claim } from "./appointments.service";
+import { PIPELINE, STAGES, stageChange, tellDeal } from "./crm/deal-rules";
 import type { Events } from "./events";
 import { Actor, addDays, hasRole, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
 
@@ -32,6 +34,8 @@ export interface Resource {
   private?: string[];
   search: string[];
   filters?: string[];
+  /** Only these rows are listed, unless a filter asks for others. */
+  scope?: Row;
   order?: object[];
   read?: Role;
   write?: Role;
@@ -46,6 +50,16 @@ export interface Resource {
   beforeDelete?(row: Row, db: Pick<Tx, "orders" | "finance_invoices">): void | Promise<void>;
   /** Runs after the write is saved. */
   after?(events: Events, row: Row, old: Row | null, me: Actor): Promise<void>;
+}
+
+/** Deletes the rows that belonged to a record, and leaves the others without the link. */
+export async function unlink(tx: Tx, links: NonNullable<Resource["links"]>, organizationId: string, id: string): Promise<void> {
+  const tables = tx as unknown as Record<string, { updateMany(a: object): Promise<unknown>; deleteMany(a: object): Promise<unknown> }>;
+  for (const [table, field, how] of links) {
+    const where = { organization_id: organizationId, [field]: id };
+    if (how === "delete") await tables[table].deleteMany({ where });
+    else await tables[table].updateMany({ where, data: { [field]: null } });
+  }
 }
 
 /** Numbers without gaps or repeats, one series per workspace and table. */
@@ -132,6 +146,7 @@ export const RESOURCES: Record<string, Resource> = {
     links: [
       ["crm_deals", "contact_id", "clear"], ["crm_activities", "contact_id", "delete"], ["orders", "contact_id", "clear"], ["finance_invoices", "contact_id", "clear"], ["support_tickets", "contact_id", "clear"], ["calls", "contact_id", "clear"],
       ["sales_quotes", "contact_id", "clear"], ["finance_recurring", "contact_id", "clear"], ["time_projects", "contact_id", "clear"], ["appointments", "contact_id", "clear"], ["email_sends", "contact_id", "clear"],
+      ["crm_deals", "source_lead_id", "clear"], ["crm_outreach", "contact_id", "delete"], ["crm_lead_scores", "contact_id", "delete"], ["sales_proposals", "contact_id", "clear"], ["sales_sends", "contact_id", "clear"],
     ],
     before: async (_tx, data, old, me) => {
       // Being a customer is earned by paying. Saying it by hand says something about money, so it is for admins.
@@ -147,22 +162,25 @@ export const RESOURCES: Record<string, Resource> = {
     },
   },
   deals: {
-    model: "crm_deals", label: "title", search: ["title", "notes"], filters: ["stage", "owner_id", "contact_id"], refs: { contact_id: "crm_contacts", owner_id: "member" },
+    model: "crm_deals", label: "title", search: ["title", "notes"], filters: ["stage", "owner_id", "contact_id", "origin"], scope: PIPELINE, refs: { contact_id: "crm_contacts", owner_id: "member" },
     schema: z.object({
-      title: text(), contact_id: id.nullish(), value: amount.optional(), stage: z.enum(["new", "qualified", "proposal", "negotiation", "won", "lost"]).optional(),
+      title: text(), contact_id: id.nullish(), value: amount.optional(), stage: z.enum(STAGES).optional(), needs: maybe(5000), budget: amount.nullish(),
       expected_close: day.nullish(), owner_id: id.nullish(), notes: maybe(5000), lost_reason: z.enum(LOST_REASONS).nullish(),
     }),
-    links: [["crm_activities", "deal_id", "delete"], ["sales_quotes", "deal_id", "clear"]],
-    before: async (_tx, data, old) => ({
+    links: [["crm_activities", "deal_id", "delete"], ["sales_quotes", "deal_id", "clear"], ["crm_deal_scores", "deal_id", "delete"], ["sales_proposals", "deal_id", "clear"], ["finance_invoices", "deal_id", "clear"]],
+    before: async (_tx, data, old, me) => ({
       ...data,
-      ...(data.stage && data.stage !== old?.stage ? { closed_at: ["won", "lost"].includes(data.stage) ? new Date() : null } : {}),
+      ...stageChange(data.stage ?? old?.stage ?? "new", old as never, me.user.id),
       // Only a lost deal has a reason for it.
       ...((data.stage ?? old?.stage) === "lost" ? {} : { lost_reason: null }),
     }),
-    after: async (events, row, old, me) => {
-      if (row.stage === "won" && old?.stage !== "won") await events.emit(me.org.id, "deal.won", { deal_id: row.id, contact_id: row.contact_id, title: row.title, name: row.title, amount: Number(row.value) });
-      if (row.stage === "lost" && old?.stage !== "lost") await events.emit(me.org.id, "deal.lost", { deal_id: row.id, contact_id: row.contact_id, title: row.title, name: row.title, text: row.lost_reason, amount: Number(row.value) });
+    // It is the sales side of a live order, and this list knows nothing about warehouses.
+    beforeDelete: async (row, db) => {
+      if (row.origin !== "order") return;
+      const order = await db.orders.findFirst({ where: { deal_id: row.id, organization_id: row.organization_id } });
+      if (order) throw refuse("DEAL_IN_USE", "This deal belongs to an order. Cancel the order instead.", { order_number: order.number });
     },
+    after: (events, row, old) => tellDeal(events, row as never, old as never),
   },
   activities: {
     model: "crm_activities", label: "content", search: ["content"], filters: ["contact_id", "deal_id"], refs: { contact_id: "crm_contacts", deal_id: "crm_deals" },
@@ -345,7 +363,7 @@ export const RESOURCES: Record<string, Resource> = {
     beforeDelete: (row) => {
       if (row.status !== "draft") throw new ApiError(422, "Void this invoice instead: it was already sent.");
     },
-    links: [["orders", "invoice_id", "clear"], ["sales_quotes", "invoice_id", "clear"], ["time_entries", "invoice_id", "clear"]],
+    links: [["orders", "invoice_id", "clear"], ["sales_quotes", "invoice_id", "clear"], ["sales_proposals", "invoice_id", "clear"], ["time_entries", "invoice_id", "clear"]],
   },
   quotes: {
     model: "sales_quotes", label: "number", search: ["title", "customer_name", "notes"], filters: ["status", "contact_id", "deal_id"], refs: { contact_id: "crm_contacts", deal_id: "crm_deals" },
@@ -363,6 +381,7 @@ export const RESOURCES: Record<string, Resource> = {
     beforeDelete: (row) => {
       if (row.status === "accepted") throw new ApiError(422, "The customer accepted this quote, so it stays in the records.");
     },
+    links: [["sales_proposals", "quote_id", "clear"]],
   },
   recurring: {
     model: "finance_recurring", label: "title", search: ["title", "customer_name", "vendor"], filters: ["kind", "active"], read: "ADMIN", write: "ADMIN", order: [{ active: "desc" }, { next_on: "asc" }], refs: { contact_id: "crm_contacts" },
@@ -542,6 +561,16 @@ export const RESOURCES: Record<string, Resource> = {
       published: z.boolean().optional(),
     }),
   },
+};
+
+/** The same people as contacts, seen as possible buyers. They change through the actions of the section. */
+RESOURCES.leads = {
+  ...RESOURCES.contacts, scope: { lead_status: { not: null } }, filters: ["lead_status", "source", "classification"], closed: ["create", "update", "delete"],
+  order: [{ score: { sort: "desc", nulls: "last" } }, { created_at: "desc" }],
+};
+/** What the AI drafted, version after version. */
+RESOURCES.proposals = {
+  model: "sales_proposals", label: "title", search: ["title", "customer_name"], filters: ["contact_id", "deal_id", "status"], order: [{ version: "desc" }, { created_at: "desc" }], closed: ["create", "update", "delete"], schema: z.object({}),
 };
 
 export const resource = (name: string): Resource => found(Object.hasOwn(RESOURCES, name) ? RESOURCES[name] : null);

@@ -1,4 +1,5 @@
 import type { Db } from "../common/db";
+import { PIPELINE } from "./crm/deal-rules";
 import { round2, settingsOf } from "./support";
 
 type Measure = (db: Db, organizationId: string, from: Date, to: Date) => Promise<number>;
@@ -11,10 +12,10 @@ export const MEASURES = {
     return round2(Number(_sum.amount ?? 0));
   },
   won_value: async (db, organization_id, gte, lt) => {
-    const { _sum } = await db.crm_deals.aggregate({ where: { organization_id, stage: "won", closed_at: { gte, lt } }, _sum: { value: true } });
+    const { _sum } = await db.crm_deals.aggregate({ where: { organization_id, ...PIPELINE, stage: "won", closed_at: { gte, lt } }, _sum: { value: true } });
     return round2(Number(_sum.value ?? 0));
   },
-  deals_won: (db, organization_id, gte, lt) => db.crm_deals.count({ where: { organization_id, stage: "won", closed_at: { gte, lt } } }),
+  deals_won: (db, organization_id, gte, lt) => db.crm_deals.count({ where: { organization_id, ...PIPELINE, stage: "won", closed_at: { gte, lt } } }),
   new_contacts: (db, organization_id, gte, lt) => db.crm_contacts.count({ where: { organization_id, created_at: { gte, lt } } }),
   orders: (db, organization_id, gte, lt) => db.orders.count({ where: { organization_id, status: { in: ["confirmed", "fulfilled"] }, created_at: { gte, lt } } }),
   appointments: (db, organization_id, gte, lt) => db.appointments.count({ where: { organization_id, status: { not: "cancelled" }, created_at: { gte, lt } } }),

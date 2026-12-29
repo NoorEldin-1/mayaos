@@ -10,41 +10,55 @@ import { ApiError, cut, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
 import { emailKey, phoneTail } from "./crm/contact-key";
 import { CustomersService, leadCode } from "./crm/customers.service";
+import { chanceOf, isClosed, PIPELINE, STAGES, stageChange } from "./crm/deal-rules";
+import { ProposalsService } from "./crm/proposals.service";
 import { Events } from "./events";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
-import { Actor, addDays, FACTS, hasRole, LANGUAGE, Me, monthOf, parseCsv, round2, settingsOf, todayAt } from "./support";
+import { Actor, addDays, FACTS, hasRole, LANGUAGE, Me, monthOf, parseCsv, round2, settingsOf, todayAt, zonedDay } from "./support";
 
-/** Chance of winning at each stage; the forecast multiplies by it. */
-export const CHANCE: Record<string, number> = { new: 0.1, qualified: 0.3, proposal: 0.5, negotiation: 0.7, won: 1, lost: 0 };
 const lang = z.enum(["ar", "en"]).default("ar");
 
 @Controller("api/sales")
 export class SalesController {
-  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events, private readonly customers: CustomersService) {}
+  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events, private readonly customers: CustomersService, private readonly proposals: ProposalsService) {}
 
   @Get("summary")
   async summary(@Me() me: Actor) {
-    const [deals, contacts, settings] = await Promise.all([
-      this.db.crm_deals.findMany({ where: { organization_id: me.org.id }, select: { stage: true, value: true, expected_close: true, closed_at: true } }),
+    const leads = { organization_id: me.org.id, lead_status: { not: null } };
+    const [deals, contacts, statuses, sources, newLeads, hot, settings] = await Promise.all([
+      this.db.crm_deals.findMany({ where: { organization_id: me.org.id, ...PIPELINE }, select: { id: true, title: true, stage: true, value: true, probability: true, expected_close: true, closed_at: true } }),
       this.db.crm_contacts.groupBy({ by: ["status"], where: { organization_id: me.org.id }, _count: { _all: true } }),
+      this.db.crm_contacts.groupBy({ by: ["lead_status"], where: leads, _count: { _all: true } }),
+      this.db.crm_contacts.groupBy({ by: ["source"], where: leads, _count: { _all: true } }),
+      this.db.crm_contacts.count({ where: { ...leads, created_at: { gte: addDays(new Date(), -7) } } }),
+      this.db.crm_contacts.count({ where: { ...leads, classification: "hot" } }),
       settingsOf(this.db, me.org.id),
     ]);
-    const open = deals.filter((d) => !["won", "lost"].includes(d.stage));
+    const open = deals.filter((d) => !isClosed(d.stage));
     const won = deals.filter((d) => d.stage === "won");
     const lost = deals.length - open.length - won.length;
-    const thisMonth = monthOf(new Date());
+    const day = zonedDay(new Date(), settings.timezone);
+    const thisMonth = monthOf(day);
     const forecast = new Map<string, number>();
     for (const d of open) {
       const month = d.expected_close ? monthOf(d.expected_close) : "none";
       // A date that has passed still counts now: the deal is late, not gone.
       const key = month !== "none" && month < thisMonth ? thisMonth : month;
-      forecast.set(key, (forecast.get(key) ?? 0) + Number(d.value) * CHANCE[d.stage]);
+      forecast.set(key, (forecast.get(key) ?? 0) + weighed(d));
     }
     const sum = (rows: typeof deals) => round2(rows.reduce((s, d) => s + Number(d.value), 0));
+    const expected = (rows: typeof deals) => round2(rows.reduce((s, d) => s + weighed(d), 0));
+    const closing = open.filter((d) => d.expected_close && monthOf(d.expected_close) === thisMonth);
+    const biggest = closing.length ? closing.reduce((a, b) => (Number(b.value) > Number(a.value) ? b : a)) : null;
+    const total = statuses.reduce((s, r) => s + r._count._all, 0);
+    const qualified = statuses.find((r) => r.lead_status === "qualified")?._count._all ?? 0;
     return {
       currency: settings.currency,
-      open: { count: open.length, value: sum(open) },
+      open: { count: open.length, value: sum(open), expected: expected(open), avg_win: open.length ? Math.round((open.reduce((s, d) => s + chanceOf(d), 0) / open.length) * 100) : null, closing_soon: open.filter((d) => d.expected_close && d.expected_close <= addDays(day, 14)).length },
+      closing_this_month: { count: closing.length, value: sum(closing), expected: expected(closing), average: closing.length ? round2(sum(closing) / closing.length) : 0, biggest: biggest && { id: biggest.id, title: biggest.title, value: Number(biggest.value) } },
+      stages: STAGES.map((stage) => ({ stage, count: deals.filter((d) => d.stage === stage).length, value: sum(deals.filter((d) => d.stage === stage)) })),
+      leads: { total, this_week: newLeads, qualified, qualified_rate: total ? Math.round((qualified / total) * 100) : 0, hot, sources: sources.map((s) => ({ source: s.source, count: s._count._all })).sort((a, b) => b.count - a.count) },
       won_this_month: sum(won.filter((d) => d.closed_at && monthOf(d.closed_at) === thisMonth)),
       win_rate: won.length + lost ? Math.round((won.length / (won.length + lost)) * 100) : null,
       forecast: [...forecast].map(([month, value]) => ({ month, value: round2(value) })).sort((a, b) => a.month.localeCompare(b.month)),
@@ -77,7 +91,7 @@ export class SalesController {
     const mine = { organization_id: me.org.id, contact_id: id };
     const latest = { where: mine, orderBy: { created_at: "desc" as const }, take: 50 };
     const [deals, quotes, orders, tickets, calls, activities, conversations, settings] = await Promise.all([
-      this.db.crm_deals.findMany({ ...latest, select: { id: true, title: true, stage: true, value: true, created_at: true } }),
+      this.db.crm_deals.findMany({ ...latest, select: { id: true, title: true, stage: true, value: true, origin: true, created_at: true } }),
       this.db.sales_quotes.findMany({ ...latest, select: { id: true, number: true, title: true, status: true, total: true, currency: true, valid_until: true, created_at: true } }),
       this.db.orders.findMany({ ...latest, select: { id: true, number: true, status: true, total: true, created_at: true } }),
       this.db.support_tickets.findMany({ ...latest, select: { id: true, number: true, subject: true, status: true, created_at: true } }),
@@ -99,8 +113,8 @@ export class SalesController {
         ["reachable", 15, Boolean(contact.phone || contact.email)],
         ["company", 5, Boolean(contact.company)],
         ["wrote_first", 15, !["manual", "import", "other"].includes(contact.source)],
-        ["open_deal", 20, deals.some((d) => !["won", "lost"].includes(d.stage))],
-        ["bought", 20, contact.status === "customer" || deals.some((d) => d.stage === "won") || orders.some((o) => ["confirmed", "fulfilled"].includes(o.status))],
+        ["open_deal", 20, deals.some((d) => d.origin === "manual" && !isClosed(d.stage))],
+        ["bought", 20, contact.status === "customer" || deals.some((d) => d.origin === "manual" && d.stage === "won") || orders.some((o) => ["confirmed", "fulfilled"].includes(o.status))],
         ["quote_waiting", 10, quotes.some((q) => q.status === "sent")],
         ["active", 15, recent(activities?.created_at, 14) || recent(conversations[0]?.last_message_at, 14) || recent(calls[0]?.created_at, 14)],
       ] as const
@@ -115,7 +129,7 @@ export class SalesController {
     const day = await todayAt(this.db, me.org.id);
     const [contacts, deals, quotes] = await Promise.all([
       this.db.crm_contacts.findMany({ where: { ...own, follow_up_on: { lte: day } }, orderBy: { follow_up_on: "asc" }, take: 100, select: { id: true, name: true, company: true, phone: true, follow_up_on: true } }),
-      this.db.crm_deals.findMany({ where: { ...own, stage: { notIn: ["won", "lost"] } }, orderBy: { updated_at: "asc" }, take: 500, select: { id: true, title: true, stage: true, value: true, expected_close: true, updated_at: true } }),
+      this.db.crm_deals.findMany({ where: { ...own, ...PIPELINE, stage: { notIn: ["won", "lost"] } }, orderBy: { updated_at: "asc" }, take: 500, select: { id: true, title: true, stage: true, value: true, expected_close: true, updated_at: true } }),
       this.db.sales_quotes.findMany({ where: { ...own, status: "sent" }, orderBy: { valid_until: "asc" }, take: 100, select: { id: true, number: true, title: true, customer_name: true, valid_until: true, viewed_at: true, total: true, currency: true } }),
     ]);
     const talked = new Map((await this.db.crm_activities.groupBy({ by: ["deal_id"], where: { ...own, deal_id: { in: deals.map((d) => d.id) } }, _max: { created_at: true } })).map((a) => [a.deal_id, a._max.created_at!]));
@@ -128,7 +142,7 @@ export class SalesController {
   async performance(@Me() me: Actor) {
     const own = { organization_id: me.org.id };
     const [deals, contacts, settings] = await Promise.all([
-      this.db.crm_deals.findMany({ where: own, select: { stage: true, value: true, owner_id: true, contact_id: true, lost_reason: true, created_at: true, closed_at: true } }),
+      this.db.crm_deals.findMany({ where: { ...own, ...PIPELINE }, select: { stage: true, value: true, owner_id: true, contact_id: true, lost_reason: true, created_at: true, closed_at: true } }),
       this.db.crm_contacts.findMany({ where: own, select: { id: true, source: true } }),
       settingsOf(this.db, me.org.id),
     ]);
@@ -235,7 +249,8 @@ export class SalesController {
     const { count } = await this.db.sales_quotes.updateMany({ where: { id, status: "draft" }, data: { status: "sent", slug: quote.slug ?? randomString(24) } });
     if (count) {
       await this.events.record(me.org.id, me.user.id, "quote_sent", "quotes", id, `#${quote.number}`);
-      if (quote.deal_id) await this.db.crm_deals.updateMany({ where: { id: quote.deal_id, organization_id: me.org.id, stage: { in: ["new", "qualified"] } }, data: { stage: "proposal" } });
+      const deal = quote.deal_id ? await this.db.crm_deals.findFirst({ where: { id: quote.deal_id, organization_id: me.org.id, stage: { in: ["new", "qualified"] } } }) : null;
+      if (deal) await this.db.crm_deals.update({ where: { id: deal.id }, data: stageChange("proposal", deal, me.user.id) });
     }
     return this.records.get("quotes", id, me);
   }
@@ -245,6 +260,14 @@ export class SalesController {
   async copy(@Param("id") id: string, @Me() me: Actor) {
     const q = await this.records.own(resource("quotes"), id, me);
     return this.records.create("quotes", { title: q.title, contact_id: q.contact_id, deal_id: q.deal_id, customer_name: q.customer_name, items: q.items, tax_rate: Number(q.tax_rate), notes: q.notes }, me);
+  }
+
+  /** What the AI drafted, as a quote with a link of its own. */
+  @Post("proposals/:id/quote")
+  @HttpCode(200)
+  async quoteOf(@Param("id") id: string, @Me() me: Actor) {
+    const { quote_id } = await this.proposals.quote(me.org.id, id);
+    return this.records.get("quotes", quote_id, me);
   }
 
   @Post("deals/:id/advice")
@@ -267,6 +290,8 @@ export class SalesController {
     return { next_step: String(data.next_step ?? ""), why: String(data.why ?? ""), message: String(data.message ?? "") };
   }
 }
+
+const weighed = (d: Parameters<typeof chanceOf>[0] & { value: unknown }): number => Number(d.value) * chanceOf(d);
 
 /** What tells two rows may be the same person. Numbers are compared by their last nine digits: a guess for a person to confirm. */
 const marks = ({ email, phone }: { email: string | null; phone: string | null }): string[] => {

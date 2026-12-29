@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { type orders, Prisma } from "@prisma/client";
 import { Db } from "../common/db";
 import { ApiError, cut, found, invalid, literal, pageOf, paginated, parse } from "../common/http";
+import { OrderDealService } from "./crm/order-deal.service";
 import { Events } from "./events";
-import { Resource, resource } from "./resources";
+import { Resource, resource, unlink } from "./resources";
 import { Actor, hasRole } from "./support";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -18,14 +19,20 @@ const writable = (values: Row): Row => {
   return values;
 };
 
+/** "LEAD-000012", or only its digits. */
+const leadNumber = (model: string, q: string): object[] => {
+  const digits = model === "crm_contacts" && /^(?:lead-?)?0*(\d{1,9})$/i.exec(q)?.[1];
+  return digits ? [{ lead_number: Number(digits) }] : [];
+};
+
 /** Listing, reading and changing the rows of every business section, always inside one workspace. */
 @Injectable()
 export class RecordsService {
-  constructor(private readonly db: Db, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly events: Events, private readonly orderDeals: OrderDealService) {}
 
   async list(name: string, me: Actor, query: Record<string, unknown> = {}) {
     const r = this.open(name, me, "read");
-    const where: Row = { organization_id: me.org.id };
+    const where: Row = { organization_id: me.org.id, ...r.scope };
     for (const f of r.filters ?? []) {
       const value = query[f];
       if (typeof value !== "string" || !value) continue;
@@ -34,7 +41,7 @@ export class RecordsService {
     }
     if (name === "tickets" && typeof query.tag === "string" && query.tag) where.tags = { array_contains: [cut(query.tag, 40)] };
     const q = typeof query.q === "string" ? cut(query.q.trim(), 100) : "";
-    if (q) where.OR = [...r.search.map((f) => ({ [f]: { contains: literal(q), mode: "insensitive" } })), ...(NUMBERED.includes(r.model) && /^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : [])];
+    if (q) where.OR = [...r.search.map((f) => ({ [f]: { contains: literal(q), mode: "insensitive" } })), ...(NUMBERED.includes(r.model) && /^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : []), ...leadNumber(r.model, q)];
     // Pickers and boards ask for everything at once.
     const size = query.all ? 500 : 50;
     const page = pageOf(query.page);
@@ -79,12 +86,8 @@ export class RecordsService {
     const r = this.open(name, me, "write", "delete");
     const row = await this.own(r, id, me);
     await r.beforeDelete?.(row, this.db);
-    const where = (field: string) => ({ organization_id: me.org.id, [field]: id });
     await this.db.$transaction(async (tx) => {
-      for (const [model, field, how] of r.links ?? []) {
-        if (how === "delete") await table(tx, model).deleteMany({ where: where(field) });
-        else await table(tx, model).updateMany({ where: where(field), data: { [field]: null } });
-      }
+      await unlink(tx, r.links ?? [], me.org.id, id);
       await table(tx, r.model).delete({ where: { id } });
     });
     await this.done("deleted", name, r, row, row, me);
@@ -116,6 +119,9 @@ export class RecordsService {
     const label = row[r.label];
     await this.events.record(me.org.id, me.user.id, action, name, row.id, label === null || label === undefined ? null : r.label === "number" ? `#${label}` : String(label));
     if (action !== "deleted") await r.after?.(this.events, row, old, me);
+    if (name !== "orders") return;
+    if (action === "deleted") await this.orderDeals.forget(row as orders);
+    else await this.orderDeals.project(me.org.id, row.id);
   }
 }
 

@@ -919,10 +919,19 @@ model crm_deals {
   notes String?
   closed_at DateTime?
   lost_reason String?
+  origin String @default("manual")
+  probability Decimal? @db.Decimal(4, 3)
+  needs String?
+  budget Decimal? @db.Decimal(14, 2)
+  payment_status String @default("open")
+  ai_notes Json?
+  events Json @default("[]")
+  source_lead_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@index([organization_id, source_lead_id])
 }
 
 model crm_activities {
@@ -1119,11 +1128,13 @@ model orders {
   status String @default("draft")
   notes String?
   invoice_id String?
+  deal_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
   @@unique([organization_id, number])
+  @@index([deal_id])
 }
 
 model finance_invoices {
@@ -1147,12 +1158,15 @@ model finance_invoices {
   paid_amount Decimal @default(0) @db.Decimal(14, 2)
   slug String?
   recurring_id String?
+  deal_id String?
+  source_proposal_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
   @@unique([organization_id, number])
   @@unique([slug])
+  @@index([deal_id])
 }
 
 model finance_expenses {
@@ -2272,4 +2286,83 @@ model generation_job_parts {
   job generation_jobs @relation(fields: [job_id], references: [id], onDelete: Cascade)
 
   @@unique([job_id, part])
+}
+
+model crm_lead_scores {
+  id String @id @default(uuid())
+  organization_id String
+  contact_id String
+  score Int
+  classification String
+  reasoning String?
+  created_at DateTime @default(now())
+
+  @@index([organization_id, contact_id])
+}
+
+model crm_outreach {
+  id String @id @default(uuid())
+  organization_id String
+  contact_id String
+  user_id String?
+  channel String
+  type String
+  subject String?
+  body String
+  created_at DateTime @default(now())
+
+  @@index([organization_id, contact_id])
+}
+
+model crm_deal_scores {
+  id String @id @default(uuid())
+  organization_id String
+  deal_id String
+  win_probability Decimal @db.Decimal(4, 3)
+  confidence Decimal? @db.Decimal(4, 3)
+  risk_factors Json @default("[]")
+  score_breakdown Json @default("[]")
+  reasoning String?
+  model String?
+  created_at DateTime @default(now())
+
+  @@index([organization_id, deal_id])
+}
+
+model sales_proposals {
+  id String @id @default(uuid())
+  organization_id String
+  version Int @default(1)
+  contact_id String?
+  deal_id String?
+  customer_name String?
+  title String
+  proposal_text String
+  price_suggestion Decimal @default(0) @db.Decimal(14, 2)
+  line_items Json @default("[]")
+  requires_approval Boolean @default(false)
+  grounding Json?
+  status String @default("draft")
+  recipient String?
+  sent_at DateTime?
+  invoice_id String?
+  quote_id String?
+  user_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, deal_id])
+  @@index([organization_id, contact_id])
+}
+
+model sales_sends {
+  id String @id @default(uuid())
+  organization_id String
+  client_message_id String
+  contact_id String?
+  sent_via String?
+  send_error Json?
+  created_at DateTime @default(now())
+
+  @@unique([organization_id, client_message_id])
 }

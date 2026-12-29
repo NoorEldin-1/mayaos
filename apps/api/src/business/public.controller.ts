@@ -9,6 +9,7 @@ import { cut, found, literal, parse, pick } from "../common/http";
 import { Cache } from "../common/redis";
 import { CallsService } from "./calls.service";
 import { AppointmentsService, isOpen } from "./appointments.service";
+import { LeadsService } from "./crm/leads.service";
 import { Events } from "./events";
 import { SupportService } from "./support.service";
 import { limitVisitor, moment, settingsOf, today } from "./support";
@@ -21,7 +22,7 @@ const caller = z.object({ name: z.string("Write your name.").min(1, "Write your 
 @Public()
 @Controller("api/public")
 export class PublicController {
-  constructor(private readonly db: Db, private readonly cache: Cache, private readonly support: SupportService, private readonly calls: CallsService, private readonly appointments: AppointmentsService, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly cache: Cache, private readonly support: SupportService, private readonly calls: CallsService, private readonly appointments: AppointmentsService, private readonly events: Events, private readonly leads: LeadsService) {}
 
   @Get("help/:slug")
   async help(@Param("slug") slug: string, @Query("q") q?: string) {
@@ -92,10 +93,10 @@ export class PublicController {
     const data = parse(z.object({ ...person, message: z.string().max(3000).nullish(), campaign: z.string().max(100).nullish() }).refine((d) => d.email || d.phone, { message: "Write an email or a phone number.", path: ["phone"] }), body);
     await limitVisitor(this.cache, req, "lead", 5);
     const campaign = data.campaign ? await this.db.marketing_campaigns.findFirst({ where: { code: data.campaign, organization_id: page.organization_id } }) : null;
-    const contact = await this.db.crm_contacts.create({ data: { organization_id: page.organization_id, campaign_id: campaign?.id, name: data.name, email: data.email, phone: data.phone, notes: data.message, source: "website" } });
+    const { lead } = await this.leads.create(page.organization_id, null, { name: data.name, email: data.email, phone: data.phone, notes: data.message, source: "website" });
+    if (campaign && !lead.campaign_id) await this.db.crm_contacts.update({ where: { id: lead.id }, data: { campaign_id: campaign.id } });
     await this.count(page, "leads");
     await this.events.tellAdmins(page.organization_id, "lead_created", `New lead from your website: ${data.name}`, "/sales");
-    await this.events.emit(page.organization_id, "lead.created", { contact_id: contact.id, name: data.name, email: data.email, phone: data.phone, text: data.message });
     return { ok: true };
   }
 

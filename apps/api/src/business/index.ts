@@ -10,7 +10,12 @@ import { CallsService } from "./calls.service";
 import { CustomerActions } from "./crm/customer.actions";
 import { CustomersService } from "./crm/customers.service";
 import { LifecycleService } from "./crm/lifecycle.service";
+import { LeadsService } from "./crm/leads.service";
+import { OrderDealService } from "./crm/order-deal.service";
 import { PartyService } from "./crm/party.service";
+import { ProposalsService } from "./crm/proposals.service";
+import { SalesActions } from "./crm/sales.actions";
+import { SalesAiService } from "./crm/sales-ai.service";
 import { ContractsController } from "./contracts.controller";
 import { ContractsService } from "./contracts.service";
 import { Events } from "./events";
@@ -55,6 +60,6 @@ export const businessControllers = [
 ];
 export const businessProviders = [
   ActionRegistry,
-  PartyService, LifecycleService, CustomersService, CustomerActions,
+  PartyService, LifecycleService, CustomersService, CustomerActions, OrderDealService, LeadsService, SalesAiService, ProposalsService, SalesActions,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];
