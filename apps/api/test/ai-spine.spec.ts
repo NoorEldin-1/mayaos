@@ -49,13 +49,13 @@ describe("the way to the AI", () => {
 
   describe("text and JSON", () => {
     it("answers and writes down who asked, for what and at what cost", async () => {
-      const calls = fake(() => openai(" Hello there "));
+      const calls = fake(() => ({ ...openai(" Hello there "), usage: { prompt_tokens: 10_000, completion_tokens: 20_000 } }));
       expect(await ai.text(meta, "Be kind.", "hi")).toBe("Hello there");
       expect(aiError(meta, false)).toBeNull();
       expect(calls[0]).toMatchObject({ path: "api.openai.com/v1/chat/completions", auth: "Bearer sk-test", body: { model: "gpt-4o-mini", temperature: 0.4, max_tokens: 1000, messages: [{ role: "system", content: "Be kind." }, { role: "user", content: "hi" }] } });
       const [row] = await rows();
-      expect(row).toMatchObject({ organization_id: meta.organizationId, user_id: meta.userId, feature: "sales", function_name: "ai-sales", skill: "unit", provider: "openai", model: "gpt-4o-mini", input_tokens: 10, output_tokens: 20, source: "api", requested_model: null });
-      expect(Number(row.cost)).toBeCloseTo(0.0000135, 6);
+      expect(row).toMatchObject({ organization_id: meta.organizationId, user_id: meta.userId, feature: "sales", function_name: "ai-sales", skill: "unit", provider: "openai", model: "gpt-4o-mini", input_tokens: 10_000, output_tokens: 20_000, source: "api", requested_model: null });
+      expect(Number(row.cost)).toBeCloseTo(0.0135, 6);
     });
 
     it("counts a visitor without a workspace", async () => {

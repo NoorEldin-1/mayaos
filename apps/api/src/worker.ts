@@ -5,6 +5,7 @@ import { Job, Worker } from "bullmq";
 import { StrategyService } from "./ai/strategy.service";
 import { AppModule } from "./app.module";
 import { AutomationsService } from "./business/automations.service";
+import { KnowledgeService } from "./business/knowledge/knowledge.service";
 import { RemindersService } from "./business/reminders.service";
 import { Db } from "./common/db";
 import { Cache } from "./common/redis";
@@ -46,6 +47,7 @@ async function main(): Promise<void> {
     "inbox-agent": (job) => app.get(InboxAi).answer(job.data.conversationId, job.data.messageId),
     "email-tick": () => app.get(Cache).withLock("email-tick", 600, () => app.get(EmailCampaigns).tick()),
     "status-check": () => app.get(StatusService).check(),
+    "knowledge-index": (job) => app.get(KnowledgeService).index(job.data.type, job.data.id),
     reminders: () => app.get(RemindersService).run(),
   };
   /** Runs once a job has used up its attempts. */
@@ -53,6 +55,7 @@ async function main(): Promise<void> {
     "ai-image": (job, reason) => strategy.imageFailed(job.data.id, reason),
     "strategy-plan": (job, reason) => strategy.runFailed(job.data.id, reason),
     "strategy-review": (job, reason) => strategy.runFailed(job.data.id, reason),
+    "knowledge-index": (job) => app.get(KnowledgeService).failed(job.data.type, job.data.id),
   };
   const timetable: Record<string, string> = {
     "refresh-tokens": "0 0 * * *",

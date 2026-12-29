@@ -2021,3 +2021,60 @@ model ai_feature_routes {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 }
+
+model knowledge_documents {
+  id String @id @default(uuid())
+  organization_id String
+  title String
+  category String?
+  /// article, guide, policy or faq
+  type String @default("article")
+  body String?
+  views Int @default(0)
+  /// pending, indexed or failed
+  status String @default("pending")
+  error String?
+  chunks_count Int @default(0)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model knowledge_files {
+  id String @id @default(uuid())
+  organization_id String
+  title String
+  original_name String
+  /// text, pdf, excel, word, image, audio or video
+  kind String @default("text")
+  size Int @default(0)
+  path String
+  /// pending, parsing, indexed or failed
+  status String @default("pending")
+  error String?
+  chunks_count Int @default(0)
+  char_count Int @default(0)
+  indexed_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model knowledge_chunks {
+  id String @id @default(uuid())
+  organization_id String
+  /// file or document
+  source_type String
+  source_id String
+  chunk_index Int @default(0)
+  content String
+  embedding Float[]
+  /// Which model made the vector. Empty when there is none.
+  model String?
+  created_at DateTime @default(now())
+
+  @@index([organization_id, model])
+  @@index([source_type, source_id])
+}

@@ -10,6 +10,7 @@ import { Cache } from "../common/redis";
 import { MailService } from "../mail/mail.service";
 import { OutboundService } from "../messaging/outbound.service";
 import { Events } from "./events";
+import { KnowledgeService } from "./knowledge/knowledge.service";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
 import { SupportService } from "./support.service";
@@ -21,7 +22,7 @@ const DONE = ["solved", "closed"];
 export class SupportController {
   constructor(
     private readonly db: Db, private readonly records: RecordsService, private readonly support: SupportService, private readonly outbound: OutboundService,
-    private readonly mail: MailService, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events,
+    private readonly mail: MailService, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events, private readonly documents: KnowledgeService,
   ) {}
 
   @Get("summary")
@@ -192,9 +193,11 @@ export class SupportController {
     const { ticket, messages, conversation } = await this.show(id, me);
     await limitAi(this.cache, me.user.id);
     const settings = await settingsOf(this.db, me.org.id);
+    const asked = [...conversation.filter((m) => m.direction === "in"), ...messages.filter((m) => m.author === "customer")].at(-1)?.body;
+    const documents = await this.documents.search(me.org.id, [ticket.subject, asked].filter(Boolean).join("\n"));
     const reply = await this.ai.text(
-      `You write the next reply of a support agent. Be warm, short and specific. If the articles do not answer the question, say that a colleague will check; do not guess. ${FACTS} Answer in the language the customer used; if unclear, in ${LANGUAGE[language]}. Return only the reply.`,
-      JSON.stringify({ business: me.org.name, about: settings.about, articles: await this.support.knowledge(me.org.id), ticket: { subject: ticket.subject, customer: ticket.contact_name }, messages: messages.map((m) => ({ from: m.author, text: m.body })), conversation: conversation.map((m) => ({ from: m.direction === "in" ? "customer" : "team", text: m.body })) }),
+      `You write the next reply of a support agent. Be warm, short and specific. If the articles and documents do not answer the question, say that a colleague will check; do not guess. ${FACTS} Answer in the language the customer used; if unclear, in ${LANGUAGE[language]}. Return only the reply.`,
+      JSON.stringify({ business: me.org.name, about: settings.about, articles: await this.support.knowledge(me.org.id), documents: documents.map((d) => d.content), ticket: { subject: ticket.subject, customer: ticket.contact_name }, messages: messages.map((m) => ({ from: m.author, text: m.body })), conversation: conversation.map((m) => ({ from: m.direction === "in" ? "customer" : "team", text: m.body })) }),
     );
     return { reply };
   }

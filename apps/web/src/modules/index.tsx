@@ -19,6 +19,7 @@ const SECTIONS: Record<string, ComponentType> = {
     'reputation-intelligence': dynamic(() => import('./reputation')),
     'google-scoring': dynamic(() => import('./google')),
     usage: dynamic(() => import('./usage')),
+    'knowledge-base': dynamic(() => import('./knowledge')),
     'ai-agent': dynamic(() => import('./agent')),
 };
 

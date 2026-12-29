@@ -68,6 +68,8 @@ export const uiEn: Dict = {
     'module.google-scoring.mission':  'One score out of 100 for reviews, search, your Google profile and local search.',
     'module.usage':                   'Usage',
     'module.usage.mission':           'How much AI the workspace uses, where, and what it costs.',
+    'module.knowledge-base':          'Knowledge Base',
+    'module.knowledge-base.mission':  'Your files and notes. The AI answers customers from them.',
     'module.ai-agent':                'AI Agent',
     'module.ai-agent.mission':        'Ask about your workspace or request a change, by text or voice.',
 
@@ -519,6 +521,8 @@ export const uiAr: Dict = {
     'module.google-scoring.mission':  'درجة واحدة من 100 للتقييمات والبحث وملفك على جوجل والبحث المحلي.',
     'module.usage':                   'الاستهلاك',
     'module.usage.mission':           'مقدار استخدام الذكاء الاصطناعي وأين وكم يكلف.',
+    'module.knowledge-base':          'قاعدة المعرفة',
+    'module.knowledge-base.mission':  'ملفاتك وملاحظاتك التي يجيب منها الذكاء الاصطناعي على العملاء.',
     'module.ai-agent':                'الوكيل الذكي',
     'module.ai-agent.mission':        'اسأل عن مساحة عملك أو اطلب تغييرًا، كتابة أو صوتًا.',
 

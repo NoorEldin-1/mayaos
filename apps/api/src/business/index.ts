@@ -13,6 +13,9 @@ import { Events } from "./events";
 import { FinanceController } from "./finance.controller";
 import { HrController } from "./hr.controller";
 import { PeopleService } from "./hr-more.service";
+import { AgentGrounding } from "./knowledge/grounding";
+import { KnowledgeController } from "./knowledge/knowledge.controller";
+import { KnowledgeService } from "./knowledge/knowledge.service";
 import { LegalController } from "./legal.controller";
 import { MonitorService } from "./monitor.service";
 import { OperationsController } from "./operations.controller";
@@ -40,9 +43,9 @@ import { WebsiteController } from "./website.controller";
 export const businessControllers = [
   RunController,
   RecordsController, SalesController, PurchasingController, StockController, FinanceController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
-  WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController,
+  WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController, KnowledgeController,
 ];
 export const businessProviders = [
   ActionRegistry,
-  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService,
+  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding,
 ];

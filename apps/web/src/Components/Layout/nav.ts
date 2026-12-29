@@ -1,6 +1,6 @@
 import type React from 'react';
 import {
-    Activity, BarChart3, Bot, Briefcase, CalendarDays, Clock, CreditCard, DollarSign, FileText, Gauge, Gavel,
+    Activity, BarChart3, BookOpen, Bot, Briefcase, CalendarDays, Clock, CreditCard, DollarSign, FileText, Gauge, Gavel,
     Headset, Image as ImageIcon, LayoutDashboard, Megaphone, MessageSquare, Mic, Monitor, Package,
     Plug, Search, Settings, Shield, ShieldCheck, Target, UserCircle, Users, Workflow, type LucideIcon,
 } from 'lucide-react';
@@ -74,6 +74,7 @@ export const PRIMARY_NAV: NavSection[] = [
             { labelKey: 'module.operations-hub',           href: '/operations-hub',           icon: Activity },
             { labelKey: 'module.smart-automations',        href: '/smart-automations',        icon: Workflow },
             { labelKey: 'module.ai-agent',                 href: '/ai-agent',                 icon: Bot },
+            { labelKey: 'module.knowledge-base',           href: '/knowledge-base',           icon: BookOpen },
             { labelKey: 'module.usage',                    href: '/usage',                    icon: Gauge },
         ],
     },

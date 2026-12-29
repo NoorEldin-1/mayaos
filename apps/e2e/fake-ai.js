@@ -26,7 +26,7 @@ const ANSWERS = [
   ["You write the summary of a marketing report", (d) => `You published ${d.totals.posts} posts and got ${d.totals.engagement} engagements.`],
   ["next reply of a team member", (d) => `Hello ${d.customer}, sorry about that. We are checking it now.`],
   ["help a team understand a conversation", (d) => ({ sentiment: /late/i.test(d.messages.at(-1).text) ? "negative" : "neutral", summary: `${d.customer} wrote ${d.messages.length} messages`, wants: "The delivery", next_step: "Call the driver", reply: "The driver is on the way.", labels: [] })],
-  ["You answer customers of a business in a chat", (d) => { const text = d.messages.at(-1).text; const found = d.articles.find((a) => text.toLowerCase().includes(a.title.toLowerCase())); return found ? { reply: found.body, handover: false, reason: "" } : { reply: "", handover: true, reason: "Not in the articles" }; }],
+  ["You answer customers of a business in a chat", (d) => { const text = d.messages.at(-1).text; const found = d.articles.find((a) => text.toLowerCase().includes(a.title.toLowerCase())); const known = found?.body ?? d.documents?.[0]; return known ? { reply: known, handover: false, reason: "" } : { reply: "", handover: true, reason: "Not in the articles" }; }],
   ["You are a social media content expert", (_d, raw) => ({ posts: [`Written: ${raw}`] })],
   ["You write short texts for a business", (d) => `Written for you: ${d.task}`],
 ];

@@ -34,7 +34,7 @@ async function main() {
 /** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
 async function heavy() {
   const password = hashSync("correct-horse", 6);
-  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad"]) {
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books"]) {
     const org = await db.organizations.create({ data: { name: `Studio ${key}` } });
     for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"]]) {
       const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false, isSuperAdmin: email === "boss" } });
@@ -65,6 +65,11 @@ async function business(org, user) {
   const day = (n) => new Date(`${hours(n * 24).toISOString().slice(0, 10)}T00:00:00.000Z`);
   await db.business_settings.create({ data: { ...own, currency: "EGP", tax_rate: 14, timezone: "Africa/Cairo", about: "A coffee roaster", slug: "smoketest", help_enabled: true, call_enabled: true, booking_minutes: 30, review_enabled: true, review_links: { google: "https://g.page/r/x/review", facebook: "https://facebook.com/nile/reviews" }, business_info: { type: "CafeOrCoffeeShop", city: "Cairo" } } });
   const month = new Date().toISOString().slice(0, 7);
+  await db.knowledge_documents.create({ data: { ...own, title: "Return policy", type: "policy", body: "Bags that were not opened can be returned within 14 days.", status: "indexed", chunks_count: 1 } });
+  await db.knowledge_files.createMany({ data: [
+    { ...own, title: "قائمة أسعار القهوة المختصة للمكاتب والمطاعم.pdf", original_name: "prices.pdf", kind: "pdf", size: 340000, path: "none.pdf", status: "indexed", chunks_count: 12, char_count: 15000 },
+    { ...own, title: "scan-of-an-old-contract-with-a-very-long-name-2026-final-version.png", original_name: "scan.png", kind: "image", size: 900000, path: "none.png", status: "failed", error: "No text was found in this file." },
+  ] });
   await db.business_goals.createMany({ data: [{ ...own, month, metric: "new_contacts", target: 40 }, { ...own, month, metric: "income", target: 100000 }] });
   await db.agent_memos.createMany({ data: [{ ...own, user_id: user.id, kind: "prompt", text: "مين العملاء اللي عليهم فلوس؟", shared: true }, { ...own, user_id: user.id, kind: "note", text: "We close on Fridays" }] });
   await db.appointments.create({ data: { ...own, name: "منى السيد", phone: "+20 100 333 4444", topic: "تجربة القهوة في المكتب", starts_at: hours(20), ends_at: hours(20.5) } });
