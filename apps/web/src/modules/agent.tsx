@@ -110,8 +110,8 @@ function Chat() {
     const ideas = [tr('What needs my attention today?', 'ما الذي يحتاج انتباهي اليوم؟'), tr('Which deals are close to being won?', 'ما الصفقات القريبة من الإغلاق؟'), tr('Add a task to call the supplier tomorrow', 'أضف مهمة للاتصال بالمورد غدًا'), tr('Write a draft post about our best product', 'اكتب مسودة منشور عن أفضل منتج لدينا')];
     return (
         <><Brief />
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-4">
-            <aside className="space-y-2 lg:order-2">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-4 lg:grid-rows-[auto_1fr]">
+            <aside className="space-y-2 lg:col-start-4 lg:row-start-1">
                 <Button variant="secondary" className="w-full" onClick={() => { voice.stop(); setThread(null); }}><Plus size={16} />{tr('New conversation', 'محادثة جديدة')}</Button>
                 <ul className="max-h-72 space-y-1 overflow-y-auto">
                     {list.data.threads.map((x: Row) => (
@@ -121,12 +121,8 @@ function Chat() {
                         </li>
                     ))}
                 </ul>
-                {memos.data && <>
-                    <Memos kind="prompt" title={['Saved questions', 'أسئلة محفوظة']} about={['Press one to ask it.', 'اضغط على السؤال لإرساله.']} add={['Save a question', 'حفظ سؤال']} rows={memos.data.prompts} reload={memos.reload} onUse={(text) => void say(text)} />
-                    <Memos kind="note" title={['What it remembers', 'ما يتذكره']} about={['Kept in mind in every conversation.', 'يراعيه في كل محادثة.']} add={['Add a note', 'إضافة ملاحظة']} rows={memos.data.notes} reload={memos.reload} />
-                </>}
             </aside>
-            <section aria-label={tr('Conversation', 'المحادثة')} className="flex min-h-[420px] flex-col rounded-2xl border border-carbon-200 bg-card lg:col-span-3">
+            <section aria-label={tr('Conversation', 'المحادثة')} className="flex min-h-[420px] flex-col rounded-2xl border border-carbon-200 bg-card lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-1">
                 <div aria-live="polite" className="max-h-[60dvh] flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
                     {!messages.length && (
                         <div className="py-6 text-center">
@@ -146,6 +142,10 @@ function Chat() {
                     <Button type="submit" className="px-3" disabled={!text.trim() || Boolean(busy)} aria-label={tr('Send', 'إرسال')}><Send size={16} className="rtl:-scale-x-100" /></Button>
                 </form>
             </section>
+            {memos.data && <aside className="space-y-2 lg:col-start-4 lg:row-start-2">
+                <Memos kind="prompt" title={['Saved questions', 'أسئلة محفوظة']} about={['Press one to ask it.', 'اضغط على السؤال لإرساله.']} add={['Save a question', 'حفظ سؤال']} rows={memos.data.prompts} reload={memos.reload} onUse={(text) => void say(text)} />
+                <Memos kind="note" title={['What it remembers', 'ما يتذكره']} about={['Kept in mind in every conversation.', 'يراعيه في كل محادثة.']} add={['Add a note', 'إضافة ملاحظة']} rows={memos.data.notes} reload={memos.reload} />
+            </aside>}
         </div></>
     );
 }
