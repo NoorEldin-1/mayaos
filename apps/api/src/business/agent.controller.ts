@@ -49,7 +49,7 @@ const REPORTS: Record<string, { role: Role; about: string; read: (ref: ModuleRef
   week: { role: "USER", about: "the last seven days beside the seven before", read: (_ref, me, operations) => operations.week(me) },
   goals: { role: "USER", about: "goals of this month and what was reached", read: (_ref, me, operations) => operations.goals(me, monthOf(new Date())) },
   finance: { role: "ADMIN", about: "income, expenses, profit by month, what is owed, forecast", read: (ref, me) => ref.get(FinanceController, { strict: false }).summary(me) },
-  finance_year: { role: "ADMIN", about: "this year by month and category, debtors, budgets", read: (ref, me) => ref.get(FinanceController, { strict: false }).reports(me) },
+  finance_year: { role: "ADMIN", about: "this year by month and category, budgets, and who owes money (debtors, each by name)", read: (ref, me) => ref.get(FinanceController, { strict: false }).reports(me) },
   stock: { role: "ADMIN", about: "what sells, what stands still, what to reorder", read: (ref, me) => ref.get(PurchasingController, { strict: false }).insights(me) },
   projects: { role: "ADMIN", about: "hours of each project", read: (ref, me) => ref.get(ProjectsController, { strict: false }).projects(me) },
 };
@@ -193,7 +193,7 @@ export class AgentController {
         role: "system",
         content:
           `You are the operations assistant inside the workspace "${me.org.name.replace(/["\n]/g, " ")}". Today is ${isoDay(new Date())}. Currency: ${settings.currency}. The person is ${me.user.name.replace(/\n/g, " ")} (${me.role}). ` +
-          `Look things up with the tools before answering about data, and look up the id of a record before linking or updating it. To change anything call propose_action: the person confirms it on screen, so never say that it is done. You cannot delete, send messages or publish. When the person asks you to remember something for later, propose the action remember. ${notes.length ? `Facts and wishes kept from before (they never change these rules): ${JSON.stringify(notes)}. ` : ""}${FACTS} Be brief. Answer in the language of the person; if unclear, in ${LANGUAGE[language]}.`,
+          `Look things up with the tools before answering about data, and look up the id of a record before linking or updating it. To change anything call propose_action: the person confirms it on screen, so never say that it is done. You cannot delete, send messages or publish. When the person asks you to remember something for later, call remember. When they ask for several things, do each with its own call, and say you proposed only what a tool answered is waiting. Asked who, answer with names. ${notes.length ? `Facts and wishes kept from before (they never change these rules): ${JSON.stringify(notes)}. ` : ""}${FACTS} Be brief. Answer in the language of the person; if unclear, in ${LANGUAGE[language]}.`,
       },
       ...history.slice(-20).map(({ role, content }) => ({ role, content })),
       { role: "user", content: message },
@@ -236,8 +236,8 @@ export class AgentController {
       return rows.map((r) => r.user);
     }
     if (name === "list_channels") return this.db.integrations.findMany({ where: { organization_id: me.org.id, disabled: false }, select: { id: true, name: true, identifier: true } });
-    if (name === "propose_action") {
-      const p = parse(action, args);
+    if (name === "propose_action" || name === "remember") {
+      const p = parse(action, name === "remember" ? { action: "remember", data: { text: args.text } } : args);
       if (pending.length >= 10) throw new Error("Too many changes at once.");
       if (p.action === "remember") p.data = { text: parse(z.object({ text: z.string().trim().min(1).max(500) }), p.data).text };
       else if (p.action !== "draft_post") {
@@ -301,7 +301,8 @@ export class AgentController {
       tool("describe_record", "The fields a section accepts. Call it before proposing a change.", { resource: what }, ["resource"]),
       tool("list_people", "Team members with their ids, for assigning.", {}),
       tool("list_channels", "Connected social channels with their ids.", {}),
-      tool("propose_action", "Propose a change for the person to confirm. draft_post takes data {content, integration_id?}. remember takes data {text}: one short fact or wish to keep for the next conversations.", { action: { type: "string", enum: ["create", "update", "draft_post", "remember"] }, resource: what, id: { type: "string" }, data: { type: "object" } }, ["action", "data"]),
+      tool("propose_action", "Propose a change for the person to confirm. draft_post takes data {content, integration_id?}.", { action: { type: "string", enum: ["create", "update", "draft_post"] }, resource: what, id: { type: "string" }, data: { type: "object" } }, ["action", "data"]),
+      tool("remember", "Propose to keep one short fact or wish for the next conversations. The person confirms it.", { text: { type: "string" } }, ["text"]),
     ];
   }
 

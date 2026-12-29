@@ -68,16 +68,27 @@ describe("Calls, websites and reputation in depth", () => {
     const visitor = await h.browser();
     const { slug } = (await b.put("/api/business-settings", { call_enabled: true, booking_minutes: 30 }).expect(200)).body;
     const settings = await h.db.business_settings.findUniqueOrThrow({ where: { organization_id: org.id } });
-    const [slot] = await h.app.get(AppointmentsService).free(settings);
-    const replies: object[] = [{ reply: "Booked!", book: slot.label }, { reply: "Booked!", book: "2030-01-01 03:00", phone: "+20100111222" }, { reply: "Booked for you.", book: slot.label, name: "Omar", action: "end" }, { summary: "Booked", wants: "buy", answered: true, clear: true, next: true, missing: "Do you deliver?" }];
-    fake(() => answer(replies.shift() ?? {}));
+    const free = await h.app.get(AppointmentsService).free(settings);
+    const [slot] = free;
+    const later = free.find((s) => s.label.slice(0, 10) > slot.label.slice(0, 10))!;
+    const replies: object[] = [{ reply: "Booked!", book: slot.label }, { reply: "Booked!", book: "2030-01-01 03:00", phone: "+20100111222" }, { reply: "Booked for you.", book: slot.label, name: "Omar", action: "end" }, { reply: "Booked for the wrong day.", book: later.label }, { reply: "See you.", book: later.label }, { reply: "Bye.", action: "end" }, { summary: "Booked", wants: "buy", answered: true, clear: true, next: true, missing: "Do you deliver?" }];
+    const calls = fake(() => answer(replies.shift() ?? {}));
     const call = (await visitor.post(`/api/public/call/${slug}/start`, { language: "en" }).expect(201)).body;
     const say = async (text: string) => (await visitor.post(`/api/public/calls/${call.id}/say`, { token: call.token, text }).expect(200)).body;
     expect((await say("Tomorrow please")).reply).toContain("name and phone number");
     expect((await say("+20100111222")).reply).toContain("not free");
     expect(await h.db.appointments.count()).toBe(0);
-    expect(await say("The first one, I am Omar")).toMatchObject({ reply: "Booked for you.", action: "end", booked: slot.at.toISOString() });
+    expect(await say("The first one, I am Omar")).toMatchObject({ reply: expect.stringContaining(slot.label.slice(11)), action: "continue", booked: slot.at.toISOString() });
     expect(await h.db.appointments.findFirst()).toMatchObject({ name: "Omar", phone: "+20100111222", status: "booked" });
+    // The model names the wrong day; the caller hears the real one, and choosing again moves the appointment.
+    expect((await say("Not that day")).reply).toMatch(new RegExp(` ${Number(later.label.slice(8, 10))} .* at ${later.label.slice(11)}`));
+    expect(await h.db.appointments.findMany({ where: { status: "booked" } })).toMatchObject([{ starts_at: later.at }]);
+    expect((await say("Yes, thanks")).reply).toBe("See you.");
+    expect(await h.db.appointments.count()).toBe(2);
+    const heard = JSON.parse(calls.at(-1)!.body.messages[1].content);
+    expect(heard).toMatchObject({ already_booked: later.label });
+    expect(heard.free_times.find((d: { day: string }) => d.day.startsWith("tomorrow, "))).toBeTruthy();
+    await say("Bye");
     expect((await b.get("/api/calls/insights").expect(200)).body).toMatchObject({ total: 1, booked: 1, score: 100, missing: [{ question: "Do you deliver?" }] });
   });
 

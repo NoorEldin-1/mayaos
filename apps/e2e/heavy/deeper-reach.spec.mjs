@@ -39,7 +39,7 @@ test("call page: hours, a booking, a call back, and a booking by voice", async (
     await expect(visitor.getByText(answer)).toBeVisible();
   };
   await say("Can I book?", "What is your name and phone number, so I can confirm");
-  await say("book it, my name is Laila and my number is +20 100 777 8888", "Your appointment is booked.");
+  await say("book it, my name is Laila and my number is +20 100 777 8888", /^Your appointment is booked for .+ at \d\d:00\. Is there/);
   await say("bye", "Goodbye, thank you.");
 
   await go(page, "/call-center#appointments");

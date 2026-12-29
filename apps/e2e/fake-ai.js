@@ -30,7 +30,7 @@ function phone(d) {
   const number = /\+?\d[\d ]{7,}\d/.exec(text)?.[0].replace(/ /g, "") ?? null;
   const name = /(?:my name is|اسمي) (\S+)/i.exec(text)?.[1] ?? null;
   const product = d.products.find((p) => text.toLowerCase().includes(p.name.toLowerCase()));
-  if (/book/i.test(text) && d.free_times) return { reply: "Your appointment is booked.", action: "continue", name, phone: number, email: null, book: d.free_times[3] };
+  if (/book/i.test(text) && d.free_times) return { reply: "Your appointment is booked.", action: "continue", name, phone: number, email: null, book: `${d.free_times[1].date} ${d.free_times[1].times[3]}` };
   if (/person|موظف/i.test(text)) return { reply: "I will pass you to a person.", action: "transfer", name, phone: number, email: null };
   if (/bye|مع السلامة/i.test(text)) return { reply: "Goodbye, thank you.", action: "end", name, phone: number, email: null };
   return { reply: product ? `${product.name} costs ${product.price}.` : number ? `Thank you ${name}, we will call ${number}.` : "What is your name and number?", action: "continue", name, phone: number, email: null };
@@ -52,7 +52,7 @@ function agent(messages) {
   if ((m = /mark the task (.+) as done/i.exec(asked))) return first ? propose({ action: "update", resource: "tasks", id: first.rows[0].id, data: { status: "done" } }) : call("find_records", { resource: "tasks", query: m[1] });
   if ((m = /draft post about (.+)/i.exec(asked))) return propose({ action: "draft_post", resource: "", data: { content: `A post about ${m[1]}` } });
   if ((m = /how many (\w+)/i.exec(asked))) return first ? say(`You have ${first.total} ${m[1]}.`) : call("find_records", { resource: m[1] });
-  if ((m = /remember that (.+)/i.exec(asked))) return propose({ action: "remember", data: { text: m[1] } });
+  if ((m = /remember that (.+)/i.exec(asked))) return last?.status ? propose() : call("remember", { text: m[1] });
   if (/sales report/i.test(asked)) return first ? say(`Open deals: ${first.open.count}`) : call("report", { name: "sales" });
   if (/attention/i.test(asked)) return first ? say(`Waiting for you: ${first.attention.map((a) => `${a.key} ${a.count}`).join(", ") || "nothing"}.`) : call("overview", {});
   return say(`You said: ${asked}`);

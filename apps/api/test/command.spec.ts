@@ -227,7 +227,7 @@ describe("Automations, operations, usage and the agent in depth", () => {
   it("remembers after a yes, keeps notes apart, and uses them later", async () => {
     const { b, org } = await h.signedIn();
     const { b: member } = await h.signedIn("member@example.com", "USER", org.id);
-    const replies: object[] = [tool("propose_action", { action: "remember", data: { text: "We close on Fridays" } })];
+    const replies: object[] = [tool("remember", { text: "We close on Fridays" })];
     const calls = fake(() => replies.shift() ?? answer("Fine"));
     const thread = (await b.post("/api/agent/threads", { message: "Remember that we close on Fridays" }).expect(201)).body;
     expect((await b.get("/api/agent/memos").expect(200)).body.notes).toEqual([]);
