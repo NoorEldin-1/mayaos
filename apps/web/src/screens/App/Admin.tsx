@@ -1,17 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Head } from '@/lib/inertia';
 import axios from 'axios';
 import {
-    AlertTriangle, BookOpen, Bot, Building2, CalendarCheck, Cpu, CreditCard, FileText, Gauge, ScrollText, Search, Settings2, Users,
+    AlertTriangle, Building2, CalendarCheck, FileText, Search, Users,
 } from 'lucide-react';
 import AppLayout from '@components/Layout/AppLayout';
 import PageHeader from '@components/UI/PageHeader';
+import Tabs from '@components/UI/Tabs';
 import KpiCard from '@components/UI/KpiCard';
 import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@/lib/utils';
-import { SHOW_COMING_SOON } from '@/lib/features';
+import Tenants, { Pager } from '@/modules/admin/tenants';
+import { AiUse, AuditLog, LegalSources, Models, Plans, PlatformSettings, Prompts } from '@/modules/admin/rooms';
+import { useWords, Words } from '@/modules/kit';
 
 interface Stats {
     users:         number;
@@ -39,7 +42,43 @@ interface UsersPage {
     total:        number;
 }
 
+const ROOMS: { key: string; label: Words; Room: () => ReactNode }[] = [
+    { key: 'users', label: ['Users', 'المستخدمون'], Room: UserList },
+    { key: 'tenants', label: ['Customers', 'العملاء'], Room: Tenants },
+    { key: 'plans', label: ['Plans and prices', 'الباقات والأسعار'], Room: Plans },
+    { key: 'models', label: ['AI models', 'نماذج الذكاء الاصطناعي'], Room: Models },
+    { key: 'usage', label: ['AI costs', 'تكاليف الذكاء الاصطناعي'], Room: AiUse },
+    { key: 'prompts', label: ['Prompt library', 'مكتبة الطلبات'], Room: Prompts },
+    { key: 'legal', label: ['Legal texts', 'النصوص القانونية'], Room: LegalSources },
+    { key: 'log', label: ['Audit log', 'سجل الإجراءات'], Room: AuditLog },
+    { key: 'settings', label: ['Settings', 'الإعدادات'], Room: PlatformSettings },
+];
+
 export default function Admin() {
+    const { t } = useTranslation();
+    const { say } = useWords();
+    const read = () => (ROOMS.some(r => r.key === window.location.hash.slice(1)) ? window.location.hash.slice(1) : 'users');
+    const [room, setRoom] = useState(read);
+    useEffect(() => {
+        const onHash = () => setRoom(read());
+        window.addEventListener('hashchange', onHash);
+        return () => window.removeEventListener('hashchange', onHash);
+    }, []);
+    const go = (key: string) => { history.replaceState(null, '', `#${key}`); setRoom(key); };
+    const { Room } = ROOMS.find(r => r.key === room)!;
+    return (
+        <AppLayout>
+            <Head title={t('admin.title')} />
+            <div className="mx-auto max-w-[1200px] break-words">
+                <PageHeader eyebrow={t('page.eyebrow.admin')} title={t('admin.title')} subtitle={t('admin.sub')} />
+                <Tabs tabs={ROOMS.map(r => ({ key: r.key, label: say(r.label) }))} active={room} onChange={go} ariaLabel={t('admin.title')} />
+                <Room key={room} />
+            </div>
+        </AppLayout>
+    );
+}
+
+function UserList() {
     const { t } = useTranslation();
     const [stats, setStats]   = useState<Stats | null>(null);
     const [users, setUsers]   = useState<AdminUser[]>([]);
@@ -53,9 +92,9 @@ export default function Admin() {
         axios.get<Stats>('/api/admin/stats').then(r => setStats(r.data)).catch(() => setStats(null));
     };
 
-    const fetchUsers = (q: string = query) => {
+    const fetchUsers = (q: string = query, page = 1) => {
         setLoad(true);
-        axios.get<UsersPage>('/api/admin/users', { params: { q } })
+        axios.get<UsersPage>('/api/admin/users', { params: { q, page } })
             .then(r => {
                 setUsers(r.data.data);
                 setMeta({ page: r.data.current_page, last: r.data.last_page, total: r.data.total });
@@ -75,7 +114,7 @@ export default function Admin() {
                 window.location.href = '/dashboard';
                 return;
             }
-            fetchUsers();
+            fetchUsers(query, meta.page);
             // Optional toast: re-use flash later. For now silent on success.
             void res;
         } catch (e: unknown) {
@@ -93,24 +132,8 @@ export default function Admin() {
     const rowBtn = 'h-8 rounded-lg border px-3 text-[12px] font-medium transition-colors disabled:opacity-50';
     const th = 'px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500';
 
-    const SOON = [
-        { key: 'customers',  icon: Building2 },
-        { key: 'plans',      icon: CreditCard },
-        { key: 'aiRegistry', icon: Cpu },
-        { key: 'aiUsage',    icon: Gauge },
-        { key: 'prompts',    icon: BookOpen },
-        { key: 'legal',      icon: FileText },
-        { key: 'logs',       icon: ScrollText },
-        { key: 'settings',   icon: Settings2 },
-    ];
-
     return (
-        <AppLayout>
-            <Head title={t('admin.title')} />
-
-            <div className="mx-auto flex max-w-[1200px] flex-col gap-6">
-                <PageHeader className="mb-0" eyebrow={t('page.eyebrow.admin')} title={t('admin.title')} subtitle={t('admin.sub')} />
-
+            <div className="flex flex-col gap-6">
                 <div className="grid grid-cols-2 gap-3.5 md:grid-cols-5">
                     <KpiCard label={t('admin.stat.users')}  value={num(stats?.users)}         icon={Users}         accent="pulse" />
                     <KpiCard label={t('admin.stat.orgs')}   value={num(stats?.organizations)} icon={Building2}     accent="blaze" />
@@ -223,32 +246,8 @@ export default function Admin() {
                         </table>
                     </div>
 
-                    {meta.last > 1 && (
-                        <p className="border-t border-carbon-100 px-5 py-3 text-[12px] text-carbon-500">
-                            {t('admin.page').replace(':page', String(meta.page)).replace(':last', String(meta.last))}
-                        </p>
-                    )}
+                    {meta.last > 1 && <div className="border-t border-carbon-100 px-5 py-3"><Pager page={meta.page} last={meta.last} onChange={page => fetchUsers(query, page)} /></div>}
                 </section>
-
-                {/* Sections from the new MayaOS admin that have no backend here yet. */}
-                {SHOW_COMING_SOON && (
-                <section>
-                    <div className="mb-3.5 flex items-center gap-2">
-                        <h2 className="text-body font-bold text-carbon-900">{t('admin.more')}</h2>
-                        <span className="rounded-full border border-carbon-200 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.5px] text-carbon-500">{t('soon.badge')}</span>
-                    </div>
-                    <p className="-mt-2 mb-4 text-[13px] text-carbon-500">{t('admin.moreSub')}</p>
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                        {SOON.map(({ key, icon: Icon }) => (
-                            <div key={key} aria-disabled="true" className="flex items-center gap-3 rounded-xl border border-dashed border-carbon-300 bg-card px-4 py-3.5 text-carbon-500">
-                                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-carbon-100 text-carbon-500"><Icon size={16} /></span>
-                                <span className="text-[13px] font-medium">{t(`admin.soon.${key}`)}</span>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-                )}
             </div>
-        </AppLayout>
     );
 }

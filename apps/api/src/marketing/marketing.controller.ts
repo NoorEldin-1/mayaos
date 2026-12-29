@@ -34,7 +34,7 @@ export class MarketingController {
   async overview(@Me() me: Actor, @Query("days") asked?: string) {
     const days = [7, 30, 90].includes(Number(asked)) ? Number(asked) : 30;
     const [period, attention] = await Promise.all([this.numbers.period(me.org.id, addDays(today(), 1 - days), today()), this.numbers.attention(me.org.id)]);
-    return { days, ...period, ...attention };
+    return { ...period, ...attention };
   }
 
   /** Every post of the workspace, whatever became of it. */

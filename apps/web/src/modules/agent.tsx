@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
 import { Empty, inputClass, Loading, post, Row, Section, useApi, useDialogs, useIsAdmin, useRun, useWords, Words } from './kit';
+import { ReadyPrompts } from './ready';
 import { ENTITIES } from './shared';
 import { useVoice } from './voice';
 
@@ -128,6 +129,7 @@ function Chat() {
                         <div className="py-6 text-center">
                             <p className="mx-auto max-w-md text-pretty text-body-sm text-carbon-600">{tr('Ask about anything in your workspace, or ask for a change. It never changes anything before you confirm.', 'اسأل عن أي شيء في مساحة عملك أو اطلب تغييرًا. لا يغيّر شيئًا قبل أن تؤكد.')}</p>
                             <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">{ideas.map((i) => <button key={i} type="button" onClick={() => void say(i)} className="rounded-xl border border-carbon-200 px-4 py-3 text-start text-body-sm hover:border-carbon-300 hover:bg-carbon-50">{i}</button>)}</div>
+                            <div className="mt-4 flex justify-center"><ReadyPrompts feature="agent" onPick={setText} /></div>
                         </div>
                     )}
                     {messages.map((m, i) => <div key={i} className={cn('w-fit max-w-[90%] rounded-2xl px-4 py-3 text-body-sm', m.role === 'user' ? 'ms-auto bg-carbon-900 text-carbon-0' : 'bg-carbon-100 text-carbon-900')}><p dir="auto" className="whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">{m.content}</p></div>)}

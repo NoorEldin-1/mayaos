@@ -16,6 +16,8 @@ interface PlanLimits {
     ai_images:       number;
     webhooks?:       boolean;
     analytics?:      boolean;
+    amount_monthly?: number;
+    amount_yearly?:  number;
 }
 
 interface BillingData {
@@ -36,13 +38,6 @@ interface Usage {
 }
 
 type Period = 'monthly' | 'yearly';
-
-const PLAN_PRICE: Record<string, { monthly: number; yearly: number; tagline: string }> = {
-    STANDARD: { monthly: 19,  yearly: 190,  tagline: 'For solo creators getting started.' },
-    PRO:      { monthly: 49,  yearly: 490,  tagline: 'For serious creators and small teams.' },
-    TEAM:     { monthly: 99,  yearly: 990,  tagline: 'For agencies and growing teams.' },
-    ULTIMATE: { monthly: 199, yearly: 1990, tagline: 'For high-volume operations.' },
-};
 
 const TIER_RANK: Record<string, number> = {
     FREE: 0, STANDARD: 1, PRO: 2, TEAM: 3, ULTIMATE: 4,
@@ -232,7 +227,7 @@ export default function Billing() {
                             {(['STANDARD', 'PRO', 'TEAM', 'ULTIMATE'] as const).map(planKey => {
                                 const limits     = data.plans[planKey];
                                 if (!limits) return null;
-                                const price      = PLAN_PRICE[planKey];
+                                const price      = { monthly: limits.amount_monthly ?? 0, yearly: limits.amount_yearly ?? 0 };
                                 const isCurrent  = tier === planKey;
                                 const isDowngrade = (TIER_RANK[planKey] ?? 0) < tierRank;
                                 const isHighlight = planKey === 'PRO';

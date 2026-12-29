@@ -464,6 +464,8 @@ export interface Column {
 
 interface ListProps {
     resource: string;
+    /** Another address that answers the same way. */
+    base?: string;
     /** The first column names the row. */
     columns: Column[];
     fields: Field[];
@@ -488,10 +490,10 @@ const safeCell = (value: unknown): string => {
     return `"${(/^[=+\-@\t\r]/.test(text) && !/^-?\d/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
 };
 
-async function exportCsv(resource: string, params: string, fields: Field[], header: string[]): Promise<void> {
+async function exportCsv(base: string, resource: string, params: string, fields: Field[], header: string[]): Promise<void> {
     const rows: Row[] = [];
     for (let page = 1, last = 1; page <= last && page <= 40; page++) {
-        const { data } = await axios.get<Row>(`/api/records/${resource}?all=1&page=${page}&${params}`);
+        const { data } = await axios.get<Row>(`${base}/${resource}?all=1&page=${page}&${params}`);
         rows.push(...data.data);
         last = data.last_page;
     }
@@ -510,7 +512,7 @@ export function saveCsv(name: string, lines: unknown[][]): void {
 }
 
 /** Search, filters, add, change, delete, export: a table on wide screens and cards on phones. */
-export function Records({ resource, columns, fields, add, empty, filters = [], query = '', defaults, write = true, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged }: ListProps) {
+export function Records({ resource, base = '/api/records', columns, fields, add, empty, filters = [], query = '', defaults, write = true, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged }: ListProps) {
     const { tr, say, isRtl } = useWords();
     const dialogs = useDialogs();
     const { busy, run } = useRun();
@@ -525,13 +527,13 @@ export function Records({ resource, columns, fields, add, empty, filters = [], q
     }, [typed, q]);
     const paramsFor = (words: string) => [new URLSearchParams({ ...(words ? { q: words } : {}), ...Object.fromEntries(Object.entries(picked).filter(([, v]) => v)) }).toString(), query].filter(Boolean).join('&');
     const params = paramsFor(q);
-    const url = `/api/records/${resource}`;
+    const url = `${base}/${resource}`;
     const { data, error, reload } = useApi<Row>(`${url}?page=${page}&${params}`);
     // The last row of the last page was deleted: go back to a page that has rows.
     if (data && page > data.last_page) setPage(data.last_page);
     const changed = () => { reload(); onChanged?.(); };
     const rows: Row[] = data?.data ?? [];
-    const name = (row: Row) => String(row.name ?? row.title ?? row.subject ?? (row.number ? `#${row.number}` : (row.category ?? row.author ?? row.caller_name ?? row.phone ?? '')));
+    const name = (row: Row) => String(row.name ?? row.title ?? row.subject ?? row.company ?? (row.number ? `#${row.number}` : (row.category ?? row.author ?? row.caller_name ?? row.phone ?? '')));
     const edit = (row?: Row) =>
         dialogs.form(row ? tr('Edit', 'تعديل') : say(add ?? ['Add', 'إضافة']), {
             fields, initial: row ?? defaults, keepEmpty: Boolean(row),
@@ -570,7 +572,7 @@ export function Records({ resource, columns, fields, add, empty, filters = [], q
                     </select>
                 ))}
                 {fields.length > 0 && rows.length > 0 && (
-                    <Button variant="secondary" loading={busy === 'csv'} aria-label={tr('Export as CSV', 'تصدير CSV')} title={tr('Export as CSV', 'تصدير CSV')} className="px-3" onClick={() => void run('csv', () => exportCsv(resource, paramsFor(typed.trim()), fields.filter((f) => f.type !== 'custom'), fields.filter((f) => f.type !== 'custom').map((f) => say(f.label))))}>
+                    <Button variant="secondary" loading={busy === 'csv'} aria-label={tr('Export as CSV', 'تصدير CSV')} title={tr('Export as CSV', 'تصدير CSV')} className="px-3" onClick={() => void run('csv', () => exportCsv(base, resource, paramsFor(typed.trim()), fields.filter((f) => f.type !== 'custom'), fields.filter((f) => f.type !== 'custom').map((f) => say(f.label))))}>
                         <Download size={16} />
                     </Button>
                 )}

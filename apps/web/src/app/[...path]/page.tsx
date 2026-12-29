@@ -1,19 +1,23 @@
+import type { ComponentType } from 'react';
 import { SignedIn } from '@/lib/guards';
 import BusinessSection from '@/modules';
 import Dashboard from '@/screens/App/Dashboard';
-import SoonPage from '@/screens/Marketing/SoonPage';
+import Customers from '@/screens/Marketing/Customers';
+import Dpa from '@/screens/Marketing/Dpa';
+import Security from '@/screens/Marketing/Security';
+import Status from '@/screens/Marketing/Status';
 
-const PUBLIC = ['customers', 'status', 'security', 'dpa'] as const;
+const PUBLIC: Record<string, ComponentType> = { customers: Customers, status: Status, security: Security, dpa: Dpa };
 /** Keep in sync with SECTIONS in src/modules/index.tsx. */
 const SECTIONS = [
     'operations-hub', 'sales', 'hr', 'finance', 'products', 'time', 'legal-advisor', 'support', 'call-center',
     'website', 'smart-automations', 'reputation-intelligence', 'google-scoring', 'usage', 'ai-agent',
 ];
 
-/** The business sections and the public "Coming soon" pages; any other address opens the dashboard, as before. */
+/** The business sections and four public pages; any other address opens the dashboard, as before. */
 export default async function Page({ params }: { params: Promise<{ path: string[] }> }) {
     const path = (await params).path.join('/');
-    const page = PUBLIC.find((p) => p === path);
-    if (page) return <SoonPage page={page} />;
+    const Public = Object.hasOwn(PUBLIC, path) ? PUBLIC[path] : null;
+    if (Public) return <Public />;
     return <SignedIn>{SECTIONS.includes(path) ? <BusinessSection key={path} slug={path} /> : <Dashboard />}</SignedIn>;
 }

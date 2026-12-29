@@ -145,6 +145,42 @@ const AR: Record<string, string> = {
     'Choose two different contacts.': 'اختر عميلين مختلفين.',
     'Unknown time zone.': 'المنطقة الزمنية غير معروفة.',
     'Some sent invoices are still unpaid in the old currency. Close them first.': 'توجد فواتير مرسلة لم تُدفع بالعملة القديمة. أغلقها أولًا.',
+    'A Stripe price id starts with price_.': 'معرّف السعر في Stripe يبدأ بـ price_.',
+    'A report covers one year at most.': 'يغطي التقرير سنة واحدة على الأكثر.',
+    'Choose a date.': 'اختر تاريخًا.',
+    'Choose a time in the future.': 'اختر وقتًا في المستقبل.',
+    'Choose an active model from the registry.': 'اختر نموذجًا مفعلًا من السجل.',
+    'Choose at least one post.': 'اختر منشورًا واحدًا على الأقل.',
+    'Conversation not found.': 'المحادثة غير موجودة.',
+    'Fill in every blank of the template.': 'املأ كل فراغات القالب.',
+    'New accounts are closed for now. Ask a team that uses MayaOS to invite you.': 'إنشاء الحسابات متوقف حاليًا. اطلب من فريق يستخدم MayaOS أن يدعوك.',
+    'Nobody in this audience can receive an email.': 'لا يوجد في هذا الجمهور من يمكن مراسلته.',
+    'Only a draft email can be changed.': 'يمكن تعديل الرسالة وهي مسودة فقط.',
+    'Only text models can be tested here: an image costs money.': 'يمكن اختبار نماذج النصوص فقط هنا، لأن الصورة لها تكلفة.',
+    'Publish a story only after the customer agreed in writing.': 'لا تنشر القصة إلا بعد موافقة العميل كتابيًا.',
+    'Say what the email is about.': 'اكتب موضوع الرسالة.',
+    'Sending email is not set up on this platform yet. Your draft is saved and ready.': 'إرسال البريد غير مُعد على المنصة بعد. مسودتك محفوظة وجاهزة.',
+    'Stop this email first.': 'أوقف هذه الرسالة أولًا.',
+    'Templates work in connected WhatsApp conversations only.': 'القوالب تعمل في محادثات واتساب المتصلة فقط.',
+    'The AI could not answer.': 'تعذر على الذكاء الاصطناعي الرد.',
+    'The AI is switched off for now. Please try again later.': 'الذكاء الاصطناعي متوقف حاليًا. حاول لاحقًا.',
+    'The agent reached its limit of replies for one day.': 'وصل الوكيل إلى حد الردود اليومي.',
+    'The answer of the agent could not be delivered.': 'تعذر تسليم رد الوكيل.',
+    'The customer has not written anything yet.': 'لم يكتب العميل شيئًا بعد.',
+    'The customer needs a person.': 'العميل يحتاج إلى موظف.',
+    'The customer sent a file.': 'أرسل العميل ملفًا.',
+    'The platform is being updated. You can look around, but nothing can be saved right now.': 'المنصة قيد التحديث. يمكنك التصفح، لكن لا يمكن حفظ أي شيء حاليًا.',
+    'The report cannot end in the future.': 'لا يمكن أن ينتهي التقرير في المستقبل.',
+    'There is nothing to stop.': 'لا يوجد ما يمكن إيقافه.',
+    'This email was already sent.': 'أُرسلت هذه الرسالة من قبل.',
+    'This model is already in the list.': 'هذا النموذج موجود في القائمة بالفعل.',
+    'This model is in use. Choose another one in its place first.': 'هذا النموذج مستخدم. اختر بديلًا له أولًا.',
+    'This plan is no longer offered. Choose another one.': 'لم تعد هذه الباقة متاحة. اختر باقة أخرى.',
+    'This template cannot be sent from here.': 'لا يمكن إرسال هذا القالب من هنا.',
+    'This workspace is suspended. Contact support.': 'مساحة العمل موقوفة. تواصل مع الدعم.',
+    'This workspace used all the AI its plan allows this month. Contact support to raise it.': 'استهلكت مساحة العمل كل الذكاء الاصطناعي المتاح لها هذا الشهر. تواصل مع الدعم لزيادته.',
+    'Write a message.': 'اكتب رسالة.',
+    'Write the exact name the AI service uses, without spaces.': 'اكتب الاسم كما تستخدمه خدمة الذكاء الاصطناعي بلا مسافات.',
 };
 const PATTERNS: [RegExp, string][] = [
     [/^Not enough stock of (.+): (-?\d+) left, (\d+) ordered\.$/, 'المخزون لا يكفي من $1: المتاح $2 والمطلوب $3.'],
@@ -170,7 +206,7 @@ const CHECKS: [RegExp, en: string, ar: string][] = [
     [/^(Invalid|Too (big|small)).*$/, 'This value is not valid.', 'هذه القيمة غير صحيحة.'],
 ];
 
-function localize(message: string, lang: Language): string {
+export function localize(message: string, lang: Language): string {
     for (const [pattern, en, ar] of CHECKS) {
         const match = pattern.exec(message);
         if (match) return (lang === 'ar' ? ar : en).replace('$1', () => Number(match[1]).toLocaleString('en'));

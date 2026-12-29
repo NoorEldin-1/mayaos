@@ -131,7 +131,7 @@ export function SitePage({ slug }: { slug: string }) {
                     <div className="max-w-xl">
                         {sent ? <Thanks text={tr('Thank you. We will contact you soon.', 'شكرًا لك. سنتواصل معك قريبًا.')} /> : (
                             <Form
-                                submit={tr('Send', 'إرسال')} save={(body) => post(`${url}/leads`, body)} onDone={() => setSent(true)}
+                                submit={tr('Send', 'إرسال')} save={(body) => post(`${url}/leads`, { ...body, campaign: new URLSearchParams(window.location.search).get('utm_campaign') || undefined })} onDone={() => setSent(true)}
                                 fields={[{ name: 'name', label: ['Name', 'الاسم'], required: true }, { name: 'phone', label: ['Phone', 'الهاتف'], type: 'tel', half: true }, { name: 'email', label: ['Email', 'البريد الإلكتروني'], type: 'email', half: true }, { name: 'message', label: ['Message', 'الرسالة'], type: 'textarea' }]}
                             />
                         )}

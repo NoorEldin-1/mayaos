@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { ContractLife, Dates, Templates } from './contract';
 import { Back, Badge, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
 
-const KINDS: readonly Option[] = [
+export const KINDS: readonly Option[] = [
     ['contract', ['Contract', 'عقد']], ['service', ['Service agreement', 'اتفاقية خدمات']], ['nda', ['Confidentiality (NDA)', 'اتفاقية سرية']], ['employment', ['Employment', 'عقد عمل']],
     ['lease', ['Lease', 'عقد إيجار']], ['policy', ['Policy', 'سياسة']], ['other', ['Other', 'أخرى']],
 ];
@@ -59,6 +59,7 @@ function Document({ id, onBack, onOpen }: { id: string; onBack: () => void; onOp
                                 </ul>
                             )}
                             {([['missing', tr('Missing clauses', 'بنود ناقصة')], ['dates', tr('Dates to remember', 'مواعيد مهمة')]] as const).map(([key, name]) => review[key].length > 0 && <div key={key}><h3 className="font-semibold">{name}</h3><ul className="mt-1 list-disc space-y-1 ps-5 text-carbon-700">{review[key].map((s: string, i: number) => <li key={i}>{s}</li>)}</ul></div>)}
+                            {review.sources?.length > 0 && <p className="text-xs text-carbon-500">{tr('Read with these texts', 'رُوجعت بالاستعانة بـ')}: {review.sources.join(tr(', ', '، '))}</p>}
                         </div>
                     )}
                     <Button variant="secondary" disabled={changed} loading={busy === 'review'} onClick={() => void run('review', () => post(`/api/legal/documents/${id}/review`, { language: lang })).then(reload)}><ScanSearch size={16} />{review ? tr('Review again', 'مراجعة مرة أخرى') : tr('Review this document', 'راجع هذا المستند')}</Button>

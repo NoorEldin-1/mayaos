@@ -7,30 +7,15 @@ import MarketingLayout, { MarketingHero } from '@components/Landing/MarketingLay
 import { MarketingButton } from '@components/Marketing/primitives';
 import CtaBand from '@components/Kha/CtaBand';
 import { useTranslation } from '@hooks/useTranslation';
+import { Row, useApi, useWords } from '@/modules/kit';
 import { cn } from '@/lib/utils';
 
 type Cycle = 'monthly' | 'yearly';
 
-const PLANS: { key: 'free' | 'pro' | 'team'; monthly: number; yearly: number; features: string[]; highlight?: boolean }[] = [
-    {
-        key:      'free',
-        monthly:  0,
-        yearly:   0,
-        features: ['f1', 'f2', 'f3', 'f4', 'f5'],
-    },
-    {
-        key:      'pro',
-        monthly:  29,
-        yearly:   290,
-        features: ['f1', 'f2', 'f3', 'f4', 'f5', 'f6'],
-        highlight: true,
-    },
-    {
-        key:      'team',
-        monthly:  89,
-        yearly:   890,
-        features: ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7'],
-    },
+const PLANS: { key: 'free' | 'pro' | 'team'; features: string[]; highlight?: boolean }[] = [
+    { key: 'free', features: ['f1', 'f2', 'f3', 'f4', 'f5'] },
+    { key: 'pro',  features: ['f3', 'f4', 'f5', 'f6'], highlight: true },
+    { key: 'team', features: ['f3', 'f4', 'f5', 'f6', 'f7'] },
 ];
 
 const FAQS = ['q1', 'q2', 'q3', 'q4'];
@@ -38,6 +23,11 @@ const FAQS = ['q1', 'q2', 'q3', 'q4'];
 export default function Pricing() {
     const [cycle, setCycle] = useState<Cycle>('yearly');
     const { t } = useTranslation();
+    const { num } = useWords();
+    // The prices and limits the platform admin set, the same ones the payment uses.
+    const paid = useApi<Row>('/api/public/plans').data?.plans as Row | undefined;
+    const limits = (plan: Row): string[] => ([['channels', plan.channels, 'channelsUnl'], ['posts', plan.posts_per_month, 'postsUnl'], ['team', plan.team_members, 'teamUnl']] as const)
+        .filter(([, n]) => n !== 0).map(([key, n, unlimited]) => (n === -1 ? t(`billing.f.${unlimited}`) : t(`billing.f.${key}`).replace(':n', num(n))));
 
     return (
         <MarketingLayout
@@ -72,7 +62,10 @@ export default function Pricing() {
             {/* Plans grid */}
             <section className="mx-auto grid w-full max-w-6xl gap-5 px-5 pb-20 pt-6 md:grid-cols-3 lg:px-8">
                 {PLANS.map(p => {
-                    const price = cycle === 'monthly' ? p.monthly : Math.round(p.yearly / 12);
+                    const plan: Row | undefined = p.key === 'free' ? { amount_monthly: 0, amount_yearly: 0 } : paid?.[p.key.toUpperCase()];
+                    // Taken off sale in the admin.
+                    if (paid && !plan) return null;
+                    const price = plan && (cycle === 'monthly' ? plan.amount_monthly : Math.round(plan.amount_yearly / 12));
                     return (
                         <div
                             key={p.key}
@@ -93,13 +86,13 @@ export default function Pricing() {
 
                             <div className="mt-6 mb-6">
                                 <div className="flex items-baseline gap-1.5">
-                                    <span className="font-display text-5xl font-bold tracking-[-1.5px] text-carbon-900 tabular-nums" dir="ltr">${price}</span>
+                                    <span className="font-display text-5xl font-bold tracking-[-1.5px] text-carbon-900 tabular-nums" dir="ltr">${price ?? '—'}</span>
                                     <span className="text-body-sm text-carbon-500">
-                                        {p.monthly === 0 ? t('pricing.forever') : t('pricing.perMonth')}
+                                        {p.key === 'free' ? t('pricing.forever') : t('pricing.perMonth')}
                                     </span>
                                 </div>
-                                <p className={cn('mt-1 min-h-[18px] text-caption text-carbon-500', !(cycle === 'yearly' && p.monthly > 0) && 'invisible')}>
-                                    {t('pricing.billedAnnually').replace('{yearly}', String(p.yearly))}
+                                <p className={cn('mt-1 min-h-[18px] text-caption text-carbon-500', !(cycle === 'yearly' && p.key !== 'free' && plan) && 'invisible')}>
+                                    {t('pricing.billedAnnually').replace('{yearly}', String(plan?.amount_yearly ?? 0))}
                                 </p>
                             </div>
 
@@ -113,12 +106,12 @@ export default function Pricing() {
                             </MarketingButton>
 
                             <ul className="flex flex-col gap-3 border-t border-carbon-200 pt-6 text-body-sm">
-                                {p.features.map(fKey => (
-                                    <li key={fKey} className="flex items-start gap-2.5">
+                                {[...(plan && p.key !== 'free' ? limits(plan) : []), ...p.features.map(f => t(`pricing.plan.${p.key}.${f}`))].map(line => (
+                                    <li key={line} className="flex items-start gap-2.5">
                                         <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-success-bg text-success">
                                             <Check size={11} strokeWidth={3} />
                                         </span>
-                                        <span className="text-carbon-700">{t(`pricing.plan.${p.key}.${fKey}`)}</span>
+                                        <span className="text-carbon-700">{line}</span>
                                     </li>
                                 ))}
                             </ul>

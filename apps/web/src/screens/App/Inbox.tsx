@@ -3,23 +3,21 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link } from '@/lib/inertia';
 import axios from 'axios';
-import {
-    AlertCircle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Inbox as InboxIcon, Loader2, MailPlus, Mic,
-    MoreHorizontal, Paperclip, Plus, Send, Smile, Sparkles, Video, X,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, CheckCheck, Clock, FileText, Inbox as InboxIcon, Loader2, MailPlus, Mic, MoreHorizontal, Paperclip, Plus, Send, Smile, Sparkles, Video, X } from 'lucide-react';
 import AppLayout from '@components/Layout/AppLayout';
 import {
-    AvatarWithChannel, CHANNELS, ChannelRail, ContactAvatar, ConversationList, InsightsPanel, SoonTag,
+    AvatarWithChannel, CHANNELS, ChannelRail, ContactAvatar, ConversationList, InsightsPanel,
     agoLabel, timeOf, useDismiss, type Account, type Conversation, type InboxFilter,
 } from '@components/Inbox/parts';
+import { AgentBar, AiInsights, SuggestButton, Templates } from '@components/Inbox/ai';
 import { useTranslation } from '@hooks/useTranslation';
+import { useDialogs } from '@/modules/kit';
 import { cn } from '@/lib/utils';
-import { SHOW_COMING_SOON } from '@/lib/features';
 
 /*
  * Omnichannel inbox in the MayaOS layout: channel rail · conversation list ·
  * thread · details/insights panel. All data and actions are this app's real
- * inbox API; the design's AI controls are marked "Soon" (no backend yet).
+ * inbox API; its AI parts live in Components/Inbox/ai.
  */
 
 interface Message {
@@ -30,6 +28,7 @@ interface Message {
     attachments: { url?: string; kind?: string }[] | null;
     status: string;
     error: string | null;
+    by_ai?: boolean;
     created_at: string | null;
 }
 
@@ -217,6 +216,8 @@ export default function Inbox() {
     const selectedRef = useRef<string | null>(null);
     const threadRef   = useRef<HTMLDivElement>(null);
     const fileRef     = useRef<HTMLInputElement>(null);
+    const replyRef    = useRef<HTMLTextAreaElement>(null);
+    const dialogs     = useDialogs();
     // Typing relay: last time we told the platform we're typing, plus the timer
     // that clears the indicator once the agent pauses.
     const typingSentAt = useRef(0);
@@ -282,7 +283,7 @@ export default function Inbox() {
      */
     useEffect(() => {
         let stopped = false;
-        const seen = { latest: '', lastMessageId: '' };
+        const seen = { latest: '', lastMessageId: '', ai: '' };
 
         const timer = setInterval(async () => {
             if (document.hidden || stopped) return;
@@ -295,9 +296,10 @@ export default function Inbox() {
                 if (stopped) return;
 
                 // New message in the conversation that's currently open.
-                if (id && data.conversation_last_message_id
-                    && data.conversation_last_message_id !== seen.lastMessageId) {
+                const ai = `${id}|${data.conversation_ai ?? ''}`;
+                if (id && ((data.conversation_last_message_id && data.conversation_last_message_id !== seen.lastMessageId) || ai !== seen.ai)) {
                     seen.lastMessageId = data.conversation_last_message_id;
+                    seen.ai = ai;
                     const r = await axios.get(`/api/inbox/conversations/${id}/messages`);
                     if (!stopped && selectedRef.current === id) {
                         const server: Message[] = r.data.messages ?? [];
@@ -307,6 +309,7 @@ export default function Inbox() {
                             ...server,
                             ...prev.filter(m => m.id.startsWith('pending-')),
                         ]);
+                        if (r.data.conversation) setSelected(r.data.conversation);
                     }
                 }
 
@@ -379,6 +382,7 @@ export default function Inbox() {
                 attachments: attachments.length ? attachments : undefined,
             });
             setMessages(prev => prev.map(m => m.id === tempId ? res.data.message : m));
+            changeSelected(conversation.id, { ai_draft: null, ai_handover: null, ai_quiet: true });
         } catch (e: unknown) {
             const msg = axios.isAxiosError(e)
                 ? (e.response?.data as { message?: { error?: string } })?.message?.error
@@ -621,6 +625,25 @@ export default function Inbox() {
         typingStop.current = setTimeout(() => signalTyping(false), 3000);
     };
 
+    const changeSelected = (id: string, part: Partial<Conversation>) => setSelected(prev => (prev?.id === id ? { ...prev, ...part } : prev));
+
+    /** Puts a suggested text in the box, where a person reads it before sending. */
+    const fillReply = (id: string, text: string) => {
+        if (selectedRef.current !== id) return;
+        setDraft(text);
+        replyRef.current?.focus();
+    };
+
+    const openTemplates = () => {
+        const conversation = selected;
+        if (!conversation) return;
+        dialogs.open(t('inbox.templates'), <Templates c={conversation} onSent={message => {
+            dialogs.close();
+            if (selectedRef.current === conversation.id) setMessages(prev => (prev.some(m => m.id === message.id) ? prev : [...prev, message as unknown as Message]));
+            changeSelected(conversation.id, { ai_draft: null, ai_handover: null, ai_quiet: true });
+        }} />);
+    };
+
     const toggleLabel = async (label: string) => {
         if (!selected) return;
         const next = selected.labels.includes(label)
@@ -786,16 +809,6 @@ export default function Inbox() {
                                     </div>
 
                                     <div className="flex shrink-0 items-center gap-2">
-                                        {SHOW_COMING_SOON && (
-                                        <span
-                                            title={t('inbox.aiSoon')}
-                                            className="hidden h-9 items-center gap-2 rounded-full bg-muted px-3 text-sm text-muted-foreground 2xl:inline-flex"
-                                        >
-                                            <Bot className="size-4" />
-                                            <span className="font-medium">{t('inbox.aiAgent')}</span>
-                                            <SoonTag />
-                                        </span>
-                                        )}
                                         {/* The 24-hour reply window: it decides whether a free-form
                                             reply will be accepted by the platform. */}
                                         <span
@@ -881,6 +894,7 @@ export default function Inbox() {
                                                             </div>
                                                             <div className={cn('mt-1 flex items-center gap-1 px-1 text-xs text-muted-foreground', out ? 'justify-end' : 'justify-start')}>
                                                                 <span dir="ltr">{timeOf(m.created_at)}</span>
+                                                                {m.by_ai && <span>· {t('inbox.byAgent')}</span>}
                                                                 {out && (m.status === 'failed' ? (
                                                                     <span className="flex items-center gap-0.5 font-medium text-error">
                                                                         <AlertCircle className="size-3" />
@@ -916,23 +930,11 @@ export default function Inbox() {
                                     </div>
                                 )}
 
+                                <AgentBar key={`agent-${selected.id}`} c={selected} onChange={part => changeSelected(selected.id, part)} onUse={text => fillReply(selected.id, text)} />
+
                                 {/* Composer */}
                                 <div className="border-t border-border bg-card p-4">
-                                    {SHOW_COMING_SOON && (
-                                    <div className="mb-2 flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            disabled
-                                            title={t('inbox.aiSoon')}
-                                            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground opacity-60"
-                                        >
-                                            <Sparkles className="size-3.5" />
-                                            {t('inbox.aiSuggested')}
-                                        </button>
-                                        <span className="hidden min-w-0 truncate text-xs text-muted-foreground sm:inline">{t('inbox.aiDraftHint')}</span>
-                                        <SoonTag className="shrink-0" />
-                                    </div>
-                                    )}
+                                    <SuggestButton key={selected.id} c={selected} onUse={text => fillReply(selected.id, text)} />
 
                                     <div className="relative rounded-xl border border-border bg-background">
                                         {/* emoji picker — floats above the composer */}
@@ -975,6 +977,7 @@ export default function Inbox() {
                                             </div>
                                         ) : (
                                             <textarea
+                                                ref={replyRef}
                                                 dir="auto"
                                                 rows={2}
                                                 value={draft}
@@ -1060,15 +1063,11 @@ export default function Inbox() {
                                                 >
                                                     <Mic className="size-4" />
                                                 </button>
-                                                {SHOW_COMING_SOON && selected.channel === 'whatsapp' && (
-                                                    <span
-                                                        title={t('inbox.aiSoon')}
-                                                        className="inline-flex h-8 items-center gap-1.5 px-2 text-xs text-blaze-600 opacity-70"
-                                                    >
-                                                        <Clock className="size-4" />
+                                                {selected.channel === 'whatsapp' && (
+                                                    <button type="button" onClick={openTemplates} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30">
+                                                        <FileText className="size-4" />
                                                         {t('inbox.templates')}
-                                                        <SoonTag />
-                                                    </span>
+                                                    </button>
                                                 )}
                                             </div>
                                             <button
@@ -1090,6 +1089,14 @@ export default function Inbox() {
                                     <div className="fixed inset-0 z-30 bg-black/20 2xl:hidden" onClick={() => setInsightsOpen(false)} />
                                     <InsightsPanel
                                         c={selected}
+                                        ai={<AiInsights
+                                            key={selected.id}
+                                            c={selected}
+                                            lastMessageId={messages.at(-1)?.id ?? null}
+                                            onChange={part => changeSelected(selected.id, part)}
+                                            onUse={text => { fillReply(selected.id, text); if (window.innerWidth < 1536) setInsightsOpen(false); }}
+                                            onLabel={toggleLabel}
+                                        />}
                                         labels={labelSet}
                                         onToggleLabel={toggleLabel}
                                         onClose={() => setInsightsOpen(false)}

@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePage, router } from '@/lib/inertia';
 import { X } from 'lucide-react';
 import SideMenu, { BrandLogo } from './SideMenu';
+import NoticeStrip from './NoticeStrip';
 import TopMenu from './TopMenu';
 import Modal from '@components/UI/Modal';
 import Toast from '@components/UI/Toast';
@@ -118,6 +119,7 @@ export default function AppLayout({ children, mainClassName }: Props) {
             {/* ───── Main column ───── */}
             <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 <TopMenu onMenuClick={() => setDrawerOpen(true)} onStopImpersonating={stopImpersonating} />
+                <NoticeStrip />
                 <main className={cn('scrollbar-custom flex-1 overflow-y-auto bg-carbon-50 p-4 sm:p-6 lg:p-8', mainClassName)}>
                     {children}
                 </main>

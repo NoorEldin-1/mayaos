@@ -9,8 +9,8 @@ import Panel from '@components/UI/Panel';
 import Tabs from '@components/UI/Tabs';
 import { Bars, Columns, Form, Loading, Option, Row, saveCsv, Section, useApi, useRun, useWords } from './kit';
 
-const FEATURES: readonly Option[] = [
-    ['content', ['Posts and strategy', 'المحتوى والاستراتيجية']], ['ads', ['Ads', 'الإعلانات']], ['sales', ['Sales CRM', 'المبيعات']], ['hr', ['HR', 'الموارد البشرية']], ['legal', ['Legal Advisor', 'المستشار القانوني']],
+export const FEATURES: readonly Option[] = [
+    ['content', ['Posts and strategy', 'المحتوى والاستراتيجية']], ['ads', ['Ads', 'الإعلانات']], ['marketing', ['Emails and reports', 'الرسائل والتقارير']], ['inbox', ['Inbox', 'صندوق الوارد']], ['sales', ['Sales CRM', 'المبيعات']], ['hr', ['HR', 'الموارد البشرية']], ['legal', ['Legal Advisor', 'المستشار القانوني']],
     ['support', ['Customer Support', 'دعم العملاء']], ['calls', ['AI Call Center', 'مركز الاتصال']], ['website', ['Website', 'الموقع']], ['google', ['Google Scoring', 'تقييم جوجل']], ['reputation', ['Reputation', 'السمعة']],
     ['automations', ['Automations', 'الأتمتة']], ['agent', ['AI Agent', 'الوكيل الذكي']], ['other', ['Other', 'أخرى']],
 ];

@@ -8,7 +8,8 @@ import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { Back, Badge, Empty, FieldBox, inputClass, Loading, Option, patch, post, Records, Row, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from '../kit';
 import { CONTACT_STATUS, SOURCES } from '../shared';
-import { fieldErrors, messageOf } from '../messages';
+import { fieldErrors } from '../messages';
+import { ReadyPrompts } from '../ready';
 
 const STATUS: readonly Option[] = [['draft', ['Draft', 'مسودة']], ['scheduled', ['Scheduled', 'مجدولة']], ['sending', ['Sending', 'جارٍ الإرسال']], ['sent', ['Sent', 'أُرسلت']], ['stopped', ['Stopped', 'أُوقفت']]];
 const TONE: Record<string, Tone> = { draft: 'neutral', scheduled: 'info', sending: 'warn', sent: 'good', stopped: 'bad' };
@@ -105,6 +106,7 @@ function Editor({ email, campaigns, ready, onBack, onSaved }: { email: Row | nul
                 <div className="space-y-5">
                     <Panel title={tr('Write it with AI', 'اكتبها بالذكاء الاصطناعي')}>
                         <div className="space-y-3">
+                            <ReadyPrompts feature="marketing" onPick={setBrief} />
                             <textarea dir="auto" rows={3} value={brief} onChange={(e) => setBrief(e.target.value)} aria-label={tr('What is the email about?', 'عمّ تتحدث الرسالة؟')} placeholder={tr('What is the email about? For example: we open on Fridays from next week.', 'عمّ تتحدث الرسالة؟ مثال: سنعمل أيام الجمعة ابتداءً من الأسبوع القادم.')} className={cn(inputClass, 'py-2')} />
                             <Button variant="secondary" size="sm" loading={busy === 'write'} disabled={brief.trim().length < 3} onClick={write}><Sparkles size={14} />{tr('Write a draft', 'كتابة مسودة')}</Button>
                         </div>
@@ -136,7 +138,7 @@ function Editor({ email, campaigns, ready, onBack, onSaved }: { email: Row | nul
 }
 
 function Results({ id, onBack }: { id: string; onBack: () => void }) {
-    const { tr, num, label, moment, lang } = useWords();
+    const { tr, num, label, moment } = useWords();
     const { data, error, reload } = useApi<Row>(`/api/marketing/email/${id}`);
     const { busy, run } = useRun();
     const moving = ['scheduled', 'sending'].includes(data?.status);
@@ -145,7 +147,7 @@ function Results({ id, onBack }: { id: string; onBack: () => void }) {
         const timer = setInterval(reload, 5000);
         return () => clearInterval(timer);
     }, [moving, reload]);
-    if (!data) return <><Back onClick={onBack} /><Loading error={error ? messageOf(error, lang) || error : null} reload={reload} /></>;
+    if (!data) return <><Back onClick={onBack} /><Loading error={error} reload={reload} /></>;
     const { counts } = data;
     return (
         <div className="space-y-5">

@@ -10,8 +10,6 @@ import {
 import AppLayout from '@components/Layout/AppLayout';
 import PageHeader from '@components/UI/PageHeader';
 import Tabs from '@components/UI/Tabs';
-import SoonCard from '@components/UI/SoonCard';
-import { SHOW_COMING_SOON } from '@/lib/features';
 import CalendarPanel from '@components/Calendar/CalendarPanel';
 import StrategyPanel from '@components/Strategy/StrategyPanel';
 import MetaAdsManagerPanel from '@components/Ads/MetaAdsManagerPanel';
@@ -26,6 +24,11 @@ import NotificationsPanel from '@components/Notifications/NotificationsPanel';
 import { MetaIcon, TikTokIcon, LinkedInIcon, XIcon, GoogleIcon } from '@components/Layout/brandIcons';
 import { PageProps } from '@/Types';
 import { useTranslation } from '@hooks/useTranslation';
+import Campaigns from '@/modules/marketing/campaigns';
+import { Content, Timeline } from '@/modules/marketing/content';
+import Emails from '@/modules/marketing/emails';
+import Overview from '@/modules/marketing/overview';
+import Reports from '@/modules/marketing/reports';
 
 type Tab =
     | 'overview'
@@ -50,35 +53,31 @@ type IconComp = LucideIcon | ((p: { size?: number; className?: string }) => Reac
 
 // "Compose" deliberately renders the Calendar panel — the label is the product
 // name for that surface inside Marketing, the content is the existing tab's.
-// Tabs marked `soon` come from the MayaOS design and have no backend yet.
-const TABS: { key: Tab; labelKey: string; icon: IconComp; soon?: boolean }[] = [
-    { key: 'overview',      labelKey: 'mkt.tab.overview',      icon: LayoutDashboard, soon: true },
+const TABS: { key: Tab; labelKey: string; icon: IconComp }[] = [
+    { key: 'overview',      labelKey: 'mkt.tab.overview',      icon: LayoutDashboard },
     { key: 'compose',       labelKey: 'mkt.tab.compose',       icon: PenSquare },
-    { key: 'content',       labelKey: 'mkt.tab.content',       icon: LayoutList, soon: true },
-    { key: 'timeline',      labelKey: 'mkt.tab.timeline',      icon: Rss, soon: true },
+    { key: 'content',       labelKey: 'mkt.tab.content',       icon: LayoutList },
+    { key: 'timeline',      labelKey: 'mkt.tab.timeline',      icon: Rss },
     { key: 'media',         labelKey: 'app.media',             icon: ImageIcon },
-    { key: 'campaigns',     labelKey: 'mkt.tab.campaigns',     icon: Megaphone, soon: true },
+    { key: 'campaigns',     labelKey: 'mkt.tab.campaigns',     icon: Megaphone },
     { key: 'strategy',      labelKey: 'app.strategy',          icon: Target },
     { key: 'meta-ads',      labelKey: 'app.adsManager',        icon: MetaIcon },
     { key: 'tiktok-ads',    labelKey: 'app.tiktokAdsManager',  icon: TikTokIcon },
     { key: 'linkedin-ads',  labelKey: 'app.linkedinAdsManager', icon: LinkedInIcon },
     { key: 'x-ads',         labelKey: 'app.twitterAdsManager', icon: XIcon },
     { key: 'google-ads',    labelKey: 'app.googleAdsManager',  icon: GoogleIcon },
-    { key: 'email',         labelKey: 'mkt.tab.email',         icon: Mail, soon: true },
+    { key: 'email',         labelKey: 'mkt.tab.email',         icon: Mail },
     { key: 'analytics',     labelKey: 'app.analytics',         icon: BarChart3 },
     { key: 'page-insights', labelKey: 'mkt.tab.pageInsights',  icon: TrendingUp },
     { key: 'notifications', labelKey: 'notif.title',           icon: Bell },
-    { key: 'reports',       labelKey: 'mkt.tab.reports',       icon: FileText, soon: true },
+    { key: 'reports',       labelKey: 'mkt.tab.reports',       icon: FileText },
 ];
 
-// Coming-soon tabs are hidden while SHOW_COMING_SOON is off (an old #hash falls back to Compose).
-const VISIBLE_TABS = TABS.filter(t => SHOW_COMING_SOON || !t.soon);
-
-const isTab = (v: string): v is Tab => VISIBLE_TABS.some(t => t.key === v);
+const isTab = (v: string): v is Tab => TABS.some(t => t.key === v);
 
 const readTabFromHash = (): Tab => {
     if (typeof window === 'undefined') return 'compose';
-    const raw = window.location.hash.replace('#', '');
+    const raw = window.location.hash.slice(1).split('?')[0];
     return isTab(raw) ? raw : 'compose';
 };
 
@@ -111,23 +110,12 @@ export default function Marketing() {
             .catch(() => { /* badge is optional */ });
     }, [userId, tab === 'notifications']);
 
-    const tabs = VISIBLE_TABS.map(({ key, labelKey, icon: Icon, soon }) => ({
+    const tabs = TABS.map(({ key, labelKey, icon: Icon }) => ({
         key,
         count: key === 'notifications' ? unread : undefined,
         icon: <Icon size={16} />,
-        label: (
-            <span className="inline-flex items-center gap-1.5">
-                {t(labelKey)}
-                {soon && (
-                    <span className="rounded-full border border-carbon-200 px-1.5 py-px font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-carbon-400">
-                        {t('shell.soon')}
-                    </span>
-                )}
-            </span>
-        ),
+        label: t(labelKey),
     }));
-
-    const active = VISIBLE_TABS.find(x => x.key === tab)!;
 
     return (
         <AppLayout>
@@ -157,9 +145,12 @@ export default function Marketing() {
 
             <div key={tab} className="animate-in fade-in-0 duration-200">
 
-            {active.soon && (
-                <SoonCard icon={active.icon as LucideIcon} title={t(active.labelKey)} body={t(`mkt.soon.${tab}`)} />
-            )}
+            {tab === 'overview'      && <Overview />}
+            {tab === 'content'       && <Content />}
+            {tab === 'timeline'      && <Timeline />}
+            {tab === 'campaigns'     && <Campaigns />}
+            {tab === 'email'         && <Emails />}
+            {tab === 'reports'       && <Reports />}
             {tab === 'compose'       && <CalendarPanel />}
             {tab === 'strategy'      && <StrategyPanel />}
             {tab === 'meta-ads'      && <MetaAdsManagerPanel />}

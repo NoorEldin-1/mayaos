@@ -3,8 +3,6 @@
  * Labels are translation keys. Every target is a real route of this app.
  */
 
-import { SHOW_COMING_SOON } from '@/lib/features';
-
 export interface SiteLink {
     labelKey: string;
     href:     string;
@@ -21,7 +19,7 @@ export const NAV_LINKS: SiteLink[] = [
     { labelKey: 'nav.pricing',      href: '/pricing' },
 ];
 
-const ALL_NAV_GROUPS: SiteGroup[] = [
+export const NAV_GROUPS: SiteGroup[] = [
     {
         labelKey: 'kha.footer.company',
         items: [
@@ -56,7 +54,7 @@ const ALL_NAV_GROUPS: SiteGroup[] = [
     },
 ];
 
-const ALL_FOOTER_COLUMNS: SiteGroup[] = [
+export const FOOTER_COLUMNS: SiteGroup[] = [
     {
         labelKey: 'kha.footer.product',
         items: [
@@ -97,15 +95,3 @@ const ALL_FOOTER_COLUMNS: SiteGroup[] = [
         ],
     },
 ];
-
-/** Pages that only say "Coming soon" yet (routes/web.php → landing.soon): hidden while SHOW_COMING_SOON is off. */
-const SOON_PAGES = ['/customers', '/status', '/security', '/dpa'];
-
-const withoutSoon = (groups: SiteGroup[]): SiteGroup[] => SHOW_COMING_SOON
-    ? groups
-    : groups
-        .map(g => ({ ...g, items: g.items.filter(i => !SOON_PAGES.includes(i.href)) }))
-        .filter(g => g.items.length > 0);
-
-export const NAV_GROUPS: SiteGroup[] = withoutSoon(ALL_NAV_GROUPS);
-export const FOOTER_COLUMNS: SiteGroup[] = withoutSoon(ALL_FOOTER_COLUMNS);

@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-    ArrowRight, Bot, Camera, Clock, Inbox as InboxIcon, Link2, Meh, MessageCircle, MessageSquare,
-    PenSquare, RefreshCw, Search, SlidersHorizontal, Sparkles, Tag, X, type LucideIcon,
-} from 'lucide-react';
+import { Camera, Clock, Inbox as InboxIcon, Link2, MessageCircle, MessageSquare, PenSquare, RefreshCw, Search, SlidersHorizontal, Tag, X, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { SHOW_COMING_SOON } from '@/lib/features';
 import { useTranslation } from '@hooks/useTranslation';
+import { AgentButton, type Insights } from './ai';
 
 /*
  * Building blocks of the MayaOS omnichannel inbox (channel rail, conversation
- * list, insights panel), wired to this app's real inbox API. Controls in the
- * design that have no backend here (AI Agent, AI insights) are shown as
- * "Soon" instead of showing made-up data.
+ * list, insights panel), wired to this app's real inbox API.
  */
 
 /* ------------------------------------------------------------------ types */
@@ -41,6 +36,11 @@ export interface Conversation {
     last_message_preview: string | null;
     window_open: boolean;
     last_inbound_at: string | null;
+    ai_paused: boolean;
+    ai_quiet: boolean;
+    ai_handover: string | null;
+    ai_draft: string | null;
+    insights: Insights | null;
 }
 
 export type InboxFilter = 'all' | 'unread' | 'active';
@@ -99,15 +99,6 @@ export function useDismiss(open: boolean, close: () => void) {
 }
 
 /* ------------------------------------------------------------- primitives */
-
-export function SoonTag({ className }: { className?: string }) {
-    const { t } = useTranslation();
-    return (
-        <span className={cn('rounded-full border border-carbon-200 px-1.5 py-px font-mono text-[9px] font-semibold uppercase tracking-[0.5px] text-carbon-400', className)}>
-            {t('shell.soon')}
-        </span>
-    );
-}
 
 /** Contact avatar: the platform photo when there is one, else the initial. */
 export function ContactAvatar({ name, avatar, className }: { name: string; avatar: string | null; className?: string }) {
@@ -180,41 +171,6 @@ function RailButton({ label, title, active, unread, tint, dim, onClick, children
     );
 }
 
-/** The AI Agent switch from the design — no backend yet, so it explains itself as "Soon". */
-function AiAgentSoon() {
-    const { t } = useTranslation();
-    const [open, setOpen] = useState(false);
-    const ref = useDismiss(open, () => setOpen(false));
-    return (
-        <div ref={ref} className="relative w-full">
-            <button
-                type="button"
-                onClick={() => setOpen(v => !v)}
-                aria-expanded={open}
-                aria-label={`${t('inbox.aiAgent')} — ${t('shell.soon')}`}
-                className="group relative flex w-full flex-col items-center gap-1 rounded-lg py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
-            >
-                <span className="relative flex size-11 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <Bot className="size-5" />
-                </span>
-                <span className="text-xs leading-none text-muted-foreground">{t('inbox.aiAgent')}</span>
-                <SoonTag className="px-1 text-[8px]" />
-            </button>
-            {open && (
-                <div className="absolute bottom-0 start-full z-30 ms-2 w-72 rounded-xl border border-border bg-card p-4 shadow-modal">
-                    <div className="mb-1 flex items-center gap-2">
-                        <Bot className="size-4 text-primary" />
-                        <span className="text-sm font-medium">{t('inbox.aiAgent')}</span>
-                        <SoonTag className="ms-auto" />
-                    </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">{t('inbox.aiAgentDesc')}</p>
-                    <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">{t('inbox.aiSoon')}</p>
-                </div>
-            )}
-        </div>
-    );
-}
-
 export function ChannelRail({ accounts, active, onSelect }: {
     accounts: Account[];
     active: string;
@@ -253,12 +209,10 @@ export function ChannelRail({ accounts, active, onSelect }: {
                 );
             })}
 
-            {SHOW_COMING_SOON && (
-                <div className="mt-auto flex w-full flex-col items-center pt-2">
-                    <div className="mb-2 h-px w-8 bg-border" />
-                    <AiAgentSoon />
-                </div>
-            )}
+            <div className="mt-auto flex w-full flex-col items-center pt-2">
+                <div className="mb-2 h-px w-8 bg-border" />
+                <AgentButton />
+            </div>
         </div>
     );
 }
@@ -513,8 +467,9 @@ function DetailRow({ icon: Icon, label, children }: { icon: LucideIcon; label: s
     );
 }
 
-export function InsightsPanel({ c, labels, onToggleLabel, onClose }: {
+export function InsightsPanel({ c, ai, labels, onToggleLabel, onClose }: {
     c: Conversation;
+    ai: ReactNode;
     labels: string[];
     onToggleLabel: (label: string) => void;
     onClose: () => void;
@@ -548,47 +503,9 @@ export function InsightsPanel({ c, labels, onToggleLabel, onClose }: {
 
             <div className="h-px shrink-0 bg-border" />
 
-            {/* AI insights — designed, not built yet */}
-            {SHOW_COMING_SOON && (<>
-            <div className="p-5">
-                <div className="mb-3 flex items-center gap-2">
-                    <Sparkles className="size-4 text-primary" />
-                    <h3 className="text-sm">{t('inbox.aiInsights')}</h3>
-                    <SoonTag className="ms-auto" />
-                </div>
-                <div className="space-y-4">
-                    <div className="rounded-xl border border-border p-3">
-                        <div className="mb-1 text-xs text-muted-foreground">{t('inbox.sentiment')}</div>
-                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                            <Meh className="size-4" />
-                            <span>{t('inbox.notAnalyzed')}</span>
-                        </div>
-                    </div>
-                    <div className="rounded-xl border border-border p-3">
-                        <div className="mb-1 text-xs text-muted-foreground">{t('inbox.summary')}</div>
-                        <p className="text-sm text-muted-foreground">{t('inbox.noSummary')}</p>
-                    </div>
-                    <div className="rounded-xl border border-primary/30 bg-secondary/40 p-3">
-                        <div className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <Sparkles className="size-3.5 text-primary" />
-                            {t('inbox.suggestedReply')}
-                        </div>
-                        <p className="text-sm text-muted-foreground">{t('inbox.suggestedPrompt')}</p>
-                        <button
-                            type="button"
-                            disabled
-                            title={t('inbox.aiSoon')}
-                            className="mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-brand-gradient px-3 text-sm font-medium text-white opacity-50"
-                        >
-                            {t('inbox.generateReply')}
-                            <ArrowRight className="size-3.5 rtl:-scale-x-100" />
-                        </button>
-                    </div>
-                </div>
-            </div>
+            {ai}
 
             <div className="h-px shrink-0 bg-border" />
-            </>)}
 
             {/* Details — all real */}
             <div className="p-5 pb-24">

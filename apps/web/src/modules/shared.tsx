@@ -27,6 +27,7 @@ export const CONTACT_FIELDS: Field[] = [
     { name: 'status', label: ['Status', 'الحالة'], type: 'select', options: CONTACT_STATUS, half: true },
     { name: 'source', label: ['Source', 'المصدر'], type: 'select', options: SOURCES, half: true },
     { name: 'follow_up_on', label: ['Follow up on', 'موعد المتابعة'], type: 'date', hint: ['They appear in Follow-up on that day.', 'يظهر في تبويب المتابعة في ذلك اليوم.'] },
+    { name: 'campaign_id', label: ['Came through campaign', 'جاء من حملة'], type: 'ref', from: 'campaigns' },
     { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea' },
 ];
 
@@ -36,5 +37,5 @@ export const ENTITIES: Record<string, Words> = {
     employees: ['employee', 'موظف'], leaves: ['leave', 'إجازة'], jobs: ['job', 'وظيفة'], candidates: ['candidate', 'مرشح'], products: ['product', 'منتج'],
     warehouses: ['warehouse', 'مستودع'], orders: ['order', 'طلب'], invoices: ['invoice', 'فاتورة'], expenses: ['expense', 'مصروف'], bank: ['bank line', 'حركة بنكية'],
     documents: ['document', 'مستند'], tickets: ['ticket', 'تذكرة'], articles: ['article', 'مقال'], calls: ['call', 'مكالمة'], reviews: ['review', 'رأي'],
-    pages: ['page', 'صفحة'], automations: ['automation', 'أتمتة'], quotes: ['quote', 'عرض سعر'], recurring: ['repeating item', 'بند متكرر'], budgets: ['budget', 'ميزانية'], suppliers: ['supplier', 'مورد'], purchases: ['purchase', 'أمر شراء'], projects: ['project', 'مشروع'], comments: ['comment', 'تعليق'], papers: ['paper', 'وثيقة'], appraisals: ['review', 'تقييم'], appointments: ['appointment', 'موعد'], competitors: ['competitor', 'منافس'], macros: ['ready reply', 'رد جاهز'], templates: ['template', 'نموذج'], obligations: ['date', 'موعد'],
+    pages: ['page', 'صفحة'], automations: ['automation', 'أتمتة'], quotes: ['quote', 'عرض سعر'], recurring: ['repeating item', 'بند متكرر'], budgets: ['budget', 'ميزانية'], suppliers: ['supplier', 'مورد'], purchases: ['purchase', 'أمر شراء'], projects: ['project', 'مشروع'], comments: ['comment', 'تعليق'], papers: ['paper', 'وثيقة'], appraisals: ['review', 'تقييم'], appointments: ['appointment', 'موعد'], competitors: ['competitor', 'منافس'], macros: ['ready reply', 'رد جاهز'], templates: ['template', 'نموذج'], campaigns: ['campaign', 'حملة'], emails: ['email', 'رسالة بريدية'], optouts: ['unsubscribed address', 'بريد ألغى الاشتراك'], reports: ['report', 'تقرير'], obligations: ['date', 'موعد'],
 };

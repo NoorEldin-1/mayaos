@@ -5,6 +5,7 @@ import Button from '@components/UI/Button';
 import { Integration } from '@/Types';
 import { useToastStore } from '@stores/useToastStore';
 import { useTranslation } from '@hooks/useTranslation';
+import { WritePost } from '@/modules/ready';
 import axios from 'axios';
 import clsx from 'clsx';
 import dayjs from 'dayjs';
@@ -232,6 +233,8 @@ export default function ComposerModal({ integrations, selectedDate, onClose, onS
                     </Link>
                 </div>
             )}
+
+            <WritePost platform={selectedInt?.identifier} onWrite={setContent} />
 
             {/* Editor */}
             <PostEditor
