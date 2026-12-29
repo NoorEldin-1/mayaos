@@ -99,7 +99,7 @@ function Stock({ levels, reload }: { levels: Row[]; reload: () => void }) {
     return (
         <div className="space-y-5">
             {admin && <div className="flex justify-end"><Button onClick={move}><PackagePlus size={16} />{tr('Stock in or out', 'حركة مخزون')}</Button></div>}
-            <Panel title={tr('On hand', 'المتاح الآن')} bodyClassName="overflow-x-auto">
+            <Panel title={tr('On hand', 'المتاح الآن')} bodyClassName="relative overflow-x-auto">
                 <table className="w-full text-body-sm">
                     <thead><tr className="border-b border-carbon-100 text-xs text-carbon-500">
                         <th scope="col" className="px-5 py-3 text-start font-medium">{tr('Product', 'المنتج')}</th>

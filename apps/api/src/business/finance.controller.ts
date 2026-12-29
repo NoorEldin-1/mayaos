@@ -105,7 +105,7 @@ export class FinanceController {
     const column = (pattern: RegExp) => rows[0].findIndex((c) => pattern.test(c));
     const hasHeader = !rows[0].some((c) => parseDay(c));
     const at = hasHeader
-      ? { date: column(/date|تاريخ/i), text: column(/desc|detail|narr|memo|وصف|بيان|تفاصيل/i), amount: column(/amount|value|مبلغ|قيمة/i), debit: column(/debit|withdraw|مدين|سحب/i), credit: column(/credit|deposit|دائن|إيداع|ايداع/i) }
+      ? { date: column(/date|تاريخ/i), text: column(/desc|detail|narr|memo|text|note|وصف|بيان|تفاصيل/i), amount: column(/amount|value|مبلغ|قيمة/i), debit: column(/debit|withdraw|مدين|سحب/i), credit: column(/credit|deposit|دائن|إيداع|ايداع/i) }
       : { date: 0, text: 1, amount: 2, debit: -1, credit: -1 };
     if (at.date < 0 || (at.amount < 0 && at.debit < 0 && at.credit < 0)) throw invalid({ csv: "The first line needs a date column and an amount column." });
     const seen = new Map<string, number>();

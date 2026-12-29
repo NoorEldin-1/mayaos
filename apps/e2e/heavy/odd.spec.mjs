@@ -145,8 +145,8 @@ test("strange numbers", async ({ open }) => {
 
   await go(page, "/products");
   await button(page, "Add a product").first().click();
-  await submit(page, { Name: "Half a warning", "Warn when stock reaches": "2.5" }, { error: "Write a whole number." });
-  await submit(page, { "Warn when stock reaches": "", Price: "0.005" });
+  await submit(page, { Name: "Half a warning", Price: "0.005", "Warn when stock reaches": "2.5" }, { error: "Write a whole number." });
+  await submit(page, { "Warn when stock reaches": "" });
   await expect(row(page, "Half a warning")).toContainText("EGP 0.01");
 });
 
@@ -162,7 +162,7 @@ test("strange dates", async ({ open }) => {
   expect(refused).toEqual([422]);
 
   await go(page, "/time");
-  await button(page, "Add time by hand").click();
+  await button(page, "Add by hand").click();
   await submit(page, { "What did you work on?": "Backwards", From: `${day()}T10:00`, To: `${day()}T09:00` }, { error: "The end must be after the start." });
   await submit(page, { To: `${day(3)}T09:00` }, { error: "24 hours" });
   await submit(page, { From: "0026-01-01T10:00", To: "0026-01-01T11:00" }, { error: "The time is not valid." });
@@ -391,7 +391,7 @@ test("visitors: too many requests, a call that is cut, pressed twice and talked 
   await go(page, "/support");
   const { slug } = await api(page, "PUT", "/api/business-settings", { help_enabled: true, call_enabled: true });
   // An address of its own, so that its limits are not shared with the other tests.
-  const visitor = await open(null, { extraHTTPHeaders: { "X-Forwarded-For": "203.0.113.77" } });
+  const visitor = await open(null, { ip: "203.0.113.77" });
   visitor.allowed.add(422).add(429);
   for (let i = 1; i <= 6; i++) {
     await visitor.goto(`/help/${slug}`);

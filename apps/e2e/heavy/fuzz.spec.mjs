@@ -162,7 +162,7 @@ test("public pages: wrong data from strangers", async ({ open }) => {
   const page = await open("fuzz");
   await go(page, "/support");
   const { slug } = await api(page, "PUT", "/api/business-settings", { help_enabled: true, call_enabled: true });
-  const visitor = await open(null, { extraHTTPHeaders: { "X-Forwarded-For": "203.0.113.88" } });
+  const visitor = await open(null, { ip: "203.0.113.88" });
   for (const s of [...REFUSALS, 401, 419]) visitor.allowed.add(s);
   await visitor.goto(`/help/${slug}`);
   await expect(visitor.getByRole("heading", { level: 1 })).toBeVisible();

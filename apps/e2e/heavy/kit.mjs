@@ -27,7 +27,7 @@ export const test = base.extend({
       await context.addInitScript((l) => location.protocol === "http:" && localStorage.setItem("kha.lang", l), lang);
       return context;
     };
-    await use(async (who, { lang = "en", ...options } = {}) => {
+    await use(async (who, { lang = "en", ip, ...options } = {}) => {
       const file = `.auth/${who}.json`;
       if (who && !existsSync(file)) {
         mkdirSync(".auth", { recursive: true });
@@ -42,6 +42,8 @@ export const test = base.extend({
         await context.close();
       }
       const context = await start({ ...options, ...(who ? { storageState: file } : {}) }, lang);
+      // A visitor from an address of their own does not share the limits of the others.
+      if (ip) await context.route(`${BASE}/**`, (route) => route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": ip } }));
       const page = await context.newPage();
       watch(page, problems);
       return page;

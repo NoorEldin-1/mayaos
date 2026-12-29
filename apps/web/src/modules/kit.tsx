@@ -238,7 +238,7 @@ export function Columns({ rows, series, format, title }: { rows: { name: string;
             </div>
             <details className="mt-3 text-body-sm">
                 <summary className="cursor-pointer text-xs font-medium text-carbon-500 hover:text-carbon-900">{tr('Show as a table', 'عرض كجدول')}</summary>
-                <div className="mt-2 max-h-64 overflow-auto">
+                <div className="relative mt-2 max-h-64 overflow-auto">
                     <table className="w-full text-start tabular-nums">
                         <caption className="sr-only">{title}</caption>
                         <thead><tr className="text-xs text-carbon-500"><td />{series.map((s) => <th key={s} scope="col" className="py-1 text-end font-medium">{s}</th>)}</tr></thead>
@@ -514,7 +514,8 @@ export function Records({ resource, columns, fields, add, empty, filters = [], q
         const wait = setTimeout(() => { setQ(typed.trim()); setPage(1); }, 300);
         return () => clearTimeout(wait);
     }, [typed, q]);
-    const params = [new URLSearchParams({ ...(q ? { q } : {}), ...Object.fromEntries(Object.entries(picked).filter(([, v]) => v)) }).toString(), query].filter(Boolean).join('&');
+    const paramsFor = (words: string) => [new URLSearchParams({ ...(words ? { q: words } : {}), ...Object.fromEntries(Object.entries(picked).filter(([, v]) => v)) }).toString(), query].filter(Boolean).join('&');
+    const params = paramsFor(q);
     const url = `/api/records/${resource}`;
     const { data, error, reload } = useApi<Row>(`${url}?page=${page}&${params}`);
     // The last row of the last page was deleted: go back to a page that has rows.
@@ -560,7 +561,7 @@ export function Records({ resource, columns, fields, add, empty, filters = [], q
                     </select>
                 ))}
                 {fields.length > 0 && rows.length > 0 && (
-                    <Button variant="secondary" loading={busy === 'csv'} aria-label={tr('Export as CSV', 'تصدير CSV')} title={tr('Export as CSV', 'تصدير CSV')} className="px-3" onClick={() => void run('csv', () => exportCsv(resource, params, fields.filter((f) => f.type !== 'custom'), fields.filter((f) => f.type !== 'custom').map((f) => say(f.label))))}>
+                    <Button variant="secondary" loading={busy === 'csv'} aria-label={tr('Export as CSV', 'تصدير CSV')} title={tr('Export as CSV', 'تصدير CSV')} className="px-3" onClick={() => void run('csv', () => exportCsv(resource, paramsFor(typed.trim()), fields.filter((f) => f.type !== 'custom'), fields.filter((f) => f.type !== 'custom').map((f) => say(f.label))))}>
                         <Download size={16} />
                     </Button>
                 )}
@@ -572,7 +573,7 @@ export function Records({ resource, columns, fields, add, empty, filters = [], q
                 <Empty text={narrowed ? tr('Nothing matches your search.', 'لا توجد نتائج مطابقة.') : say(empty)} action={!narrowed && addButton} />
             ) : (
                 <>
-                    <div className="hidden overflow-x-auto rounded-2xl border border-carbon-200 bg-card md:block">
+                    <div className="relative hidden overflow-x-auto rounded-2xl border border-carbon-200 bg-card md:block">
                         <table className="w-full text-body-sm">
                             <thead>
                                 <tr className="border-b border-carbon-100 text-xs text-carbon-500">
@@ -583,7 +584,7 @@ export function Records({ resource, columns, fields, add, empty, filters = [], q
                             <tbody>
                                 {rows.map((row) => (
                                     <tr key={row.id} className="border-b border-carbon-100 last:border-0 hover:bg-carbon-50">
-                                        {columns.map((c, i) => <td key={c.key} className={cn('px-4 py-3 text-carbon-600', i === 0 && 'max-w-xs', c.end && 'text-end tabular-nums')}>{i === 0 ? title(row) : cell(c, row)}</td>)}
+                                        {columns.map((c, i) => <td key={c.key} className={cn('px-4 py-3 text-carbon-600', i === 0 && 'max-w-xs', c.end && 'text-end tabular-nums')}>{i === 0 ? title(row) : <div className={cn('max-w-xs break-words', c.end && 'ms-auto')}>{cell(c, row)}</div>}</td>)}
                                         <td className="px-2 py-2">{buttons(row)}</td>
                                     </tr>
                                 ))}

@@ -56,6 +56,7 @@ test("calls: turn on, greeting, a visitor asks and leaves a number, then a lead"
   await button(page, "Omar").click();
   await expect(panel(page, "What was said")).toContainText("How much is the latte?");
   await page.getByRole("link", { name: "Open contacts" }).click();
+  await expect(button(page, "Add a contact").first()).toBeVisible();
   await expect(row(page, "Omar")).toContainText("+201005556666");
   await go(page, "/support");
   // One from the caller who wanted a person, one from the broken machine.
@@ -131,7 +132,7 @@ test("pages: write, edit everything, publish, a visitor becomes a lead, take dow
   await page.getByLabel("Contact form (answers become leads in Sales)").uncheck();
   await button(page, "Save").click();
   await visitor.reload();
-  await expect(visitor.getByText("Web Coffee").first()).toBeVisible();
+  await expect(visitor.getByRole("heading", { name: "Web Coffee" })).toBeVisible();
   await expect(button(visitor, "Send")).toHaveCount(0);
   await button(page, "Take it down").click();
   await expect(button(page, "Publish")).toBeVisible();

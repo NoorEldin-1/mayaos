@@ -90,7 +90,7 @@ function Invoice({ row, onBack }: { row: Row; onBack: () => void }) {
                             <dt className="text-carbon-500">{tr('Status', 'الحالة')}</dt><dd>{label(STATUS, row.status)}</dd>
                         </dl>
                     </header>
-                    <div className="mt-8 overflow-x-auto">
+                    <div className="relative mt-8 overflow-x-auto">
                         <table className="w-full text-body-sm">
                             <thead><tr className="border-b border-carbon-200 text-xs text-carbon-500"><th className="py-2 text-start font-medium">{tr('Description', 'الوصف')}</th><th className="e px-2 py-2 text-end font-medium">{tr('Qty', 'الكمية')}</th><th className="e px-2 py-2 text-end font-medium">{tr('Price', 'السعر')}</th><th className="e py-2 text-end font-medium">{tr('Total', 'الإجمالي')}</th></tr></thead>
                             <tbody>

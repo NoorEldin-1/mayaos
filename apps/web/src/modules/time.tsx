@@ -150,7 +150,7 @@ function Shifts() {
                 <Button variant="secondary" className="px-3" aria-label={tr('Next week', 'الأسبوع التالي')} onClick={() => setFrom(plus(from, 7))}><ChevronRight size={16} className="rtl:-scale-x-100" /></Button>
                 {admin && <Button className="ms-auto" onClick={() => edit()}><Plus size={16} />{tr('Add a shift', 'إضافة وردية')}</Button>}
             </div>
-            <div className="overflow-x-auto rounded-2xl border border-carbon-200 bg-card">
+            <div className="relative overflow-x-auto rounded-2xl border border-carbon-200 bg-card">
                 <table className="w-full min-w-[760px] table-fixed text-xs">
                     <thead><tr className="border-b border-carbon-100 text-carbon-500"><th scope="col" className="w-36 px-3 py-3 text-start font-medium">{tr('Employee', 'الموظف')}</th>{days.map((d) => <th key={d} scope="col" className={cn('px-1 py-3 text-center font-medium', d === isoToday() && 'font-bold text-carbon-900')}>{weekday(d)}</th>)}</tr></thead>
                     <tbody>

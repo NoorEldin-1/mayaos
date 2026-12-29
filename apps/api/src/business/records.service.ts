@@ -9,6 +9,7 @@ import { Actor, hasRole } from "./support";
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const table = (db: unknown, model: string) => (db as Record<string, any>)[model]; // eslint-disable-line @typescript-eslint/no-explicit-any
 
+const SWITCHES = ["active", "published", "replied"];
 const NUMBERED = ["orders", "finance_invoices", "support_tickets"];
 
 /** Listing, reading and changing the rows of every business section, always inside one workspace. */
@@ -21,7 +22,9 @@ export class RecordsService {
     const where: Row = { organization_id: me.org.id };
     for (const f of r.filters ?? []) {
       const value = query[f];
-      if (typeof value === "string" && value) where[f] = value === "true" ? true : value === "false" ? false : value;
+      if (typeof value !== "string" || !value) continue;
+      if (!SWITCHES.includes(f)) where[f] = value;
+      else if (["true", "false"].includes(value)) where[f] = value === "true";
     }
     const q = typeof query.q === "string" ? cut(query.q.trim(), 100) : "";
     if (q) where.OR = [...r.search.map((f) => ({ [f]: { contains: literal(q), mode: "insensitive" } })), ...(NUMBERED.includes(r.model) && /^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : [])];
