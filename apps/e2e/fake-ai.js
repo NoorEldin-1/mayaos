@@ -6,6 +6,12 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
+  ["Score this sales lead", (_d, raw) => ({ score: /Source: referral/.test(raw) ? 85 : 45, reasoning: "Came with a clear need", next_steps: ["Call them today"] })],
+  ["Write one sales outreach message", (_d, raw) => ({ subject: "A quick hello", message: `Hello ${/Customer: (.*?) Product:/.exec(raw)?.[1]}, shall we talk?` })],
+  ["Write a note of one or two sentences for the team", () => "They care about the price. Stress what is included."],
+  ["Draft a sales proposal", (_d, raw) => ({ proposal_text: `Our offer for ${/Product: (.*?) Needs:/s.exec(raw)?.[1]}`, price_suggestion: 900, line_items: [{ description: "Weekly beans", quantity: 10, unit_price: 90 }] })],
+  ["Score how likely it is to win this deal", () => ({ win_probability: 0.72, confidence: 0.8, recommended_action: "Send the proposal this week", risk_factors: ["No date yet"], score_breakdown: [], reasoning: "Active" })],
+  ["Read these numbers of a sales pipeline", (d) => ({ summary: `You have ${d.open_deals} open deals`, insights: ["Hot leads wait"], recommendations: ["Call the hot leads first"] })],
   ["You coach a salesperson", (d) => ({ next_step: `Call about ${d.deal.title}`, why: `The deal is at ${d.deal.stage}`, message: `Hello ${d.contact?.name ?? "there"}, shall we talk tomorrow?` })],
   ["Write a job description", (d) => `We are looking for a ${d.title}. Notes: ${d.notes ?? "none"}`],
   ["compare a CV with a job", (d) => ({ score: 82, summary: `Fits ${d.job.title}`, strengths: ["Five years in shops"], gaps: ["No stock experience"], questions: ["How do you handle a long queue?"] })],

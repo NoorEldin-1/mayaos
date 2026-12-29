@@ -138,8 +138,8 @@ test("forecast: numbers follow the deals", async ({ open }) => {
   await expect(kpi(page, "Open deals")).toContainText("1 deals");
   await expect(kpi(page, "Won this month")).toContainText("EGP 8,000.5");
   await expect(kpi(page, "Win rate")).toContainText("50%");
-  // A qualified deal counts for 30% of its value.
-  await expect(panel(page, "Expected income by month")).toContainText("EGP 4,500");
+  // A qualified deal counts for 40% of its value.
+  await expect(panel(page, "Expected income by month")).toContainText("EGP 6,000");
   await page.getByRole("tab", { name: "Pipeline" }).click();
   await page.getByLabel("Stage of Office coffee").selectOption({ label: "Negotiation" });
   await expect(stage(page, "Negotiation")).toContainText("Office coffee");

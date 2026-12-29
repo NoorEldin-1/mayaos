@@ -37,6 +37,10 @@ export interface Resource {
   /** Only these rows are listed, unless a filter asks for others. */
   scope?: Row;
   order?: object[];
+  /** Named parts of a list, for example "closed=true". */
+  parts?: Record<string, Row>;
+  /** Other orders a list may be asked for, by name. */
+  orders?: Record<string, object[]>;
   read?: Role;
   write?: Role;
   /** Field to table; "member" is a person of the workspace. */
@@ -162,7 +166,7 @@ export const RESOURCES: Record<string, Resource> = {
     },
   },
   deals: {
-    model: "crm_deals", label: "title", search: ["title", "notes"], filters: ["stage", "owner_id", "contact_id", "origin"], scope: PIPELINE, refs: { contact_id: "crm_contacts", owner_id: "member" },
+    model: "crm_deals", label: "title", search: ["title", "notes"], filters: ["stage", "owner_id", "contact_id", "origin"], scope: PIPELINE, parts: { closed: { closed_at: { not: null } } }, refs: { contact_id: "crm_contacts", owner_id: "member" },
     schema: z.object({
       title: text(), contact_id: id.nullish(), value: amount.optional(), stage: z.enum(STAGES).optional(), needs: maybe(5000), budget: amount.nullish(),
       expected_close: day.nullish(), owner_id: id.nullish(), notes: maybe(5000), lost_reason: z.enum(LOST_REASONS).nullish(),
@@ -566,7 +570,7 @@ export const RESOURCES: Record<string, Resource> = {
 /** The same people as contacts, seen as possible buyers. They change through the actions of the section. */
 RESOURCES.leads = {
   ...RESOURCES.contacts, scope: { lead_status: { not: null } }, filters: ["lead_status", "source", "classification"], closed: ["create", "update", "delete"],
-  order: [{ score: { sort: "desc", nulls: "last" } }, { created_at: "desc" }],
+  order: [{ score: { sort: "desc", nulls: "last" } }, { created_at: "desc" }], orders: { low: [{ score: { sort: "asc", nulls: "first" } }, { created_at: "desc" }] },
 };
 /** What the AI drafted, version after version. */
 RESOURCES.proposals = {

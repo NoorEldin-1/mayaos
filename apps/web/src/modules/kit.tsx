@@ -446,9 +446,9 @@ export function useDialogs() {
             open(title, <Form {...props} onCancel={close} onDone={(r) => { close(); props.onDone?.(r); }} />),
         confirm: (title: string, text: string, action: string, work: () => Promise<unknown>, onDone: () => void) =>
             open(title, <Confirm text={text} action={action} work={work} onDone={onDone} />),
-        remove: (url: string, label: string, onDone: () => void) => {
+        remove: (what: string | (() => Promise<unknown>), label: string, onDone: () => void) => {
             const name = label || tr('this item', 'هذا العنصر');
-            open(tr('Delete', 'حذف'), <Confirm text={tr(`Delete “${name}”? This cannot be undone.`, `هل تريد حذف «${name}»؟ لا يمكن التراجع عن ذلك.`)} action={tr('Delete', 'حذف')} work={() => axios.delete(url)} onDone={onDone} />);
+            open(tr('Delete', 'حذف'), <Confirm text={tr(`Delete “${name}”? This cannot be undone.`, `هل تريد حذف «${name}»؟ لا يمكن التراجع عن ذلك.`)} action={tr('Delete', 'حذف')} work={() => (typeof what === 'string' ? axios.delete(what) : what())} onDone={onDone} />);
         },
     };
 }
@@ -477,6 +477,11 @@ interface ListProps {
     query?: string;
     defaults?: Row;
     write?: boolean;
+    /** Other ways to add, change and delete, for lists that do it through an action. */
+    save?: (body: Row, row?: Row) => Promise<unknown>;
+    remove?: (row: Row) => Promise<unknown>;
+    /** Asked only for a new row. */
+    addFields?: Field[];
     canEdit?: (row: Row) => boolean;
     canDelete?: (row: Row) => boolean;
     onOpen?: (row: Row) => void;
@@ -513,7 +518,7 @@ export function saveCsv(name: string, lines: unknown[][]): void {
 }
 
 /** Search, filters, add, change, delete, export: a table on wide screens and cards on phones. */
-export function Records({ resource, base = '/api/records', columns, fields, add, empty, filters = [], query = '', defaults, write = true, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged }: ListProps) {
+export function Records({ resource, base = '/api/records', columns, fields, add, empty, filters = [], query = '', defaults, write = true, save, remove, addFields, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged }: ListProps) {
     const { tr, say, isRtl } = useWords();
     const dialogs = useDialogs();
     const { busy, run } = useRun();
@@ -537,8 +542,8 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
     const name = (row: Row) => String(row.name ?? row.title ?? row.subject ?? row.company ?? (row.number ? `#${row.number}` : (row.category ?? row.author ?? row.caller_name ?? row.phone ?? '')));
     const edit = (row?: Row) =>
         dialogs.form(row ? tr('Edit', 'تعديل') : say(add ?? ['Add', 'إضافة']), {
-            fields, initial: row ?? defaults, keepEmpty: Boolean(row),
-            save: (body) => (row ? patch(`${url}/${row.id}`, body) : post(url, { ...defaults, ...body })),
+            fields: row ? fields : (addFields ?? fields), initial: row ?? defaults, keepEmpty: Boolean(row),
+            save: (body) => (save ? save(body, row) : row ? patch(`${url}/${row.id}`, body) : post(url, { ...defaults, ...body })),
             onDone: changed,
         });
     const open = (row: Row) => (onOpen ? onOpen(row) : write && fields.length && canEdit(row) ? edit(row) : undefined);
@@ -552,7 +557,7 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
         <div className="flex flex-wrap items-center justify-end gap-1">
             {actions?.(row, changed)}
             {write && fields.length > 0 && onOpen && canEdit(row) && <Button variant="ghost" size="sm" className="px-2" aria-label={`${tr('Edit', 'تعديل')} ${name(row)}`} onClick={() => edit(row)}><Pencil size={15} /></Button>}
-            {write && canDelete(row) && <Button variant="ghost" size="sm" className="px-2" aria-label={`${tr('Delete', 'حذف')} ${name(row)}`} onClick={() => dialogs.remove(`${url}/${row.id}`, name(row), changed)}><Trash2 size={15} /></Button>}
+            {write && canDelete(row) && <Button variant="ghost" size="sm" className="px-2" aria-label={`${tr('Delete', 'حذف')} ${name(row)}`} onClick={() => dialogs.remove(remove ? () => remove(row) : `${url}/${row.id}`, name(row), changed)}><Trash2 size={15} /></Button>}
         </div>
     );
     const addButton = add && write && <Button onClick={() => edit()}><Plus size={16} />{say(add)}</Button>;

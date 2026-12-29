@@ -39,6 +39,7 @@ export class RecordsService {
       if (!SWITCHES.includes(f)) where[f] = value;
       else if (["true", "false"].includes(value)) where[f] = value === "true";
     }
+    for (const [part, rows] of Object.entries(r.parts ?? {})) if (query[part] === "true") Object.assign(where, rows);
     if (name === "tickets" && typeof query.tag === "string" && query.tag) where.tags = { array_contains: [cut(query.tag, 40)] };
     const q = typeof query.q === "string" ? cut(query.q.trim(), 100) : "";
     if (q) where.OR = [...r.search.map((f) => ({ [f]: { contains: literal(q), mode: "insensitive" } })), ...(NUMBERED.includes(r.model) && /^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : []), ...leadNumber(r.model, q)];
@@ -46,7 +47,7 @@ export class RecordsService {
     const size = query.all ? 500 : 50;
     const page = pageOf(query.page);
     const [rows, total] = await Promise.all([
-      table(this.db, r.model).findMany({ where, orderBy: r.order ?? [{ created_at: "desc" }], skip: (page - 1) * size, take: size }),
+      table(this.db, r.model).findMany({ where, orderBy: (typeof query.order === "string" && r.orders && Object.hasOwn(r.orders, query.order) ? r.orders[query.order] : r.order) ?? [{ created_at: "desc" }], skip: (page - 1) * size, take: size }),
       table(this.db, r.model).count({ where }),
     ]);
     return paginated((rows as Row[]).map((row) => shown(row, r, me)), page, size, total);

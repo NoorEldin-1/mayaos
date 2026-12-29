@@ -8,6 +8,7 @@ import { Db } from "../common/db";
 import { randomString } from "../common/crypto";
 import { ApiError, cut, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
+import { ActionRegistry } from "./actions/registry";
 import { emailKey, phoneTail } from "./crm/contact-key";
 import { CustomersService, leadCode } from "./crm/customers.service";
 import { chanceOf, isClosed, PIPELINE, STAGES, stageChange } from "./crm/deal-rules";
@@ -21,7 +22,7 @@ const lang = z.enum(["ar", "en"]).default("ar");
 
 @Controller("api/sales")
 export class SalesController {
-  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events, private readonly customers: CustomersService, private readonly proposals: ProposalsService) {}
+  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events, private readonly customers: CustomersService, private readonly proposals: ProposalsService, private readonly registry: ActionRegistry) {}
 
   @Get("summary")
   async summary(@Me() me: Actor) {
@@ -260,6 +261,16 @@ export class SalesController {
   async copy(@Param("id") id: string, @Me() me: Actor) {
     const q = await this.records.own(resource("quotes"), id, me);
     return this.records.create("quotes", { title: q.title, contact_id: q.contact_id, deal_id: q.deal_id, customer_name: q.customer_name, items: q.items, tax_rate: Number(q.tax_rate), notes: q.notes }, me);
+  }
+
+  @Get("leads/:id")
+  lead(@Param("id") id: string, @Me() me: Actor) {
+    return this.registry.run({ organizationId: me.org.id, me, via: "http" }, "Sales", "get_lead_detail", { lead_id: id });
+  }
+
+  @Get("deals/:id")
+  deal(@Param("id") id: string, @Me() me: Actor) {
+    return this.registry.run({ organizationId: me.org.id, me, via: "http" }, "Sales", "get_deal_detail", { deal_id: id });
   }
 
   /** What the AI drafted, as a quote with a link of its own. */

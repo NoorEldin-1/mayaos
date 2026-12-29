@@ -4,7 +4,7 @@ import { LeadsService } from "../src/business/crm/leads.service";
 import { IntegrationsService } from "../src/integrations/integrations.service";
 import { fake, type Harness, startApp } from "./harness";
 
-const KEYS = ["SEND_ENABLED", "SEND_ALLOWLIST", "SEND_QUIET_START", "SEND_QUIET_END"];
+const KEYS = ["OPENAI_API_KEY", "SEND_ENABLED", "SEND_ALLOWLIST", "SEND_QUIET_START", "SEND_QUIET_END"];
 const day = (n = 0) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 describe("Leads, deals and offers", () => {
@@ -19,7 +19,7 @@ describe("Leads, deals and offers", () => {
     await h.reset();
     for (const key of KEYS) delete process.env[key];
     // The same start and end means there is no night.
-    Object.assign(process.env, { SEND_QUIET_START: "0", SEND_QUIET_END: "0" });
+    Object.assign(process.env, { OPENAI_API_KEY: "test", SEND_QUIET_START: "0", SEND_QUIET_END: "0" });
   });
   afterEach(() => jest.restoreAllMocks());
   afterAll(async () => {
@@ -131,9 +131,10 @@ describe("Leads, deals and offers", () => {
       const { b, org } = await h.signedIn();
       const cold = await lead(org.id, { name: "Cold", score: 10, source: "website" });
       const hot = await lead(org.id, { name: "Hot One", score: 90, email: "hot@example.com" });
-      await h.db.crm_contacts.create({ data: { organization_id: org.id, name: "Not a lead" } });
+      await h.db.crm_contacts.create({ data: { organization_id: org.id, name: "Not a lead", lead_status: null } });
       const list = async (query: string) => (await b.get(`/api/records/leads?${query}`).expect(200)).body.data.map((l: { id: string }) => l.id);
       expect(await list("")).toEqual([hot.id, cold.id]);
+      expect(await list("order=low")).toEqual([cold.id, hot.id]);
       expect(await list("source=website")).toEqual([cold.id]);
       expect(await list("q=LEAD-000002")).toEqual([hot.id]);
       await b.post("/api/records/leads", { name: "x" }).expect(405);
@@ -168,10 +169,10 @@ describe("Leads, deals and offers", () => {
 
     it("uses what is known of the person, and never points a lead at somebody else", async () => {
       const { org } = await h.signedIn();
-      const sara = await h.db.crm_contacts.create({ data: { organization_id: org.id, name: "Sara", email: "sara@example.com", company: "Blue" } });
+      const sara = await h.db.crm_contacts.create({ data: { organization_id: org.id, name: "Sara", email: "sara@example.com", company: "Blue", lead_status: null } });
       const chat = await talk(org.id, "99", "messenger");
       expect((await leads.ensure(org.id, sara, chat, { company: "Other" }))!).toMatchObject({ made: true, lead: { id: sara.id, company: "Blue", conversation_id: chat.id, lead_status: "new" } });
-      const stranger = await h.db.crm_contacts.create({ data: { organization_id: org.id, name: "Stranger" } });
+      const stranger = await h.db.crm_contacts.create({ data: { organization_id: org.id, name: "Stranger", lead_status: null } });
       expect((await leads.ensure(org.id, stranger, chat))!.lead.id).toBe(sara.id);
     });
 

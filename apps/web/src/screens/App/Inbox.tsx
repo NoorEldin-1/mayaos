@@ -178,7 +178,8 @@ export default function Inbox() {
 
     const [account, setAccount]   = useState<string>('all');
     const [filters, setFilters]   = useState<string[]>([]);
-    const [search, setSearch]     = useState('');
+    // Another section may open the inbox on one person: /inbox?search=Sara
+    const [search, setSearch]     = useState(() => (typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('search') ?? '')));
     const [loading, setLoading]   = useState(true);
     const [loadingThread, setLoadingThread] = useState(false);
     const [draft, setDraft]       = useState('');

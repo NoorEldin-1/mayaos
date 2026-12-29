@@ -219,7 +219,7 @@ export class AutomationsService {
         if (vars.contact_id) return "Already a contact";
         const conversation = vars.conversation_id ? await this.conversation(org, vars) : null;
         const text = vars.text ? cut(String(vars.text), 2000) : null;
-        const answer = await this.leads.ensure(org, null, conversation, { name: vars.name ? String(vars.name) : null, email: vars.email ? String(vars.email) : null, phone: vars.phone ? String(vars.phone) : null, notes: text, source: conversation ? null : "automation", oneEach: true });
+        const answer = await this.leads.ensure(org, null, conversation, { name: vars.name ? String(vars.name) : conversation ? null : "New lead", email: vars.email ? String(vars.email) : null, phone: vars.phone ? String(vars.phone) : null, notes: text, source: conversation ? null : "automation", oneEach: true });
         if (!answer) throw new Error("The sales section is switched off, or could not add this lead.");
         // They asked again in the same conversation: the lead is one, and what they said is added to it.
         if (!answer.made && text) await this.leads.log(org, answer.lead.id, null, "note", text);
