@@ -46,7 +46,7 @@ function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
                     <ol className="space-y-3">
                         {messages.map((m: Row) => (
                             <li key={m.id} className={cn('rounded-xl border border-carbon-200 p-4 text-body-sm', m.author === 'team' && 'bg-carbon-50', m.author === 'note' && 'border-warning-border bg-warning-bg')}>
-                                <div className="mb-1 flex justify-between gap-2 text-xs text-carbon-500"><b dir="auto">{WHO[m.author]}</b><time>{moment(m.created_at)}</time></div>
+                                <div className="mb-1 flex justify-between gap-2 text-xs text-carbon-500"><b dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{WHO[m.author]}</b><time className="shrink-0">{moment(m.created_at)}</time></div>
                                 <p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</p>
                             </li>
                         ))}
