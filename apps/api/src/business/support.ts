@@ -35,7 +35,12 @@ export const addDays = (date: Date, days: number): Date => new Date(date.getTime
 
 /** Settings always exist for the reader, even before anyone saved them. */
 export async function settingsOf(db: Pick<Db, "business_settings">, organizationId: string) {
-  return db.business_settings.upsert({ where: { organization_id: organizationId }, create: { organization_id: organizationId }, update: {} });
+  const where = { organization_id: organizationId };
+  const row = await db.business_settings.findUnique({ where });
+  if (row) return row;
+  // The first screen of a new workspace asks several times at once, and an upsert fails for all but one of them.
+  await db.business_settings.createMany({ data: [where], skipDuplicates: true });
+  return db.business_settings.findUniqueOrThrow({ where });
 }
 
 /** For pages without a sign-in. The address itself is not stored. */

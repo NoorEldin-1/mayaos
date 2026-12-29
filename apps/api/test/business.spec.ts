@@ -156,6 +156,13 @@ describe("Business sections", () => {
     await b.post(`/api/hr/candidates/${candidate.id}/hire`).expect(422);
   });
 
+  it("opens for the first time from many requests at once", async () => {
+    const { b, org } = await h.signedIn();
+    const answers = await Promise.all(["business-settings", "sales/summary", "finance/summary", "operations", "business-settings", "sales/summary", "finance/summary", "usage"].map((path) => b.get(`/api/${path}`)));
+    expect(answers.map((r) => r.status)).toEqual(answers.map(() => 200));
+    expect(await h.db.business_settings.count({ where: { organization_id: org.id } })).toBe(1);
+  });
+
   it("runs one timer per person and keeps hours private", async () => {
     const { b, org } = await h.signedIn();
     const { b: member } = await h.signedIn("member@example.com", "USER", org.id);
