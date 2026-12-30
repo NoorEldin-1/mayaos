@@ -341,7 +341,7 @@ export function Planner() {
                     <Panel title={tr('Weekly report', 'التقرير الأسبوعي')} sub={last ? tr(`Week of ${day(last.week_start)}`, `أسبوع ${day(last.week_start)}`) : undefined}>
                         {!last ? <div className="space-y-3"><p className="text-body-sm text-carbon-500">{tr('It is written every Sunday. You can have the one of last week now.', 'يُكتب كل يوم أحد، ويمكنك طلب تقرير الأسبوع الماضي الآن.')}</p><Button size="sm" variant="secondary" loading={busy === 'report'} onClick={report}>{tr('Write it now', 'اكتبه الآن')}</Button></div> : (
                             <div className="space-y-4">
-                                <Bars rows={SHARES.map(([k, words]) => ({ name: say(words), value: last.report.ratios[k] ?? 0, text: `${num(last.report.ratios[k] ?? 0)}%` }))} empty={tr('Nothing was planned in that week.', 'لم يكن هناك شيء مخطط في ذلك الأسبوع.')} />
+                                <Bars of={100} rows={SHARES.map(([k, words]) => ({ name: say(words), value: last.report.ratios[k] ?? 0, text: `${num(last.report.ratios[k] ?? 0)}%` }))} empty={tr('Nothing was planned in that week.', 'لم يكن هناك شيء مخطط في ذلك الأسبوع.')} />
                                 {last.report.qualitative_summary && <p dir="auto" className="text-pretty text-body-sm text-carbon-700">{localize(last.report.qualitative_summary, lang)}</p>}
                                 {last.report.recommendations.length > 0 && <ul dir="auto" className="list-disc space-y-1 ps-5 text-body-sm text-carbon-700">{last.report.recommendations.map((r: string) => <li key={r}>{r}</li>)}</ul>}
                             </div>

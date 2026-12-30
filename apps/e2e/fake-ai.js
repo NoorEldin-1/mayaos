@@ -6,6 +6,9 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
+  ["Given a weekly content theme", (_d, raw) => ({ topics: [1, 2, 3].map((n) => `${/Theme: (.*)/.exec(raw)?.[1]}, day ${n}`) })],
+  ["TASK: generate_carousel", (_d, raw) => ({ caption: `Swipe through ${/Topic: (.*)/.exec(raw)?.[1]}`, hashtags: ["swipe"], slides: ["Hook", "Value", "Order today"].map((title, i) => ({ slide_number: i + 1, title, key_message: `Message ${i + 1}`, image_prompt: `Scene ${i + 1}` })) })],
+  ["BRAND CONSTRAINTS", (_d, raw) => { const topic = /TOPIC: (.*)/.exec(raw)?.[1]; return { caption: `Good news: ${topic}`, hashtags: ["fresh", "beans"], cta: "Order now", variation2: `Did you hear? ${topic}`, variation3: `Only this week: ${topic}` }; }],
   ["Rank the free slots for this work", () => ({ ranked: [{ index: 1, focus_score: 0.9, matches_pattern: true, reasoning: "Quiet and early" }, { index: 0, focus_score: 0.6, matches_pattern: false, reasoning: "Also free" }] })],
   ["For each planned block write one sentence", (d) => ({ reasonings: Object.fromEntries(d.blocks.map((b) => [b.temp_id, "Keeps the week balanced"])) })],
   ["For each issue propose ONE concrete change", () => ({ proposals: [] })],

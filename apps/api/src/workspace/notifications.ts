@@ -8,7 +8,7 @@ import { found, parse } from "../common/http";
 import { effectivePrefs, SWITCH_OF } from "./prefs";
 
 /** What the marketing section tells about. */
-const MARKETING: Prisma.notificationsWhereInput = { OR: ["post_", "image_", "strategy_", "campaign_", "email_sent", "report_ready"].map((kind) => ({ type: { startsWith: kind } })) };
+const MARKETING: Prisma.notificationsWhereInput = { OR: ["post_", "image_", "content_", "strategy_", "campaign_", "email_sent", "report_ready"].map((kind) => ({ type: { startsWith: kind } })) };
 /** A notification belongs to its workspace; what is about the account itself shows everywhere. */
 const seen = (user: users, req: Request): Prisma.notificationsWhereInput => ({ user_id: user.id, OR: [{ organization_id: null }, ...(req.ctx.organization ? [{ organization_id: req.ctx.organization.id }] : [])] });
 

@@ -3,7 +3,7 @@ import { IntegrationsService } from "../integrations.service";
 import { AccountData, Authorization, Connection, PageInsights, PostData, PostMetrics, Provider, PublishResult } from "../provider";
 import { facebookPageInsights } from "./facebook.insights";
 import {
-  callbackUrl, debugToken, dialogUrl, env, exchangeCode, extendToken, facebookGraph, get, getAll, GraphResponse, Json, Media, metric, MetaApp, must, num,
+  call, callbackUrl, debugToken, dialogUrl, env, exchangeCode, extendToken, facebookGraph, get, getAll, GraphResponse, Json, Media, metric, MetaApp, must, num,
   post as send, postMedia, requireApp,
 } from "./graph";
 
@@ -100,7 +100,11 @@ export class FacebookProvider extends Provider {
     if (!page.access_token) throw new Error("الصفحة المربوطة ليس لديها access token صالح. افصل الحساب وأعد ربطه من جديد.");
     const media = postMedia(data);
     let started = false;
-    const publishWith = (token: string) => this.dispatch(page.id, token, data.content ?? "", media, () => (started = true));
+    const publishWith = (token: string) => {
+      const live = (): boolean => (started = true);
+      const [first] = media;
+      return data.settings.post_type === "reel" && first?.isVideo ? this.reel(page.id, token, data.content ?? "", first.url, live) : this.dispatch(page.id, token, data.content ?? "", media, live);
+    };
     try {
       return await publishWith(page.access_token);
     } catch (e) {
@@ -135,6 +139,17 @@ export class FacebookProvider extends Provider {
     }
     for (const video of media.filter((m) => m.isVideo)) results.push(await create("videos", { file_url: video.url, description: caption }));
     return results[0] ?? create("feed", { message: caption });
+  }
+
+  /** A reel has a road of its own: ask for a place, let Meta fetch the video, then publish it. */
+  private async reel(pageId: string, token: string, caption: string, video: string, live: () => void): Promise<PublishResult> {
+    const edge = `${facebookGraph()}/${pageId}/video_reels`;
+    const start = this.check(await send(edge, { upload_phase: "start", access_token: token }));
+    if (!start.video_id || !start.upload_url) throw new Error("Facebook did not give a place to upload the reel to.");
+    this.check(await call(String(start.upload_url), { method: "POST", headers: { Authorization: `OAuth ${token}`, file_url: video } }, 180_000));
+    live();
+    this.check(await send(edge, { upload_phase: "finish", video_id: String(start.video_id), video_state: "PUBLISHED", description: caption, access_token: token }));
+    return { id: String(start.video_id), url: `https://www.facebook.com/reel/${start.video_id}` };
   }
 
   private check(res: GraphResponse): Json {

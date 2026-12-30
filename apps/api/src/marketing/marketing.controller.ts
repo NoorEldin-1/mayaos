@@ -12,6 +12,7 @@ import { cut, found, invalid, literal, pageOf, paginated, parse } from "../commo
 import { Cache } from "../common/redis";
 import { UpkeepService } from "../insights/upkeep.service";
 import { publicIntegration } from "../integrations/integrations.service";
+import { platformOf } from "./content/platforms";
 import { MarketingNumbers } from "./numbers.service";
 import { ReportsService } from "./reports.service";
 
@@ -50,7 +51,7 @@ export class MarketingController {
       ...(STATES.includes(state) ? { state } : {}),
       ...(channel === "none" ? { integration_id: null } : channel ? { integration_id: channel } : {}),
       ...(campaign === "none" ? { campaign_id: null } : campaign ? { campaign_id: campaign } : {}),
-      ...(q ? { content: { contains: literal(cut(q.trim(), 100)), mode: "insensitive" } } : {}),
+      ...(q ? { OR: ["content", "topic"].map((k) => ({ [k]: { contains: literal(cut(q.trim(), 100)), mode: "insensitive" as const } })) } : {}),
       ...(from || to ? { published_at: { ...(from ? { gte: from } : {}), ...(to ? { lt: addDays(to, 1) } : {}) } } : {}),
       // A post without numbers cannot be placed among those that have them.
       ...(byNumbers ? { metric: { isNot: null } } : {}),
@@ -84,11 +85,15 @@ export class MarketingController {
     const { integration_ids } = parse(z.object({ integration_ids: z.array(z.string().max(64)).max(30).nullish() }), body);
     const post = found(await this.db.posts.findFirst({ where: { id, organization_id: me.org.id } }));
     const wanted = integration_ids?.length ? [...new Set(integration_ids)] : [post.integration_id];
-    const own = await this.db.integrations.findMany({ where: { id: { in: wanted.filter((w): w is string => Boolean(w)) }, organization_id: me.org.id }, select: { id: true } });
+    const own = await this.db.integrations.findMany({ where: { id: { in: wanted.filter((w): w is string => Boolean(w)) }, organization_id: me.org.id }, select: { id: true, identifier: true } });
     if (integration_ids?.length && own.length !== wanted.length) throw invalid({ integration_ids: "The selected item does not exist." });
-    const targets = own.length ? own.map((o) => o.id) : [null];
+    const targets = own.length ? own.map((o) => ({ id: o.id, platform: platformOf(o.identifier) })) : [{ id: null, platform: post.platform }];
+    const json = (value: Prisma.JsonValue) => (value as Prisma.InputJsonValue | null) ?? undefined;
     await this.db.posts.createMany({
-      data: targets.map((integration_id) => ({ id: cuid(), organization_id: me.org.id, integration_id, content: post.content, image: (post.image as Prisma.InputJsonValue | null) ?? undefined, campaign_id: post.campaign_id, source: "copy" })),
+      data: targets.map((t) => ({
+        id: cuid(), organization_id: me.org.id, integration_id: t.id, platform: t.platform, content: post.content, image: json(post.image), campaign_id: post.campaign_id, source: "copy",
+        post_type: post.post_type, topic: post.topic, hashtags: json(post.hashtags), cta: post.cta, slides: json(post.slides), prompt_id: post.prompt_id, prompt_version: post.prompt_version, pillar_id: post.pillar_id, lineage: json(post.lineage),
+      })),
     });
     return { created: targets.length };
   }

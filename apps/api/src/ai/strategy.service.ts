@@ -3,6 +3,8 @@ import type { marketing_strategies, Prisma, strategy_runs } from "@prisma/client
 import { aiScope } from "../common/ai-scope";
 import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
+import { BrandService } from "../marketing/content/brand.service";
+import { withLogo } from "../marketing/content/overlay";
 import { MediaService } from "../media/media.service";
 import { PublishQueue } from "../posts/publish.queue";
 import { NotificationService } from "../workspace/notifications";
@@ -38,6 +40,7 @@ export class StrategyService {
     private readonly media: MediaService,
     private readonly queue: PublishQueue,
     private readonly notifications: NotificationService,
+    private readonly brand: BrandService,
   ) {}
 
   async start(type: RunType, strategy: marketing_strategies, userId: string | null): Promise<strategy_runs> {
@@ -118,7 +121,7 @@ export class StrategyService {
       const bytes = await aiScope.run({ organizationId: post.organization_id, userId: null, feature: "content" }, () =>
         video ? this.ai.video(prompt, video.seconds, VIDEO_TIERS[video.quality] ?? VIDEO_TIERS["720p"]) : this.ai.image(prompt),
       );
-      const item = await this.media.store(post.organization_id, video ? "ai-video.mp4" : "ai-image.png", bytes);
+      const item = await this.media.store(post.organization_id, video ? "ai-video.mp4" : "ai-image.png", video ? bytes : (await withLogo(bytes, await this.brand.logo(post.organization_id))).bytes);
       await this.db.posts.update({ where: { id: postId }, data: { image: [{ id: item.id, url: this.media.url(item), ...(video ? { path: item.path, is_video: true } : {}) }] } });
     }
     // Only a post that is still a draft: someone may have changed or approved it meanwhile.

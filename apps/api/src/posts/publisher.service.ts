@@ -4,8 +4,12 @@ import { Db } from "../common/db";
 import { Cache } from "../common/redis";
 import { IntegrationsService } from "../integrations/integrations.service";
 import type { Connection, PostData, Provider } from "../integrations/provider";
+import { postMedia } from "../integrations/meta/graph";
 import { Registry } from "../integrations/registry";
 import { MailService } from "../mail/mail.service";
+import { fitsInstagram, IMAGE_MAX, squareJpeg } from "../marketing/content/overlay";
+import { LIMITS, platformOf, withHashtags } from "../marketing/content/platforms";
+import { localFile, MediaService } from "../media/media.service";
 import { NotificationService } from "../workspace/notifications";
 import { effectivePrefs } from "../workspace/prefs";
 import { PublishQueue, VERIFY_MAX_CHECKS } from "./publish.queue";
@@ -24,6 +28,7 @@ export class Publisher {
     private readonly notifications: NotificationService,
     private readonly mail: MailService,
     private readonly queue: PublishQueue,
+    private readonly files: MediaService,
   ) {}
 
   /** Publishes every due post. One failure never stops the others. */
@@ -54,10 +59,10 @@ export class Publisher {
       const provider = this.registry.get(row.identifier);
       const connection = await this.fresh(provider, this.integrations.open(row));
       result = await provider.publish(connection, {
-        content: post.content,
+        content: withHashtags(post.content, post.hashtags, LIMITS[platformOf(row.identifier) ?? ""]),
         post_id: post.id,
-        media: (post.image ?? []) as PostData["media"],
-        settings: (post.settings ?? {}) as Record<string, unknown>,
+        media: await this.fitting(row.identifier, post),
+        settings: { ...((post.settings ?? {}) as Record<string, unknown>), post_type: post.post_type },
       });
     } catch (e) {
       const error = e as Error;
@@ -71,6 +76,19 @@ export class Publisher {
     });
     await this.announce(saved, row.name).catch((e: Error) => this.log.warn(`Notification failed: ${e.message}`));
     if (result.verify?.length) await this.queue.verify({ postId: post.id, publishIds: result.verify, check: 1 });
+  }
+
+  /** Instagram refuses pictures that are too tall or too wide; those of the library get a white frame. A story fills the screen, so it stays as it is. */
+  private async fitting(identifier: string, post: posts): Promise<PostData["media"]> {
+    const media = (post.image ?? []) as PostData["media"];
+    if (identifier !== "instagram" || post.post_type === "story") return media;
+    return Promise.all(media.map(async (m) => {
+      const [item] = postMedia({ content: null, post_id: post.id, media: [m], settings: {} });
+      const bytes = item && !item.isVideo && localFile(item.url) && (await this.files.read(item.url, IMAGE_MAX));
+      if (!bytes || (await fitsInstagram(bytes).catch(() => true))) return m;
+      const square = await squareJpeg(bytes);
+      return square ? { ...m, url: this.files.url({ path: await this.files.keep(square, "jpg") }) } : m;
+    }));
   }
 
   /** Follows up on networks that process a post after accepting it. */

@@ -155,7 +155,9 @@ export class InstagramProvider extends Provider {
     const file = (m: Media): Record<string, string> => (m.isVideo ? { video_url: m.url } : { image_url: m.url });
 
     let creation: string;
-    if (media.length === 1) creation = await container({ ...file(media[0]), ...(media[0].isVideo ? { media_type: "REELS" } : {}), caption });
+    // A story is one picture or video, and has no caption.
+    if (data.settings.post_type === "story") creation = await container({ ...file(media[0]), media_type: "STORIES" });
+    else if (media.length === 1) creation = await container({ ...file(media[0]), ...(media[0].isVideo ? { media_type: "REELS" } : {}), caption });
     else {
       const children: string[] = [];
       for (const m of media) children.push(await container({ ...file(m), ...(m.isVideo ? { media_type: "VIDEO" } : {}), is_carousel_item: "true" }));

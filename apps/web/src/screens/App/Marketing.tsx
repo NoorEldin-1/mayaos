@@ -10,7 +10,6 @@ import {
 import AppLayout from '@components/Layout/AppLayout';
 import PageHeader from '@components/UI/PageHeader';
 import Tabs from '@components/UI/Tabs';
-import CalendarPanel from '@components/Calendar/CalendarPanel';
 import StrategyPanel from '@components/Strategy/StrategyPanel';
 import MetaAdsManagerPanel from '@components/Ads/MetaAdsManagerPanel';
 import TikTokAdsManagerPanel from '@components/Ads/TikTokAdsManagerPanel';
@@ -25,6 +24,7 @@ import { MetaIcon, TikTokIcon, LinkedInIcon, XIcon, GoogleIcon } from '@componen
 import { PageProps } from '@/Types';
 import { useTranslation } from '@hooks/useTranslation';
 import Campaigns from '@/modules/marketing/campaigns';
+import Compose from '@/modules/marketing/compose';
 import { Content, Timeline } from '@/modules/marketing/content';
 import Emails from '@/modules/marketing/emails';
 import Overview from '@/modules/marketing/overview';
@@ -51,8 +51,6 @@ type Tab =
 
 type IconComp = LucideIcon | ((p: { size?: number; className?: string }) => ReactNode);
 
-// "Compose" deliberately renders the Calendar panel — the label is the product
-// name for that surface inside Marketing, the content is the existing tab's.
 const TABS: { key: Tab; labelKey: string; icon: IconComp }[] = [
     { key: 'overview',      labelKey: 'mkt.tab.overview',      icon: LayoutDashboard },
     { key: 'compose',       labelKey: 'mkt.tab.compose',       icon: PenSquare },
@@ -151,7 +149,7 @@ export default function Marketing() {
             {tab === 'campaigns'     && <Campaigns />}
             {tab === 'email'         && <Emails />}
             {tab === 'reports'       && <Reports />}
-            {tab === 'compose'       && <CalendarPanel />}
+            {tab === 'compose'       && <Compose />}
             {tab === 'strategy'      && <StrategyPanel />}
             {tab === 'meta-ads'      && <MetaAdsManagerPanel />}
             {tab === 'tiktok-ads'    && <TikTokAdsManagerPanel />}

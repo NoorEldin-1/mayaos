@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { media } from "@prisma/client";
-import { mkdir, unlink, writeFile } from "fs/promises";
+import { mkdir, readFile, stat, unlink, writeFile } from "fs/promises";
 import { basename, dirname, extname, join, resolve } from "path";
 import sharp from "sharp";
 import { cuid } from "../common/crypto";
@@ -10,6 +10,7 @@ import { safeFetch } from "../common/ssrf";
 import { appUrl } from "../mail/mail.service";
 
 export const MAX_BYTES = 50 * 1024 * 1024;
+export const LOGO_BYTES = 2 * 1024 * 1024;
 const MAX_DIMENSION = 2048;
 const IMAGES = ["jpg", "jpeg", "png", "gif", "webp"];
 const ALLOWED = [...IMAGES, "mp4", "mov", "avi", "pdf", "mp3", "m4a", "ogg", "wav", "aac"];
@@ -64,11 +65,36 @@ export class MediaService {
       name = `${basename(name, extname(name))}.jpg`;
       ext = "jpg";
     }
+    return this.db.media.create({ data: { organization_id: organizationId, path: await this.keep(contents, ext), name, ext, size: contents.length } });
+  }
+
+  /** A logo stays a PNG: what is transparent in it must stay so. */
+  async storeLogo(organizationId: string, contents: Buffer): Promise<media> {
+    if (contents.length > LOGO_BYTES) throw invalid({ file: "The logo must not be larger than 2 MB." });
+    const png = await sharp(contents).rotate().resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true }).png().toBuffer().catch(() => null);
+    if (!png) throw invalid({ file: "The file is not a valid image." });
+    return this.db.media.create({ data: { organization_id: organizationId, path: await this.keep(png, "png"), name: "logo.png", ext: "png", size: png.length } });
+  }
+
+  /** Writes the file and gives its path. It is not in the library until a row says so. */
+  async keep(contents: Buffer, ext: string): Promise<string> {
     const path = `media/${cuid()}.${ext}`;
     const full = this.filePath({ path });
     await mkdir(dirname(full), { recursive: true });
     await writeFile(full, contents);
-    return this.db.media.create({ data: { organization_id: organizationId, path, name, ext, size: contents.length } });
+    return path;
+  }
+
+  /** The bytes behind an address: ours from the disk, others over the network. Null when they cannot be read. */
+  async read(url: string, max: number): Promise<Buffer | null> {
+    try {
+      const own = localFile(url);
+      if (own) return (await stat(own)).size > max ? null : await readFile(own);
+      const res = await safeFetch(url, {}, max);
+      return res.status >= 200 && res.status < 300 ? res.body : null;
+    } catch {
+      return null;
+    }
   }
 
   async storeFromUrl(organizationId: string, url: string): Promise<media> {

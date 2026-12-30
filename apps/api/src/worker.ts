@@ -23,6 +23,7 @@ import { CalendarSync } from "./business/time/sync.service";
 import { PageInsightsService } from "./insights/page-insights.service";
 import { UpkeepService } from "./insights/upkeep.service";
 import { MetaGrantCheck } from "./integrations/meta/grant-check";
+import { ContentJobs } from "./marketing/content/jobs.service";
 import { EmailCampaigns } from "./marketing/email.service";
 import { InboundService } from "./messaging/inbound.service";
 import { InboxAi } from "./messaging/inbox-ai.service";
@@ -50,6 +51,7 @@ async function main(): Promise<void> {
     "meta-webhook": (job) => app.get(InboundService).process(job.data),
     "ai-image": (job) => strategy.makeImage(job.data.id),
     "draft-media": (job) => strategy.attachMedia(job.data),
+    "marketing-content": (job) => app.get(ContentJobs).run(job.data.id),
     "strategy-plan": (job) => strategy.execute(job.data.id),
     "strategy-review": (job) => strategy.execute(job.data.id),
     "strategy-weekly": () => strategy.startWeekly(),
@@ -90,6 +92,7 @@ async function main(): Promise<void> {
     "ai-image": (job, reason) => strategy.imageFailed(job.data.id, reason),
     "strategy-plan": (job, reason) => strategy.runFailed(job.data.id, reason),
     "strategy-review": (job, reason) => strategy.runFailed(job.data.id, reason),
+    "marketing-content": (job, reason) => app.get(ContentJobs).lost(job.data.id, reason),
     "knowledge-index": (job) => app.get(KnowledgeService).failed(job.data.type, job.data.id),
     "prompt-part": (job, reason) => app.get(PromptLibrary).lost(job.data.jobId, job.data.part, reason),
     "prompt-assemble": (job, reason) => app.get(PromptLibrary).assembleFailed(job.data.jobId, reason),

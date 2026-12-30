@@ -90,7 +90,7 @@ export function Calendar({ items, total, today, day, onDay, view, onView, filter
                                         {mark(d, d.slice(0, 7) === day.slice(0, 7))}
                                         {own.length > 0 && <span className="text-xs font-semibold tabular-nums text-carbon-600 sm:hidden">{num(own.length)}</span>}
                                         <span className="hidden w-full flex-col gap-1 sm:flex">
-                                            {own.slice(0, 3).map((i) => <span key={i.id} dir="auto" className={cn('truncate border-s-2 ps-1.5 text-xs leading-5 text-carbon-700', i.edge)}>{i.title}</span>)}
+                                            {own.slice(0, 3).map((i) => <span key={i.id} className={cn('truncate border-s-2 ps-1.5 text-xs leading-5 text-carbon-700', i.edge)}><bdi>{i.title}</bdi></span>)}
                                             {own.length > 3 && <span className="ps-1.5 text-xs text-carbon-500">{tr(`${num(own.length - 3)} more`, `و${num(own.length - 3)} أخرى`)}</span>}
                                         </span>
                                     </button>

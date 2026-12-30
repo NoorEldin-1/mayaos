@@ -1,12 +1,13 @@
 'use client';
 
 import axios from 'axios';
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, ImageIcon, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, ImageIcon, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Badge, Empty, inputClass, Loading, Option, post, Row, Tone, useApi, useDialogs, useRun, useWords } from '../kit';
+import { Editor, PLATFORMS, POST_TYPES } from './compose';
 import { NETWORKS } from './numbers';
 
 export const STATES: readonly Option[] = [['DRAFT', ['Draft', 'مسودة']], ['QUEUE', ['Scheduled', 'مجدول']], ['PUBLISHED', ['Published', 'منشور']], ['ERROR', ['Failed', 'فشل']]];
@@ -50,6 +51,11 @@ function CopyDialog({ item, channels, onDone }: { item: Row; channels: Row[]; on
             </div>
         </div>
     );
+}
+
+function EditDialog({ item, onDone }: { item: Row; onDone: () => void }) {
+    const { data, error, reload } = useApi<Row>('/api/marketing/compose');
+    return data ? <Editor mode="manual" info={data} item={item} onDone={onDone} /> : <Loading error={error} reload={reload} />;
 }
 
 export function Content() {
@@ -126,17 +132,21 @@ export function Content() {
                             <input type="checkbox" aria-label={tr('Choose this post', 'اختيار هذا المنشور')} checked={picked.includes(p.id)} onChange={() => flip(p.id)} className="mt-1 size-4 shrink-0 accent-pulse-600" />
                             <Thumb image={p.image} className="hidden size-14 sm:flex" />
                             <div className="min-w-0 flex-1 space-y-1.5">
+                                {p.topic && <p className="truncate text-body-sm font-semibold text-carbon-900"><bdi>{p.topic}</bdi></p>}
                                 <Link href={`/posts/${p.id}`} className="block"><span dir="auto" className="line-clamp-2 text-body-sm text-carbon-900 hover:underline">{p.content || tr('Post without text', 'منشور بلا نص')}</span></Link>
                                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-carbon-500">
                                     <Badge tone={STATE_TONE[p.state]}>{label(STATES, p.state)}</Badge>
-                                    {p.integration ? <bdi>{p.integration.name}</bdi> : tr('Without a channel', 'بلا قناة')}
+                                    {p.integration ? <bdi>{p.integration.name}</bdi> : p.platform ? label(PLATFORMS, p.platform) : tr('Without a channel', 'بلا قناة')}
+                                    {p.post_type && <span>{label(POST_TYPES, p.post_type)}</span>}
                                     <span>{moment(p.published_at ?? p.created_at)}</span>
                                     {p.campaign_id && <span>{campaigns.find((c) => c.id === p.campaign_id)?.name}</span>}
                                 </p>
+                                {p.hashtags?.length > 0 && <p dir="auto" className="line-clamp-1 text-xs text-carbon-500">{p.hashtags.map((t: string) => `#${t}`).join(' ')}</p>}
                                 <Metrics metric={p.metric} />
                                 {p.state === 'ERROR' && p.error && <p dir="auto" className="line-clamp-2 text-xs text-error">{p.error}</p>}
                             </div>
                             <div className="flex shrink-0">
+                                {p.state !== 'PUBLISHED' && <Button variant="ghost" size="sm" className="px-2" aria-label={tr('Edit the post', 'تعديل المنشور')} onClick={() => dialogs.open(tr('Edit the post', 'تعديل المنشور'), <EditDialog item={p} onDone={() => { dialogs.close(); reload(); }} />, true)}><Pencil size={15} /></Button>}
                                 {p.release_url && <a href={p.release_url} target="_blank" rel="noreferrer" aria-label={tr('Open on the network', 'فتح على الشبكة')} className="flex size-8 items-center justify-center rounded-lg text-carbon-600 hover:bg-carbon-100"><ExternalLink size={15} /></a>}
                                 <Button variant="ghost" size="sm" className="px-2" aria-label={tr('Copy as a draft', 'نسخ كمسودة')} onClick={() => dialogs.open(tr('Copy as a draft', 'نسخ كمسودة'), <CopyDialog item={p} channels={channels} onDone={() => { dialogs.close(); reload(); }} />)}><Copy size={15} /></Button>
                             </div>

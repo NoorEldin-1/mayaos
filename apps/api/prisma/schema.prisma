@@ -255,6 +255,21 @@ model posts {
   notify                       Boolean   @default(false)
   submitted_for_order_approval Boolean   @default(false)
   campaign_id String?
+  // What the content was made from. The channel is here too: a draft may be written before its account is connected.
+  platform       String?
+  post_type      String?
+  topic          String?
+  hashtags       Json?
+  cta            String?
+  variations     Json?
+  slides         Json?
+  prompt_id      String?
+  prompt_version Int?
+  pillar_id      String?
+  lineage        Json?
+  job_id         String?
+  plan_id        String?
+  week_index     Int?
   created_at                   DateTime? @default(now())
   updated_at                   DateTime? @updatedAt
   deleted_at                   DateTime?
@@ -273,6 +288,8 @@ model posts {
   @@index([release_id])
   @@index([strategy_id])
   @@index([campaign_id])
+  @@index([job_id])
+  @@index([plan_id])
 }
 
 model tags {
@@ -620,6 +637,14 @@ model post_metrics {
   comments       Int       @default(0)
   shares         Int       @default(0)
   clicks         Int       @default(0)
+  saves            Int     @default(0)
+  video_views      Int     @default(0)
+  points           Int     @default(0)
+  reach_index      Decimal? @db.Decimal(8, 2)
+  engagement_index Decimal? @db.Decimal(8, 2)
+  score            Decimal? @db.Decimal(8, 2)
+  classification   String?
+  scored_at        DateTime?
   fetched_at     DateTime?
   created_at     DateTime? @default(now())
   updated_at     DateTime? @updatedAt
@@ -867,6 +892,7 @@ model business_settings {
   company_address String?
   finance_auto_remind Boolean @default(false)
   finance_auto_send Boolean @default(false)
+  brand Json?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -3634,4 +3660,26 @@ model time_reports {
   updated_at DateTime @updatedAt
 
   @@unique([organization_id, week_start])
+}
+
+/// Work of the AI on marketing content that takes longer than a request.
+model marketing_jobs {
+  id              String    @id @default(uuid())
+  organization_id String
+  user_id         String?
+  kind            String
+  input           Json
+  items           Json      @default("[]")
+  items_count     Int       @default(0)
+  produced        Int       @default(0)
+  failed          Int       @default(0)
+  with_images     Boolean   @default(false)
+  status          String    @default("processing")
+  error           String?
+  post_id         String?
+  completed_at    DateTime?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  @@index([organization_id, created_at])
 }

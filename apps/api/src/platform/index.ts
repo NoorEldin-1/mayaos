@@ -1,6 +1,13 @@
 import { EmailController, EmailLinksController } from "../marketing/email.controller";
 import { EmailCampaigns } from "../marketing/email.service";
 import { CampaignLinkController, MarketingController } from "../marketing/marketing.controller";
+import { BrandService } from "../marketing/content/brand.service";
+import { Channels } from "../marketing/content/channels.service";
+import { ContentActions } from "../marketing/content/content.actions";
+import { ContentController } from "../marketing/content/content.controller";
+import { ContentJobs } from "../marketing/content/jobs.service";
+import { ContentPosts } from "../marketing/content/posts.service";
+import { ContentWriter } from "../marketing/content/writer.service";
 import { MarketingNumbers } from "../marketing/numbers.service";
 import { ReportsService } from "../marketing/reports.service";
 import { InboxAiController } from "../messaging/inbox-ai.controller";
@@ -10,5 +17,5 @@ import { PlatformService } from "./platform.service";
 import { PublicPlatformController } from "./public-platform.controller";
 import { StatusService } from "./status.service";
 
-export const platformControllers = [MarketingController, EmailController, EmailLinksController, CampaignLinkController, InboxAiController, PlatformController, PublicPlatformController];
-export const platformProviders = [PlatformService, StatusService, MarketingNumbers, ReportsService, EmailCampaigns, InboxAi];
+export const platformControllers = [MarketingController, ContentController, EmailController, EmailLinksController, CampaignLinkController, InboxAiController, PlatformController, PublicPlatformController];
+export const platformProviders = [PlatformService, StatusService, MarketingNumbers, ReportsService, Channels, BrandService, ContentWriter, ContentJobs, ContentPosts, ContentActions, EmailCampaigns, InboxAi];

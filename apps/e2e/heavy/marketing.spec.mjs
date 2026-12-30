@@ -1,5 +1,5 @@
 // The marketing page: what was published, campaigns, emails to customers and reports.
-import { api, BASE, button, day, dialog, expect, field, fill, go, kpi, panel, remove, row, submit, test, toast } from "./kit.mjs";
+import { api, BASE, button, day, dialog, expect, field, fill, go, kpi, panel, PHONE, remove, row, submit, test, toast } from "./kit.mjs";
 
 const post = (page, text) => page.locator("main li").filter({ hasText: text });
 
@@ -138,4 +138,115 @@ test("composer: write a post with AI from a ready prompt", async ({ open }) => {
   await expect(page.locator(".ProseMirror")).toHaveCount(0);
   await go(page, "/marketing#content");
   await expect(post(page, "Written: Topic: Fresh beans")).toContainText("Draft");
+});
+
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+const composer = (page) => panel(page, "Compose a post");
+
+test("making content: the AI writes, another version is chosen, a picture is drawn, the post is planned", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing#compose");
+  const box = composer(page);
+  await expect(button(box, "Generate")).toBeDisabled();
+  await field(box, "What's the post about?").fill("Coffee on Fridays");
+  await field(box, "Platform").selectOption("facebook");
+  await button(box, "Generate").click();
+  await expect(field(box, "Caption")).toHaveValue("Good news: Coffee on Fridays");
+  await expect(button(box, "Remove #fresh")).toBeVisible();
+  await button(box, "Did you hear? Coffee on Fridays").click();
+  await expect(field(box, "Caption")).toHaveValue("Did you hear? Coffee on Fridays");
+  await button(box, "Remove #beans").click();
+  await field(box, "Hashtags").fill("friday");
+  await field(box, "Hashtags").press("Enter");
+  await expect(button(box, "Remove #friday")).toBeVisible();
+  await button(box, "Draw one with AI").click();
+  await expect(box.getByAltText("File 1 of the post")).toBeVisible({ timeout: 30_000 });
+  // The words that were changed while it was drawn are still there.
+  await expect(field(box, "Caption")).toHaveValue("Did you hear? Coffee on Fridays");
+  await page.screenshot({ path: "screens/content_compose.png", fullPage: true });
+  await button(box, "Schedule").click();
+  await toast(page, "Scheduled");
+  await expect(button(box, "Generate")).toBeVisible();
+  await go(page, "/marketing#content");
+  await field(page, "Status").selectOption("QUEUE");
+  await expect(post(page, "Did you hear? Coffee on Fridays")).toContainText("#fresh #friday");
+  await expect(post(page, "Did you hear? Coffee on Fridays")).toContainText("Facebook");
+  await page.screenshot({ path: "screens/content_list.png", fullPage: true });
+});
+
+test("making content: by hand, for a channel that is not connected, and changed later", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing#compose");
+  await button(page, "Write my own").click();
+  const box = composer(page);
+  await expect(button(box, "Save draft")).toBeDisabled();
+  await field(box, "Title").fill("By hand");
+  await field(box, "Platform").selectOption("x");
+  await expect(box).toContainText("X is not connected");
+  await field(box, "Caption").fill("a".repeat(281));
+  await expect(box).toContainText("281 / 280");
+  await expect(box).toContainText("Longer than X allows");
+  await field(box, "Caption").fill("Written by a person");
+  await box.locator('input[type="file"]').setInputFiles({ name: "pixel.png", mimeType: "image/png", buffer: PIXEL });
+  await expect(box.getByAltText("File 1 of the post")).toBeVisible();
+  page.allowed.add(422);
+  await button(box, "Publish now").click();
+  await toast(page, "Connect X in Integrations first");
+  await expect(field(box, "Caption")).toHaveValue("Written by a person");
+  await button(box, "Save draft").click();
+  await toast(page, "Saved as a draft");
+  await go(page, "/marketing#content");
+  const mine = post(page, "Written by a person");
+  await expect(mine).toHaveCount(1);
+  await expect(mine).toContainText("By hand");
+  await button(mine, "Edit the post").click();
+  await field(dialog(page), "Caption").fill("Changed by a person");
+  await button(dialog(page), "Remove file 1").click();
+  await button(dialog(page), "From the library").click();
+  await dialog(page).getByRole("region", { name: "Media library" }).getByRole("button", { name: /^Attach / }).first().click();
+  await expect(dialog(page).getByAltText("File 1 of the post")).toBeVisible();
+  await button(dialog(page), "Save draft").click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(post(page, "Changed by a person")).toHaveCount(1);
+  // A live post is not changed here.
+  await expect(button(post(page, "Market post 1"), "Edit the post")).toHaveCount(0);
+});
+
+test("making content: a carousel, a batch for the week, and the brand", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing#compose");
+  const brand = panel(page, "Branding");
+  await field(brand, "Main colour").fill("blue");
+  await expect(brand).toContainText("Write a colour such as #1A2B3C.");
+  await fill(brand, { "Main colour": "1a2b3c", "Name on the networks": "@market" });
+  await button(brand, "Save").click();
+  await toast(page, "Saved");
+  await brand.locator('input[type="file"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PIXEL });
+  await expect(brand.getByAltText("Your logo")).toBeVisible();
+  await button(brand, "Test picture making").click();
+  await toast(page, "Pictures work.");
+  const slides = panel(page, "Carousel");
+  await field(slides, "Topic").fill("roasting");
+  await button(slides, "Generate carousel").click();
+  await expect(page.getByRole("status").filter({ hasText: "Drafts added to Content: 1" }).first()).toBeVisible({ timeout: 40_000 });
+  const week = panel(page, "Week batch");
+  await fill(week, { "Theme of the week": "Good mornings", "How many": "3" });
+  await button(week, "Generate batch").click();
+  await expect(page.getByRole("status").filter({ hasText: "Drafts added to Content: 3" }).first()).toBeVisible({ timeout: 40_000 });
+  await go(page, "/marketing#content");
+  await field(page, "Search posts").fill("Good mornings");
+  await expect(page.locator("main li")).toHaveCount(3);
+  await field(page, "Search posts").fill("Swipe through roasting");
+  await expect(page.locator("main li")).toHaveCount(1);
+  await expect(page.locator("main li")).toContainText("Carousel");
+});
+
+test("making content: in Arabic on a phone", async ({ open }) => {
+  const page = await open("market-staff", { lang: "ar", ...PHONE });
+  await go(page, "/marketing#compose");
+  await page.getByLabel("عمّ يتحدث المنشور؟").fill("قهوة الجمعة");
+  await button(page, "توليد").click();
+  await expect(page.getByLabel("النص", { exact: true })).toHaveValue(/قهوة الجمعة/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: "screens/content_phone.png", fullPage: true });
 });

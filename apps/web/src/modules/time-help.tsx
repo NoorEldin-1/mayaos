@@ -71,7 +71,7 @@ function Load() {
                 <Button type="submit" loading={busy === 'load'}><Sparkles size={16} />{tr('Compare', 'قارن')}</Button>
             </form>
             {r && <>
-                <Bars rows={r.workload.employees.map((e: Row) => ({ name: e.employee, value: e.utilization_pct, text: `${num(e.hours, 1)} / ${num(e.capacity_hours)} · ${num(e.utilization_pct)}%` }))} empty={tr('Nobody wrote hours down in these days.', 'لم يسجل أحد ساعات في هذه الأيام.')} />
+                <Bars of={100} rows={r.workload.employees.map((e: Row) => ({ name: e.employee, value: e.utilization_pct, text: `${num(e.hours, 1)} / ${num(e.capacity_hours)} · ${num(e.utilization_pct)}%` }))} empty={tr('Nobody wrote hours down in these days.', 'لم يسجل أحد ساعات في هذه الأيام.')} />
                 {r.ai_failure && <p role="alert" className="text-body-sm text-carbon-500">{aiNote(tr, r)}</p>}
                 {r.assessment && <p dir="auto" className="text-body-sm text-carbon-800">{r.assessment}</p>}
                 {people(tr('Too much:', 'حمل زائد:'), r.over_utilized)}{people(tr('Has room:', 'لديه متسع:'), r.under_utilized)}

@@ -196,8 +196,9 @@ export function Back({ onClick }: { onClick: () => void }) {
 }
 
 /** Amounts by name, longest first. One ink, because the length already says it all. */
-export function Bars({ rows, empty }: { rows: { name: string; value: number; text: string }[]; empty: string }) {
-    const max = Math.max(...rows.map((r) => r.value), 0);
+/** `of` is what a full bar stands for; without it, the longest one is full. */
+export function Bars({ rows, empty, of }: { rows: { name: string; value: number; text: string }[]; empty: string; of?: number }) {
+    const max = Math.max(...rows.map((r) => r.value), 0) && (of ?? Math.max(...rows.map((r) => r.value)));
     if (!max) return <p className="text-body-sm text-carbon-500">{empty}</p>;
     return (
         <ul className="space-y-3">
@@ -208,7 +209,7 @@ export function Bars({ rows, empty }: { rows: { name: string; value: number; tex
                         <span className="shrink-0 font-medium tabular-nums text-carbon-900">{r.text}</span>
                     </div>
                     <div className="h-2 rounded-e bg-carbon-100">
-                        <div className="h-2 rounded-e bg-carbon-700" style={{ width: `${Math.max((r.value / max) * 100, 1)}%` }} />
+                        <div className="h-2 rounded-e bg-carbon-700" style={{ width: `${r.value ? Math.min(100, Math.max((r.value / max) * 100, 1)) : 0}%` }} />
                     </div>
                 </li>
             ))}
@@ -300,7 +301,7 @@ export interface Field {
     render?: (value: any, onChange: (value: unknown) => void, all: Row) => ReactNode; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
-const localMoment = (iso: string): string => {
+export const localMoment = (iso: string): string => {
     const d = new Date(iso);
     return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
