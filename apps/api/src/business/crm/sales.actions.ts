@@ -163,7 +163,7 @@ export class SalesActions implements OnModuleInit {
           const deal = await this.db.crm_deals.findFirst({ where: { ...own, id: input.deal_id } });
           if (!deal) throw refuse("NOT_FOUND", "Deal not found.");
           const { beforeDelete, links } = RESOURCES.deals;
-          await beforeDelete!(deal, this.db);
+          await beforeDelete!(deal, this.db, ctx.me!);
           await this.db.$transaction(async (tx) => {
             await unlink(tx, links!, ctx.organizationId, deal.id);
             await tx.crm_deals.delete({ where: { id: deal.id } });
