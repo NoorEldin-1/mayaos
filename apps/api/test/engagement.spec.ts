@@ -474,7 +474,7 @@ describe("the page of the business", () => {
     it("sends to a group in the steady way of every other email", async () => {
       const { b, org } = await shop();
       await refused(b, "send_email", words, "MISSING_EXTERNAL_CREDS");
-      await connect(org.id, "sendgrid");
+      await connect(org.id, "gmail");
       const sent = await done(b, "send_email", { ...words, segment: "vip" });
       expect(sent).toMatchObject({ recipients: 1, segment: "vip" });
       expect(await h.db.email_campaigns.findUnique({ where: { id: sent.email_id } })).toMatchObject({ status: "scheduled", audience: { segment: "vip" }, body: "Hi {{name}},\n\nWe open on Fridays.", language: "en" });
@@ -485,7 +485,7 @@ describe("the page of the business", () => {
 
     it("refuses an empty email, a wrong address and somebody who asked to stop", async () => {
       const { b, org } = await shop();
-      await connect(org.id, "sendgrid");
+      await connect(org.id, "gmail");
       await refused(b, "send_email", { subject: "Hi" }, "MISSING_CONTENT");
       await refused(b, "send_email", { ...words, to_email: "nobody" }, "NO_RECIPIENTS");
       await h.db.email_optouts.create({ data: { organization_id: org.id, email: "one@example.com" } });

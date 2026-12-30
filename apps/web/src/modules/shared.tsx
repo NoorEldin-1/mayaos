@@ -1,6 +1,6 @@
 'use client';
 
-import type { Field, Option, Row, Words } from './kit';
+import type { Field, Option, Row, Tone, Words } from './kit';
 import { isoToday, useApi } from './kit';
 
 export function useSettings() {
