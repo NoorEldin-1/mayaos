@@ -245,6 +245,7 @@ export class MeetingsService {
         const intake_id = await this.onRecord(organizationId, meeting, "task", title);
         const task = await this.db.work_tasks.create({ data: { organization_id: organizationId, title, priority: priorityOf((item as { priority?: unknown }).priority), source: SOURCE, assignee_id: assignee?.user_id, meeting_id: meeting?.id, intake_id } });
         if (assignee && assignee.user_id !== input.userId) await this.events.tell(organizationId, assignee.user_id, "task_assigned", `New task from a meeting: ${title}`, "/time#tasks");
+        await this.events.taskAdded(task);
         created.push(task.id);
       }
       const decisions: string[] = [];
@@ -329,7 +330,8 @@ export class MeetingsService {
       // The same answer may hold it twice.
       existing.set(key, title);
       lines.push(`- ${title}`);
-      await this.db.work_tasks.create({ data: { organization_id: meeting.organization_id, title, priority: priorityOf((item as { priority?: unknown }).priority), source: SOURCE, meeting_id: meeting.id } });
+      const task = await this.db.work_tasks.create({ data: { organization_id: meeting.organization_id, title, priority: priorityOf((item as { priority?: unknown }).priority), source: SOURCE, meeting_id: meeting.id } });
+      await this.events.taskAdded(task);
       created++;
     }
     return { text: lines.join("\n") || "No new tasks found.", created, skipped };

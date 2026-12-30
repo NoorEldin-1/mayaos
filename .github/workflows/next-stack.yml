@@ -101,7 +101,8 @@ jobs:
         image: postgres:16
         env: { POSTGRES_USER: maya, POSTGRES_PASSWORD: maya, POSTGRES_DB: maya }
         ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U maya" --health-interval 5s --health-retries 10
+        # In memory: a machine with a slow disk once made emptying the tables take longer than a test may.
+        options: --tmpfs /var/lib/postgresql/data --health-cmd "pg_isready -U maya" --health-interval 5s --health-retries 10
       redis:
         image: redis:7
         ports: ['6379:6379']

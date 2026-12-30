@@ -336,10 +336,38 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     for (const key of ["contact_phone", "category", "channel", "assignee_id"]) requests.push(["POST", "/api/support/tickets", { subject: "x", [key]: v }]);
     for (const key of ["category", "channel"]) requests.push(["PATCH", `/api/records/tickets/${written.id}`, { [key]: v }]);
   }
+  const auto = (action, input) => api(page, "POST", "/api/app/smart-automations/run", { action, input });
+  const node = { key: "a", type: "action", tool: "ops.create_task", inputs: { task_title: "x" }, config: {}, position: { x: 1, y: 1 } };
+  const wire = { source: "trigger", target: "a", sourceHandle: "b1", targetHandle: "x", condition: { field: "x", operator: "eq", value: 1 } };
+  const drawing = (n = node, e = wire) => ({ nodes: [{ key: "trigger", type: "trigger" }, n], edges: [e] });
+  const FLOW = { name: "Fuzz", description: "x", trigger_type: "manual", trigger_config: {}, graph: drawing(), enabled: false, is_test_mode: true, webhook_require_signature: false };
+  const { flow_id } = await auto("create_flow", FLOW);
+  const hooked = (await auto("create_flow", { ...FLOW, trigger_type: "webhook", enabled: true })).flow;
+  const RULE = { name: "Fuzz", description: "x", trigger_type: "manual", trigger_config: { frequency: "daily" }, conditions: [{ type: "keyword", value: "x" }], action_type: "notify", action_config: { title: "x", content: "x" }, enabled: false, is_test_mode: true };
+  const { automation_id } = await auto("create_rule", RULE);
+  const said = { automation_id, content: "x", contact_name: "x", recipient: "x", channel: "x", amount: 1, days_overdue: 1 };
+  const DRAWN = {
+    list_flows: { x: 1 }, get_flow: { flow_id }, get_run: { run_id: "x" }, create_flow: { ...FLOW, steps: [{ key: "a", tool: "ops.create_task", inputs: {} }] }, update_flow: { flow_id, ...FLOW }, toggle_flow: { flow_id, enabled: false }, delete_flow: { flow_id: "x" }, run_flow: { flow_id: "x" }, replay_run: { run_id: "x" },
+    ai_build_flow: { prompt: "" }, ai_configure_node: { tool: "x", hint: "", upstream_outputs: ["x"] }, get_rule: { automation_id }, get_activity_log: { limit: 5, status: "failed" }, create_rule: RULE, update_rule: { automation_id, ...RULE }, toggle_rule: { automation_id, enabled: false }, delete_rule: { automation_id: "x" }, execute_automation: { ...said, dry_run: true }, test_run: said,
+  };
+  for (const v of NASTY) {
+    const drawn = (action, input) => requests.push(["POST", "/api/app/smart-automations/run", { action, input }]);
+    for (const [action, input] of Object.entries(DRAWN)) for (const key of Object.keys(input)) if (key !== "prompt") drawn(action, { ...input, [key]: v });
+    for (const key of Object.keys(node)) drawn("create_flow", { ...FLOW, graph: drawing({ ...node, [key]: v }) });
+    for (const key of Object.keys(wire)) drawn("create_flow", { ...FLOW, graph: drawing(node, { ...wire, [key]: v }) });
+    for (const key of ["field", "operator", "value", "op", "rules", "type"]) drawn("create_flow", { ...FLOW, graph: drawing(node, { ...wire, condition: { ...wire.condition, [key]: v } }) });
+    for (const type of ["router", "filter", "transform", "iterator", "aggregator"]) for (const config of [v, { source: v, max: v, mode: v, field: v, condition: v, branches: v }]) drawn("create_flow", { ...FLOW, graph: drawing({ ...node, type, inputs: v, config }) });
+    for (const key of ["frequency", "time", "day_of_week", "day_of_month", "timezone"]) drawn("update_flow", { flow_id, trigger_type: "scheduled", trigger_config: { [key]: v } });
+    drawn("update_flow", { flow_id, trigger_type: "event", trigger_config: { event: v } });
+    for (const part of [{ conditions: [{ type: "keyword", value: v }] }, { conditions: [{ type: v }] }, { action_config: { title: v, content: v, channel: v, priority: v } }]) drawn("update_rule", { automation_id, ...part });
+    // Few, because an address takes a limited number of calls in an hour.
+    requests.push(["POST", new URL(hooked.webhook_url).pathname, v], ["POST", new URL(hooked.webhook_url).pathname, { msg: v }]);
+    if (typeof v === "string" && v.trim() && v.isWellFormed() && v.length < 1000 && !v.includes("..")) requests.push(["POST", `/api/webhooks/automation/${encodeURIComponent(v)}`, {}]);
+  }
   const { failures, seen } = await storm(page, requests);
   console.log(`${requests.length} requests`, seen);
   expect(failures).toEqual([]);
-  for (const place of ["/inbox", "/products#orders", "/products#procedures", "/warehouse", "/warehouse#items", "/warehouse#places", "/warehouse#shipments", "/warehouse#autopilot"]) {
+  for (const place of ["/inbox", "/smart-automations", "/smart-automations#rules", "/smart-automations#runs", "/products#orders", "/products#procedures", "/warehouse", "/warehouse#items", "/warehouse#places", "/warehouse#shipments", "/warehouse#autopilot"]) {
     await go(page, place);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);

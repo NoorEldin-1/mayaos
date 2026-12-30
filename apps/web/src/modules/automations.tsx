@@ -2,17 +2,25 @@
 
 import axios from 'axios';
 import { ArrowDown, ArrowUp, Pencil, Play, Plus, RotateCw, Trash2, Workflow } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
-import { Back, Badge, Empty, inputClass, Loading, Option, Picker, post, Row, Section, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords, Words } from './kit';
+import { Back, Badge, Empty, inputClass, Loading, Option, Picker, post, Row, Section, useApi, useDialogs, useIsAdmin, useRun, useWords, Words } from './kit';
 import { messageOf } from './messages';
+import { FLOW_TEMPLATES } from '@shared/flows';
+import { automations, detailOf, errorOf, RUN, RUN_TONE, STARTED, toolName } from './automations/flow';
+import Rules from './automations/rules';
+
+/** The drawing brings a library of its own, so it is fetched when it is opened. */
+const FlowEditor = dynamic(() => import('./automations/editor'), { loading: () => <Loading /> });
 
 const TRIGGERS: readonly Option[] = [
     ['message.received', ['A customer writes in the inbox', 'عميل كتب في صندوق الوارد']], ['lead.created', ['A new lead arrives', 'وصل عميل محتمل جديد']], ['deal.won', ['A deal is won', 'كُسبت صفقة']], ['ticket.created', ['A support ticket is opened', 'فُتحت تذكرة دعم']],
     ['order.confirmed', ['An order is placed', 'سُجل طلب جديد']], ['order.paid', ['An order is paid', 'دُفع طلب بالكامل']], ['invoice.sent', ['An invoice is sent', 'أُرسلت فاتورة']], ['stock.low', ['A product runs low', 'انخفض مخزون منتج']], ['invoice.overdue', ['An invoice becomes overdue', 'تأخر سداد فاتورة']], ['contract.ending', ['A contract is about to end', 'اقترب انتهاء عقد']],
     ['customer.converted', ['A lead becomes a customer', 'أصبح العميل المحتمل عميلًا']], ['review.negative', ['A negative review arrives', 'وصل رأي سلبي']], ['appointment.booked', ['An appointment is booked', 'حُجز موعد']], ['invoice.paid', ['An invoice is paid in full', 'سُددت فاتورة بالكامل']], ['deal.lost', ['A deal is lost', 'خُسرت صفقة']], ['ticket.solved', ['A ticket is solved', 'حُلّت تذكرة']], ['site.down', ['A watched website stops opening', 'توقف موقع مراقَب']],
+    ['conversation.created', ['A new conversation starts', 'بدأت محادثة جديدة']], ['task.created', ['A task is added', 'أُضيفت مهمة']],
     ['schedule', ['At a set time', 'في وقت محدد']], ['manual', ['Only when I press Run', 'عندما أضغط تشغيل فقط']],
 ];
 const STEPS: readonly Option[] = [
@@ -28,8 +36,8 @@ const LABELS: readonly Option[] = [
     ['lead', ['Lead', 'عميل محتمل']], ['interested', ['Interested', 'مهتم']], ['not_interested', ['Not interested', 'غير مهتم']], ['customer', ['Customer', 'عميل']], ['vip', ['VIP', 'مميز']], ['follow_up', ['Follow up', 'متابعة']], ['closed', ['Closed', 'مغلق']], ['spam', ['Spam', 'مزعج']],
 ];
 const DAYS: readonly Option[] = [['', ['Every day', 'كل يوم']], ['0', ['Sunday', 'الأحد']], ['1', ['Monday', 'الاثنين']], ['2', ['Tuesday', 'الثلاثاء']], ['3', ['Wednesday', 'الأربعاء']], ['4', ['Thursday', 'الخميس']], ['5', ['Friday', 'الجمعة']], ['6', ['Saturday', 'السبت']]];
-const RUN: readonly Option[] = [['queued', ['Waiting', 'بالانتظار']], ['running', ['Running', 'جارية']], ['done', ['Done', 'تمت']], ['failed', ['Failed', 'فشلت']], ['waiting', ['Waiting for its time', 'تنتظر موعدها']], ['cancelled', ['Cancelled', 'أُلغيت']]];
-const RUN_TONE: Record<string, Tone> = { queued: 'neutral', running: 'info', done: 'good', failed: 'bad', waiting: 'info', cancelled: 'neutral' };
+/** A drawing can also be started from outside. */
+const STARTS: readonly Option[] = [...TRIGGERS, ['webhook', ['When another system calls', 'عندما يتصل نظام آخر']]];
 const FROM_CUSTOMER = ['message.received', 'ticket.created', 'lead.created'];
 const BLANK: Record<string, Row> = {
     ai_text: { prompt: '' }, ai_image: { prompt: '' }, post: { integration_id: '', content: '{{ai_text}}', publish: false, use_image: false }, reply: { text: '' }, label: { label: 'lead' },
@@ -263,13 +271,15 @@ function Editor({ initial, onDone }: { initial: Row; onDone: (saved?: boolean) =
     );
 }
 
-function List({ onEdit }: { onEdit: (row: Row) => void }) {
+function List({ onEdit, onDraw }: { onEdit: (row: Row) => void; onDraw: (flow: Row) => void }) {
     const { tr, say, label, moment, lang } = useWords();
     const admin = useIsAdmin();
     const { data, error, reload } = useApi<Row>('/api/automations');
     const { busy, run } = useRun();
     const dialogs = useDialogs();
     if (!data) return <Loading error={error} reload={reload} />;
+    const nameOf = (type: string) => (STEPS.some(([v]) => v === type) ? label(STEPS, type) : toolName(type, lang === 'ar'));
+    const draw = (id: string) => void run(`${id}draw`, () => automations('get_flow', { flow_id: id })).then((r) => r && onDraw(r.flow));
     return (
         <div className="space-y-6">
             {data.automations.length > 0 && (
@@ -278,21 +288,32 @@ function List({ onEdit }: { onEdit: (row: Row) => void }) {
                         <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-carbon-200 bg-card p-4">
                             <div className="min-w-0 flex-1 basis-56">
                                 <p dir="auto" className="font-semibold [overflow-wrap:anywhere]">{a.name}</p>
-                                <p className="mt-0.5 text-body-sm text-carbon-600">{label(TRIGGERS, a.trigger)} · {a.steps.map((s: Row) => label(STEPS, s.type)).join('، ')}</p>
+                                <p className="mt-0.5 text-body-sm text-carbon-600">{[label(STARTS, a.trigger), a.steps.map((s: Row) => nameOf(s.type)).join(tr(', ', '، '))].filter(Boolean).join(' · ')}</p>
                                 <p className="mt-0.5 text-xs text-carbon-500">{tr(`${a.done} done`, `${a.done} تمت`)}{a.failed > 0 && ` · ${tr(`${a.failed} failed`, `${a.failed} فشلت`)}`}{a.waiting > 0 && ` · ${tr(`${a.waiting} waiting`, `${a.waiting} بالانتظار`)}`}{a.last_run_at && ` · ${moment(a.last_run_at)}`}</p>
                             </div>
+                            {a.kind === 'graph' && <Badge>{tr('Flow', 'مسار')}</Badge>}
+                            {a.is_test_mode && <Badge tone="info">{tr('Test mode', 'وضع التجربة')}</Badge>}
                             <Badge tone={a.active ? 'good' : 'neutral'}>{a.active ? tr('On', 'مفعّلة') : tr('Off', 'متوقفة')}</Badge>
                             {admin && (
                                 <div className="flex items-center gap-1">
                                     <Button size="sm" variant="secondary" loading={busy === `${a.id}on`} onClick={() => void run(`${a.id}on`, () => post(`/api/automations/${a.id}/active`, { active: !a.active })).then(reload)}>{a.active ? tr('Turn off', 'إيقاف') : tr('Turn on', 'تفعيل')}</Button>
                                     <Button size="sm" variant="ghost" className="px-2" loading={busy === `${a.id}run`} aria-label={`${tr('Run now', 'تشغيل الآن')}: ${a.name}`} title={tr('Run now', 'تشغيل الآن')} onClick={() => void run(`${a.id}run`, () => post(`/api/automations/${a.id}/run`), tr('Started. See Runs for the result.', 'بدأت. تابع النتيجة في السجل.')).then(reload)}><Play size={15} /></Button>
-                                    <Button size="sm" variant="ghost" className="px-2" aria-label={`${tr('Edit', 'تعديل')}: ${a.name}`} onClick={() => onEdit(a)}><Pencil size={15} /></Button>
+                                    <Button size="sm" variant="ghost" className="px-2" aria-label={`${tr('Edit', 'تعديل')}: ${a.name}`} loading={busy === `${a.id}draw`} onClick={() => (a.kind === 'graph' ? draw(a.id) : onEdit(a))}><Pencil size={15} /></Button>
+                                    {a.kind !== 'graph' && <Button size="sm" variant="ghost" className="px-2" loading={busy === `${a.id}draw`} aria-label={`${tr('Open as a drawing', 'فتح كرسم')}: ${a.name}`} title={tr('Open as a drawing', 'فتح كرسم')} onClick={() => draw(a.id)}><Workflow size={15} /></Button>}
                                     <Button size="sm" variant="ghost" className="px-2" aria-label={`${tr('Delete', 'حذف')}: ${a.name}`} onClick={() => dialogs.remove(`/api/automations/${a.id}`, a.name, reload)}><Trash2 size={15} /></Button>
                                 </div>
                             )}
                         </li>
                     ))}
                 </ul>
+            )}
+            {admin && (
+                <section>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-body font-bold">{tr('Draw a flow', 'ارسم مسارًا')}</h2><Button onClick={() => onDraw({})}><Workflow size={16} />{tr('New flow', 'مسار جديد')}</Button></div>
+                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {FLOW_TEMPLATES.map((x) => <li key={x.key}><button type="button" onClick={() => onDraw({ name: say(x.name), trigger_type: x.trigger_type, trigger_config: x.trigger_config, graph: x.graph })} className="flex size-full flex-col rounded-2xl border border-carbon-200 bg-card p-4 text-start hover:border-carbon-300 hover:bg-carbon-50"><span className="font-semibold">{say(x.name)}</span><span className="mt-1 text-body-sm text-carbon-600">{say(x.description)}</span></button></li>)}
+                    </ul>
+                </section>
             )}
             {admin ? (
                 <section>
@@ -307,7 +328,7 @@ function List({ onEdit }: { onEdit: (row: Row) => void }) {
 }
 
 function Runs() {
-    const { tr, label, moment } = useWords();
+    const { tr, label, moment, lang } = useWords();
     const admin = useIsAdmin();
     const { data, error, reload } = useApi<Row>('/api/automations/runs');
     const { busy, run } = useRun();
@@ -318,13 +339,13 @@ function Runs() {
             <div className="flex justify-end"><Button size="sm" variant="secondary" onClick={reload}><RotateCw size={14} />{tr('Refresh', 'تحديث')}</Button></div>
             {data.runs.map((r: Row) => (
                 <details key={r.id} className="rounded-2xl border border-carbon-200 bg-card p-4">
-                    <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-body-sm"><Badge tone={RUN_TONE[r.status]}>{label(RUN, r.status)}</Badge><b dir="auto" className="min-w-0 flex-1 basis-40">{r.name ?? tr('Deleted automation', 'أتمتة محذوفة')}</b><time className="text-xs text-carbon-500">{moment(r.created_at)}</time></summary>
+                    <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-body-sm"><Badge tone={RUN_TONE[r.status]}>{label(RUN, r.status)}</Badge><b dir="auto" className="min-w-0 flex-1 basis-40">{r.name ?? tr('Deleted automation', 'أتمتة محذوفة')}</b><span className="text-xs text-carbon-500">{label(STARTED, r.started_by)} · <time>{moment(r.created_at)}</time></span></summary>
                     <ol className="mt-4 space-y-3 border-t border-carbon-100 pt-4 text-body-sm">
-                        {r.log.map((s: Row, i: number) => <li key={i}><span className={cn('font-medium', !s.ok && 'text-error')}>{i + 1}. {label(STEPS, s.type)}{!s.ok && ` · ${tr('failed', 'فشلت')}`}{s.stopped && ` · ${tr('not true, so it ended here', 'غير متحقق فانتهت هنا')}`}</span><p dir="auto" className="whitespace-pre-wrap text-carbon-600 [overflow-wrap:anywhere]">{s.type === 'wait' ? <Wait minutes={Number(s.detail)} /> : s.detail}</p></li>)}
-                        {!r.log.length && <li className="text-carbon-500">{r.error ?? tr('No steps yet.', 'لا توجد خطوات بعد.')}</li>}
+                        {r.log.map((s: Row, i: number) => <li key={i}><span className={cn('font-medium', !s.ok && 'text-error')}>{i + 1}. {s.type === 'filter' ? label(STEPS, 'only_if') : STEPS.some(([v]) => v === s.type) ? label(STEPS, s.type) : toolName(s.type, lang === 'ar')}{!s.ok && ` · ${tr('failed', 'فشلت')}`}{s.stopped && ` · ${s.type === 'filter' || s.type === 'only_if' ? tr('not true, so it ended here', 'غير متحقق فانتهت هنا') : tr('not reached', 'لم تصل إليها')}`}</span><p dir="auto" className="whitespace-pre-wrap text-carbon-600 [overflow-wrap:anywhere]">{s.type === 'wait' ? <Wait minutes={Number(s.detail)} /> : detailOf(s.detail, s.type, lang)}</p></li>)}
+                        {!r.log.length && <li className="text-carbon-500">{r.error ? errorOf(r.error, lang) : tr('No steps yet.', 'لا توجد خطوات بعد.')}</li>}
                     </ol>
                     {r.status === 'waiting' && <p className="mt-3 text-body-sm text-carbon-600">{tr('Goes on at', 'تكمل في')} {moment(r.resume_at)}</p>}
-                    {admin && r.status === 'waiting' && <Button size="sm" variant="secondary" className="mt-3" loading={busy === r.id} onClick={() => void run(r.id, () => post(`/api/automations/runs/${r.id}/cancel`), tr('Cancelled.', 'أُلغيت.')).then(reload)}>{tr('Cancel this run', 'إلغاء هذه العملية')}</Button>}
+                    {admin && ['waiting', 'queued'].includes(r.status) && <Button size="sm" variant="secondary" className="mt-3" loading={busy === r.id} onClick={() => void run(r.id, () => post(`/api/automations/runs/${r.id}/cancel`), tr('Cancelled.', 'أُلغيت.')).then(reload)}>{tr('Cancel this run', 'إلغاء هذه العملية')}</Button>}
                     {admin && r.status === 'failed' && <Button size="sm" variant="secondary" className="mt-4" loading={busy === r.id} onClick={() => void run(r.id, () => post(`/api/automations/runs/${r.id}/retry`), tr('Started again from the first step.', 'بدأت من جديد من أول خطوة.')).then(reload)}>{tr('Run again', 'إعادة التشغيل')}</Button>}
                 </details>
             ))}
@@ -334,9 +355,10 @@ function Runs() {
 
 export default function Automations() {
     const [edit, setEdit] = useState<Row | null>(null);
+    const [flow, setFlow] = useState<Row | null>(null);
     return (
-        <Section module="smart-automations" tabs={[{ key: 'automations', label: ['Automations', 'الأتمتة'] }, { key: 'runs', label: ['Runs', 'السجل'] }]}>
-            {(tab) => (tab === 'runs' ? <Runs /> : edit ? <Editor initial={edit} onDone={() => setEdit(null)} /> : <List onEdit={setEdit} />)}
+        <Section module="smart-automations" tabs={[{ key: 'automations', label: ['Automations', 'الأتمتة'] }, { key: 'rules', label: ['Simple rules', 'قواعد بسيطة'] }, { key: 'runs', label: ['Runs', 'السجل'] }]}>
+            {(tab) => (tab === 'runs' ? <Runs /> : tab === 'rules' ? <Rules /> : flow ? <FlowEditor flow={flow} onDone={() => setFlow(null)} /> : edit ? <Editor initial={edit} onDone={() => setEdit(null)} /> : <List onEdit={setEdit} onDraw={setFlow} />)}
         </Section>
     );
 }

@@ -20,14 +20,15 @@ const MAX_ITEMS = 100;
 export class ContentJobs {
   constructor(private readonly db: Db, private readonly writer: ContentWriter, private readonly channels: Channels, private readonly queue: PublishQueue, private readonly events: Events) {}
 
-  async image(who: Who, input: Input) {
+  /** `now` is for an automation: its next step needs the picture itself, and nobody is waiting at a screen. */
+  async image(who: Who, input: Input, now = false) {
     const topic = this.topic(input);
     if (input.post_id) await this.editable(who.org, input.post_id);
-    return this.start(who, "image", { ...input, topic });
+    return this.start(who, "image", { ...input, topic }, 1, true, [], now);
   }
 
-  async carousel(who: Who, input: Input) {
-    return this.start(who, "carousel", { ...input, topic: this.topic(input) }, 1, true);
+  async carousel(who: Who, input: Input, now = false) {
+    return this.start(who, "carousel", { ...input, topic: this.topic(input) }, 1, true, [], now);
   }
 
   /** A list of topics, or one theme that is split into several. */
@@ -190,12 +191,22 @@ export class ContentJobs {
     if (post.state === "PUBLISHED") throw refuse("POST_LOCKED", "This post is live already and cannot be changed here.");
   }
 
-  private async start(who: Who, kind: JobKind, input: Input, count = 1, withImages = kind === "image", items: Item[] = []) {
+  private async start(who: Who, kind: JobKind, input: Input, count = 1, withImages = kind === "image", items: Item[] = [], now = false) {
     const clean = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined && v !== null)) as Prisma.InputJsonObject;
     const job = await this.db.marketing_jobs.create({ data: { organization_id: who.org, user_id: who.user, kind, input: clean, items: items as unknown as Prisma.InputJsonValue, items_count: count, with_images: withImages } });
+    if (now) return this.finished(who.org, job.id);
     // Never tried again by itself: every try costs money.
     await this.queue.slow.add("marketing-content", { id: job.id }, { attempts: 1 });
     return { status: "processing", job_id: job.id, kind, items_count: count, with_images: withImages, ...(kind === "batch" ? { content_type: input.content_type } : {}) };
+  }
+
+  private async finished(org: string, id: string) {
+    await this.run(id);
+    const { status, error, post_id, kind, posts } = await this.status(org, id);
+    if (status === "failed") throw refuse(error === "quota_reached" ? "quota_reached" : "AI_FAILED", error === "quota_reached" ? "The AI budget of this workspace is used up." : "The AI could not make this. Please try again.", { error });
+    const [post] = posts;
+    const pictures = ((post?.image ?? []) as { url: string }[]).map((p) => p.url);
+    return { status: "ok", job_id: id, kind, post_id, image_url: pictures[0] ?? null, image_urls: pictures, caption: post?.content || post?.topic || null };
   }
 
   private async close(job: marketing_jobs, status: string, error: string | null, postId: string | null = null, produced?: number): Promise<void> {

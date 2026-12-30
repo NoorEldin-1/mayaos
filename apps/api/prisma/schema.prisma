@@ -2095,10 +2095,65 @@ model automations {
   steps Json
   active Boolean @default(false)
   last_run_at DateTime?
+  /// "steps" is a list, "graph" a drawing.
+  kind String @default("steps")
+  graph Json?
+  description String?
+  is_test_mode Boolean @default(false)
+  /// A drawing acts with the permissions this person has today.
+  created_by String?
+  webhook_token String? @unique
+  /// Encrypted.
+  webhook_secret String?
+  webhook_require_signature Boolean @default(false)
+  runs Int @default(0)
+  success_count Int @default(0)
+  consecutive_failures Int @default(0)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@index([trigger, active])
+}
+
+model automation_rules {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  description String?
+  trigger_type String
+  trigger_config Json?
+  conditions Json?
+  action_type String
+  action_config Json?
+  enabled Boolean @default(false)
+  is_test_mode Boolean @default(true)
+  runs Int @default(0)
+  success_count Int @default(0)
+  last_run_at DateTime?
+  created_by String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@index([enabled, trigger_type])
+}
+
+model automation_rule_runs {
+  id String @id @default(uuid())
+  organization_id String
+  rule_id String
+  trigger_type String
+  status String
+  matched Boolean @default(false)
+  reason String?
+  dedup_key String?
+  payload Json?
+  result Json?
+  ran_at DateTime @default(now())
+
+  @@index([organization_id, ran_at])
+  @@index([rule_id, dedup_key])
 }
 
 model automation_runs {
@@ -2114,6 +2169,13 @@ model automation_runs {
   vars Json?
   next_step Int @default(0)
   resume_at DateTime?
+  /// manual, schedule, webhook, event or replay.
+  started_by String @default("event")
+  user_id String?
+  /// The drawing as it was when the run began, what came of each node, and where a run that waits goes on.
+  graph Json?
+  results Json?
+  state Json?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 

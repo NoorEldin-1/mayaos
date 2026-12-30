@@ -286,6 +286,7 @@ export const RESOURCES: Record<string, Resource> = {
     },
     after: async (events, row, old, me) => {
       if (row.assignee_id && row.assignee_id !== old?.assignee_id && row.assignee_id !== me.user.id) await events.tell(me.org.id, row.assignee_id, "task_assigned", `New task: ${row.title}`, "/time#tasks");
+      if (!old) await events.taskAdded(row as work_tasks);
     },
   },
   comments: {

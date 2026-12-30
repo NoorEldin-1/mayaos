@@ -4,6 +4,13 @@ import { AgentController } from "./agent.controller";
 import { AppointmentsService } from "./appointments.service";
 import { AutomationsController } from "./automations.controller";
 import { AutomationsService } from "./automations.service";
+import { AutomationActions } from "./automations/automation.actions";
+import { FlowAi } from "./automations/flow-ai.service";
+import { Flows } from "./automations/flows.service";
+import { AutomationRules } from "./automations/rules.service";
+import { FlowRuns } from "./automations/runs.service";
+import { AutomationWebhookController } from "./automations/webhook.controller";
+import { Toolbox } from "./tools/tools.service";
 import { BillingService } from "./billing.service";
 import { CatalogActions } from "./catalog/catalog.actions";
 import { CatalogController } from "./catalog/catalog.controller";
@@ -117,7 +124,7 @@ import { WebsiteController } from "./website.controller";
 export const businessControllers = [
   RunController,
   RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, CalendarController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
-  WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
+  WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AutomationWebhookController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
 ];
 export const businessProviders = [
   ActionRegistry,
@@ -129,5 +136,5 @@ export const businessProviders = [
   OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions, MeetingsService, MeetingActions, GoogleMeet,
   EmployeeAccess, RosterService, TeamTasks, LeaveService, TeamReporter, TeamInsights, ReferralsService, HrActions,
   TimeSettingsStore, CalendarEvents, CalendarSync, TimePlanner, CalendarReview, CalendarReminders, CalendarDashboard, TimeTracking, TimeActions,
-  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
+  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

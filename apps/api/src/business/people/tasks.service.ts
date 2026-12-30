@@ -66,7 +66,11 @@ export class TeamTasks {
         made.push(same ? { task: same, idempotent: true } : { task: await tx.work_tasks.create({ data: { ...data, organization_id: org, source: "manual", employee_id: e?.id, assignee_id: e?.user_id } }), idempotent: false });
       }
     });
-    for (const { task, idempotent } of made) if (!idempotent) await this.tell(ctx, task);
+    for (const { task, idempotent } of made) {
+      if (idempotent) continue;
+      await this.tell(ctx, task);
+      await this.events.taskAdded(task);
+    }
     const [{ task, idempotent }] = made;
     return { task_id: task.id, title: task.title, task_status: said(SAID_STATUS, task.status), ...(idempotent ? { idempotent } : {}), ...(made.length > 1 ? { task_ids: made.map((m) => m.task.id) } : {}), task: { id: task.id, name: task.title } };
   }

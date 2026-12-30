@@ -1,13 +1,15 @@
+import { AsyncLocalStorage } from "async_hooks";
 import { Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { Db } from "../common/db";
 import { cut } from "../common/http";
 import { PublishQueue } from "../posts/publish.queue";
 import { NotificationService } from "../workspace/notifications";
+import { flowPayload } from "./automations/payload";
 
 export const TRIGGERS = [
   "manual", "schedule", "message.received", "lead.created", "deal.won", "ticket.created", "order.confirmed", "order.paid", "stock.low", "invoice.sent", "invoice.overdue", "contract.ending", "review.negative",
-  "appointment.booked", "deal.lost", "invoice.paid", "ticket.solved", "site.down", "customer.converted",
+  "appointment.booked", "deal.lost", "invoice.paid", "ticket.solved", "site.down", "customer.converted", "conversation.created", "task.created",
 ] as const;
 export type Trigger = (typeof TRIGGERS)[number];
 export type EventData = Record<string, string | number | null | undefined>;
@@ -20,6 +22,10 @@ export interface Condition {
   value?: string | null;
 }
 
+/** The run under way, while a drawn automation works. What it does starts no other automation, or two of them could start each other for ever. */
+export const flowScope = new AsyncLocalStorage<string>();
+export type StartedBy = "manual" | "schedule" | "webhook" | "event" | "replay";
+
 /** What happened in a workspace: the activity log, the automations it starts, and who is told. */
 @Injectable()
 export class Events {
@@ -29,19 +35,26 @@ export class Events {
 
   /** Starts the active automations that wait for this. Never throws: the work that caused it is already done. */
   async emit(organizationId: string, trigger: Trigger, data: EventData): Promise<void> {
+    if (flowScope.getStore()) return;
     try {
       const rows = await this.db.automations.findMany({ where: { organization_id: organizationId, trigger, active: true } });
-      for (const row of rows) if (matches(row.config, data)) await this.start(row, data);
+      const full = rows.some((r) => r.kind === "graph") ? await flowPayload(this.db, organizationId, trigger, data) : data;
+      for (const row of rows) if (matches(row.config, data)) await this.start(row, row.kind === "graph" ? full : data);
+      if (trigger === "message.received" && (await this.db.automation_rules.count({ where: { organization_id: organizationId, trigger_type: "message_received", enabled: true } }))) await this.queue.queue.add("automation-rule-message", { organizationId, data }, { attempts: 1 });
     } catch (e) {
       this.log.error(`${trigger}: ${(e as Error).message}`);
     }
   }
 
-  async start(automation: { id: string; organization_id: string }, data: EventData) {
-    const run = await this.db.automation_runs.create({ data: { organization_id: automation.organization_id, automation_id: automation.id, data: data as Prisma.InputJsonObject } });
-    // Steps send and publish things, so a run is never repeated on its own.
-    await this.queue.queue.add("automation-run", { id: run.id }, { attempts: 1 });
+  async start(automation: { id: string; organization_id: string; kind?: string }, data: object, { by = "event", userId = null }: { by?: StartedBy; userId?: string | null } = {}) {
+    const run = await this.db.automation_runs.create({ data: { organization_id: automation.organization_id, automation_id: automation.id, data: data as Prisma.InputJsonObject, started_by: by, user_id: userId } });
+    // Steps send and publish things, so a run is never repeated on its own. A drawing may loop for long, so it waits with the slow work.
+    await (automation.kind === "graph" ? this.queue.slow : this.queue.queue).add("automation-run", { id: run.id }, { attempts: 1 });
     return run;
+  }
+
+  taskAdded(task: { id: string; organization_id: string; title: string; status: string; due_at: Date | null }): Promise<void> {
+    return this.emit(task.organization_id, "task.created", { id: task.id, task_id: task.id, title: task.title, task_title: task.title, status: task.status, due_date: task.due_at?.toISOString().slice(0, 10) ?? null });
   }
 
   async timezone(organizationId: string): Promise<string> {

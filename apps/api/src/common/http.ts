@@ -46,11 +46,13 @@ const RAW_FIELDS = new Set(["password", "password_confirmation", "current_passwo
 function clean(value: unknown, key?: string): unknown {
   if (typeof value === "string") {
     if (key && RAW_FIELDS.has(key)) return value;
+    // What stands between the items of a list is often a space.
+    if (key === "separator") return storable(value);
     const trimmed = storable(value).trim();
     return trimmed === "" ? null : trimmed;
   }
   if (Array.isArray(value)) return value.map((v) => clean(v));
-  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clean(v, k)]));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [storable(k), clean(v, k)]));
   return value;
 }
 

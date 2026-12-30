@@ -160,7 +160,13 @@ export class InboundService {
     if (!arrival.contactId) return null;
     // A message that was cleared away stays away when the network brings it again.
     if (arrival.id && (await this.db.messages.count({ where: { organization_id: card.organization_id, provider_message_id: arrival.id, direction: "in", deleted_at: undefined } }))) return null;
-    return this.save(card, await this.conversation(card, arrival), arrival);
+    const since = Date.now() - 1000;
+    const conversation = await this.conversation(card, arrival);
+    const message = await this.save(card, conversation, arrival);
+    if (message && !arrival.quiet && conversation.created_at && conversation.created_at.getTime() >= since && (await this.db.messages.count({ where: { conversation_id: conversation.id } })) === 1) {
+      await this.events.emit(conversation.organization_id, "conversation.created", { conversation_id: conversation.id, name: conversation.contact_name, channel: conversation.channel, contact_id: conversation.contact_id, text: message.body });
+    }
+    return message;
   }
 
   private async conversation(card: integrations, arrival: Arrival): Promise<conversations> {

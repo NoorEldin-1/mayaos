@@ -213,6 +213,7 @@ export class HubExecutor {
       }
     }
     const task = await this.db.work_tasks.create({ data: { ...own, title, notes: notes ? cut(notes, 5000) : null, priority, source: TASK_SOURCE, intake_id: intake.id } });
+    await this.events.taskAdded(task);
     return `task ${task.id} created`;
   }
 

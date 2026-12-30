@@ -24,7 +24,7 @@ const condition = z.object({ field: z.enum(FIELDS), op: z.enum(OPS), value: z.st
   if (["filled", "empty"].includes(c.op)) return true;
   return ["more", "less"].includes(c.op) ? Boolean(c.value?.trim()) && Number.isFinite(Number(c.value)) : Boolean(c.value?.trim());
 }, "Complete the condition.");
-const step = z.discriminatedUnion("type", [
+export const stepInput = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ai_text"), prompt: text }),
   z.object({ type: z.literal("ai_image"), prompt: text }),
   z.object({ type: z.literal("post"), integration_id: z.string().min(1, "Choose a channel."), content: text, publish: z.boolean(), use_image: z.boolean() }),
@@ -39,13 +39,13 @@ const step = z.discriminatedUnion("type", [
   z.object({ type: z.literal("only_if"), condition }),
   z.object({ type: z.literal("webhook"), url: z.url("The link is not valid.").max(2048).startsWith("http", "The link is not valid.") }),
 ]);
-export type Step = z.infer<typeof step>;
+export type Step = z.infer<typeof stepInput>;
 
 export const automationInput = z.object({
   name: z.string().min(1).max(255),
   trigger: z.enum(TRIGGERS),
   config: z.object({ contains: z.string().max(500).nullish(), hour: z.coerce.number().int().min(0).max(23).nullish(), weekday: z.coerce.number().int().min(0).max(6).nullish(), conditions: z.array(condition).max(5).nullish() }),
-  steps: z.array(step).min(1, "Add at least one step.").max(10),
+  steps: z.array(stepInput).min(1, "Add at least one step.").max(10),
   active: z.boolean().optional(),
 });
 
@@ -71,14 +71,14 @@ export class AutomationsService {
   async tick(now = new Date()): Promise<void> {
     // A wait is kept by the queue; what the queue lost is taken up here.
     for (const { id } of await this.db.automation_runs.findMany({ where: { status: "waiting", resume_at: { lt: new Date(now.getTime() - 300_000) } }, select: { id: true }, take: 500 })) await this.queue.queue.add("automation-run", { id }, { attempts: 1 });
-    for (const row of await this.db.automations.findMany({ where: { trigger: "schedule", active: true } })) {
+    for (const row of await this.db.automations.findMany({ where: { trigger: "schedule", active: true, kind: "steps" } })) {
       const config = row.config as { hour?: number | null; weekday?: number | null };
       const settings = await this.db.business_settings.findUnique({ where: { organization_id: row.organization_id }, select: { timezone: true } });
       const parts = new Intl.DateTimeFormat("en-US", { timeZone: settings?.timezone ?? "UTC", hour: "2-digit", hourCycle: "h23", weekday: "short" }).formatToParts(now);
       const part = (type: string) => parts.find((p) => p.type === type)!.value;
       if (Number(part("hour")) !== (config.hour ?? 9)) continue;
       if (typeof config.weekday === "number" && ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(part("weekday")) !== config.weekday) continue;
-      if (await this.cache.add(`automation:${row.id}:${now.toISOString().slice(0, 13)}`, 1, 7200)) await this.events.start(row, {});
+      if (await this.cache.add(`automation:${row.id}:${now.toISOString().slice(0, 13)}`, 1, 7200)) await this.events.start(row, {}, { by: "schedule" });
     }
   }
 
@@ -159,9 +159,9 @@ export class AutomationsService {
     return { starts: matches(config, vars), steps: out };
   }
 
-  /** Does one step and says what it did. What a step makes is kept in `vars` for the next ones. */
-  private async perform(s: Step, { organization_id: org, name }: automations, vars: EventData): Promise<string> {
-    const fill = (value: string) => filled(value, vars);
+  /** Does one step and says what it did. What a step makes is kept in `vars` for the next ones. `ready` texts are not filled again: what a customer wrote may hold a {{mark}} too. */
+  async perform(s: Step, { organization_id: org, name }: Pick<automations, "organization_id" | "name">, vars: EventData, ready = false): Promise<string> {
+    const fill = (value: string) => (ready ? value : filled(value, vars));
     switch (s.type) {
       case "ai_text": {
         const settings = await this.db.business_settings.findUnique({ where: { organization_id: org }, select: { about: true } });

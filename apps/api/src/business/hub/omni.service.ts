@@ -20,6 +20,7 @@ import { current, standing } from "../../messaging/threads";
 import { templatePayload, WhatsAppProvider } from "../../messaging/whatsapp.provider";
 import { type ActionContext, refuse } from "../actions/registry";
 import { phoneKey } from "../crm/contact-key";
+import { Events } from "../events";
 import { DAY } from "../support";
 import { Governance } from "./governance";
 import { agentMode } from "./settings";
@@ -42,7 +43,7 @@ const wrong = (message: string): Error => refuse("VALIDATION", message);
 export class OmniService {
   constructor(
     private readonly db: Db, private readonly cache: Cache, private readonly store: IntegrationsService, private readonly registry: Registry, private readonly sender: ChannelSender, private readonly outbound: OutboundService,
-    private readonly inbox: InboxAi, private readonly ai: AiSpine, private readonly governance: Governance,
+    private readonly inbox: InboxAi, private readonly ai: AiSpine, private readonly governance: Governance, private readonly events: Events,
   ) {}
 
   /** Somebody who came another way, written down by hand. Nothing is sent. */
@@ -57,6 +58,7 @@ export class OmniService {
         ...(content ? { messages: { create: { organization_id: ctx.organizationId, direction: "in", type: "text", body: content, status: "received", sent_at: now } } } : {}),
       },
     });
+    await this.events.emit(c.organization_id, "conversation.created", { conversation_id: c.id, name: c.contact_name, channel: c.channel, contact_id: c.contact_id, text: content || null });
     return { conversation_id: c.id, contact: c.contact_name, channel: c.channel, conversation_status: c.status };
   }
 

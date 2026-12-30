@@ -28,8 +28,8 @@ export class ContentActions implements OnModuleInit {
     const { posts, jobs, brand, writer, plans } = this;
     this.registry.register([
       defineAction({ ...team, name: "generate_content", input: z.object({ ...ask, post_type: words(20), persist: flag }), run: (ctx, input) => posts.generate(who(ctx), input) }),
-      defineAction({ ...team, name: "generate_image", input: z.object({ ...ask, ...look, post_id: words(64) }), run: (ctx, input) => jobs.image(who(ctx), input) }),
-      defineAction({ ...team, name: "generate_carousel", input: z.object({ ...ask, style: words(40), slide_count: whole.nullish() }), run: (ctx, input) => jobs.carousel(who(ctx), input) }),
+      defineAction({ ...team, name: "generate_image", input: z.object({ ...ask, ...look, post_id: words(64) }), run: (ctx, input) => jobs.image(who(ctx), input, ctx.via === "flow") }),
+      defineAction({ ...team, name: "generate_carousel", input: z.object({ ...ask, style: words(40), slide_count: whole.nullish() }), run: (ctx, input) => jobs.carousel(who(ctx), input, ctx.via === "flow") }),
       defineAction({
         ...team, name: "generate_batch", input: z.object({ items: z.array(z.unknown()).max(1000).nullish(), topic, platform, goal: words(200), count: whole.nullish(), content_type: words(20).transform((v) => v ?? undefined), with_images: flag, style: words(40), slide_count: whole.nullish() }),
         run: (ctx, input) => jobs.batch(who(ctx), input),

@@ -32,6 +32,8 @@ export interface Action<I extends z.ZodType = z.ZodType> {
 
 // The registry holds actions of every shape; each one checks its own input before it runs.
 export const defineAction = <I extends z.ZodType>(action: Action<I>): Action => action as unknown as Action;
+/** What the agent may do, an automation may do too: a person drew it and switched it on. Only one that draws, starts or removes automations could never be stopped again. */
+export const forFlow = (a: Pick<Action, "via" | "module">): boolean => a.via.includes("flow") || (a.via.includes("agent") && a.module !== "automations");
 export const keyOf = (a: Pick<Action, "engine" | "name">): string => `${a.engine}:${a.name}`;
 
 const STATUS: Record<string, number> = { not_found: 404, permission_denied: 403, module_disabled: 403 };
@@ -67,7 +69,7 @@ export class ActionRegistry {
     const action = this.get(engine, name);
     if (!action) throw refuse("UNKNOWN_ACTION", "Unknown action.");
     if (!(await this.enabled(ctx.organizationId, action.module))) throw refuse("module_disabled", "This section is not enabled for your workspace.", { module: action.module });
-    if (!action.via.includes(ctx.via)) throw refuse("UNKNOWN_ACTION", "Unknown action.");
+    if (!(ctx.via === "flow" ? forFlow(action) : action.via.includes(ctx.via))) throw refuse("UNKNOWN_ACTION", "Unknown action.");
     if (ctx.me && !hasRole(ctx.me.role, action.role)) throw refuse("permission_denied", "Insufficient permissions.");
     const said = parse(action.input, input);
     const result = await action.run(ctx, said);

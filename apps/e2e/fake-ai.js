@@ -6,6 +6,9 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
+  // One step that exists and one that the AI made up.
+  ["You design automations for a business platform", () => ({ graph: { nodes: [{ key: "trigger", type: "trigger" }, { key: "tell", type: "action", tool: "step.notify", inputs: { text: "New task: {{trigger.task_title}}" } }, { key: "pay", type: "action", tool: "bank.transfer", inputs: {} }], edges: [{ source: "trigger", target: "tell" }, { source: "tell", target: "pay" }] } })],
+  ["You configure ONE step of an automation", (_d, raw) => ({ inputs: { task_title: `Call about: ${raw}`, task_priority: "high", made_up: "x" } })],
   ["Given a weekly content theme", (_d, raw) => ({ topics: [1, 2, 3].map((n) => `${/Theme: (.*)/.exec(raw)?.[1]}, day ${n}`) })],
   ["TASK: suggest_reply", () => ({ reply_suggestion: "It is ten pounds. Come and see us!", detected_lead: true, lead_intent_signals: ["Asked the price"], sentiment_assessment: "positive", follow_up_action: "route_to_sales" })],
   ["TASK: build_campaign", (_d, raw) => ({ name: `Campaign for ${/Product\/Topic: (.*)/.exec(raw)?.[1]}`, ads: ["pain_point", "social_proof", "urgency"].map((angle, i) => ({ headline: `Ad idea ${i + 1}`, primary_text: `Reason ${i + 1} to try ${/Product\/Topic: (.*)/.exec(raw)?.[1]}`, description: "Fresh today", cta: "SHOP_NOW", angle, image_prompt: "A warm cup" })) })],

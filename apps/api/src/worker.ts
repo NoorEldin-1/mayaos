@@ -5,6 +5,8 @@ import { Job, Worker } from "bullmq";
 import { StrategyService } from "./ai/strategy.service";
 import { AppModule } from "./app.module";
 import { AutomationsService } from "./business/automations.service";
+import { AutomationRules } from "./business/automations/rules.service";
+import { FlowRuns } from "./business/automations/runs.service";
 import { TicketTriage } from "./business/desk/triage.service";
 import { HubDecisions } from "./business/hub/decisions.service";
 import { OmniService } from "./business/hub/omni.service";
@@ -71,8 +73,11 @@ async function main(): Promise<void> {
     "strategy-review": (job) => strategy.execute(job.data.id),
     "strategy-weekly": () => strategy.startWeekly(),
     "meta-grants": () => app.get(MetaGrantCheck).runAll(),
-    "automation-run": (job) => app.get(AutomationsService).execute(job.data.id),
+    "automation-run": (job) => app.get(FlowRuns).execute(job.data.id),
     "automation-tick": () => app.get(AutomationsService).tick(),
+    "flow-tick": () => app.get(Cache).withLock("flow-tick", 280, () => app.get(FlowRuns).sweep()),
+    "automation-rules": () => app.get(Cache).withLock("automation-rules", 890, () => app.get(AutomationRules).sweep()),
+    "automation-rule-message": (job) => app.get(AutomationRules).message(job.data.organizationId, job.data.data),
     "inbox-agent": (job) => app.get(InboxAi).answer(job.data.conversationId, job.data.messageId),
     "inbox-files": (job) => app.get(InboundService).keepFiles(job.data.messageId),
     "inbox-prune": () => app.get(OmniService).prune(),
@@ -127,6 +132,8 @@ async function main(): Promise<void> {
     "meta-grants": "15 4 * * *",
     "strategy-weekly": "0 8 * * 1",
     "automation-tick": "0 * * * *",
+    "flow-tick": "*/5 * * * *",
+    "automation-rules": "*/15 * * * *",
     reminders: "20 * * * *",
     "warehouse-tick": "*/30 * * * *",
     "email-tick": "* * * * *",
