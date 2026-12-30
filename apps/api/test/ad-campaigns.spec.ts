@@ -214,7 +214,7 @@ describe("ad campaigns", () => {
     it("offers the best posts to boost, and boosts none", async () => {
       const { b, org } = await ready();
       const { calls } = network();
-      const post = await h.db.posts.create({ data: { organization_id: org.id, topic: "Star", state: "PUBLISHED", release_id: "5_1", platform: "facebook", metric: { create: { classification: "leading", score: 2 } } } });
+      const post = await h.db.posts.create({ data: { id: "star1", organization_id: org.id, topic: "Star", state: "PUBLISHED", release_id: "5_1", platform: "facebook", metric: { create: { classification: "leading", score: 2 } } } });
       const made = await done(b, "build_campaign", { ...form, boost_leading_posts: true });
       expect(made.campaigns[0].boosted_posts).toEqual([{ post_id: post.id, topic: "Star", platform: "facebook", post_score: 2 }]);
       expect(calls.filter((c) => Object.keys(c.body).length)).toHaveLength(0);
@@ -635,11 +635,11 @@ describe("ad campaigns", () => {
       await care().learn();
       expect(calls).toHaveLength(before);
       await done(b, "generate_campaign_ads", { name: "Next", objective: "SALES" });
-      expect(calls.findLast((x) => x.path.includes("chat"))!.body.messages[0].content).toContain("PREVIOUS CAMPAIGNS PROVED (from 2 winning ads)");
+      expect(calls.filter((x) => x.path.includes("chat")).pop()!.body.messages[0].content).toContain("PREVIOUS CAMPAIGNS PROVED (from 2 winning ads)");
       // Another workspace hears nothing of it.
       const { b: other } = await h.signedIn("other@example.com");
       await done(other, "generate_campaign_ads", { name: "Next", objective: "SALES" });
-      expect(calls.findLast((x) => x.path.includes("chat"))!.body.messages[0].content).not.toContain("PROVED");
+      expect(calls.filter((x) => x.path.includes("chat")).pop()!.body.messages[0].content).not.toContain("PROVED");
     });
 
     it("learns nothing from a campaign that never ran or has not ended", async () => {
