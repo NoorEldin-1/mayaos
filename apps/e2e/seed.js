@@ -34,13 +34,13 @@ async function main() {
 /** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
 async function heavy() {
   const password = hashSync("correct-horse", 6);
-  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "flows", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "hands", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books", "voice", "stuck", "safe", "hunt", "sheet", "depot", "till", "talk", "hub", "trade", "meet", "aid", "clock", "plan", "helm", "site", "blank"]) {
-    const org = await db.organizations.create({ data: { name: `Studio ${key}` } });
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "flows", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "hands", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books", "voice", "stuck", "safe", "hunt", "sheet", "depot", "till", "talk", "hub", "trade", "meet", "aid", "clock", "plan", "helm", "site", "law", "blank"]) {
+    const org = await db.organizations.create({ data: { name: `Studio ${key}`, ...(key === "law" ? { subscription_tier: "PRO" } : {}) } });
     for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"], ...(key === "till" ? [["till-manager", "Manager till", "MANAGER"]] : []), ...(key === "hub" ? [["hub-manager", "Manager hub", "MANAGER"]] : [])]) {
       const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false, isSuperAdmin: email === "boss" } });
       await db.user_organizations.create({ data: { user_id: user.id, organization_id: org.id, role } });
     }
-    if (key !== "office") await db.business_settings.create({ data: { organization_id: org.id, currency: "EGP", tax_rate: 14, timezone: "Africa/Cairo" } });
+    if (key !== "office") await db.business_settings.create({ data: { organization_id: org.id, currency: "EGP", tax_rate: 14, timezone: "Africa/Cairo", ...(key === "law" ? { country: "Saudi Arabia" } : {}) } });
     const card = (identifier, provider) => db.integrations.create({ data: { id: `c${key}${identifier}`, identifier, name: `Page ${key}`, username: key, organization_id: org.id, provider_identifier: provider } });
     const page = await card("facebook", `fb-${key}`);
     if (key === "market") {

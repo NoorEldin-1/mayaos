@@ -13,7 +13,7 @@ import KpiCard from '@components/UI/KpiCard';
 import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@/lib/utils';
 import Tenants, { Pager } from '@/modules/admin/tenants';
-import { AiUse, AuditLog, LegalSources, Models, Plans, PlatformSettings, Prompts } from '@/modules/admin/rooms';
+import { AiUse, AuditLog, LegalRoom, Models, Plans, PlatformSettings, Prompts } from '@/modules/admin/rooms';
 import { useWords, Words } from '@/modules/kit';
 
 interface Stats {
@@ -49,7 +49,7 @@ const ROOMS: { key: string; label: Words; Room: () => ReactNode }[] = [
     { key: 'models', label: ['AI models', 'نماذج الذكاء الاصطناعي'], Room: Models },
     { key: 'usage', label: ['AI costs', 'تكاليف الذكاء الاصطناعي'], Room: AiUse },
     { key: 'prompts', label: ['Prompt library', 'مكتبة الطلبات'], Room: Prompts },
-    { key: 'legal', label: ['Legal texts', 'النصوص القانونية'], Room: LegalSources },
+    { key: 'legal', label: ['Legal library', 'المكتبة القانونية'], Room: LegalRoom },
     { key: 'log', label: ['Audit log', 'سجل الإجراءات'], Room: AuditLog },
     { key: 'settings', label: ['Settings', 'الإعدادات'], Room: PlatformSettings },
 ];

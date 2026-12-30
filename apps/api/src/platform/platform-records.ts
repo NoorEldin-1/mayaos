@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseDay } from "../business/support";
+import { PAPER_KINDS } from "../business/legal/config";
 
 const text = (max = 255) => z.string().min(1).max(max);
 const maybe = (max = 255) => z.string().max(max).nullish();
@@ -30,7 +31,7 @@ export const PLATFORM_RESOURCES: Record<string, PlatformResource> = {
   },
   sources: {
     model: "legal_sources", label: "title", search: ["title", "body", "country"], filters: ["kind"], order: [{ title: "asc" }],
-    schema: z.object({ title: text(), country: maybe(), kind: z.enum(["all", "contract", "nda", "employment", "service", "lease", "policy", "other"]).optional(), body: text(30_000), source_url: url, reviewed_on: day.nullish(), active: z.boolean().optional() }),
+    schema: z.object({ title: text(), country: maybe(), kind: z.enum(["all", ...PAPER_KINDS]).optional(), body: text(30_000), source_url: url, reviewed_on: day.nullish(), active: z.boolean().optional() }),
   },
   announcements: {
     model: "announcements", label: "title", search: ["title", "description"],

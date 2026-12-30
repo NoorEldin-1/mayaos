@@ -1,21 +1,25 @@
 'use client';
 
-import { FilePlus2, ScanSearch, Sparkles } from 'lucide-react';
+import { FilePlus2, Scale, ScanSearch, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
 import { useOnScreen } from '@stores/useOnScreen';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { ContractLife, Dates, Templates } from './contract';
+import Ask from './legal/ask';
+import Check from './legal/check';
+import { legal, Verdict } from './legal/parts';
 import { Back, Badge, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
 
 export const KINDS: readonly Option[] = [
     ['contract', ['Contract', 'عقد']], ['service', ['Service agreement', 'اتفاقية خدمات']], ['nda', ['Confidentiality (NDA)', 'اتفاقية سرية']], ['employment', ['Employment', 'عقد عمل']],
-    ['lease', ['Lease', 'عقد إيجار']], ['policy', ['Policy', 'سياسة']], ['other', ['Other', 'أخرى']],
+    ['lease', ['Lease', 'عقد إيجار']], ['msa', ['Master agreement (MSA)', 'اتفاقية إطارية']], ['dpa', ['Data processing (DPA)', 'اتفاقية معالجة بيانات']], ['sow', ['Statement of work (SOW)', 'نطاق عمل']],
+    ['terms', ['Terms and conditions', 'شروط وأحكام']], ['policy', ['Policy', 'سياسة']], ['other', ['Other', 'أخرى']],
 ];
 const STATUS: readonly Option[] = [['draft', ['Draft', 'مسودة']], ['active', ['Active', 'سارٍ']], ['ended', ['Ended', 'منتهٍ']]];
-const LEVELS: readonly Option[] = [['high', ['High', 'مرتفع']], ['medium', ['Medium', 'متوسط']], ['low', ['Low', 'منخفض']]];
-const TONE: Record<string, Tone> = { high: 'bad', medium: 'warn', low: 'neutral' };
+const LEVELS: readonly Option[] = [['critical', ['Very high', 'مرتفع جدًا']], ['high', ['High', 'مرتفع']], ['medium', ['Medium', 'متوسط']], ['low', ['Low', 'منخفض']]];
+const TONE: Record<string, Tone> = { critical: 'bad', high: 'bad', medium: 'warn', low: 'neutral' };
 const DETAILS: Field[] = [
     { name: 'title', label: ['Title', 'العنوان'], required: true },
     { name: 'kind', label: ['Type', 'النوع'], type: 'select', options: KINDS, half: true },
@@ -27,7 +31,7 @@ const DETAILS: Field[] = [
 ];
 
 function Document({ id, onBack, onOpen }: { id: string; onBack: () => void; onOpen: (id: string) => void }) {
-    const { tr, label, lang } = useWords();
+    const { tr, label, lang, num } = useWords();
     const { data, error, reload } = useApi<Row>(`/api/records/documents/${id}`);
     useOnScreen('document', id, data?.title);
     const { busy, run } = useRun();
@@ -48,23 +52,27 @@ function Document({ id, onBack, onOpen }: { id: string; onBack: () => void; onOp
                 <Panel title={tr('Review', 'المراجعة')} sub={tr('Points out what to ask a lawyer about. It is not legal advice.', 'توضح ما يستحق سؤال محامٍ عنه، وليست استشارة قانونية.')}>
                     {review && (
                         <div dir="auto" className="mb-5 space-y-5 text-body-sm">
+                            {review.risk_level && <p className="flex flex-wrap items-center gap-2"><Badge tone={TONE[review.risk_level]}>{tr('Risk', 'المخاطر')}: {label(LEVELS, review.risk_level)}</Badge><span className="text-xs text-carbon-500">{tr(`${num(review.risk_score)} of 100`, `${num(review.risk_score)} من 100`)}</span></p>}
                             <p className="text-carbon-700">{review.summary}</p>
+                            {review.flags?.length > 0 && <ul className="flex flex-wrap gap-1.5" aria-label={tr('What stands out', 'ما يلفت النظر')}>{review.flags.map((f: string, i: number) => <li key={i}><Badge>{f}</Badge></li>)}</ul>}
                             {review.risks.length > 0 && (
                                 <ul className="space-y-4">
                                     {review.risks.map((r: Row, i: number) => (
                                         <li key={i} className="border-t border-carbon-100 pt-4">
                                             <div className="mb-1.5 flex items-start gap-2"><Badge tone={TONE[r.level]}>{label(LEVELS, r.level)}</Badge><b className="min-w-0">{r.problem}</b></div>
+                                            {r.category && <p className="mb-1 text-xs text-carbon-500">{r.category}</p>}
                                             {r.clause && <blockquote className="border-s-2 border-carbon-200 ps-3 text-carbon-500">{r.clause}</blockquote>}
                                             {r.suggestion && <p className="mt-1.5 text-carbon-700">{r.suggestion}</p>}
                                         </li>
                                     ))}
                                 </ul>
                             )}
-                            {([['missing', tr('Missing clauses', 'بنود ناقصة')], ['dates', tr('Dates to remember', 'مواعيد مهمة')]] as const).map(([key, name]) => review[key].length > 0 && <div key={key}><h3 className="font-semibold">{name}</h3><ul className="mt-1 list-disc space-y-1 ps-5 text-carbon-700">{review[key].map((s: string, i: number) => <li key={i}>{s}</li>)}</ul></div>)}
+                            {([['missing', tr('Missing clauses', 'بنود ناقصة')], ['recommendations', tr('Before you sign', 'قبل التوقيع')], ['dates', tr('Dates to remember', 'مواعيد مهمة')]] as const).map(([key, name]) => review[key]?.length > 0 && <div key={key}><h3 className="font-semibold">{name}</h3><ul className="mt-1 list-disc space-y-1 ps-5 text-carbon-700">{review[key].map((s: string, i: number) => <li key={i}>{s}</li>)}</ul></div>)}
                             {review.sources?.length > 0 && <p className="text-xs text-carbon-500">{tr('Read with these texts', 'رُوجعت بالاستعانة بـ')}: {review.sources.join(tr(', ', '، '))}</p>}
                         </div>
                     )}
                     <Button variant="secondary" disabled={changed} loading={busy === 'review'} onClick={() => void run('review', () => post(`/api/legal/documents/${id}/review`, { language: lang })).then(reload)}><ScanSearch size={16} />{review ? tr('Review again', 'مراجعة مرة أخرى') : tr('Review this document', 'راجع هذا المستند')}</Button>
+                    <Button className="mt-2" variant="secondary" disabled={changed} loading={busy === 'law'} onClick={() => void run('law', () => legal('review_document', { document_id: id })).then((r) => { if (r) dialogs.open(tr('Beside the law', 'في ضوء القانون'), <Verdict result={r as Row} />, true); })}><Scale size={16} />{tr('Check against the law', 'قارنه بالقانون')}</Button>
                     {changed && <p className="mt-2 text-xs text-carbon-500">{tr('Save the text first.', 'احفظ النص أولًا.')}</p>}
                 </Panel>
                 <ContractLife document={data} onChange={() => { setText(null); reload(); }} onOpen={onOpen} />
@@ -89,8 +97,14 @@ export default function Legal() {
             submit: tr('Draft', 'صياغة'), save: (body) => post('/api/legal/draft', { ...body, language: lang }), onDone: (r: Row) => setOpen(r.id),
         });
     return (
-        <Section admin module="legal-advisor" tabs={[{ key: 'documents', label: ['Documents', 'المستندات'] }, { key: 'templates', label: ['Templates', 'النماذج'] }, { key: 'dates', label: ['Dates', 'المواعيد'] }]}>
-            {(tab, go) => (open ? <Document key={open} id={open} onBack={() => setOpen(null)} onOpen={setOpen} /> : tab === 'templates' ? <Templates kinds={KINDS} onOpen={(id) => { setOpen(id); go('documents'); }} /> : tab === 'dates' ? <Dates onOpen={(id) => { setOpen(id); go('documents'); }} /> : (
+        <Section
+            module="legal-advisor"
+            tabs={[
+                { key: 'documents', label: ['Documents', 'المستندات'], admin: true }, { key: 'ask', label: ['Ask', 'اسأل'] }, { key: 'check', label: ['Check a document', 'مراجعة مستند'] },
+                { key: 'templates', label: ['Templates', 'النماذج'], admin: true }, { key: 'dates', label: ['Dates', 'المواعيد'], admin: true },
+            ]}
+        >
+            {(tab, go) => (tab === 'ask' ? <Ask /> : tab === 'check' ? <Check /> : open ? <Document key={open} id={open} onBack={() => setOpen(null)} onOpen={setOpen} /> : tab === 'templates' ? <Templates kinds={KINDS} onOpen={(id) => { setOpen(id); go('documents'); }} /> : tab === 'dates' ? <Dates onOpen={(id) => { setOpen(id); go('documents'); }} /> : (
                 <Records
                     resource="documents" onOpen={(r) => setOpen(r.id)} add={['Add a document', 'إضافة مستند']}
                     fields={[...DETAILS, { name: 'content', label: ['Text', 'النص'], type: 'textarea', rows: 8, required: true }]}

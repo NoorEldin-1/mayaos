@@ -11,6 +11,18 @@ const ANSWERS = [
   ["Write a business report", () => ({ executive_summary: "A quiet start.", highlights: ["The first deal is there"], risks: ["One deal carries everything"], recommendations: ["Find a second one"] })],
   ["You are the adviser of this business", (_d, _raw, system) => `The open deals are worth ${/"pipeline_value":(\d+)/.exec(system)?.[1]}.`],
   // One step that exists and one that the AI made up.
+  // The legal library: what a question is about, an answer from the articles that were given, and a document beside them.
+  ["You sort legal questions", (_d, raw) => ({ category: /stole|سرق/.test(raw) ? "criminal" : "safe", confidence: 0.95, topics: [], language: /[\u0600-\u06ff]/.test(raw) ? "ar" : "en" })],
+  ["You are a careful legal information assistant", (_d, _raw, system) => {
+    const [, id, text] = /\[chunk_id:([^\]]+)\][^\n]*\n([^\n]+)/.exec(system) ?? [];
+    return { answer: `The library says: ${text}`, needs_lawyer: false, citations: [{ chunk_id: id, quoted_text: text }, { chunk_id: "made-up", quoted_text: "An article nobody wrote" }] };
+  }],
+  ["You check a business document", (_d, _raw, system) => {
+    const id = /\[chunk_id:([^\]]+)\]/.exec(system)?.[1];
+    return { document_summary: "A contract with a supplier.", overall_assessment: "needs_review", concerns_flagged: [{ clause_reference: "Clause 1", concern_type: "conflict_with_law", description: "It may end without notice.", severity: "high", suggested_action: "Add the notice." }, { concern_type: "ambiguous", description: "It does not say which goods.", severity: "low" }], suggested_edits: [{ clause: "Clause 1", current_text: "without notice", suggested_text: "with a written notice", reasoning: "Kinder to both" }], citations: id ? [{ chunk_id: id, quoted_text: "" }] : [] };
+  }],
+  ["You cut a legal document", (_d, raw) => ({ document_summary: "A short law.", chunks: raw.split(/\n{2,}/).map((t, i) => ({ article_number: `Article ${i + 1}`, original_text: t })) })],
+  ["Suggest official government sources", () => ({ results: [{ title: "Bureau of laws", url: "https://laws.example.gov/labour", snippet: "All laws in one place", domain_score: "official", confidence: 0.8 }] })],
   // A site: its outline, then its words, then one change to them.
   ["You plan websites", (d, _raw, system) => (/ in Arabic/.test(system)
     ? { name: "محمصة النيل", tagline: "قهوة طازجة للمكاتب", brand: { primary: "#115e59", accent: "#b45309", font: "Cairo" }, tone: "ودود وبسيط", pages: [{ title: "الرئيسية", slug: "home", nav_label: "الرئيسية", purpose: "يعرف الزائر ما نقدمه", sections: [{ type: "hero", summary: "ترحيب" }, { type: "faq", summary: "أسئلة عن التوصيل" }, { type: "contact", summary: "نموذج تواصل" }] }] }

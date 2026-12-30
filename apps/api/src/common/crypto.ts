@@ -39,7 +39,7 @@ export function safeEqual(a: string, b: string): boolean {
 /** A mark only this server can make. */
 export const hmac = (value: string): string => createHmac("sha256", appKey()).update(value).digest("hex");
 
-export const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
+export const sha256 = (value: string | Buffer): string => createHash("sha256").update(value).digest("hex");
 
 export function randomString(length: number, alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"): string {
   let out = "";

@@ -9,6 +9,7 @@ import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { Badge, Bars, Column, Columns, Empty, Field, Form, inputClass, isoToday, Loading, Option, post, Records, Row, useApi, useDialogs, useRun, useWords } from '../kit';
 import { KINDS } from '../legal';
+import LegalLibrary from './legal-library';
 import { FEATURES } from '../usage';
 import { Pager, SearchBox, TIERS, useSearch, useUsd } from './tenants';
 
@@ -163,7 +164,7 @@ export function Prompts() {
     );
 }
 
-export function LegalSources() {
+function LegalSources() {
     const { tr, label, day } = useWords();
     const kinds: Option[] = [['all', ['All documents', 'كل المستندات']], ...KINDS];
     return (
@@ -179,15 +180,28 @@ export function LegalSources() {
     );
 }
 
+/** The laws the adviser answers from, then the short texts that help it write a document. */
+export function LegalRoom() {
+    const { tr } = useWords();
+    return (
+        <div className="space-y-10">
+            <LegalLibrary />
+            <section className="space-y-3"><h2 className="text-base font-semibold text-carbon-900">{tr('Texts for writing documents', 'نصوص لصياغة المستندات')}</h2><LegalSources /></section>
+        </div>
+    );
+}
+
 /* ── Audit log ────────────────────────────────────────────────────────── */
 
 const ENTITIES: readonly Option[] = [
-    ['tenants', ['Workspaces', 'مساحات العمل']], ['users', ['Users', 'المستخدمون']], ['plans', ['Plans', 'الباقات']], ['models', ['AI models', 'النماذج']], ['prompts', ['Prompts', 'الطلبات الجاهزة']], ['sources', ['Legal texts', 'النصوص القانونية']],
+    ['tenants', ['Workspaces', 'مساحات العمل']], ['users', ['Users', 'المستخدمون']], ['plans', ['Plans', 'الباقات']], ['models', ['AI models', 'النماذج']], ['prompts', ['Prompts', 'الطلبات الجاهزة']], ['sources', ['Legal texts', 'النصوص القانونية']], ['legal_library', ['Legal library', 'المكتبة القانونية']],
     ['settings', ['Settings', 'الإعدادات']], ['announcements', ['Announcements', 'الإعلانات']], ['incidents', ['Incidents', 'الأعطال']], ['stories', ['Customer stories', 'قصص العملاء']],
 ];
 const ACTIONS: readonly Option[] = [
     ['created', ['Added', 'إضافة']], ['updated', ['Changed', 'تعديل']], ['deleted', ['Deleted', 'حذف']], ['suspended', ['Suspended', 'إيقاف']], ['resumed', ['Opened again', 'إعادة فتح']], ['tested', ['Tested', 'اختبار']],
     ['disabled', ['Disabled', 'تعطيل']], ['restored', ['Restored', 'استعادة']], ['impersonated', ['Signed in as', 'دخول باسم مستخدم']], ['returned', ['Went back to their own account', 'عودة إلى حسابه']],
+    ['import_processed', ['Added articles', 'إضافة مواد']], ['fetch_source', ['Added from a link', 'إضافة من رابط']], ['activate_source', ['Switched on', 'تشغيل']], ['deactivate_source', ['Switched off', 'إيقاف']], ['reprocess_source', ['Read again', 'إعادة قراءة']], ['delete_source', ['Deleted', 'حذف']],
+    ['taxonomy_upsert', ['Changed the lists', 'تعديل القوائم']], ['taxonomy_delete', ['Removed from the lists', 'حذف من القوائم']], ['unanswered_update', ['Settled a question', 'البت في سؤال']], ['settings_update', ['Changed the rules', 'تعديل القواعد']],
 ];
 
 export function AuditLog() {

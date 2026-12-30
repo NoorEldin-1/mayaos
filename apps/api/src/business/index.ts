@@ -78,6 +78,13 @@ import { BusinessReporter } from "./intel/reporter.service";
 import { AgentGrounding } from "./knowledge/grounding";
 import { KnowledgeController } from "./knowledge/knowledge.controller";
 import { KnowledgeService } from "./knowledge/knowledge.service";
+import { LegalAdvisor } from "./legal/advisor.service";
+import { LegalActions } from "./legal/legal.actions";
+import { LegalLibraryController } from "./legal/library.controller";
+import { LegalLibrary } from "./legal/library.service";
+import { LegalPapers } from "./legal/papers.service";
+import { LegalRetriever } from "./legal/retriever.service";
+import { LegalSettings } from "./legal/settings.service";
 import { LegalController } from "./legal.controller";
 import { MonitorService } from "./monitor.service";
 import { PromptLibrary } from "./onboarding/library.service";
@@ -140,7 +147,7 @@ import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
   RunController, IntelController,
-  RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, CalendarController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
+  RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, CalendarController, ProjectsController, LegalController, ContractsController, LegalLibraryController, SupportController, CallsController,
   WebsiteController, SitesController, HostingController, SiteVisitorsController, PublicController, SharedLinksController, ReputationController, AutomationsController, AutomationWebhookController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
 ];
 export const businessProviders = [
@@ -154,6 +161,7 @@ export const businessProviders = [
   EmployeeAccess, RosterService, TeamTasks, LeaveService, TeamReporter, TeamInsights, ReferralsService, HrActions,
   TimeSettingsStore, CalendarEvents, CalendarSync, TimePlanner, CalendarReview, CalendarReminders, CalendarDashboard, TimeTracking, TimeActions,
   BusinessReporter, IntelActions, CommandCenter,
+  LegalSettings, LegalRetriever, LegalAdvisor, LegalPapers, LegalLibrary, LegalActions,
   SiteAccess, SiteBuilder, SitePublisher, SiteDomains, HostingerClient, WebsiteActions,
   ConnectorActions, AgentMemory, AgentCatalog, AgentSteps,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,

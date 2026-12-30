@@ -3963,3 +3963,174 @@ model site_visits {
 
   @@index([organization_id, created_at])
 }
+
+/// Countries, kinds of document, topics and authorities of the legal library. Shared by every workspace.
+model legal_taxonomy {
+  /// countries, document_types, topics or authorities
+  kind String
+  code String
+  name_en String
+  name_ar String
+  /// Flag and languages of a country, weight of a kind of document, words of a topic, country of an authority.
+  details Json?
+  active Boolean @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@id([kind, code])
+}
+
+model legal_advisor_settings {
+  key String @id
+  value Json
+  updated_at DateTime @updatedAt
+}
+
+/// A law or another official text. Shared by every workspace of its country.
+model legal_kb_sources {
+  id String @id @default(uuid())
+  /// The workspace of the platform admin who added it, which pays for reading it.
+  organization_id String?
+  uploaded_by String?
+  title String
+  original_name String?
+  path String?
+  file_hash String? @unique
+  country String
+  document_type String
+  authority String?
+  /// general or industry_specific
+  scope String @default("general")
+  industries String[]
+  topics String[]
+  /// ar, en or bilingual
+  language String @default("ar")
+  effective_date DateTime? @db.Date
+  source_url String?
+  notes String?
+  ai_summary String?
+  ai_toc Json?
+  ai_tags String[]
+  ai_confidence Float?
+  /// pending, extracting, chunking, embedding, ready or failed
+  status String @default("pending")
+  error String?
+  processed_at DateTime?
+  chunk_count Int @default(0)
+  active Boolean @default(false)
+  usage_count Int @default(0)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([country, status])
+}
+
+/// One article. What a search filters by is copied here from its source.
+model legal_kb_chunks {
+  id String @id @default(uuid())
+  source_id String
+  chunk_index Int
+  article_number String?
+  title String?
+  original_text String
+  ai_summary String?
+  subtopics String[]
+  keywords String[]
+  embedding Float[]
+  /// Which model made the vector.
+  model String?
+  page_reference Int?
+  country String
+  weight Float @default(0.5)
+  effective_date DateTime? @db.Date
+  topics String[]
+  scope String @default("general")
+  industries String[]
+  active Boolean @default(false)
+  created_at DateTime @default(now())
+
+  @@index([source_id])
+  @@index([country, active, model])
+}
+
+model legal_conversations {
+  id String @id @default(uuid())
+  organization_id String
+  user_id String?
+  title String
+  language String @default("ar")
+  message_count Int @default(0)
+  last_message_at DateTime @default(now())
+  created_at DateTime @default(now())
+
+  @@index([organization_id, last_message_at])
+}
+
+model legal_messages {
+  id String @id @default(uuid())
+  number Int @default(autoincrement())
+  organization_id String
+  conversation_id String
+  /// user or assistant
+  role String
+  content String
+  language String
+  citations Json?
+  confidence String?
+  refused Boolean @default(false)
+  refusal_reason String?
+  needs_lawyer Boolean @default(false)
+  disclaimer String?
+  retrieved String[]
+  top_similarity Float?
+  response_ms Int?
+  created_at DateTime @default(now())
+
+  @@index([conversation_id, number])
+  @@index([organization_id, created_at])
+}
+
+model legal_reviews {
+  id String @id @default(uuid())
+  organization_id String
+  user_id String?
+  document_id String?
+  filename String?
+  page_count Int
+  language String
+  summary String
+  /// compliant, needs_review or high_risk
+  assessment String
+  concerns Json
+  edits Json
+  citations Json
+  confidence String
+  created_at DateTime @default(now())
+
+  @@index([organization_id, created_at])
+}
+
+/// Questions the library could not answer, from all workspaces together: one question is one row.
+model legal_questions {
+  id String @id @default(uuid())
+  question String
+  language String
+  hash String
+  country String?
+  industry String?
+  topics String[]
+  frequency Int @default(1)
+  /// The workspaces that asked.
+  askers String[]
+  top_similarity Float @default(0)
+  /// unresolved, in_progress, resolved_by_upload, resolved_by_search, out_of_scope or dismissed
+  status String @default("unresolved")
+  source_id String?
+  resolved_at DateTime?
+  notes String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([status, frequency])
+  @@index([hash])
+}

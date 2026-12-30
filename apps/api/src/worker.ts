@@ -10,6 +10,7 @@ import { FlowRuns } from "./business/automations/runs.service";
 import { TicketTriage } from "./business/desk/triage.service";
 import { HubDecisions } from "./business/hub/decisions.service";
 import { OmniService } from "./business/hub/omni.service";
+import { LegalLibrary } from "./business/legal/library.service";
 import { GoogleMeet } from "./business/meetings/google-meet.service";
 import { MeetingsService } from "./business/meetings/meetings.service";
 import { KnowledgeService } from "./business/knowledge/knowledge.service";
@@ -96,6 +97,8 @@ async function main(): Promise<void> {
     "support-sla": () => app.get(Cache).withLock("support-sla", 900, () => app.get(TicketTriage).watch()),
     "support-close": () => app.get(Cache).withLock("support-close", 1800, () => app.get(TicketTriage).closeSolved()),
     "knowledge-index": (job) => app.get(KnowledgeService).index(job.data.type, job.data.id),
+    "legal-source": (job) => app.get(LegalLibrary).process(job.data.id),
+    "legal-retry": (job) => app.get(Cache).withLock(`legal-retry:${job.data?.source ?? "daily"}`, 1800, () => (job.data?.source ? app.get(LegalLibrary).retry(job.data.source) : app.get(LegalLibrary).daily())),
     "prompt-part": (job) => app.get(PromptLibrary).runPart(job.data.jobId, job.data.part),
     "prompt-assemble": (job) => app.get(PromptLibrary).assemble(job.data.jobId),
     // One round may be slower than the time to the next.
@@ -118,12 +121,14 @@ async function main(): Promise<void> {
     "marketing-plan": (job) => app.get(ContentPlans).lost(job.data.id),
     "site-images": (job) => app.get(SiteBuilder).lost(job.data.id),
     "knowledge-index": (job) => app.get(KnowledgeService).failed(job.data.type, job.data.id),
+    "legal-source": (job) => app.get(LegalLibrary).lost(job.data.id),
     "prompt-part": (job, reason) => app.get(PromptLibrary).lost(job.data.jobId, job.data.part, reason),
     "prompt-assemble": (job, reason) => app.get(PromptLibrary).assembleFailed(job.data.jobId, reason),
   };
   const timetable: Record<string, string> = {
     "refresh-tokens": "0 0 * * *",
     "post-metrics": "15 0 * * *",
+    "legal-retry": "0 3 * * *",
     "prune-sessions": "0 3 * * *",
     "page-metrics": "30 3 * * *",
     "ads-results": "40 * * * *",

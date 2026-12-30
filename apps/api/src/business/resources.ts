@@ -19,6 +19,7 @@ import { removeWarehouse } from "./catalog/warehouses";
 import type { Events } from "./events";
 import { assignment, refuseToLeave, takeLogin } from "./people/team";
 import { Actor, addDays, hasRole, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
+import { PAPER_KINDS } from "./legal/config";
 
 /* Fields left out of a request stay as they are, so no field here has a default: the database has them. */
 const text = (max = 255) => z.string().min(1).max(max);
@@ -543,7 +544,7 @@ export const RESOURCES: Record<string, Resource> = {
   documents: {
     model: "legal_documents", label: "title", search: ["title", "party"], filters: ["status", "kind"], read: "ADMIN", write: "ADMIN",
     schema: z.object({
-      title: text(), kind: z.enum(["contract", "nda", "employment", "service", "lease", "policy", "other"]).optional(), party: maybe(), content: text(60_000),
+      title: text(), kind: z.enum(PAPER_KINDS).optional(), party: maybe(), content: text(200_000),
       status: z.enum(["draft", "active", "ended"]).optional(), starts_on: day.nullish(), ends_on: day.nullish(), value: amount.nullish(),
     }),
     links: [["legal_versions", "document_id", "delete"], ["legal_obligations", "document_id", "delete"], ["legal_documents", "renews_id", "clear"]],
@@ -565,7 +566,7 @@ export const RESOURCES: Record<string, Resource> = {
   },
   templates: {
     model: "legal_templates", label: "title", search: ["title"], read: "ADMIN", write: "ADMIN", order: [{ title: "asc" }],
-    schema: z.object({ title: text(), kind: z.enum(["contract", "nda", "employment", "service", "lease", "policy", "other"]).optional(), content: text(60_000) }),
+    schema: z.object({ title: text(), kind: z.enum(PAPER_KINDS).optional(), content: text(60_000) }),
   },
   obligations: {
     model: "legal_obligations", label: "title", search: ["title"], filters: ["document_id"], read: "ADMIN", write: "ADMIN", order: [{ due_on: "asc" }], refs: { document_id: "legal_documents" },
