@@ -38,7 +38,7 @@ const says = (answers: Record<string, unknown> = {}, pages: Record<string, unkno
     }
     if (path.includes("messages")) return { messages: [{ id: "wa1" }] };
     const page = Object.entries(pages).find(([part]) => path.includes(part));
-    return page ? page[1] : { status: 404 };
+    return page ? (page[1] as object) : { status: 404 };
   });
 const spoke = (calls: Call[]) => calls.filter((c) => c.path.includes("chat/completions") || c.path.includes("embeddings"));
 

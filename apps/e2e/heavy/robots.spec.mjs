@@ -331,7 +331,7 @@ test("reputation: an offer for an angry customer, competitors, and a yes in the 
   await submit(page, { Why: "Sells beans to factories" });
   await expect(rivals).not.toContainText("Bean House");
 
-  const reviews = ["date,author,rating,text", ...[1, 2, 3, 4, 5].map((n) => `${day()},Person ${n},1,Brew Bros never brought order ${n}`), ...[6, 7, 8].map((n) => `${day()},Person ${n},5,Brew Bros has lovely live tracking ${n}`)].join("\n");
+  const reviews = ["date,author,rating,text", ...[1, 2, 3, 4, 5].map((n) => `${day()},Person ${n},1,Brew Bros brought order ${n} late again`), ...[6, 7, 8].map((n) => `${day()},Person ${n},5,Brew Bros has lovely live tracking ${n}`)].join("\n");
   await api(page, "POST", "/api/reputation/import", { source: "google", csv: reviews });
   await api(page, "POST", "/api/reputation/refresh");
   await button(page, "Look for gaps").click();
