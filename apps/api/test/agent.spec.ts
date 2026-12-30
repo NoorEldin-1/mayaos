@@ -49,6 +49,17 @@ describe("The agent", () => {
     expect(JSON.stringify(calls[0].body.messages)).toContain(thread.cards[0].results[0].ids.lead_id);
   });
 
+  it("does not say it did something that failed, and knows an account from an employee", async () => {
+    const { b, org, user } = await h.signedIn();
+    const calls = script(call("list_people", {}), use(["ops.create_task", { task_title: "Count the stock", assignee_id: user.id }]), answer("I added the task."));
+    const thread = await say(b, "Add a task for the team: count the stock");
+    expect(seen(calls)).toContain(`"user_id":"${user.id}"`);
+    expect(seen(calls)).toContain('"employee_id":null');
+    expect(thread.cards).toMatchObject([{ status: "failed", results: [{ reason: "EMPLOYEE_NOT_FOUND" }] }]);
+    expect(thread.messages.at(-1).content).toBe("I could not do that. The reason is below.");
+    expect(await h.db.work_tasks.count({ where: { organization_id: org.id } })).toBe(0);
+  });
+
   it("answers in its own words, also when it does nothing", async () => {
     const { b, org } = await h.signedIn();
     script(answer("أهلاً بيك، إزاي أقدر أساعدك؟"));

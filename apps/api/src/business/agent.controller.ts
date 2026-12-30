@@ -343,6 +343,9 @@ export class AgentController {
     }
     const cards = await this.steps.settle(me, thread.id, work.steps, plan_mode === true);
     const { pending } = work;
+    // It spoke before the step was tried, so it may have promised what did not happen.
+    const failed = cards.length > 0 && (await this.steps.cards(thread.id)).some((c) => cards.includes(c.id) && ["failed", "refused"].includes(c.status));
+    if (failed) reply = /\p{Script=Arabic}/u.test(message) ? "لم أتمكن من تنفيذ ذلك. السبب بالأسفل." : "I could not do that. The reason is below.";
     const now = new Date().toISOString();
     const fallback = work.client.length && !cards.length ? (language === "ar" ? "تمام." : "All right.") : pending.length || cards.length ? (language === "ar" ? "انظر ما بالأسفل." : "See below.") : language === "ar" ? "لم أصل إلى إجابة. جرّب سؤالًا أبسط." : "I could not reach an answer. Try a simpler question.";
     return this.save(thread, [{ role: "user", content: message, at: now }, { role: "assistant", content: reply || fallback, at: now, ...(work.looked.size ? { looked: [...work.looked.values()] } : {}), ...(work.client.length ? { client: work.client } : {}), ...(cards.length ? { cards } : {}) }], pending);
@@ -374,7 +377,8 @@ export class AgentController {
     if (name === "describe_record") return z.toJSONSchema(RESOURCES[this.writable(String(args.resource), me)].schema, { io: "input", unrepresentable: "any" });
     if (name === "list_people") {
       const rows = await this.db.user_organizations.findMany({ where: { organization_id: me.org.id, disabled: false, user: { deleted_at: null } }, include: { user: { select: { id: true, name: true } } } });
-      return rows.map((r) => r.user);
+      const staff = await this.db.hr_employees.findMany({ where: { organization_id: me.org.id, user_id: { in: rows.map((r) => r.user_id) } }, select: { id: true, user_id: true } });
+      return rows.map(({ user }) => ({ user_id: user.id, name: user.name, employee_id: staff.find((e) => e.user_id === user.id)?.id ?? null }));
     }
     if (name === "list_channels") return this.db.integrations.findMany({ where: { organization_id: me.org.id, disabled: false, identifier: { notIn: [...CONNECTED] } }, select: { id: true, name: true, identifier: true } });
     if (name === "propose_action") {
@@ -469,7 +473,7 @@ export class AgentController {
       tool("customer_file", "Everything about one customer: deals, quotes, orders, tickets, calls, score. Find the id first with find_records in contacts.", { id: { type: "string" } }, ["id"]),
       tool("find_records", "Search one section. Returns up to 20 rows and the total. Leave query out to see the last ones added.", { resource: { type: "string", enum: readable }, query: { type: "string" }, filters: { type: "object", description: "Exact values, for example {\"status\":\"open\"} or {\"stage\":\"won\"}" } }, ["resource"]),
       tool("describe_record", "The fields a section accepts. Call it before proposing a change.", { resource: what }, ["resource"]),
-      tool("list_people", "Team members with their ids, for assigning.", {}),
+      tool("list_people", "The accounts of the team. employee_id is what tasks and leave are given to; without one, leave the assignee out.", {}),
       tool("list_channels", "Connected social channels with their ids.", {}),
       tool("propose_action", "Propose a change for the person to confirm. draft_post takes data {content, integration_id?}.", { action: { type: "string", enum: ["create", "update", "draft_post"] }, resource: what, id: { type: "string" }, data: { type: "object" } }, ["action", "data"]),
       tool("use_tool", "Does one thing from the list of tools.", { tool: { type: "string", description: "Its name, such as ops.create_task" }, input: { type: "object" } }, ["tool", "input"]),
