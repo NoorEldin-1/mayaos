@@ -204,7 +204,7 @@ function agent(messages) {
   if ((m = /start the week with (\w+)/i.exec(asked))) {
     if (last?.status) return say("Three steps, have a look.");
     const number = String([...m[1]].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 100_000, 7)).padStart(5, "0");
-    const steps = [use("sales.create_lead", { name: m[1], phone: `+2010666${number}` }), use("ops.create_task", { task_title: `Call ${m[1]}` }), use("support.create_ticket", { customer_name: m[1], subject: `Welcome ${m[1]}`, message: "A first look together" })];
+    const steps = [use("sales.create_lead", { name: m[1], phone: `+2010666${number}` }), use("ops.create_task", { task_title: `Call ${m[1]}` }), use("support.create_ticket", { customer_name: m[1], subject: `Welcome ${m[1]}`, message_content: "A first look together" })];
     return { role: "assistant", content: null, tool_calls: steps.map((x, i) => ({ ...x.tool_calls[0], id: `call_${i}` })) };
   }
   if ((m = /delete the lead (\w+)/i.exec(asked))) return last?.status ? say("Shall I delete it?") : first ? use("sales.delete_lead", { lead_id: first.customers[0].customer_id }) : use("sales.find_customer", { q: m[1] });

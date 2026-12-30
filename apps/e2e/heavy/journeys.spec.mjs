@@ -29,6 +29,12 @@ async function seen(page, path, words) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(1);
 }
 
+/** A visitor has the page in front of them before they send anything. */
+async function arrives(visitor, path) {
+  await go(visitor, path);
+  await expect(visitor.getByRole("heading").first()).toBeVisible();
+}
+
 let sent = 0;
 /** A customer writes on WhatsApp. */
 const writes = (from, name, body) => job("meta-webhook", {
@@ -89,7 +95,7 @@ for (const who of ["admin", "manager", "agent"]) {
     expect(Number(total)).toBe(1026);
     const paid = await as("admin", (p) => run(p, "finance", "record_payment", { invoice_id: bill.invoice_id, amount: Number(total), payment_method: "cash" }));
     expect(paid).toMatchObject({ invoice_status: "paid", remaining_balance: 0 });
-    const customers = (await run(page, "sales", "list_customers", { q: name, lifecycle: "customer" })).customers;
+    const customers = (await run(page, "sales", "list_customers", { q: name, lifecycle: "customer" })).items;
     expect(customers).toHaveLength(1);
     expect(await run(page, "sales", "get_deal_detail", { deal_id })).toMatchObject({ payment_status: "paid" });
     await seen(page, "/sales#contacts", name);
@@ -124,7 +130,7 @@ for (const who of ["admin", "manager", "agent"]) {
 
     const { slug } = await api(boss, "GET", "/api/business-settings");
     const visitor = await open(null, { ip: `10.47.${RANK[who]}.1`, ...PHONE });
-    await visitor.goto(`/review/${slug}`);
+    await arrives(visitor, `/review/${slug}`);
     await api(visitor, "POST", `/api/public/review/${slug}`, { name, rating: 5, message: `The mugs of ${who} came quickly` });
     await seen(page, "/reputation-intelligence#reviews", `The mugs of ${who} came quickly`);
   });
@@ -148,7 +154,7 @@ for (const who of ["admin", "manager", "agent"]) {
     expect((await ticket()).status).toBe("solved");
     const { rate_slug } = await api(page, "POST", `/api/support/tickets/${id}/ask-rating`);
     const visitor = await open(null, { ip: `10.47.${RANK[who]}.2`, ...PHONE });
-    await visitor.goto(`/rate/${rate_slug}`);
+    await arrives(visitor, `/rate/${rate_slug}`);
     await api(visitor, "POST", `/api/public/rate/${rate_slug}`, { rating: 1, note: "Too late" });
     expect(await run(page, "support", "csat_followup", { ticket_id: id, satisfaction_score: 1 })).toEqual({ action: "escalated" });
     expect(await ticket()).toMatchObject({ status: "escalated", rating: 1, rating_note: "Too late" });
@@ -237,7 +243,7 @@ for (const who of ["admin", "manager", "agent"]) {
     const line = (source, target, sourceHandle) => ({ source, target, ...(sourceHandle ? { sourceHandle } : {}) });
     const step = (key, tool, inputs) => ({ key, type: "action", tool, inputs });
     const { flow_id } = await as("admin", (p) => run(p, "smart-automations", "create_flow", {
-      name: flow, trigger_type: "order.paid", is_test_mode: false,
+      name: flow, trigger_type: "event", trigger_config: { event: "order.paid" }, is_test_mode: false,
       graph: {
         nodes: [
           { key: "trigger", type: "trigger" }, { key: "split", type: "router" }, step("pack", "ops.create_task", { task_title: `Thank {{trigger.customer}} for {{trigger.order_number}}` }),

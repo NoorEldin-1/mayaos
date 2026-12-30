@@ -396,7 +396,8 @@ test("actions: every button's request with wrong data", async ({ open }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
-test("every action of every section, each field with wrong values", async ({ open }) => {
+// The actions that only the screens use get the same in wrong-values.spec.ts of the API.
+test("every action open to other programs, each field with wrong values", async ({ open }) => {
   test.setTimeout(420_000);
   const page = await open("fuzz");
   for (const s of [...REFUSALS, 402]) page.allowed.add(s);
@@ -418,7 +419,7 @@ test("every action of every section, each field with wrong values", async ({ ope
       to(Object.fromEntries(fields.map((f) => [f, NASTY[turn++ % NASTY.length]])));
     }
   }
-  expect(seen.size).toBeGreaterThan(250);
+  expect(seen.size).toBeGreaterThan(150);
   const { failures, seen: answers } = await storm(page, requests);
   console.log(`${seen.size} actions, ${requests.length} requests`, answers);
   expect(failures).toEqual([]);
