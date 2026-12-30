@@ -19,6 +19,10 @@ import { CatalogActions } from "./catalog/catalog.actions";
 import { CatalogController } from "./catalog/catalog.controller";
 import { CallsController } from "./calls.controller";
 import { CallsService } from "./calls.service";
+import { CallAnalysis } from "./calls/analysis.service";
+import { CallActions } from "./calls/call.actions";
+import { PhoneCalls } from "./calls/phone.service";
+import { VoiceWebhookController } from "./calls/voice-webhook.controller";
 import { CustomerActions } from "./crm/customer.actions";
 import { CustomersService } from "./crm/customers.service";
 import { LifecycleService } from "./crm/lifecycle.service";
@@ -167,7 +171,7 @@ import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
   RunController, IntelController,
-  RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, CalendarController, ProjectsController, LegalController, ContractsController, LegalLibraryController, SupportController, CallsController,
+  RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, CalendarController, ProjectsController, LegalController, ContractsController, LegalLibraryController, SupportController, CallsController, VoiceWebhookController,
   WebsiteController, SitesController, HostingController, SiteVisitorsController, PublicController, EvaluationController, SharedLinksController, ReputationController, RimController, AutomationsController, AutomationWebhookController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
 ];
 export const businessProviders = [
@@ -186,5 +190,5 @@ export const businessProviders = [
   GoogleScoring, GoogleScoringActions, Evaluation,
   SiteAccess, SiteBuilder, SitePublisher, SiteDomains, HostingerClient, WebsiteActions,
   ConnectorActions, AgentMemory, AgentCatalog, AgentSteps,
-  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
+  UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, CallAnalysis, CallActions, PhoneCalls, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

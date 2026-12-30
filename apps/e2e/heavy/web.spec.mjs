@@ -1,4 +1,5 @@
-import { button, expect, field, fill, go, panel, PHONE, remove, row, submit, test, toast } from "./kit.mjs";
+import { createHmac } from "node:crypto";
+import { api, button, expect, field, fill, go, panel, PHONE, remove, row, submit, test, toast } from "./kit.mjs";
 
 test("calls: turn on, greeting, a visitor asks and leaves a number, then a lead", async ({ open }) => {
   const page = await open("web");
@@ -249,4 +250,58 @@ test("the page that says whether it fits a business: five questions and a proble
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide, "the screen is wider than the phone").toBeLessThanOrEqual(1);
   await page.screenshot({ path: "screens/evaluate_phone.png", fullPage: true });
+});
+
+test("telephone: connect the account, an assistant, a number, and a call that Twilio signs", async ({ open }) => {
+  const page = await open("web");
+  await go(page, "/call-center#setup");
+  await expect(page.getByText("Setup is needed: connect your Twilio account first.")).toBeVisible();
+  await button(page, "Connect Twilio").click();
+  await submit(page, { "Account SID": "AC777", "Auth token": "phone-secret", "Number that calls customers": "+15557770001" });
+  await expect(panel(page, "Phone numbers")).toContainText("…C777");
+  await button(page, "New assistant").click();
+  await submit(page, { Name: "Mona", Greeting: "Hello from the phone" });
+  await expect(panel(page, "Phone assistant")).toContainText("Mona");
+  page.allowed.add(422);
+  await button(page, "Add a number").click();
+  await submit(page, { "Phone number": "12" }, { error: "Write the whole number with its country code" });
+  await submit(page, { "Phone number": "+1 555 777 0001", Label: "Sales line" });
+  await expect(panel(page, "Phone numbers")).toContainText("+15557770001");
+  await expect(panel(page, "Phone numbers")).toContainText("Not linked yet");
+
+  const call = async (address, form) => {
+    const signature = createHmac("sha1", "phone-secret").update(address + Object.keys(form).sort().map((k) => k + form[k]).join("")).digest("base64");
+    const res = await page.request.post(address, { form, headers: { "X-Twilio-Signature": signature } });
+    expect(res.status()).toBe(200);
+    return res.text();
+  };
+  const { voice_url, status_url } = await api(page, "GET", "/api/calls/phone");
+  const from = { From: "+201077788899", CallSid: "CA777" };
+  const xml = await call(voice_url, { ...from, To: "+15557770001" });
+  expect(xml).toContain("Hello from the phone");
+  const turn = /action="([^"]+)"/.exec(xml)[1];
+  expect(await call(turn, { ...from, SpeechResult: "Do you deliver on Friday?" })).toContain("Yes, we deliver every morning.");
+  expect(await call(turn, { ...from, SpeechResult: "Goodbye" })).toContain("<Hangup/>");
+  await call(status_url, { ...from, CallStatus: "completed", CallDuration: "75" });
+
+  await go(page, "/call-center");
+  await expect(row(page, "+201077788899")).toContainText("1:15");
+  await expect(row(page, "+201077788899")).toContainText("Happy");
+  await button(page, "+201077788899").click();
+  await expect(panel(page, "What was said")).toContainText("Do you deliver on Friday?");
+  await expect(panel(page, "Summary")).toContainText("Tell them the Friday hours");
+  await expect(panel(page, "Summary")).toContainText("Mona");
+  await button(page, "Read it again").click();
+  await toast(page, "The call was read.");
+  await expect(panel(page, "Summary")).toContainText("The caller asked about delivery on Friday.");
+  await page.screenshot({ path: "screens/call_phone_detail.png", fullPage: true });
+
+  const phone = await open("web", { ...PHONE, lang: "ar" });
+  for (const [place, words] of [["/call-center", "كل المكالمات"], ["/call-center#setup", "مساعد الهاتف"]]) {
+    await go(phone, place);
+    await expect(phone.getByText(words, { exact: true }).first()).toBeVisible();
+    await phone.screenshot({ path: `screens/call_center${place.includes("#") ? "_setup" : ""}_phone.png`, fullPage: true });
+    const wide = await phone.evaluate(() => [document.documentElement, ...document.querySelectorAll("main")].map((e) => e.scrollWidth - e.clientWidth));
+    expect(Math.max(...wide), `${place} is wider than the phone`).toBeLessThanOrEqual(1);
+  }
 });

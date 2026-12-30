@@ -39,7 +39,7 @@ const STEPS: readonly Option[] = [
 const REASONS: readonly Option[] = [
     ['criticality', ['Sensitive matter', 'موضوع حساس']], ['low_confidence', ['The AI is not sure', 'الذكاء الاصطناعي غير متأكد']], ['manual_override', ['Set to wait for a person', 'مضبوط لينتظر موظفًا']], ['ai_agent_off', ['Draft, nothing was sent', 'مسودة ولم يُرسل شيء']], ['handover', ['Needs a person', 'يحتاج موظفًا']],
 ];
-const TAGS: readonly Option[] = [['new_lead', ['New lead', 'عميل محتمل جديد']], ['existing_customer', ['Customer', 'عميل حالي']], ['employee', ['Employee', 'موظف']], ['owner', ['Owner', 'صاحب النشاط']]];
+const TAGS: readonly Option[] = [['sales', ['Sales', 'المبيعات']], ['finance', ['Finance', 'المالية']], ['hr', ['People', 'الموظفون']], ['marketing', ['Marketing', 'التسويق']], ['ticketing', ['Support', 'الدعم']], ['general', ['General', 'عام']], ['new_lead', ['New lead', 'عميل محتمل جديد']], ['existing_customer', ['Customer', 'عميل حالي']], ['employee', ['Employee', 'موظف']], ['owner', ['Owner', 'صاحب النشاط']]];
 const DECISIONS: readonly Option[] = [['approve', ['Approved', 'وافق']], ['reject', ['Rejected', 'رفض']], ['revert', ['Taken back', 'تراجع']]];
 const BLOCKS: readonly Option[] = [
     ['SUBSCRIPTION_INACTIVE', ['No active subscription', 'لا يوجد اشتراك فعّال']], ['HUB_DISABLED', ['The hub was off', 'المركز متوقف']], ['CHANNEL_DISABLED', ['The channel was off', 'القناة متوقفة']], ['DUPLICATE_MESSAGE', ['Already read', 'قُرئت من قبل']],
@@ -57,7 +57,7 @@ const priorityOf = (n: number): [string, Tone] => (n >= 0.75 ? ['urgent', 'bad']
 function useNames() {
     const { tr, label, lang } = useWords();
     return {
-        channel: (c: string | null) => (!c || c === 'other' ? tr('No channel', 'بلا قناة') : c === 'billing' ? tr('Finance', 'المالية') : c === 'meeting' ? tr('Meeting', 'اجتماع') : c === 'reputation' ? tr('Reputation', 'السمعة') : channelName(c, lang)),
+        channel: (c: string | null) => (!c || c === 'other' ? tr('No channel', 'بلا قناة') : c === 'billing' ? tr('Finance', 'المالية') : c === 'meeting' ? tr('Meeting', 'اجتماع') : c === 'reputation' ? tr('Reputation', 'السمعة') : c === 'voice_call' ? tr('Phone call', 'مكالمة هاتفية') : channelName(c, lang)),
         why: (detail?: string) => {
             const [, filter] = /content_filter:(\w+)/.exec(detail ?? '') ?? [];
             if (filter) return label(FILTERED, filter);

@@ -632,7 +632,7 @@ export const RESOURCES: Record<string, Resource> = {
     model: "support_articles", label: "title", search: ["title", "body"], filters: ["published"],
     schema: z.object({ title: text(), body: text(20_000), published: z.boolean().optional() }),
   },
-  calls: { model: "calls", label: "caller_name", search: ["caller_name", "phone", "summary"], filters: ["outcome", "status"], closed: ["create", "update"], schema: z.object({}) },
+  calls: { model: "calls", label: "caller_name", search: ["caller_name", "phone", "summary"], filters: ["outcome", "status", "sentiment", "direction"], closed: ["create", "update"], schema: z.object({}) },
   appointments: {
     model: "appointments", label: "name", search: ["name", "phone", "topic"], filters: ["status"], order: [{ starts_at: "desc" }], refs: { contact_id: "crm_contacts" },
     schema: z.object({ name: text(), phone: maybe(50), email, topic: maybe(1000), starts_at: moment, ends_at: moment, status: z.enum(["booked", "done", "missed", "cancelled"]).optional(), notes: maybe(3000), contact_id: id.nullish() }),

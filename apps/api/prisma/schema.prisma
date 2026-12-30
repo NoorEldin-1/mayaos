@@ -2049,10 +2049,73 @@ model calls {
   ended_at DateTime?
   score Int?
   missing String?
+  /// "inbound" or "outbound".
+  direction String @default("inbound")
+  /// The word of the telephone company: ringing, in-progress, completed, busy, ... Null for calls from the browser.
+  call_status String?
+  call_sid String?
+  to_number String?
+  agent_config_id String?
+  agent String?
+  duration_seconds Int?
+  recording_url String?
+  /// The words in one piece, when nobody split them into turns.
+  raw_transcript String?
+  sentiment String?
+  intent String?
+  category String?
+  criticality String?
+  module_routing String?
+  tags Json?
+  action_items Json?
+  ai_model String?
+  conversation_id String?
+  started_at DateTime @default(now())
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@index([call_sid])
+  @@index([organization_id, started_at])
+}
+
+/// Who answers the telephone, and how.
+model voice_agent_configs {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  system_prompt String
+  voice_id String?
+  /// "ar", "en", or "auto": the language of the workspace.
+  language String @default("auto")
+  greeting String?
+  ai_model String?
+  temperature Float @default(0.7)
+  max_tokens Int @default(300)
+  business_name String?
+  is_active Boolean @default(true)
+  /// { record_calls, autopilot, live_sentiment }
+  metadata Json @default("{}")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model voice_numbers {
+  id String @id @default(uuid())
+  organization_id String
+  agent_config_id String?
+  phone_number String
+  label String?
+  is_active Boolean @default(true)
+  /// When the telephone company was told to send its calls here.
+  linked_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, phone_number])
+  @@index([phone_number])
 }
 
 model site_audits {

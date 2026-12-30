@@ -3,6 +3,17 @@ import type { Language } from '@stores/useThemeStore';
 
 /** The API answers in English; these are the answers people meet in the business sections. */
 const AR: Record<string, string> = {
+    'This assistant was not found.': 'لم يتم العثور على هذا المساعد.',
+    'Give the assistant a name.': 'اكتب اسمًا للمساعد.',
+    'Write the account id and the token of your Twilio account.': 'اكتب معرّف حسابك في تويليو ورمزه.',
+    'Connect your Twilio account first.': 'اربط حسابك في تويليو أولًا.',
+    'This number is not in your Twilio account.': 'هذا الرقم غير موجود في حسابك على تويليو.',
+    'Twilio did not answer. Please try again.': 'لم ترد تويليو. حاول مرة أخرى.',
+    'Twilio did not accept this. Please try again.': 'لم تقبل تويليو هذا الطلب. حاول مرة أخرى.',
+    'Twilio refused the account id or the token. Check them and save again.': 'رفضت تويليو معرّف الحساب أو الرمز. راجعهما واحفظ مرة أخرى.',
+    'This call was not found.': 'لم يتم العثور على هذه المكالمة.',
+    'Write the whole number with its country code, like +20 100 111 2222.': 'اكتب الرقم كاملًا مع رمز الدولة، مثل ‎+20 100 111 2222.',
+    'This number was added already.': 'هذا الرقم مضاف بالفعل.',
     'Choose active, acknowledged, resolved or dismissed.': 'اختر: مفتوح أو تمت رؤيته أو تم الحل أو تم التجاهل.',
     'This alert is not here.': 'هذا التنبيه غير موجود.',
     'Say which platform it is, and give it a name.': 'حدد المنصة واكتب اسمًا.',
@@ -821,6 +832,8 @@ const PATTERNS: [RegExp, string][] = [
     [/^New task from a meeting: ([\s\S]+)$/, 'مهمة جديدة من اجتماع: $1'],
     [/^New task: ([\s\S]+)$/, 'مهمة جديدة: $1'],
     [/^(\d+) tasks of ([\s\S]+) are now yours$/, 'انتقلت إليك $1 مهمة من $2'],
+    [/^A call needs a decision: ([\s\S]+)$/, 'مكالمة تنتظر قرارك: $1'],
+    [/^A caller on the line is unhappy: ([\s\S]+)$/, 'متصل على الخط منزعج: $1'],
     [/^([\s\S]+) asked for leave: ([\d.]+) days from ([\d-]+)$/, 'طلب $1 إجازة: $2 يوم من $3'],
     [/^Your leave request was approved\.([\s\S]*)$/, 'تمت الموافقة على إجازتك.$1'],
     [/^Your leave request was rejected\.([\s\S]*)$/, 'لم تتم الموافقة على إجازتك.$1'],

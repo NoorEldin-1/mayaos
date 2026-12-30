@@ -18,7 +18,7 @@ export function typeMeta(type: string | null): { icon: LucideIcon; chip: string 
     if (tp.startsWith('image_') || tp.startsWith('content_')) return { icon: ImageIcon, chip: 'bg-pulse-50 text-pulse-600 dark:bg-pulse-500/15 dark:text-pulse-400' };
     if (tp.startsWith('engagement_')) return { icon: tp === 'engagement_reaction' ? Heart : tp === 'engagement_mention' ? AtSign : MessageCircle, chip: 'bg-carbon-100 text-carbon-700' };
     if (tp.startsWith('strategy_')) return { icon: Target, chip: 'bg-blaze-50 text-blaze-600 dark:bg-blaze-500/15 dark:text-blaze-400' };
-    const icon = tp === 'campaign_published' ? Megaphone : tp.startsWith('task_') ? CheckSquare : tp.startsWith('time_') ? CalendarClock : tp.startsWith('ticket_') ? LifeBuoy : tp === 'lead_created' ? UserPlus : tp === 'call_transfer' ? Phone : ['signin', 'password_changed'].includes(tp) ? ShieldCheck : null;
+    const icon = tp === 'campaign_published' ? Megaphone : tp.startsWith('task_') ? CheckSquare : tp.startsWith('time_') ? CalendarClock : tp.startsWith('ticket_') ? LifeBuoy : tp === 'lead_created' ? UserPlus : ['call_transfer', 'call_unhappy'].includes(tp) ? Phone : ['signin', 'password_changed'].includes(tp) ? ShieldCheck : null;
     if (icon) return { icon, chip: 'bg-carbon-100 text-carbon-700' };
     return { icon: Bell, chip: 'bg-carbon-100 text-carbon-600' };
 }

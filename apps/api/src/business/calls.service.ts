@@ -7,6 +7,8 @@ import { randomString, safeEqual, sha256 } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, cut, found } from "../common/http";
 import { Cache } from "../common/redis";
+import { ANALYSIS_SHAPE, CallAnalysis, readingOf } from "./calls/analysis.service";
+import type { Turn } from "./calls/voice";
 import { AppointmentsService, bookedEvent, isOpen, Slot } from "./appointments.service";
 import { PartyService } from "./crm/party.service";
 import { Events } from "./events";
@@ -18,10 +20,6 @@ const MAX_TURNS = 30;
 const CALLS_A_DAY = 100;
 const STALE_MS = 30 * 60_000;
 
-interface Turn {
-  from: "caller" | "agent";
-  text: string;
-}
 const short = z.string().max(255).nullish().catch(null);
 const answer = z.object({ reply: z.string().trim().catch(""), action: z.enum(["continue", "transfer", "end"]).catch("continue"), name: short, phone: short, email: short, book: short });
 const yes = z.boolean().nullish().catch(null);
@@ -70,7 +68,7 @@ const quality = (r: z.infer<typeof summary>, reachable: boolean): number | null 
 /** Talks with callers from the browser: the visitor's own browser hears and speaks, the model answers. */
 @Injectable()
 export class CallsService {
-  constructor(private readonly db: Db, private readonly ai: AiService, private readonly cache: Cache, private readonly support: SupportService, private readonly appointments: AppointmentsService, private readonly events: Events, private readonly documents: KnowledgeService, private readonly party: PartyService) {}
+  constructor(private readonly db: Db, private readonly ai: AiService, private readonly cache: Cache, private readonly support: SupportService, private readonly appointments: AppointmentsService, private readonly events: Events, private readonly documents: KnowledgeService, private readonly party: PartyService, private readonly analysis: CallAnalysis) {}
 
   async start(settings: business_settings, org: organizations, language: "ar" | "en") {
     if (!this.ai.isEnabled()) throw new ApiError(503, "Calls are not available right now.");
@@ -186,8 +184,8 @@ export class CallsService {
   }
 
   /** Writes the summary, and turns what the caller wanted into a ticket or a lead. */
-  private async finish(call: calls): Promise<void> {
-    const { count } = await this.db.calls.updateMany({ where: { id: call.id, status: "active" }, data: { status: "ended", ended_at: new Date() } });
+  async finish(call: calls): Promise<void> {
+    const { count } = await this.db.calls.updateMany({ where: { id: call.id, status: "active" }, data: { status: "ended", ended_at: new Date(), ...(call.duration_seconds === null ? { duration_seconds: Math.min(86_400, Math.round((Date.now() - call.started_at.getTime()) / 1000)) } : {}) } });
     if (!count) return;
     const turns = call.transcript as unknown as Turn[];
     if (!turns.some((t) => t.from === "caller")) {
@@ -198,9 +196,9 @@ export class CallsService {
     const [appointment, settings] = await Promise.all([this.bookedIn(call), this.db.business_settings.findUnique({ where: { organization_id: org.id } })]);
     const saved_appointment = appointment && settings ? bookedEvent(appointment, settings.timezone).title : null;
     // The call is saved even when the summary cannot be written.
-    const result = await this.scoped(org.id, () => this.ai.json(`Summarize a phone call for the team in ${LANGUAGE[call.language] ?? "Arabic"}: what the caller wanted, what was answered, what to do next. Then judge the agent: answered (the caller got a real answer), clear (short, kind sentences), next (a next step was agreed), missing (a question the agent could not answer, in the caller's words, else null). saved_appointment is the only appointment that exists, whatever was said on the phone; when it is null and the caller wanted one, say that none was booked and write the time they wanted in unbooked, else null. ${FACTS} Respond ONLY as JSON: {"summary":"","wants":"buy|help|other","answered":true,"clear":true,"next":true,"missing":null,"unbooked":null}`, JSON.stringify({ saved_appointment, conversation: turns }))).then(
-      (json) => summary.parse(json),
-      () => summary.parse({}),
+    const result = await this.scoped(org.id, () => this.ai.json(`Summarize a phone call for the team in ${LANGUAGE[call.language] ?? "Arabic"}: what the caller wanted, what was answered, what to do next. Then judge the agent: answered (the caller got a real answer), clear (short, kind sentences), next (a next step was agreed), missing (a question the agent could not answer, in the caller's words, else null). saved_appointment is the only appointment that exists, whatever was said on the phone; when it is null and the caller wanted one, say that none was booked and write the time they wanted in unbooked, else null. Also say how the caller felt, what they came for, and what the team still has to do (action_items, [] when nothing); keep the listed words in English. ${FACTS} Respond ONLY as JSON: {"summary":"","wants":"buy|help|other","answered":true,"clear":true,"next":true,"missing":null,"unbooked":null,${ANALYSIS_SHAPE}}`, JSON.stringify({ saved_appointment, conversation: turns }))).then(
+      (json) => ({ ...summary.parse(json), read: readingOf(json) }),
+      () => ({ ...summary.parse({}), read: null }),
     );
     const who = call.caller_name || call.phone || "Caller";
     let contactId: string | null = null;
@@ -211,6 +209,7 @@ export class CallsService {
       await this.db.crm_activities.create({ data: { organization_id: org.id, contact_id: contact.id, kind: "call", content: result.summary || cut(turns.filter((t) => t.from === "caller").map((t) => t.text).join("\n"), 2000) } });
       if (!known) await this.events.emit(org.id, "lead.created", { contact_id: contact.id, name: who, text: result.summary, phone: call.phone, email: call.email });
     }
+    if (result.summary && result.read) await this.analysis.save(call, result.read);
     // Somebody who hung up without the time they asked for is called back.
     if (result.unbooked && !appointment && call.phone && settings?.booking_minutes) {
       await this.db.work_tasks.create({ data: { organization_id: org.id, title: cut(`${who} · ${call.phone}`, 255), notes: result.unbooked, priority: "high", due_at: new Date(Date.now() + 86_400_000), source: "callback" } });

@@ -655,14 +655,6 @@
   "zoho.upsert_record": "risky"
  },
  "pending": [
-  "CallCenter:analyze_call",
-  "CallCenter:connect_provider",
-  "CallCenter:get_agent_config",
-  "CallCenter:get_call",
-  "CallCenter:get_dashboard",
-  "CallCenter:ingest_call",
-  "CallCenter:list_calls",
-  "CallCenter:save_agent_config",
   "Onboarding:ai_failure",
   "Onboarding:axes_summary",
   "Onboarding:axes_weights",

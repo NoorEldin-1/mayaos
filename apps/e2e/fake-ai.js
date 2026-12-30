@@ -6,6 +6,9 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
+  // The telephone: the next sentence, and afterwards what the call was about.
+  ["This is a live phone call", (_d, raw) => (/deliver/i.test(raw) ? "Yes, we deliver every morning." : "أهلًا، كيف أساعدك؟")],
+  ["Analyze this voice call transcript", () => ({ summary: "The caller asked about delivery on Friday.", sentiment: "mixed", intent: "delivery", category: "Delivery", criticality: "important", tags: ["friday"], action_items: [{ title: "Tell them the Friday hours", description: "Call before noon" }], module_routing: "ticketing" })],
   // One sentence of these holds a number that nobody counted.
   ["Given these numbers of the whole business", (d) => ({ summary: `Open deals are worth ${d.snapshot.sales.pipeline_value ?? 0}. Next month brings 987654.`, insights: ["The deals are the main thing"], recommendations: ["Call the open deal"] })],
   ["Write a business report", () => ({ executive_summary: "A quiet start.", highlights: ["The first deal is there"], risks: ["One deal carries everything"], recommendations: ["Find a second one"] })],
@@ -117,7 +120,7 @@ const ANSWERS = [
   ["You read customer feedback", (d) => ({ summary: `${d.length} opinions read`, actions: [{ title: "Deliver on time", why: "Several people waited" }] })],
   ["Classify customer texts", (d) => ({ items: d.map((x) => ({ i: x.i, sentiment: /late|cold|rude|متأخر/i.test(x.text) ? "negative" : /best|love|great|ممتاز/i.test(x.text) ? "positive" : "neutral", topic: /deliver|late|متأخر/i.test(x.text) ? "delivery" : "coffee" })) })],
   ["You answer the phone", phone],
-  ["Summarize a phone call", (d) => { const all = d.conversation.filter((t) => t.from === "caller").map((t) => t.text).join(" "); return { summary: `Caller said: ${all.slice(0, 120)}`, wants: /broken|مكسور/i.test(all) ? "help" : "buy", answered: true, clear: true, next: false, missing: /book/i.test(all) ? "Do you open on Friday?" : null }; }],
+  ["Summarize a phone call", (d) => { const all = d.conversation.filter((t) => t.from === "caller").map((t) => t.text).join(" "); return { summary: `Caller said: ${all.slice(0, 120)}`, wants: /broken|مكسور/i.test(all) ? "help" : "buy", answered: true, clear: true, next: false, ...(/deliver/i.test(all) ? { sentiment: "positive", criticality: "important", category: "Delivery", intent: "delivery", tags: ["friday"], action_items: [{ title: "Tell them the Friday hours" }], module_routing: "ticketing" } : {}), missing: /book/i.test(all) ? "Do you open on Friday?" : null }; }],
   ["Read a web page and classify", (d) => ({ business: `A site named ${d.title}`, category: "Example", audience: "Everyone", improvements: ["Add a phone number", "Write a description"] })],
   ["one-page website", (d) => ({ title: `${d.business.name} page`, tagline: "Fresh every week", cta: "Ask us", sections: [{ heading: "What we do", body: d.brief, items: ["Beans", "Training"] }, { heading: "Where we are", body: "Downtown", items: [] }] })],
   ["posts for a Google Business Profile", (d) => ({ posts: [1, 2, 3].map((n) => `Post ${n} from ${d.business}. Visit us today.`) })],

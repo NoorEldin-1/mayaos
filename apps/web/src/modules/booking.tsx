@@ -12,7 +12,7 @@ import { Badge, Bars, Columns, Empty, Form, inputClass, Loading, Option, patch, 
 
 const STATE: readonly Option[] = [['booked', ['Booked', 'محجوز']], ['done', ['Done', 'تم']], ['missed', ['Did not come', 'لم يحضر']], ['cancelled', ['Cancelled', 'ملغى']]];
 const TONE: Record<string, Tone> = { booked: 'info', done: 'good', missed: 'warn', cancelled: 'neutral' };
-export const OUTCOMES: readonly Option[] = [['answered', ['Answered', 'تم الرد']], ['lead', ['New lead', 'عميل محتمل']], ['transfer', ['Asked for a person', 'طلب موظفًا']], ['callback', ['Call back', 'معاودة اتصال']], ['missed', ['Hung up', 'أغلق دون كلام']]];
+export const OUTCOMES: readonly Option[] = [['answered', ['Answered', 'تم الرد']], ['lead', ['New lead', 'عميل محتمل']], ['transfer', ['Asked for a person', 'طلب موظفًا']], ['callback', ['Call back', 'معاودة اتصال']], ['missed', ['Hung up', 'أغلق دون كلام']], ['resolved', ['Resolved', 'تم الحل']], ['transferred', ['Passed to a person', 'حُولت إلى موظف']], ['voicemail', ['Voicemail', 'رسالة صوتية']]];
 
 export function Appointments() {
     const { tr, moment, label } = useWords();
