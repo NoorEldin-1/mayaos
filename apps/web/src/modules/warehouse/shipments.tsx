@@ -55,7 +55,7 @@ export function Shipments() {
             ...(s ? [] : [{ name: 'items', label: ['Items', 'الأصناف'], type: 'custom', render: (v, set) => <Goods value={v} onChange={set} /> } as Field]),
             { name: 'carrier', label: ['Carrier', 'شركة الشحن'], half: true }, { name: 'tracking_number', label: ['Tracking number', 'رقم التتبع'], half: true },
             { name: 'expected_date', label: ['Expected on', 'موعد الوصول'], type: 'date', half: true }, { name: 'shipping_cost', label: ['Shipping cost', 'تكلفة الشحن'], type: 'number', half: true, hint: ['Written in the expenses when it is completed.', 'تُسجل في المصروفات عند الإكمال.'] },
-            { name: 'customer_id', label: ['Customer', 'العميل'], type: 'ref', from: 'customers' }, { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea', rows: 2 },
+            { name: 'customer_id', label: ['Customer', 'العميل'], type: 'ref', from: 'contacts' }, { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea', rows: 2 },
         ];
         dialogs.form(s ? `${tr('Shipment', 'الشحنة')} #${s.number}` : tr('New shipment', 'شحنة جديدة'), { fields, initial: s, keepEmpty: Boolean(s), save: (body) => places('shipment_upsert', { ...body, shipment_id: s?.shipment_id }), onDone: reload });
     };
