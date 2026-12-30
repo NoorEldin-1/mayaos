@@ -139,8 +139,8 @@ test("voice: speaks, listens, is interrupted, muted and typed to", async ({ open
   await page.keyboard.press("Escape");
   await expect(box).toHaveCount(0);
   expect(await page.evaluate(() => window.track.readyState)).toBe("ended");
-  // It stays in the same conversation, beside the page.
-  await expect(page.getByRole("dialog", { name: "AI Agent" }).getByText(`You said: ${HEARD}`)).toBeVisible();
+  // It stays in the same conversation, beside the page: it was said twice, and both are there.
+  await expect(page.getByRole("dialog", { name: "AI Agent" }).getByText(`You said: ${HEARD}`)).toHaveCount(2);
   await go(page, "/sales#leads");
   await expect(row(page, "Voiced").first()).toBeVisible();
 });

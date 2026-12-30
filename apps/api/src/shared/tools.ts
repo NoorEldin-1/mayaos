@@ -164,7 +164,7 @@ export const TOOLS: Record<string, Tool> = {
   "sales.update_deal": { label: ["Update a deal", "تعديل صفقة"], action: "Sales:update_deal", needs: ["deal_id"] },
   "sales.convert_lead": { label: ["Convert a lead", "تحويل عميل محتمل"], action: "Sales:convert_lead", needs: ["lead_id"] },
   "sales.qualify_lead": { label: ["Qualify a lead", "تقييم عميل محتمل"], action: "Sales:qualify_lead", needs: ["lead_id"] },
-  "sales.add_lead_note": { label: ["Add a lead note", "إضافة ملاحظة لعميل محتمل"], action: "Sales:add_lead_note", needs: ["lead_id", "note"] },
+  "sales.add_lead_note": { label: ["Add a lead note", "إضافة ملاحظة لعميل محتمل"], action: "Sales:add_lead_note", needs: ["lead_id", "content"] },
   "sales.send_proposal": { label: ["Send a proposal", "إرسال عرض سعر"], risk: "risky", action: "Sales:send_proposal" },
   "sales.delete_lead": { label: ["Delete a lead", "حذف عميل محتمل"], risk: "critical", action: "Sales:delete_lead", needs: ["lead_id"] },
   "sales.delete_deal": { label: ["Delete a deal", "حذف صفقة"], risk: "critical", action: "Sales:delete_deal", needs: ["deal_id"] },
