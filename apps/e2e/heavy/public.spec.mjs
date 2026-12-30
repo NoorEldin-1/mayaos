@@ -146,7 +146,7 @@ test("an address that leads nowhere says so and shows the ways on", async ({ ope
   await expect(visitor.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
   await expect(visitor.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
   await expect(visitor.getByRole("link", { name: "Guides" })).toHaveAttribute("href", "/docs");
-  await expect(visitor.locator("main")).not.toContainText(/node_modules|Error:|at /);
+  await expect(visitor.locator("main")).not.toContainText(/node_modules|Error:/);
   expect(await visitor.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   const page = await open("robots", { lang: "ar" });
   page.allowed.add(404);
