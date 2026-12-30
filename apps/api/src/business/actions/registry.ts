@@ -26,6 +26,8 @@ export interface Action<I extends z.ZodType = z.ZodType> {
   via: readonly Via[];
   /** Only looks things up, so it leaves no line in the activity log. */
   reads?: boolean | ((input: z.output<I>) => boolean);
+  /** Changes something, and writes its own line in the log. */
+  logged?: true;
   input: I;
   run(ctx: ActionContext, input: z.output<I>): Promise<unknown>;
 }
@@ -75,7 +77,7 @@ export class ActionRegistry {
     if (ctx.me && !hasRole(ctx.me.role, action.role)) throw refuse("permission_denied", "Insufficient permissions.");
     const said = parse(action.input, input);
     const result = await action.run(ctx, said);
-    if (!(typeof action.reads === "function" ? action.reads(said) : action.reads)) {
+    if (!action.logged && !(typeof action.reads === "function" ? action.reads(said) : action.reads)) {
       const { id, label } = subjectOf(result);
       await this.events.record(ctx.organizationId, ctx.me?.user.id ?? null, action.name, action.module, id, label);
     }

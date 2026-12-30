@@ -1,15 +1,17 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Res } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
+import { FileInterceptor } from "@nestjs/platform-express";
 import type { agent_threads, Prisma } from "@prisma/client";
 import type { Response } from "express";
 import { z } from "zod";
 import { limitAi } from "../ai/ai.controller";
 import { AiQuotaError } from "../ai/failures";
 import { AiService } from "../ai/ai.service";
+import { type AiCallMeta, AiSpine } from "../ai/spine.service";
 import { MinRole, type Role } from "../auth/context";
 import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
-import { ApiError, cut, found, parse } from "../common/http";
+import { ApiError, cut, found, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
 import { CONNECTED } from "../shared/connectors";
 import { OPEN_TASK } from "../shared/people";
@@ -57,6 +59,11 @@ interface Action {
 
 const MAX_STEPS = 6;
 const MAX_TURNS = 60;
+const MAX_SOUND = 25_600 * 1024;
+/** One spoken turn is a recording and a few sentences. */
+const VOICE_PER_MINUTE = 60;
+/** What browsers record, and the ending the AI knows it by. */
+const SOUNDS: Record<string, string> = { "audio/webm": "webm", "video/webm": "webm", "audio/ogg": "ogg", "application/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "mp4", "video/mp4": "mp4", "audio/x-m4a": "m4a", "audio/wav": "wav", "audio/x-wav": "wav", "audio/wave": "wav" };
 const page = z.object({ path: z.string().max(2000).nullish(), entity: z.object({ type: z.string().max(200).nullish(), id: z.coerce.string().max(200).nullish(), label: z.coerce.string().max(1000).nullish() }).nullish() });
 const said = z.object({ message: z.string().min(1).max(4000), language: z.enum(["ar", "en"]).default("ar"), /** Shows the steps first, also when there is only one. */ plan_mode: z.boolean().nullish(), page: page.nullish() });
 type Said = z.infer<typeof said>;
@@ -88,7 +95,7 @@ const WRITES = ["contacts", "deals", "activities", "tasks", "products", "expense
 export class AgentController {
   constructor(
     private readonly db: Db, private readonly ai: AiService, private readonly records: RecordsService, private readonly operations: OperationsService, private readonly cache: Cache, private readonly ref: ModuleRef, private readonly registry: ActionRegistry,
-    private readonly catalog: AgentCatalog, private readonly steps: AgentSteps, private readonly memory: AgentMemory, private readonly grounding: AgentGrounding) {}
+    private readonly catalog: AgentCatalog, private readonly steps: AgentSteps, private readonly memory: AgentMemory, private readonly grounding: AgentGrounding, private readonly spine: AiSpine) {}
 
   @Get("threads")
   async index(@Me() me: Actor) {
@@ -204,6 +211,39 @@ export class AgentController {
       emit({ error: e instanceof ApiError ? e.message : "Something went wrong. Please try again." });
     }
     res.end();
+  }
+
+  /** What was said, in words. A recording in which nobody spoke gives an empty text. */
+  @Post("transcribe")
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor("audio", { limits: { fileSize: MAX_SOUND, files: 1 } }))
+  async transcribe(@UploadedFile() file: Express.Multer.File | undefined, @Me() me: Actor) {
+    await this.needsOpen(me);
+    if (!file?.size) throw invalid({ audio: "The audio field is required." });
+    const kind = file.mimetype.split(";")[0].trim().toLowerCase();
+    if (!Object.hasOwn(SOUNDS, kind)) throw invalid({ audio: "This kind of recording cannot be read." });
+    await this.limitVoice(me);
+    const meta = this.voice(me, "transcribe");
+    const text = await this.spine.transcribe(meta, file.buffer, `voice.${SOUNDS[kind]}`);
+    if (text === null && meta.failure?.code !== "empty_response") throw refuse("transcribe_failed", "What you said could not be understood. Please try again.");
+    return { status: "ok", text: text ?? "" };
+  }
+
+  /** The words as sound. */
+  @Post("speak")
+  async speak(@Body() body: unknown, @Me() me: Actor, @Res() res: Response) {
+    await this.needsOpen(me);
+    const { text } = parse(z.object({ text: z.string().trim().min(1).max(4000) }), body);
+    await this.limitVoice(me);
+    const sound = await this.spine.speak(this.voice(me, "speak"), text, /[\u0600-\u06ff]/.test(text) ? "ar" : "en");
+    if (!sound?.length) throw new ApiError(502, "The voice is not available now.", { reason_code: "tts_failed" });
+    res.status(200).set({ "Content-Type": "audio/mpeg", "Cache-Control": "no-store" }).send(sound);
+  }
+
+  private voice = (me: Actor, skill: string): AiCallMeta => ({ organizationId: me.org.id, userId: me.user.id, fn: "ai-agent", module: "agent", skill });
+
+  private async limitVoice(me: Actor): Promise<void> {
+    if ((await this.cache.hit(`voice:${me.user.id}`, 60)) > VOICE_PER_MINUTE) throw new ApiError(429, "Too Many Attempts.");
   }
 
   /** A yes or a no to what waits. What is done is what was kept here, not what the screen sends. */

@@ -5,6 +5,7 @@ import type { ComponentType } from 'react';
 
 /** Each section is loaded only when it is opened. The key is its address. */
 const SECTIONS: Record<string, ComponentType> = {
+    'command-center': dynamic(() => import('./command-center')),
     'operations-hub': dynamic(() => import('./operations')),
     sales: dynamic(() => import('./sales')),
     hr: dynamic(() => import('./hr')),

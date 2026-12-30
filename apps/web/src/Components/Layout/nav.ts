@@ -1,6 +1,6 @@
 import type React from 'react';
 import {
-    Activity, AudioLines, BarChart3, BookOpen, Bot, Briefcase, CalendarDays, Clock, CreditCard, DollarSign, FileText, Gauge, Gavel,
+    Activity, AudioLines, BarChart3, BookOpen, Bot, Briefcase, CalendarDays, Clock, Compass, CreditCard, DollarSign, FileText, Gauge, Gavel,
     Headset, Image as ImageIcon, LayoutDashboard, Megaphone, MessageSquare, Mic, Monitor, Package,
     Plug, Search, Settings, Shield, ShieldCheck, Target, UserCircle, Users, Warehouse, Workflow, type LucideIcon,
 } from 'lucide-react';
@@ -24,6 +24,7 @@ export const PRIMARY_NAV: NavSection[] = [
     {
         items: [
             { labelKey: 'shell.dashboard', href: '/dashboard',  icon: LayoutDashboard },
+            { labelKey: 'module.command-center', href: '/command-center', icon: Compass },
             { labelKey: 'app.calendar',    href: '/calendar',   icon: CalendarDays },
             { labelKey: 'app.inbox',       href: '/inbox',      icon: MessageSquare },
             { labelKey: 'app.marketing',   href: '/marketing',  icon: Megaphone },

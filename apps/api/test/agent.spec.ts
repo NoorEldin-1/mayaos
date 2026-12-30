@@ -133,9 +133,12 @@ describe("The agent", () => {
     expect((await b.get("/api/agent/threads").expect(200)).body.settings).toEqual({ confirm_risky: true });
     await b.patch("/api/agent/settings", { confirm_risky: false }).expect(200);
     expect((await b.get("/api/agent/threads").expect(200)).body.settings).toEqual({ confirm_risky: false });
-    script(use(["marketing.publish_campaign", { campaign_id: "nope" }]), answer("Launching."));
+    script(use(["hr.decide_leave", { leave_id: "nope", decision: "approve" }]), answer("Approving."));
     // It was tried at once, and says why it did not work.
-    expect((await say(b, "Launch it")).cards).toMatchObject([{ status: "failed", results: [{ status: "failed", detail: expect.any(String) }] }]);
+    expect((await say(b, "Approve it")).cards).toMatchObject([{ status: "failed", results: [{ status: "failed", detail: expect.any(String) }] }]);
+    // Real ad money is asked for every time.
+    script(use(["marketing.publish_campaign", { campaign_id: "nope" }]), answer("Launching."));
+    expect((await say(b, "Launch it")).cards).toMatchObject([{ status: "pending", risk: "critical" }]);
     const lead = await customer(org.id, { lead_status: "new" });
     script(use(["sales.delete_lead", { lead_id: lead.id }]), answer("Shall I?"));
     const thread = await say(b, "Delete the lead");

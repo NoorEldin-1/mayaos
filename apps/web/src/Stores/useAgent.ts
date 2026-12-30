@@ -25,9 +25,11 @@ interface State {
     draft: string;
     /** Shows the steps before anything is done. */
     planFirst: boolean;
+    /** Spoken, over the whole screen. */
+    voice: boolean;
 }
 /** It lives outside the pages, so a conversation goes on while somebody moves through the app. */
-export const useAgent = create<State>(() => ({ open: false, thread: null, sent: null, partial: '', busy: null, draft: '', planFirst: false }));
+export const useAgent = create<State>(() => ({ open: false, thread: null, sent: null, partial: '', busy: null, draft: '', planFirst: false, voice: false }));
 const set = useAgent.setState;
 const get = useAgent.getState;
 const complain = (text: string) => useToastStore.getState().show(text, 'error');
@@ -63,8 +65,8 @@ async function* events(body: object, lang: Language): AsyncGenerator<Record<stri
     }
 }
 
-/** Gives the answer, or nothing when it failed; then what was typed is back in the box. */
-export async function ask(message: string, lang: Language): Promise<string | null> {
+/** Gives the answer, or nothing when it failed; then what was typed is back in the box. `onText` hears it while it is written; null takes back what came so far. */
+export async function ask(message: string, lang: Language, onText?: (delta: string | null) => void): Promise<string | null> {
     const { thread, busy, planFirst } = get();
     if (!message.trim() || busy) return null;
     set({ busy: 'say', sent: message, partial: '', draft: '' });
@@ -72,8 +74,8 @@ export async function ask(message: string, lang: Language): Promise<string | nul
         let answer: Thread | null = null;
         const page = { path: window.location.pathname + window.location.hash, entity: useOnScreenStore.getState().entity };
         for await (const e of events({ message, language: lang, thread_id: thread?.id ?? null, plan_mode: planFirst, page }, lang)) {
-            if (e.delta) set((s) => ({ partial: s.partial + e.delta }));
-            if (e.reset) set({ partial: '' });
+            if (e.delta) { set((s) => ({ partial: s.partial + e.delta })); onText?.(String(e.delta)); }
+            if (e.reset) { set({ partial: '' }); onText?.(null); }
             if (e.error) throw new Error(localize(String(e.error), lang));
             if (e.done) answer = e.thread as Thread;
         }

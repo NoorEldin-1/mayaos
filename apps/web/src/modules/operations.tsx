@@ -11,6 +11,7 @@ import { Goals, Health, Waiting, Week } from './pulse';
 import { ENTITIES, useSettings } from './shared';
 
 const ACTIONS: readonly Option[] = [
+    ['ask_assistant', ['Asked the AI about the numbers in', 'سأل الذكاء الاصطناعي عن أرقام']], ['generate_report', ['Had the AI write a report in', 'كتب بالذكاء الاصطناعي تقريرًا في']],
     ['remember_fact', ['Had the agent remember something in', 'جعل الوكيل يتذكر معلومة في']], ['forget_fact', ['Had the agent forget something in', 'جعل الوكيل ينسى معلومة في']], ['schedule_meeting', ['Scheduled a meeting in', 'حدد موعد اجتماع في']],
     ['create_ticket', ['Opened the ticket', 'فتح التذكرة']], ['create_ticket_direct', ['Had the AI read a message and opened the ticket', 'فتح بالذكاء الاصطناعي التذكرة']], ['update_ticket', ['Changed the ticket', 'عدّل التذكرة']], ['delete_ticket', ['Deleted the ticket', 'حذف التذكرة']], ['send_reply', ['Replied on the ticket', 'رد على التذكرة']],
     ['process_follow_up', ['Recorded what the customer said on the ticket', 'سجّل كلام العميل في التذكرة']], ['process_message', ['Handled a message of a customer', 'عالج رسالة عميل']], ['resolve_session', ['Solved the ticket', 'حل التذكرة']], ['csat_followup', ['Followed up on a rating', 'تابع تقييم عميل']],
@@ -47,8 +48,14 @@ const ACTIONS: readonly Option[] = [
     ['create_conversation', ['Started a conversation', 'بدأ محادثة']], ['send_message', ['Wrote to a customer', 'كتب إلى عميل']], ['send_email', ['Emailed a customer', 'أرسل بريدًا إلى عميل']], ['send_whatsapp', ['Wrote on WhatsApp', 'كتب على واتساب']], ['send_channel', ['Wrote to a customer', 'كتب إلى عميل']], ['draft_reply', ['Had a reply drafted', 'طلب مسودة رد']], ['close_conversation', ['Closed a conversation', 'أغلق محادثة']], ['reopen_conversation', ['Opened a conversation again', 'أعاد فتح محادثة']], ['toggle_conversation_ai', ['Switched the AI in a conversation', 'غيّر عمل الذكاء الاصطناعي في محادثة']], ['set_ai_autoreply', ['Switched the AI agent', 'غيّر عمل وكيل الذكاء الاصطناعي']], ['reset_omni_conversations', ['Cleared the inbox', 'أفرغ صندوق الوارد']],
 ];
 
-function Today({ hub, go }: { hub: Row | null; go: (tab: string) => void }) {
+/** Who did what, and when. */
+export function ActivityLine({ a }: { a: Row }) {
     const { tr, say, label, moment } = useWords();
+    return <li><p dir="auto" className="[overflow-wrap:anywhere]">{label(ACTIONS, ACTIONS.some(([v]) => v === `${a.entity}.${a.action}`) ? `${a.entity}.${a.action}` : a.action)} {ENTITIES[a.entity] ? say(ENTITIES[a.entity]) : a.entity}{a.label && <b> {a.label}</b>}</p><p className="text-xs text-carbon-500">{a.user_name ?? tr('Automatic', 'تلقائي')} · {moment(a.created_at)}</p></li>;
+}
+
+function Today({ hub, go }: { hub: Row | null; go: (tab: string) => void }) {
+    const { tr } = useWords();
     const { data, error, reload } = useApi<Row>('/api/operations');
     if (!data) return <Loading error={error} reload={reload} />;
     return (
@@ -71,7 +78,7 @@ function Today({ hub, go }: { hub: Row | null; go: (tab: string) => void }) {
                 <Panel title={tr('What happened', 'آخر ما حدث')} action={<Activity size={18} className="shrink-0 text-carbon-400" />}>
                     {!data.activity.length ? <p className="text-body-sm text-carbon-500">{tr('Work in the business sections is recorded here.', 'يُسجَّل هنا العمل في أقسام النشاط.')}</p> : (
                         <ol className="max-h-[480px] space-y-3 overflow-y-auto text-body-sm">
-                            {data.activity.map((a: Row) => <li key={a.id}><p dir="auto" className="[overflow-wrap:anywhere]">{label(ACTIONS, ACTIONS.some(([v]) => v === `${a.entity}.${a.action}`) ? `${a.entity}.${a.action}` : a.action)} {ENTITIES[a.entity] ? say(ENTITIES[a.entity]) : a.entity}{a.label && <b> {a.label}</b>}</p><p className="text-xs text-carbon-500">{a.user_name ?? tr('Automatic', 'تلقائي')} · {moment(a.created_at)}</p></li>)}
+                            {data.activity.map((a: Row) => <ActivityLine key={a.id} a={a} />)}
                         </ol>
                     )}
                 </Panel>

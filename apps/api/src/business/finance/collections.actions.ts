@@ -18,7 +18,7 @@ export class CollectionsActions implements OnModuleInit {
     const { work } = this;
     const about = { case_id: id.nullish() };
     this.registry.register([
-      defineAction({ ...write, name: "risk_score", risk: "safe", input: z.object({ ...about, force_rescore: flag }), run: (ctx, input) => work.score(ctx, input.case_id, Boolean(input.force_rescore)) }),
+      defineAction({ ...write, name: "risk_score", risk: "safe", reads: true, input: z.object({ ...about, force_rescore: flag }), run: (ctx, input) => work.score(ctx, input.case_id, Boolean(input.force_rescore)) }),
       defineAction({ ...write, name: "generate_reminder", input: z.object({ ...about, tone: z.enum(TONES).nullish(), channel: z.enum(["email", "whatsapp", "sms"]).nullish(), force: flag }), run: (ctx, input) => work.remind(ctx, input) }),
       defineAction({ ...write, name: "propose_settlement", input: z.object({ ...about, max_discount_pct: z.coerce.number().nullish(), expires_days: within(1, 90) }), run: (ctx, input) => work.settle(ctx, input) }),
       defineAction({ ...write, name: "create_collection_plan", input: z.object({ ...about, ...INSTALLMENTS }), run: (ctx, input) => work.plan(ctx, input) }),

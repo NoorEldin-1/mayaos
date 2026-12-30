@@ -655,9 +655,6 @@
   "zoho.upsert_record": "risky"
  },
  "pending": [
-  "BusinessIntel:ask_assistant",
-  "BusinessIntel:generate_insights",
-  "BusinessIntel:generate_report",
   "CallCenter:analyze_call",
   "CallCenter:connect_provider",
   "CallCenter:get_agent_config",

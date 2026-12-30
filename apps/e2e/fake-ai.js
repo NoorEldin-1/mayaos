@@ -6,6 +6,10 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
+  // One sentence of these holds a number that nobody counted.
+  ["Given these numbers of the whole business", (d) => ({ summary: `Open deals are worth ${d.snapshot.sales.pipeline_value ?? 0}. Next month brings 987654.`, insights: ["The deals are the main thing"], recommendations: ["Call the open deal"] })],
+  ["Write a business report", () => ({ executive_summary: "A quiet start.", highlights: ["The first deal is there"], risks: ["One deal carries everything"], recommendations: ["Find a second one"] })],
+  ["You are the adviser of this business", (_d, _raw, system) => `The open deals are worth ${/"pipeline_value":(\d+)/.exec(system)?.[1]}.`],
   // One step that exists and one that the AI made up.
   ["You design automations for a business platform", () => ({ graph: { nodes: [{ key: "trigger", type: "trigger" }, { key: "tell", type: "action", tool: "step.notify", inputs: { text: "New task: {{trigger.task_title}}" } }, { key: "pay", type: "action", tool: "bank.transfer", inputs: {} }], edges: [{ source: "trigger", target: "tell" }, { source: "tell", target: "pay" }] } })],
   ["You configure ONE step of an automation", (_d, raw) => ({ inputs: { task_title: `Call about: ${raw}`, task_priority: "high", made_up: "x" } })],
@@ -164,7 +168,7 @@ createServer((req, res) => {
     if (req.url.includes("/images")) return send(200, { data: [{ b64_json: PNG }], usage: { input_tokens: 10, output_tokens: 100 } });
     const [system, user] = [messages[0]?.content ?? "", messages.at(-1)?.content ?? ""];
     const answer = ANSWERS.find(([words]) => system.includes(words));
-    const content = tools ? null : answer ? answer[1](parse(user), user) : "OK";
+    const content = tools ? null : answer ? answer[1](parse(user), user, system) : "OK";
     const message = tools ? agent(messages) : { role: "assistant", content: typeof content === "string" ? content : JSON.stringify(content) };
     if (tools && stream) {
       const event = (json) => `data: ${JSON.stringify({ model, ...json })}\n\n`;

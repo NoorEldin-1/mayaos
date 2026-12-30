@@ -317,7 +317,7 @@ export class WarehouseActions implements OnModuleInit {
       defineAction({ ...think, name: "ai_chat", input: z.object({ message: said(2000), language }), run: (ctx, input) => this.ai.chat(asker(ctx, input.language), input.message) }),
       defineAction({ ...write, name: "smart_bin_assign", input: z.object({ dry_run: flag }), run: (ctx, input) => this.ai.assignBins(asker(ctx), input.dry_run ?? false) }),
       defineAction({ ...write, name: "ai_auto_manage", input: z.object({ language }), run: (ctx, input) => this.ai.manage(asker(ctx, input.language)) }),
-      defineAction({ ...write, name: "daily_briefing", input: z.object({ recipient: said(255), language }), run: (ctx, input) => this.ai.brief(asker(ctx, input.language), input.recipient) }),
+      defineAction({ ...write, name: "daily_briefing", input: z.object({ recipient: said(255), language }), reads: (input) => !input.recipient, run: (ctx, input) => this.ai.brief(asker(ctx, input.language), input.recipient) }),
     ]);
   }
 }

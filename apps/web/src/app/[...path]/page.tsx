@@ -10,7 +10,7 @@ import Status from '@/screens/Marketing/Status';
 const PUBLIC: Record<string, ComponentType> = { customers: Customers, status: Status, security: Security, dpa: Dpa };
 /** Keep in sync with SECTIONS in src/modules/index.tsx. */
 const SECTIONS = [
-    'operations-hub', 'sales', 'hr', 'finance', 'products', 'warehouse', 'time', 'legal-advisor', 'support', 'call-center',
+    'command-center', 'operations-hub', 'sales', 'hr', 'finance', 'products', 'warehouse', 'time', 'legal-advisor', 'support', 'call-center',
     'website', 'smart-automations', 'reputation-intelligence', 'google-scoring', 'usage', 'ai-agent', 'knowledge-base', 'brand-voice',
 ];
 

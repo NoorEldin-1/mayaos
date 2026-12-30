@@ -139,6 +139,7 @@ test("agent: brief, saved questions, and what it remembers", async ({ open }) =>
 
 test("the agent beside every page: knows the record, plans, asks, and moves along", async ({ open }) => {
   const page = await open("chief");
+  await go(page, "/sales");
   await api(page, "POST", "/api/records/contacts", { name: "Panel Person", phone: "+201066600011" });
   await go(page, "/sales#contacts");
   await button(page, "Panel Person").click();

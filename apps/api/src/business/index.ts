@@ -71,6 +71,10 @@ import { MeetingActions } from "./meetings/meeting.actions";
 import { MeetingsController } from "./meetings/meetings.controller";
 import { MeetingsService } from "./meetings/meetings.service";
 import { PeopleService } from "./hr-more.service";
+import { CommandCenter } from "./intel/command.service";
+import { IntelActions } from "./intel/intel.actions";
+import { IntelController } from "./intel/intel.controller";
+import { BusinessReporter } from "./intel/reporter.service";
 import { AgentGrounding } from "./knowledge/grounding";
 import { KnowledgeController } from "./knowledge/knowledge.controller";
 import { KnowledgeService } from "./knowledge/knowledge.service";
@@ -126,7 +130,7 @@ import { WarehouseAi } from "./warehouse/warehouse-ai.service";
 import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
-  RunController,
+  RunController, IntelController,
   RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, CalendarController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
   WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AutomationWebhookController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
 ];
@@ -140,6 +144,7 @@ export const businessProviders = [
   OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions, MeetingsService, MeetingActions, GoogleMeet,
   EmployeeAccess, RosterService, TeamTasks, LeaveService, TeamReporter, TeamInsights, ReferralsService, HrActions,
   TimeSettingsStore, CalendarEvents, CalendarSync, TimePlanner, CalendarReview, CalendarReminders, CalendarDashboard, TimeTracking, TimeActions,
+  BusinessReporter, IntelActions, CommandCenter,
   ConnectorActions, AgentMemory, AgentCatalog, AgentSteps,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

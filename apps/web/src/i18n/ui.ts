@@ -41,6 +41,8 @@ export const uiEn: Dict = {
     'notif.dAgo':        ':nd ago',
 
     // ───── Coming soon modules ─────
+    'module.command-center':          'Command Center',
+    'module.command-center.mission':  'The whole workspace on one page, and what needs you first.',
     'module.operations-hub':          'Operations Hub',
     'module.operations-hub.mission':  'What needs you today, what the team did, and whether everything is running.',
     'module.sales':                   'Sales CRM',
@@ -507,6 +509,8 @@ export const uiAr: Dict = {
     'notif.dAgo':        'منذ :n يوم',
 
     // ───── Coming soon modules ─────
+    'module.command-center':          'مركز القيادة',
+    'module.command-center.mission':  'مساحة العمل كلها في صفحة واحدة، وما يحتاجك أولًا.',
     'module.operations-hub':          'مركز العمليات',
     'module.operations-hub.mission':  'ما يحتاجك اليوم، وما أنجزه الفريق، وهل كل شيء يعمل.',
     'module.sales':                   'المبيعات وإدارة العملاء',

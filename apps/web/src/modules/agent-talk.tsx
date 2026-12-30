@@ -1,8 +1,8 @@
 'use client';
 
 /** The conversation with the agent: what was said, what was done, and what waits for a yes. On its page and in the panel beside every other one. */
-import { Check, CircleAlert, ListChecks, Mic, Send, Volume2, VolumeX, X } from 'lucide-react';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { AudioLines, Check, CircleAlert, ListChecks, Mic, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { lazy, ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,8 @@ import { Badge, inputClass, Row, useWords } from './kit';
 import { localize } from './messages';
 import { ENTITIES } from './shared';
 import { useVoice } from './voice';
+
+const VoiceMode = lazy(() => import('./voice-mode'));
 
 const plain = (v: unknown) => (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v));
 const box = 'rounded-2xl border border-carbon-200 bg-card p-4 text-body-sm';
@@ -60,7 +62,7 @@ function Outcome({ r }: { r: Done }) {
 const ENDED: Record<string, readonly [string, string]> = { rejected: ['Not done, as you chose.', 'لم يُنفذ كما اخترت.'], expired: ['This waited too long, so nothing was done. Ask for it again.', 'انتهت مهلة الانتظار ولم يُنفذ شيء. اطلبه مرة أخرى.'], running: ['Being done now…', 'يجري التنفيذ…'], failed: ['This was not finished.', 'لم يكتمل هذا.'] };
 
 /** One thing the agent did, or a plan, or what it may only do after a yes. */
-function ActionCard({ card, busy }: { card: Card; busy: string | null }) {
+export function ActionCard({ card, busy }: { card: Card; busy: string | null }) {
     const { tr, say, num, lang } = useWords();
     if (card.results.length) return <ul className={cn(box, 'space-y-3')}>{card.results.map((r, i) => <Outcome key={i} r={r} />)}</ul>;
     const plan = card.kind === 'plan';
@@ -100,7 +102,7 @@ function Message({ m, cards, busy }: { m: Turn; cards: Card[]; busy: string | nu
 /** `empty` is what stands there before the first word. */
 export function Talk({ empty, className }: { empty: (say: (text: string) => void) => ReactNode; className?: string }) {
     const { tr, lang } = useWords();
-    const { thread, sent, partial, busy, draft, planFirst } = useAgent();
+    const { thread, sent, partial, busy, draft, planFirst, voice: spoken } = useAgent();
     const [aloud, setAloud] = useState(false);
     const voice = useVoice(lang);
     const end = useRef<HTMLDivElement>(null);
@@ -133,10 +135,12 @@ export function Talk({ empty, className }: { empty: (say: (text: string) => void
                     <Button type="submit" className="px-3" disabled={!draft.trim() || Boolean(busy)} aria-label={tr('Send', 'إرسال')}><Send size={16} className="rtl:-scale-x-100" /></Button>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1">
+                    <Button type="button" size="sm" variant="ghost" className="px-2" onClick={() => { voice.stop(); setAloud(false); useAgent.setState({ voice: true }); }}><AudioLines size={14} />{tr('Voice conversation', 'محادثة صوتية')}</Button>
                     <Button type="button" size="sm" variant="ghost" className={cn('px-2', planFirst && 'bg-carbon-100 text-carbon-900')} aria-pressed={planFirst} title={tr('Shows the steps before anything is done', 'يعرض الخطوات قبل تنفيذ أي شيء')} onClick={() => useAgent.setState({ planFirst: !planFirst })}><ListChecks size={14} />{tr('Plan first', 'الخطة أولًا')}</Button>
                     <Button type="button" size="sm" variant="ghost" className={cn('px-2', aloud && 'bg-carbon-100 text-carbon-900')} aria-pressed={aloud} onClick={() => { if (aloud) voice.stop(); setAloud(!aloud); }}>{aloud ? <Volume2 size={14} /> : <VolumeX size={14} />}{tr('Read answers aloud', 'قراءة الردود بصوت')}</Button>
                 </div>
             </form>
+            {spoken && <Suspense><VoiceMode onClose={() => useAgent.setState({ voice: false })} /></Suspense>}
         </section>
     );
 }

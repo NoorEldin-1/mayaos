@@ -31,7 +31,7 @@ const PAGES: Record<string, string> = {
 };
 /** What an answer is known by, and what of it is worth reading; the first that is there. */
 const NAMES = ["summary", "lead_number", "invoice_number", "ticket_number", "order_number", "name", "title", "task_title", "subject"];
-const TEXTS = ["answer", "reply", "caption", "proposal_text", "suggested_reply", "response", "invoice_text", "document", "analysis", "content", "text"];
+const TEXTS = ["answer", "executive_summary", "reply", "caption", "proposal_text", "suggested_reply", "response", "invoice_text", "document", "analysis", "content", "text"];
 const LINKS = /^(https:\/\/|\/)[^\s]+$/;
 
 /** Collects what the model wants to do in one turn, asks where it has to, and does the rest. */

@@ -68,7 +68,7 @@ export class HrActions implements OnModuleInit {
         run: (ctx, i) => leaves.request(ctx, { employee_id: i.employee_id, leave_type: oneOf(LEAVE_KINDS, i.leave_type ?? i.type) ?? "annual", start_date: i.start_date ?? i.from, end_date: i.end_date ?? i.to, days: i.days, reason: i.reason }),
       }),
       defineAction({
-        ...hr, name: "decide_leave", role: "MANAGER", risk: "risky", via: asked, reads: true, input: z.object({ leave_id: id.nullish(), decision: words(20), note: words(1000) }),
+        ...hr, name: "decide_leave", role: "MANAGER", risk: "risky", via: asked, logged: true, input: z.object({ leave_id: id.nullish(), decision: words(20), note: words(1000) }),
         run: (ctx: ActionContext, i) => {
           const status = Object.hasOwn(DECISIONS, i.decision ?? "") ? DECISIONS[i.decision!] : null;
           if (!status) throw refuse("INVALID_DECISION", "Choose approve or reject.");
