@@ -1,88 +1,43 @@
 'use client';
 
-import { AlertTriangle, Clock, LifeBuoy, MailWarning, Sparkles, UserX } from 'lucide-react';
-import { useState } from 'react';
+import { AlertTriangle, Clock, LifeBuoy, Sparkles, UserX } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
-import { Back, Badge, Empty, inputClass, Loading, Option, patch, Picker, post, Records, Row, Section, ShareLink, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
-import { PRIORITY, SOURCES, useSettings, TICKET_STATUS } from './shared';
-import { Gaps, Macros, ReadyReplies, Tags, Team, TicketTools } from './care';
+import { Badge, Empty, Field, inputClass, Loading, Option, patch, post, Records, Row, Section, ShareLink, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
+import { PRIORITY, useSettings, TICKET_STATUS } from './shared';
+import { Gaps, Macros, Team } from './care';
+import { BAND, BAND_TONE, DESK_CHANNELS, DeskSettings, IntelligenceButton, Overview, SlaChip, STATUS_TONE, TICKET_CHANNELS } from './desk';
+import { Ticket, useIntake } from './ticket';
 import axios from 'axios';
 
-const TONE: Record<string, Tone> = { open: 'warn', pending: 'info', solved: 'good', closed: 'neutral' };
-const CHANNELS: readonly Option[] = [['help', ['Help page', 'صفحة المساعدة']], ['manual', ['Opened by the team', 'فتحها الفريق']], ...SOURCES.filter(([v]) => v !== 'manual')];
-const late = (t: Row) => ['open', 'pending'].includes(t.status) && !t.first_reply_at && new Date(t.due_at) < new Date();
+/** States as people look for them. */
+const STATES: readonly Option[] = [['open,in_progress', ['Open', 'مفتوحة']], ...TICKET_STATUS.filter(([v]) => ['pending', 'escalated', 'ai_solved'].includes(v)), ['solved,closed', ['Solved', 'محلولة']]];
 
-function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
-    const { tr, say, label, moment, lang } = useWords();
-    const { data, error, reload } = useApi<Row>(`/api/support/tickets/${id}`);
-    const { busy, run, notice } = useRun();
-    const [body, setBody] = useState('');
-    if (!data) return <><Back onClick={onBack} /><Loading error={error} reload={reload} /></>;
-    const { ticket, messages, conversation, email_ready } = data;
-    const change = (part: Row) => void run('change', () => patch(`/api/records/tickets/${id}`, part)).then(reload);
-    const send = (note: boolean) =>
-        void run(note ? 'note' : 'send', () => post(`/api/support/tickets/${id}/reply`, { body, note })).then((r) => {
-            if (!r) return;
-            setBody('');
-            reload();
-            if (!note) notice(r.delivered === 'inbox' ? tr('Sent in the conversation.', 'أُرسل في المحادثة.') : r.delivered === 'email' ? tr('Sent by email.', 'أُرسل بالبريد.') : tr('Saved here only. Nothing was sent to the customer.', 'حُفظ هنا فقط، ولم يُرسل شيء إلى العميل.'));
-        });
-    const reach = ticket.conversation_id ? tr('Your reply goes to the customer in the same conversation.', 'يصل ردك إلى العميل في المحادثة نفسها.') : ticket.contact_email && email_ready ? tr('Your reply goes by email.', 'يصل ردك بالبريد الإلكتروني.') : null;
-    const WHO: Record<string, string> = { customer: ticket.contact_name || tr('Customer', 'العميل'), team: tr('Team', 'الفريق'), note: tr('Internal note', 'ملاحظة داخلية') };
+/** Ordinary channels, and the one the ticket has now when it is another. */
+function Channel({ value, onChange }: { value: string; onChange: (value: unknown) => void }) {
+    const { tr, say, label } = useWords();
+    const known = DESK_CHANNELS.some(([v]) => v === value);
     return (
-        <>
-            <Back onClick={onBack} />
-            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-                <Panel className="lg:col-span-2" title={<span dir="auto">#{ticket.number} {ticket.subject}</span>}>
-                    {conversation.length > 0 && (
-                        <details open className="mb-5 rounded-xl bg-carbon-50 p-4 text-body-sm">
-                            <summary className="cursor-pointer font-medium">{tr('Conversation in the inbox', 'المحادثة في صندوق الوارد')}</summary>
-                            <ol className="mt-3 space-y-2">{conversation.map((m: Row) => <li key={m.id}><b className="text-xs text-carbon-500">{m.direction === 'in' ? WHO.customer : WHO.team}</b><p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body ?? `[${m.type}]`}</p></li>)}</ol>
-                        </details>
-                    )}
-                    <ol className="space-y-3">
-                        {messages.map((m: Row) => (
-                            <li key={m.id} className={cn('rounded-xl border border-carbon-200 p-4 text-body-sm', m.author === 'team' && 'bg-carbon-50', m.author === 'note' && 'border-warning-border bg-warning-bg')}>
-                                <div className="mb-1 flex justify-between gap-2 text-xs text-carbon-500"><b dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{WHO[m.author]}</b><time className="shrink-0">{moment(m.created_at)}</time></div>
-                                <p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</p>
-                            </li>
-                        ))}
-                    </ol>
-                    <div className="mt-5 space-y-2">
-                        <ReadyReplies ticket={ticket} onPick={(text) => setBody((b) => (b.trim() ? `${b.trim()}\n${text}` : text))} />
-                        <textarea dir="auto" rows={5} value={body} onChange={(e) => setBody(e.target.value)} aria-label={tr('Write a reply', 'اكتب ردًا')} placeholder={tr('Write a reply', 'اكتب ردًا')} className={cn(inputClass, 'py-2 leading-relaxed')} />
-                        {reach ? <p className="text-xs text-carbon-500">{reach}</p> : <p className="flex items-start gap-1.5 text-xs text-carbon-600"><MailWarning size={14} className="mt-0.5 shrink-0 text-warning" />{tr('There is no way to reach this customer from here, so the reply is only kept in the ticket.', 'لا توجد وسيلة للوصول إلى هذا العميل من هنا، لذلك يُحفظ الرد داخل التذكرة فقط.')}</p>}
-                        <div className="flex flex-wrap justify-end gap-2">
-                            <Button variant="ghost" loading={busy === 'suggest'} onClick={() => void run('suggest', () => post(`/api/support/tickets/${id}/suggest`, { language: lang })).then((r) => r && setBody(r.reply))}><Sparkles size={16} />{tr('Suggest a reply', 'اقترح ردًا')}</Button>
-                            <Button variant="secondary" disabled={!body.trim()} loading={busy === 'note'} onClick={() => send(true)}>{tr('Save as note', 'حفظ كملاحظة')}</Button>
-                            <Button disabled={!body.trim()} loading={busy === 'send'} onClick={() => send(false)}>{reach ? tr('Send', 'إرسال') : tr('Keep reply', 'حفظ الرد')}</Button>
-                        </div>
-                    </div>
-                </Panel>
-                <Panel title={tr('Details', 'التفاصيل')} bodyClassName="space-y-4 p-5 text-body-sm">
-                    <label className="block space-y-1"><span className="text-carbon-500">{tr('Status', 'الحالة')}</span><select value={ticket.status} onChange={(e) => change({ status: e.target.value })} className={cn(inputClass, 'h-10')}>{TICKET_STATUS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select></label>
-                    <label className="block space-y-1"><span className="text-carbon-500">{tr('Priority', 'الأولوية')}</span><select value={ticket.priority} onChange={(e) => change({ priority: e.target.value })} className={cn(inputClass, 'h-10')}>{PRIORITY.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select></label>
-                    <label htmlFor="ticket-owner" className="block space-y-1"><span className="text-carbon-500">{tr('Assigned to', 'مسندة إلى')}</span><Picker id="ticket-owner" from="member" value={ticket.assignee_id ?? ''} onChange={(v) => change({ assignee_id: v || null })} /></label>
-                    <dl className="space-y-2 border-t border-carbon-100 pt-4">
-                        <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('Customer', 'العميل')}</dt><dd dir="auto" className="min-w-0 truncate">{ticket.contact_name ?? '—'}</dd></div>
-                        <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('Email', 'البريد')}</dt><dd dir="ltr" className="min-w-0 truncate">{ticket.contact_email ?? '—'}</dd></div>
-                        <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('Came from', 'وردت من')}</dt><dd>{label(CHANNELS, ticket.channel)}</dd></div>
-                        <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('First reply due', 'موعد أول رد')}</dt><dd>{ticket.first_reply_at ? tr('Answered', 'تم الرد') : moment(ticket.due_at)}</dd></div>
-                    </dl>
-                    <Tags ticket={ticket} onChange={reload} />
-                    <TicketTools ticket={ticket} onChange={reload} />
-                </Panel>
-            </div>
-        </>
+        <select aria-label={tr('Channel', 'القناة')} value={value ?? ''} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>
+            {!known && <option value={value ?? ''}>{value ? label(TICKET_CHANNELS, value) : tr('Opened by the team', 'فتحها الفريق')}</option>}
+            {DESK_CHANNELS.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}
+        </select>
     );
 }
+const CHANNEL: Field = { name: 'channel', label: ['Channel', 'القناة'], type: 'custom', half: true, render: (value, onChange) => <Channel value={value} onChange={onChange} /> };
+const EDIT: Field[] = [
+    { name: 'subject', label: ['Subject', 'الموضوع'], required: true }, { name: 'category', label: ['Category', 'التصنيف'], half: true }, CHANNEL,
+    { name: 'priority', label: ['Priority', 'الأولوية'], type: 'select', options: PRIORITY, half: true }, { name: 'status', label: ['Status', 'الحالة'], type: 'select', options: TICKET_STATUS, half: true },
+    { name: 'assignee_id', label: ['Assigned to', 'مسندة إلى'], type: 'member' },
+];
 
 function Tickets({ onOpen }: { onOpen: (id: string) => void }) {
     const { tr, label, moment } = useWords();
     const dialogs = useDialogs();
+    const intake = useIntake(onOpen);
     const { data } = useApi<Row>('/api/support/summary');
     const add = () =>
         dialogs.form(tr('Open a ticket', 'فتح تذكرة'), {
@@ -90,6 +45,8 @@ function Tickets({ onOpen }: { onOpen: (id: string) => void }) {
                 { name: 'subject', label: ['Subject', 'الموضوع'], required: true }, { name: 'body', label: ['What does the customer say?', 'ماذا يقول العميل؟'], type: 'textarea' },
                 { name: 'contact_id', label: ['Contact', 'العميل'], type: 'ref', from: 'contacts', half: true }, { name: 'priority', label: ['Priority', 'الأولوية'], type: 'select', options: PRIORITY, half: true },
                 { name: 'contact_name', label: ['Or their name', 'أو اسمه'], half: true }, { name: 'contact_email', label: ['And email', 'وبريده'], type: 'email', half: true },
+                { name: 'contact_phone', label: ['And phone', 'وهاتفه'], type: 'tel', half: true }, { name: 'category', label: ['Category', 'التصنيف'], half: true },
+                CHANNEL, { name: 'assignee_id', label: ['Assigned to', 'مسندة إلى'], type: 'member', half: true, hint: ['Empty: whoever in support has the least to do.', 'اتركه فارغًا: يُسند إلى الأقل انشغالًا في فريق الدعم.'] },
             ],
             save: (body) => post('/api/support/tickets', body), onDone: (r: Row) => onOpen(r.id),
         });
@@ -103,15 +60,20 @@ function Tickets({ onOpen }: { onOpen: (id: string) => void }) {
                 <KpiCard accent="neutral" icon={Clock} label={tr('Average first reply', 'متوسط أول رد')} value={!data ? undefined : wait === null ? '—' : wait < 60 ? tr(`${wait} min`, `${wait} د`) : tr(`${Math.round(wait / 60)} h`, `${Math.round(wait / 60)} س`)} hint={tr('Last 30 days', 'آخر 30 يومًا')} />
             </div>
             <Records
-                resource="tickets" fields={[]} onOpen={(r) => onOpen(r.id)}
+                resource="tickets" fields={EDIT} onOpen={(r) => onOpen(r.id)}
+                // Only what was changed: a ticket from the help page keeps its channel.
+                save={(body, row) => patch(`/api/records/tickets/${row!.id}`, Object.fromEntries(Object.entries(body).filter(([k, v]) => v !== (row![k] ?? null))))}
                 empty={['No tickets yet. Customers open them from your help page, and calls and automations open them too.', 'لا توجد تذاكر بعد. يفتحها العملاء من صفحة المساعدة، وكذلك المكالمات والأتمتة.']}
-                toolbar={() => <Button onClick={add}>{tr('Open a ticket', 'فتح تذكرة')}</Button>}
-                filters={[{ name: 'status', label: ['Status', 'الحالة'], options: TICKET_STATUS }, { name: 'priority', label: ['Priority', 'الأولوية'], options: PRIORITY }, ...(data?.tags.length ? [{ name: 'tag', label: ['Tag', 'الوسم'] as const, options: data.tags.map((t: string) => [t, [t, t]] as const) }] : [])]}
+                toolbar={() => <><IntelligenceButton /><Button variant="secondary" onClick={intake}><Sparkles size={16} />{tr('Read a message', 'قراءة رسالة')}</Button><Button onClick={add}>{tr('Open a ticket', 'فتح تذكرة')}</Button></>}
+                filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATES }, { name: 'priority', label: ['Priority', 'الأولوية'], options: PRIORITY }, ...(data?.tags.length ? [{ name: 'tag', label: ['Tag', 'الوسم'] as const, options: data.tags.map((t: string) => [t, [t, t]] as const) }] : [])]}
                 columns={[
                     { key: 'subject', label: ['Ticket', 'التذكرة'], render: (r) => `#${r.number} ${r.subject}` },
                     { key: 'contact_name', label: ['Customer', 'العميل'], render: (r) => <span dir="auto">{r.contact_name ?? '—'}</span> },
-                    { key: 'status', label: ['Status', 'الحالة'], render: (r) => <span className="inline-flex flex-wrap gap-1"><Badge tone={TONE[r.status]}>{label(TICKET_STATUS, r.status)}</Badge>{late(r) && <Badge tone="bad">{tr('Late', 'متأخرة')}</Badge>}</span> },
+                    { key: 'status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={STATUS_TONE[r.status]}>{label(TICKET_STATUS, r.status)}</Badge> },
                     { key: 'priority', label: ['Priority', 'الأولوية'], render: (r) => label(PRIORITY, r.priority) },
+                    { key: 'triage_band', label: ['How soon', 'الاستعجال'], render: (r) => (r.triage_band ? <Badge tone={BAND_TONE[r.triage_band]}>{label(BAND, r.triage_band)}</Badge> : '—') },
+                    { key: 'channel', label: ['From', 'من'], render: (r) => label(TICKET_CHANNELS, r.channel) },
+                    { key: 'due_at', label: ['Deadline', 'الموعد'], render: (r) => <SlaChip ticket={r} /> },
                     { key: 'created_at', label: ['Opened', 'فُتحت'], render: (r) => moment(r.created_at) },
                 ]}
             />
@@ -138,11 +100,20 @@ function Help() {
 export default function Support() {
     const { tr, num } = useWords();
     const [open, setOpen] = useState<string | null>(null);
+    // A bell points at its ticket with ?ticket=…
+    useEffect(() => {
+        const wanted = new URLSearchParams(window.location.search).get('ticket');
+        if (!wanted) return;
+        history.replaceState(null, '', `${window.location.pathname}#tickets`);
+        setOpen(wanted);
+    }, []);
     return (
-        <Section module="support" tabs={[{ key: 'tickets', label: ['Tickets', 'التذاكر'] }, { key: 'articles', label: ['Articles', 'المقالات'] }, { key: 'help', label: ['Help page', 'صفحة المساعدة'] }, { key: 'macros', label: ['Ready replies', 'ردود جاهزة'] }, { key: 'team', label: ['Performance', 'الأداء'], admin: true }]}>
-            {(tab) => (
+        <Section module="support" tabs={[{ key: 'tickets', label: ['Tickets', 'التذاكر'] }, { key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'articles', label: ['Articles', 'المقالات'] }, { key: 'help', label: ['Help page', 'صفحة المساعدة'] }, { key: 'macros', label: ['Ready replies', 'ردود جاهزة'] }, { key: 'team', label: ['Performance', 'الأداء'], admin: true }, { key: 'settings', label: ['Settings', 'الإعدادات'] }]}>
+            {(tab, go) => (
                 <>
                     {tab === 'tickets' && (open ? <Ticket id={open} onBack={() => setOpen(null)} /> : <Tickets onOpen={setOpen} />)}
+                    {tab === 'overview' && <Overview onOpen={(id) => { setOpen(id); go('tickets'); }} />}
+                    {tab === 'settings' && <DeskSettings />}
                     {tab === 'help' && <Help />}
                     {tab === 'macros' && <Macros />}
                     {tab === 'team' && <Team />}

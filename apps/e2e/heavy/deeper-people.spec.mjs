@@ -156,15 +156,15 @@ test("support: ready reply, tags, merge, article, rating and performance", async
   await go(page, "/support#team");
   await expect(kpi(page, "Rating").first()).toContainText("4");
   await expect(panel(page, "What customers said")).toContainText("Quick answer");
-  await submitPanel(page, "First answer within (hours)", { Urgent: 1 });
+  await go(page, "/support#settings");
+  const times = panel(page, "Promised times (minutes)");
+  await times.getByLabel("Urgent: First reply").fill("60");
+  await times.getByLabel("Urgent: Solution").fill("600");
+  await button(page, "Save the times of Urgent").click();
   await toast(page, "Saved.");
+  await go(page, "/support#team");
   await page.screenshot({ path: "screens/deep_team.png", fullPage: true });
 });
-
-async function submitPanel(page, title, values) {
-  for (const [label, value] of Object.entries(values)) await field(panel(page, title), label).fill(String(value));
-  await button(panel(page, title), "Save").click();
-}
 
 test("help page: what was not found becomes an article", async ({ open }) => {
   const page = await open("desk");

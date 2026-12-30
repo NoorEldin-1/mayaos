@@ -41,7 +41,7 @@ test("help page: open it, a visitor searches, reads, writes; then close it", asy
   await visitor.getByLabel("Search the answers").fill("delivery");
   await expect(visitor.getByText("How long is delivery?")).toBeVisible();
   visitor.allowed.add(422);
-  await fill(visitor, { Name: "Dina", Email: "dina@home", Subject: "Where is my order?", Message: "It is late" });
+  await fill(visitor, { Name: "Dina", Email: "dina@home", Subject: "Where is my order?", Message: "It is late. How long is delivery?" });
   await button(visitor, "Send").click();
   await expect(visitor.getByText(/valid email/)).toBeVisible();
   await fill(visitor, { Email: "dina@example.com" });

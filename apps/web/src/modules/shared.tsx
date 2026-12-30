@@ -12,7 +12,9 @@ export const PRIORITY: readonly Option[] = [
     ['normal', ['Normal', 'عادية']], ['low', ['Low', 'منخفضة']], ['high', ['High', 'مرتفعة']], ['urgent', ['Urgent', 'عاجلة']],
 ];
 
-export const TICKET_STATUS: readonly Option[] = [['open', ['Open', 'مفتوحة']], ['pending', ['Waiting for customer', 'بانتظار العميل']], ['solved', ['Solved', 'محلولة']], ['closed', ['Closed', 'مغلقة']]];
+export const TICKET_STATUS: readonly Option[] = [
+    ['open', ['Open', 'مفتوحة']], ['in_progress', ['In progress', 'قيد العمل']], ['pending', ['Waiting for customer', 'بانتظار العميل']], ['escalated', ['Escalated', 'مصعّدة']], ['solved', ['Solved', 'محلولة']], ['ai_solved', ['Solved by the AI', 'حلها الذكاء الاصطناعي']], ['closed', ['Closed', 'مغلقة']],
+];
 export const SOURCES: readonly Option[] = [
     ['manual', ['Added by hand', 'إضافة يدوية']], ['website', ['Website', 'الموقع']], ['call', ['Call', 'مكالمة']], ['whatsapp', ['WhatsApp', 'واتساب']],
     ['messenger', ['Messenger', 'ماسنجر']], ['instagram_dm', ['Instagram', 'إنستجرام']], ['instagram', ['Instagram', 'إنستجرام']], ['telegram', ['Telegram', 'تيليجرام']], ['sms', ['SMS', 'رسالة نصية']], ['email', ['Email', 'البريد']], ['x', ['X', 'إكس']], ['tiktok', ['TikTok', 'تيك توك']], ['web', ['Website chat', 'دردشة الموقع']], ['referral', ['Referral', 'توصية']], ['import', ['Imported file', 'ملف مستورد']], ['automation', ['Automation', 'أتمتة']], ['other', ['Other', 'أخرى']],
@@ -56,7 +58,7 @@ export const CONTACT_FIELDS: Field[] = [
 
 /** Names of the sections, for the activity log. */
 export const ENTITIES: Record<string, Words> = {
-    team: ['', ''], 'operations-hub': ['', ''],
+    team: ['', ''], 'operations-hub': ['', ''], support: ['', ''],
     leads: ['lead', 'عميل محتمل'], proposals: ['proposal', 'عرض'], contacts: ['contact', 'عميل'], deals: ['deal', 'صفقة'], activities: ['activity', 'متابعة'], tasks: ['task', 'مهمة'], shifts: ['shift', 'وردية'],
     employees: ['employee', 'موظف'], leaves: ['leave', 'إجازة'], jobs: ['job', 'وظيفة'], candidates: ['candidate', 'مرشح'], products: ['product', 'منتج'],
     warehouses: ['warehouse', 'مستودع'], warehouse: ['warehouse', 'المستودع'], orders: ['order', 'طلب'], invoices: ['invoice', 'فاتورة'], expenses: ['expense', 'مصروف'], finance: ['invoice', 'فاتورة'], collections: ['late invoice', 'فاتورة متأخرة'], tax_rates: ['tax of a place', 'ضريبة منطقة'], bank: ['bank line', 'حركة بنكية'],

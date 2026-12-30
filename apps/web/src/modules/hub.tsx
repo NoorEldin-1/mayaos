@@ -33,7 +33,7 @@ const STEPS: readonly Option[] = [
     ['reply_message', ['Reply to the customer', 'رد على العميل']], ['send_reply', ['Reply to the customer', 'رد على العميل']], ['create_task', ['Create a task', 'إنشاء مهمة']], ['assign_task', ['Create a task', 'إنشاء مهمة']],
     ['create_lead', ['Add a lead', 'إضافة عميل محتمل']], ['route_to_sales', ['Add a lead', 'إضافة عميل محتمل']], ['route_to_support', ['Open a support ticket', 'فتح تذكرة دعم']], ['create_ticket', ['Open a support ticket', 'فتح تذكرة دعم']],
     ['notify', ['Notify the team', 'تنبيه الفريق']], ['notify_team', ['Notify the team', 'تنبيه الفريق']], ['send_product_image', ['Send a product picture', 'إرسال صورة منتج']],
-    ['order_upsert', ['Prepare an order', 'تجهيز طلب']], ['order_confirm', ['Confirm the order', 'تأكيد الطلب']], ['order_cancel', ['Cancel the order', 'إلغاء الطلب']], ['record_decision', ['Note a decision', 'تسجيل قرار']],
+    ['order_upsert', ['Prepare an order', 'تجهيز طلب']], ['order_confirm', ['Confirm the order', 'تأكيد الطلب']], ['order_cancel', ['Cancel the order', 'إلغاء الطلب']], ['record_decision', ['Note a decision', 'تسجيل قرار']], ['csat_recorded', ['Record the rating of the customer', 'تسجيل تقييم العميل']],
 ];
 const REASONS: readonly Option[] = [
     ['criticality', ['Sensitive matter', 'موضوع حساس']], ['low_confidence', ['The AI is not sure', 'الذكاء الاصطناعي غير متأكد']], ['manual_override', ['Set to wait for a person', 'مضبوط لينتظر موظفًا']], ['ai_agent_off', ['Draft, nothing was sent', 'مسودة ولم يُرسل شيء']], ['handover', ['Needs a person', 'يحتاج موظفًا']],

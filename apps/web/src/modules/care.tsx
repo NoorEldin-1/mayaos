@@ -8,8 +8,8 @@ import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
-import { Bars, Form, inputClass, Loading, patch, post, Records, Row, ShareLink, useApi, useDialogs, useRun, useWords } from './kit';
-import { useSettings } from './shared';
+import { isDone } from '@shared/support';
+import { Bars, inputClass, Loading, patch, post, Records, Row, ShareLink, useApi, useDialogs, useRun, useWords } from './kit';
 
 export function Macros() {
     return (
@@ -56,7 +56,7 @@ export function TicketTools({ ticket, onChange }: { ticket: Row; onChange: () =>
     const { tr, lang } = useWords();
     const { busy, run, notice } = useRun();
     const dialogs = useDialogs();
-    const done = ['solved', 'closed'].includes(ticket.status) && !ticket.merged_into;
+    const done = isDone(ticket.status) && !ticket.merged_into;
     const merge = async () => {
         const list = await axios.get<Row>('/api/records/tickets?all=1').then((r) => r.data.data.filter((t: Row) => t.id !== ticket.id && !t.merged_into));
         dialogs.form(tr('Bring another ticket here', 'ضم تذكرة أخرى هنا'), {
@@ -100,14 +100,10 @@ export function Gaps() {
     );
 }
 
-const HOURS = { urgent: 4, high: 8, normal: 24, low: 72 };
-
 export function Team() {
     const { tr, num } = useWords();
     const { data, error, reload } = useApi<Row>('/api/support/team');
-    const { settings, reload: refresh } = useSettings();
-    const { notice } = useRun();
-    if (!data || !settings) return <Loading error={error} reload={reload} />;
+    if (!data) return <Loading error={error} reload={reload} />;
     const wait = (n: number | null) => (n === null ? '—' : n < 60 ? tr(`${n} min`, `${n} د`) : tr(`${Math.round(n / 60)} h`, `${Math.round(n / 60)} س`));
     const percent = (n: number | null) => (n === null ? '—' : `${n}%`);
     return (
@@ -126,15 +122,7 @@ export function Team() {
                     </table>
                 )}
             </Panel>
-            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-                <Panel title={tr('What tickets are about', 'عمّ تدور التذاكر')}><Bars rows={data.tags.map((t: Row) => ({ ...t, text: num(t.value) }))} empty={tr('Tag tickets to see what repeats.', 'ضع وسومًا على التذاكر لترى ما يتكرر.')} /></Panel>
-                <Panel title={tr('First answer within (hours)', 'أول رد خلال (ساعات)')} sub={tr('For new tickets.', 'للتذاكر الجديدة.')}>
-                    <Form
-                        submit={tr('Save', 'حفظ')} initial={{ ...HOURS, ...settings.sla_hours }} save={(body) => axios.put('/api/business-settings', { sla_hours: body })} onDone={() => { refresh(); notice(tr('Saved.', 'تم الحفظ.')); }}
-                        fields={[{ name: 'urgent', label: ['Urgent', 'عاجلة'], type: 'number', step: '1', half: true, required: true }, { name: 'high', label: ['High', 'مرتفعة'], type: 'number', step: '1', half: true, required: true }, { name: 'normal', label: ['Normal', 'عادية'], type: 'number', step: '1', half: true, required: true }, { name: 'low', label: ['Low', 'منخفضة'], type: 'number', step: '1', half: true, required: true }]}
-                    />
-                </Panel>
-            </div>
+            <Panel title={tr('What tickets are about', 'عمّ تدور التذاكر')}><Bars rows={data.tags.map((t: Row) => ({ ...t, text: num(t.value) }))} empty={tr('Tag tickets to see what repeats.', 'ضع وسومًا على التذاكر لترى ما يتكرر.')} /></Panel>
             {data.comments.length > 0 && <Panel title={tr('What customers said', 'ما قاله العملاء')}><ul className="divide-y divide-carbon-100 text-body-sm">{data.comments.map((c: Row) => <li key={c.id} className="py-2.5"><b className="tabular-nums">{c.rating}/5</b> · #{c.number}<p dir="auto" className="text-carbon-700 [overflow-wrap:anywhere]">{c.note}</p></li>)}</ul></Panel>}
         </div>
     );
