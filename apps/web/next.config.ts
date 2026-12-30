@@ -30,7 +30,8 @@ const config: NextConfig = {
   // The reader of CSV files is shared with the API, and lives there.
   experimental: { proxyTimeout: 300_000, externalDir: true },
   rewrites: async () => ({
-    beforeFiles: API_PATHS.map((source) => ({ source, destination: `${api}${source}` })),
+    // A rewrite cuts a body at 10 MB, so files go through a route that streams them (lib/upload.ts).
+    beforeFiles: API_PATHS.map((source) => ({ source, destination: `${api}${source}`, missing: [{ type: "header", key: "content-type", value: "multipart/form-data.*" }] })),
     afterFiles: [],
     fallback: [],
   }),

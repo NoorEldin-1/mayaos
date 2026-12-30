@@ -37,6 +37,8 @@ describe("meetings", () => {
   });
   beforeEach(async () => {
     env.start();
+    // A recording that failed is kept on purpose, so each test starts with an empty folder.
+    rmSync(join(folder, "meetings"), { recursive: true, force: true });
     Object.assign(process.env, { UPLOADS_DIR: folder, AI_RETRY_SLEEP_MS: "1", AI_TEXT_FALLBACKS: "" });
     delete process.env.FFMPEG_PATH;
     delete process.env.ZOOM_WEBHOOK_SECRET;

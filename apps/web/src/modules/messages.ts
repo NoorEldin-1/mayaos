@@ -3,6 +3,7 @@ import type { Language } from '@stores/useThemeStore';
 
 /** The API answers in English; these are the answers people meet in the business sections. */
 const AR: Record<string, string> = {
+    'The file did not arrive. Try again.': 'لم يصل الملف. حاول مرة أخرى.',
     'There is nothing to read. Paste the notes or the transcript of the meeting.': 'لا يوجد ما يُقرأ. الصق ملاحظات الاجتماع أو نصه.',
     'This meeting has no transcript to work with.': 'لا يوجد نص لهذا الاجتماع.',
     'Choose one of the listed actions.': 'اختر إجراءً من القائمة.',

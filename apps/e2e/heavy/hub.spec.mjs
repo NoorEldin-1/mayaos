@@ -130,6 +130,11 @@ test("a customer orders in the chat, and the order leads back to the conversatio
   writes("I want to buy 2 Nile mug");
   await expect.poll(() => answer("Nile mug × 2 — 40"), { timeout: 45_000 }).toBe(true);
   expect((await act(page, "order.list")).items).toHaveLength(0);
+  // There is no WhatsApp here, so the answer cannot be delivered and a person is asked to take over. They give it back to the agent.
+  const basma = async () => (await api(page, "GET", "/api/inbox/conversations")).conversations.find((c) => c.contact_name === "Basma");
+  await expect.poll(async () => (await basma()).ai_handover, { timeout: 30_000 }).toContain("could not be delivered");
+  await api(page, "PATCH", `/api/inbox/conversations/${(await basma()).id}/agent`, { paused: false });
+  expect((await basma()).ai_handover).toBeNull();
   writes("yes, place it");
   await expect.poll(() => answer("Your order is confirmed"), { timeout: 45_000 }).toBe(true);
 
