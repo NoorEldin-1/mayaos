@@ -4,6 +4,7 @@ import { compare, hash } from "bcryptjs";
 import { createHmac, randomInt } from "crypto";
 import { randomString, safeEqual } from "../common/crypto";
 import { Db } from "../common/db";
+import { trialStart } from "../licensing/config";
 import { ApiError, invalid } from "../common/http";
 import { appUrl, MailService } from "../mail/mail.service";
 import { PlatformService } from "../platform/platform.service";
@@ -61,7 +62,7 @@ export class AuthService {
       if (used.count === 0) throw invalid({ code: "This code has expired. Please request a new one." });
       const user = await tx.users.create({ data: { name, email, password: passwordHash, email_verified_at: new Date() } });
       const organization = await tx.organizations.create({
-        data: { name: `${name}'s Workspace`, members: { create: { user_id: user.id, role: "SUPERADMIN" } } },
+        data: { name: `${name}'s Workspace`, ...trialStart(), members: { create: { user_id: user.id, role: "SUPERADMIN" } } },
       });
       return { user, organizationId: organization.id };
     });
@@ -81,7 +82,7 @@ export class AuthService {
     const user = await this.db.users.create({
       data: {
         name, email: social.email, provider_name: provider, provider_id: social.id, email_verified_at: new Date(),
-        memberships: { create: { role: "SUPERADMIN", organization: { create: { name: `${name}'s Workspace` } } } },
+        memberships: { create: { role: "SUPERADMIN", organization: { create: { name: `${name}'s Workspace`, ...trialStart() } } } },
       },
     });
     this.mail.later(this.mail.welcome(user.email, name));

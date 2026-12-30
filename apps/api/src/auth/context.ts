@@ -7,6 +7,9 @@ import { aiScope } from "../common/ai-scope";
 import { Db } from "../common/db";
 import { abortIf, ApiError } from "../common/http";
 import { mailReady } from "../mail/mail.service";
+import { closed } from "../licensing/closed";
+import { Licenses } from "../licensing/licenses.service";
+import { sectionOf } from "../licensing/sections";
 import { PlatformService } from "../platform/platform.service";
 import { CSRF_COOKIE, SessionService } from "./session.service";
 
@@ -69,9 +72,12 @@ const ALWAYS = /^\/api\/(auth|billing|admin\/stop-impersonation)(\/|$)/;
 /** A person whose seat is paused still reaches their own account and other invitations. */
 const WITHOUT_SEAT = /^\/api\/(auth|profile|invitations|admin)(\/|$)/;
 
+/** Paying, the account itself and what the frame of every page asks for stay open when the subscription ended. */
+const WITHOUT_PLAN = /^\/api\/(auth|billing|profile|invitations|admin|notice|notifications)(\/|$)/;
+
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector, private readonly db: Db, private readonly sessions: SessionService, private readonly platform: PlatformService) {}
+  constructor(private readonly reflector: Reflector, private readonly db: Db, private readonly sessions: SessionService, private readonly platform: PlatformService, private readonly licenses: Licenses) {}
 
   async canActivate(c: ExecutionContext): Promise<boolean> {
     const req = c.switchToHttp().getRequest<Request>();
@@ -89,6 +95,8 @@ export class AuthGuard implements CanActivate {
     if (req.ctx.seatPaused && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Your seat in this workspace is paused. Ask an admin to resume it.", { reason_code: "seat_paused" });
 
     if (mustVerify(req.ctx) && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Verify your new email address first.", { reason_code: "email_unverified" });
+
+    await this.plan(req);
 
     if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !req.ctx.user.isSuperAdmin && !ALWAYS.test(req.path)) {
       if (req.ctx.role && !hasRole(req.ctx.role) && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Insufficient permissions.");
@@ -108,6 +116,21 @@ export class AuthGuard implements CanActivate {
       if (!granted.includes("*") && !needed.some((a) => granted.includes(a))) throw new ApiError(403, "Invalid ability provided.");
     }
     return true;
+  }
+
+  /** Whether the subscription still runs, and whether the section is open to this workspace. The platform's own people are not asked. */
+  private async plan(req: Request): Promise<void> {
+    const { organization, user } = req.ctx;
+    if (!organization || user!.isSuperAdmin) return;
+    if (!WITHOUT_PLAN.test(req.path)) {
+      const reason_code = await this.licenses.blockReason(organization);
+      if (reason_code) throw new ApiError(402, "An active subscription is required.", { error: "An active subscription is required.", reason_code });
+    }
+    const writes = !["GET", "HEAD", "OPTIONS"].includes(req.method);
+    const section = sectionOf(req.path, writes);
+    if (!section) return;
+    const verdict = await this.licenses.verdict(organization.id, section);
+    if (verdict !== "allowed" && !(verdict === "overflow_read_only" && !writes)) throw closed(section, verdict);
   }
 
   private async writable(req: Request): Promise<void> {

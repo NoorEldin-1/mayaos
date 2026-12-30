@@ -129,7 +129,10 @@ test("agent: an ordinary member gets no more rights through it", async ({ open }
   await expect(page.getByText("I could not do that: Insufficient permissions.")).toBeVisible();
   page.allowed.add(403);
   await go(page, "/usage");
-  await expect(page.getByText("Only admins of this workspace can open this section.")).toBeVisible();
+  // What the month cost stays with the admins; the counts are for everybody.
+  await expect(page.getByRole("tab", { name: "This month" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Costs" })).toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText("$");
   // Everybody may ask about the law, but the contracts stay with the admins.
   await go(page, "/legal-advisor#documents");
   await expect(page.getByRole("tab", { name: "Ask" })).toBeVisible();

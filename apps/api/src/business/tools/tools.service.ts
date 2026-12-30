@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { z } from "zod";
 import type { Role } from "../../auth/context";
-import { Db } from "../../common/db";
+import { Licenses } from "../../licensing/licenses.service";
 import { LABELS } from "../../messaging/messaging";
 import { STEP_TOOLS, type Tool, TOOLS } from "../../shared/tools";
 import { type Action, ActionRegistry, forFlow } from "../actions/registry";
@@ -24,7 +24,7 @@ export type ShownTool = Pick<ReadyTool, "id" | "label" | "module" | "risk" | "fi
 export class Toolbox {
   private readonly ready = new Map<string, ReadyTool | null>();
 
-  constructor(private readonly registry: ActionRegistry, private readonly db: Db) {}
+  constructor(private readonly registry: ActionRegistry, private readonly licenses: Licenses) {}
 
   get(id: string): ReadyTool | null {
     if (!this.ready.has(id)) {
@@ -49,7 +49,7 @@ export class Toolbox {
 
   /** What this role may use, in the sections that are switched on. */
   async listFor(organizationId: string, role: Role): Promise<ShownTool[]> {
-    const off = new Set((await this.db.workspace_modules.findMany({ where: { organization_id: organizationId, enabled: false }, select: { module: true } })).map((m) => m.module));
+    const off = new Set(await this.licenses.closed(organizationId));
     return [...Object.keys(STEP_TOOLS), ...Object.keys(TOOLS)].map((id) => this.get(id)).filter((t): t is ReadyTool => t !== null && this.isStep(t.id) && hasRole(role, t.role) && !off.has(t.module)).map((t) => ({
       id: t.id, label: t.label, module: t.module, risk: t.risk, fields: t.fields, reads: t.reads === true, gives: (t.gives ?? "").split(",").map((g) => g.trim()).filter(Boolean),
     }));

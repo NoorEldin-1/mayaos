@@ -44,13 +44,16 @@ export interface PlatformSettings {
   ai_economy_image_model: string | null;
   /** What customers pay for a dollar of AI. */
   ai_markup: number;
+  /** A line when the AI of a customer costs more than they pay. Empty address means every platform admin. */
+  ops_alerts_enabled: boolean;
+  ops_alert_email: string | null;
 }
 
 const DEFAULTS: PlatformSettings = {
   registration_open: true, maintenance: false, maintenance_message: null, support_email: null, send_enabled: true, ai_enabled: true, agent_enabled: true, website_builder: true, website_hosting: true, website_analytics: true, website_monthly_usd: null, text_model: null, reasoning_model: null, image_model: null, feature_models: {},
-  ai_emergency_stop: false, ai_global_daily_usd: null, ai_rate_limit_per_min: null, module_caps: {}, ai_auto_switch: false, ai_auto_switch_at: 90, ai_economy_text_model: null, ai_economy_image_model: null, ai_markup: 3,
+  ai_emergency_stop: false, ai_global_daily_usd: null, ai_rate_limit_per_min: null, module_caps: {}, ai_auto_switch: false, ai_auto_switch_at: 90, ai_economy_text_model: null, ai_economy_image_model: null, ai_markup: 3, ops_alerts_enabled: true, ops_alert_email: null,
 };
-const KEY = "platform:4";
+const KEY = "platform:5";
 const SECONDS = 60;
 
 export interface KnownModel {

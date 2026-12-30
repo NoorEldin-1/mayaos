@@ -6,11 +6,13 @@ import { useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
+import { SECTIONS } from '@/lib/sections';
 import { cn } from '@/lib/utils';
 import { Badge, Bars, Column, Columns, Empty, Field, Form, inputClass, isoToday, Loading, Option, post, Records, Row, useApi, useDialogs, useRun, useWords } from '../kit';
 import { KINDS } from '../legal';
 import LegalLibrary from './legal-library';
 import { FEATURES } from '../usage';
+import { LIMIT_FIELDS, limitsIn, limitsOut, modulesOut, SECTION_FIELDS } from './licenses';
 import { Pager, SearchBox, TIERS, useSearch, useUsd } from './tenants';
 
 const BASE = '/api/admin/records';
@@ -30,18 +32,27 @@ export function Plans() {
     const dialogs = useDialogs();
     const { data, error, reload, setData } = useApi<Row>('/api/admin/plans');
     if (!data) return <Loading error={error} reload={reload} />;
+    const nameOf = (p: Row) => p.name ?? label(TIERS, p.key);
+    const included = (p: Row): Row => ({ own_modules: p.modules !== null, modules: p.modules ?? SECTIONS.map(([k]) => k), ...limitsIn(p.limits) });
+    const save = (key: string, body: Row) => axios.put(`/api/admin/plans/${key}`, { ...Object.fromEntries(Object.entries(body).filter(([k]) => !/^(count_|price_|own_modules$|modules$|ai_(monthly|daily)_usd$|ai_rate_limit)/.test(k))), modules: modulesOut(body), ...limitsOut(body) }).then((r) => r.data);
+    const edit = (p: Row) => dialogs.form(nameOf(p), { fields: [...(p.own ? [{ name: 'name', label: ['Name', 'الاسم'], required: true } as Field] : []), ...PLAN_FIELDS, ...SECTION_FIELDS, ...LIMIT_FIELDS], initial: { ...p, ...included(p) }, keepEmpty: true, save: (body) => save(p.key, body), onDone: setData });
+    const free = () => dialogs.form(tr('The free plan', 'الباقة المجانية'), { fields: [...SECTION_FIELDS, ...LIMIT_FIELDS], initial: included(data.free_plan), keepEmpty: true, save: (body) => save('FREE', body), onDone: setData });
+    const add = () => dialogs.form(tr('Add a plan', 'إضافة باقة'), {
+        fields: [{ name: 'key', label: ['Short name', 'اسم مختصر'], required: true, half: true, hint: ['English letters, for example AGENCY. It cannot change later.', 'بحروف إنجليزية مثل AGENCY، ولا يتغير لاحقًا.'] }, { name: 'name', label: ['Name customers see', 'الاسم الظاهر للعملاء'], required: true, half: true }, ...PLAN_FIELDS.slice(0, 2)],
+        save: (body) => post('/api/admin/plans', body), onDone: setData,
+    });
     const many = (n: number) => (n === -1 ? tr('Unlimited', 'بلا حدود') : num(n));
     return (
         <div className="space-y-4">
             <p className="text-pretty text-body-sm text-carbon-600">{tr('A change shows at once on the public prices page and on the billing page, and new payments use it. Running subscriptions keep their price. The limits are shown to customers; the program does not stop anyone who passes them.', 'يظهر أي تغيير فورًا في صفحة الأسعار العامة وصفحة الفواتير، وتستخدمه المدفوعات الجديدة. الاشتراكات الجارية تحتفظ بسعرها. الحدود معروضة للعملاء، والبرنامج لا يوقف من يتجاوزها.')}</p>
-            <p className="text-body-sm text-carbon-500">{tr(`${num(data.free)} workspaces are on the free plan.`, `${num(data.free)} مساحة عمل على الباقة المجانية.`)}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-body-sm text-carbon-500">{tr(`${num(data.free)} workspaces are on the free plan.`, `${num(data.free)} مساحة عمل على الباقة المجانية.`)}</p><span className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={free}>{tr('What the free plan includes', 'ما تشمله الباقة المجانية')}</Button><Button size="sm" onClick={add}>{tr('Add a plan', 'إضافة باقة')}</Button></span></div>
             <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">{data.plans.map((p: Row) => (
                 <li key={p.key} className="flex flex-col rounded-2xl border border-carbon-200 bg-card p-5">
-                    <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{label(TIERS, p.key)}</h3>{!p.visible && <Badge>{tr('Hidden', 'مخفية')}</Badge>}</div>
+                    <div className="flex items-center justify-between gap-2"><h3 dir="auto" className="font-semibold">{nameOf(p)}</h3>{!p.visible && <Badge>{tr('Hidden', 'مخفية')}</Badge>}</div>
                     <p className="mt-3 text-2xl font-bold tabular-nums"><bdi dir="ltr">${num(p.amount_monthly, 2)}</bdi> <span className="text-xs font-normal text-carbon-500">{tr('a month', 'شهريًا')}</span></p>
                     <p className="text-xs tabular-nums text-carbon-500"><bdi dir="ltr">${num(p.amount_yearly, 2)}</bdi> {tr('a year', 'سنويًا')}</p>
                     <dl className="my-4 flex-1 space-y-1.5 text-body-sm">{([[tr('Customers', 'العملاء'), num(p.customers)], [tr('Channels', 'القنوات'), many(p.channels)], [tr('Posts a month', 'المنشورات شهريًا'), many(p.posts_per_month)], [tr('Extra people', 'أشخاص إضافيون'), many(p.team_members)], [tr('AI images', 'صور الذكاء الاصطناعي'), many(p.ai_images)]] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-carbon-500">{k}</dt><dd className="font-medium tabular-nums">{v}</dd></div>)}</dl>
-                    <Button variant="secondary" size="sm" aria-label={`${tr('Edit', 'تعديل')} ${label(TIERS, p.key)}`} onClick={() => dialogs.form(label(TIERS, p.key), { fields: PLAN_FIELDS, initial: p, keepEmpty: true, save: (body) => axios.put(`/api/admin/plans/${p.key}`, body).then((r) => r.data), onDone: setData })}><Pencil size={14} />{tr('Edit', 'تعديل')}</Button>
+                    <Button variant="secondary" size="sm" aria-label={`${tr('Edit', 'تعديل')} ${nameOf(p)}`} onClick={() => edit(p)}><Pencil size={14} />{tr('Edit', 'تعديل')}</Button>
                 </li>
             ))}</ul>
         </div>
@@ -194,11 +205,11 @@ export function LegalRoom() {
 /* ── Audit log ────────────────────────────────────────────────────────── */
 
 const ENTITIES: readonly Option[] = [
-    ['tenants', ['Workspaces', 'مساحات العمل']], ['users', ['Users', 'المستخدمون']], ['plans', ['Plans', 'الباقات']], ['models', ['AI models', 'النماذج']], ['prompts', ['Prompts', 'الطلبات الجاهزة']], ['sources', ['Legal texts', 'النصوص القانونية']], ['legal_library', ['Legal library', 'المكتبة القانونية']],
+    ['tenants', ['Workspaces', 'مساحات العمل']], ['users', ['Users', 'المستخدمون']], ['plans', ['Plans', 'الباقات']], ['licenses', ['Licenses', 'التراخيص']], ['license_keys', ['License keys', 'مفاتيح التراخيص']], ['models', ['AI models', 'النماذج']], ['prompts', ['Prompts', 'الطلبات الجاهزة']], ['sources', ['Legal texts', 'النصوص القانونية']], ['legal_library', ['Legal library', 'المكتبة القانونية']],
     ['settings', ['Settings', 'الإعدادات']], ['announcements', ['Announcements', 'الإعلانات']], ['incidents', ['Incidents', 'الأعطال']], ['stories', ['Customer stories', 'قصص العملاء']],
 ];
 const ACTIONS: readonly Option[] = [
-    ['created', ['Added', 'إضافة']], ['updated', ['Changed', 'تعديل']], ['deleted', ['Deleted', 'حذف']], ['suspended', ['Suspended', 'إيقاف']], ['resumed', ['Opened again', 'إعادة فتح']], ['tested', ['Tested', 'اختبار']],
+    ['created', ['Added', 'إضافة']], ['updated', ['Changed', 'تعديل']], ['deleted', ['Deleted', 'حذف']], ['suspended', ['Suspended', 'إيقاف']], ['resumed', ['Opened again', 'إعادة فتح']], ['tested', ['Tested', 'اختبار']], ['extended', ['Extended', 'تمديد']], ['cancelled', ['Ended a subscription', 'إنهاء اشتراك']], ['released', ['Released', 'إخلاء']],
     ['disabled', ['Disabled', 'تعطيل']], ['restored', ['Restored', 'استعادة']], ['impersonated', ['Signed in as', 'دخول باسم مستخدم']], ['returned', ['Went back to their own account', 'عودة إلى حسابه']],
     ['import_processed', ['Added articles', 'إضافة مواد']], ['fetch_source', ['Added from a link', 'إضافة من رابط']], ['activate_source', ['Switched on', 'تشغيل']], ['deactivate_source', ['Switched off', 'إيقاف']], ['reprocess_source', ['Read again', 'إعادة قراءة']], ['delete_source', ['Deleted', 'حذف']],
     ['taxonomy_upsert', ['Changed the lists', 'تعديل القوائم']], ['taxonomy_delete', ['Removed from the lists', 'حذف من القوائم']], ['unanswered_update', ['Settled a question', 'البت في سؤال']], ['settings_update', ['Changed the rules', 'تعديل القواعد']],
@@ -251,6 +262,7 @@ function General() {
                         { name: 'maintenance', label: ['Updating the platform: look, but change nothing', 'وضع الصيانة: مشاهدة بلا تعديل'], type: 'switch', hint: ['Platform admins keep working. Scheduled posts still go out.', 'يستمر عمل مديري المنصة، وتُنشر المنشورات المجدولة كالمعتاد.'] },
                         { name: 'maintenance_message', label: ['Message people see meanwhile', 'الرسالة الظاهرة أثناء الصيانة'], type: 'textarea', rows: 2, when: (v) => v.maintenance },
                         { name: 'support_email', label: ['Support email', 'بريد الدعم'], type: 'email', hint: ['Shown to a suspended workspace.', 'يظهر لمساحة العمل الموقوفة.'] },
+                        { name: 'ops_alerts_enabled', label: ['Tell us when a customer costs more AI than they pay', 'أخبرنا عندما يكلف عميل ذكاءً اصطناعيًا أكثر مما يدفع'], type: 'switch' }, { name: 'ops_alert_email', label: ['Send it to', 'أرسله إلى'], type: 'email', hint: ['Empty means all platform admins.', 'إذا تركته فارغًا يصل إلى كل مديري المنصة.'], when: (v) => v.ops_alerts_enabled },
                     ]}
                     save={(body) => axios.put('/api/admin/settings', body).then((r) => r.data)} onDone={(r) => { setData(r); notice(tr('Saved.', 'تم الحفظ.')); }}
                 />

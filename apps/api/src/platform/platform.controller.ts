@@ -1,15 +1,17 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from "@nestjs/common";
-import type { Prisma, users } from "@prisma/client";
+import { Prisma, type users } from "@prisma/client";
 import { z } from "zod";
 import { AiService } from "../ai/ai.service";
 import { PlatformAdmin, User } from "../auth/context";
-import { isPlan, loadPlans, PAID } from "../billing/plans";
+import { isPlan, loadPlans, PLAN_KEY, type PlanDetails } from "../billing/plans";
 import { MODULE_KEYS } from "../business/modules";
 import { DAY, isoDay, parseDay, round2 } from "../business/support";
 import { monthStart } from "../business/usage.service";
 import { Db } from "../common/db";
 import { ApiError, cut, found, invalid, literal, pageOf, paginated, parse, pick } from "../common/http";
 import { NON_ORGANIC } from "../integrations/integrations.service";
+import { Licenses, SECTION_KEYS } from "../licensing/licenses.service";
+import { METER_KEYS } from "../licensing/meters.service";
 import { FEATURES, PLATFORM_RESOURCES, PlatformResource } from "./platform-records";
 import { PlatformService } from "./platform.service";
 
@@ -25,7 +27,7 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
 @PlatformAdmin()
 @Controller("api/admin")
 export class PlatformController {
-  constructor(private readonly db: Db, private readonly platform: PlatformService, private readonly ai: AiService) {}
+  constructor(private readonly db: Db, private readonly platform: PlatformService, private readonly ai: AiService, private readonly licenses: Licenses) {}
 
   /* ── Customers ──────────────────────────────────────────────────────── */
 
@@ -82,16 +84,18 @@ export class PlatformController {
   async change(@Param("id") id: string, @Body() body: unknown, @User() admin: users) {
     const data = parse(
       z.object({
-        subscription_tier: z.enum(["FREE", ...PAID]), subscription_expires_at: z.string().refine((v) => parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!).nullable(),
+        subscription_tier: z.string().max(30), subscription_expires_at: z.string().refine((v) => parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!).nullable(),
         ai_cap: dollars, ai_enabled: z.boolean(), ai_daily_cap: dollars, ai_bonus: dollars, ai_rate_limit: perMinute, admin_note: z.string().max(3000).nullable(), suspended: z.boolean(), suspended_reason: z.string().max(500).nullable(),
       }).partial(),
       body,
     );
     const old = await this.org(id);
+    if (data.subscription_tier && data.subscription_tier !== "FREE" && !Object.hasOwn(await loadPlans(this.db), data.subscription_tier)) throw invalid({ subscription_tier: "Choose a plan from the list." });
     const { suspended, suspended_reason, ...rest } = data;
     const stop = suspended === undefined ? {} : suspended ? { suspended_at: old.suspended_at ?? new Date(), suspended_reason: suspended_reason ?? null } : { suspended_at: null, suspended_reason: null };
-    const values = { ...rest, ...(rest.subscription_tier === "FREE" ? { subscription_expires_at: null } : {}), ...stop };
+    const values = { ...rest, ...(rest.subscription_tier === "FREE" ? { subscription_expires_at: null, trial_ends_at: null } : {}), ...stop };
     await this.db.organizations.update({ where: { id }, data: values });
+    await this.licenses.sync(id, { by: admin });
     const action = suspended === undefined ? "updated" : suspended ? "suspended" : "resumed";
     await this.platform.log(admin, action, "tenants", id, old.name, { before: pick(old, Object.keys(values) as (keyof typeof old)[]), after: values });
     return this.tenant(id);
@@ -132,31 +136,60 @@ export class PlatformController {
   async plans() {
     const [plans, groups, settings] = await Promise.all([loadPlans(this.db), this.db.organizations.groupBy({ by: ["subscription_tier"], _count: { _all: true } }), this.db.billing_plans.findMany()]);
     const count = (key: string) => groups.find((g) => g.subscription_tier === key)?._count._all ?? 0;
-    return { free: count("FREE"), plans: PAID.map((key) => ({ key, ...plans[key], changed: settings.some((s) => s.key === key), customers: count(key) })) };
+    const free = settings.find((s) => s.key === "FREE");
+    return { free: count("FREE"), free_plan: { modules: free?.modules ?? null, limits: free?.limits ?? null }, plans: Object.keys(plans).map((key) => ({ key, ...plans[key], own: !isPlan(key), changed: settings.some((s) => s.key === key), customers: count(key) })) };
+  }
+
+  /** A plan beside the four of the program. It starts hidden, so nobody buys it half made. */
+  @Post("plans")
+  async addPlan(@Body() body: unknown, @User() admin: users) {
+    const { key, name, amount_monthly, amount_yearly } = parse(z.object({
+      key: z.string().trim().transform((k) => k.toUpperCase()).refine((k) => PLAN_KEY.test(k), "Use 2 to 30 letters, digits and _, starting with a letter."), name: z.string().min(1).max(60),
+      amount_monthly: amount.refine((n) => n > 0, "Write the amount."), amount_yearly: amount.refine((n) => n > 0, "Write the amount."),
+    }), body);
+    if (key === "FREE" || Object.hasOwn(await loadPlans(this.db), key)) throw invalid({ key: "This name is taken." });
+    await this.db.billing_plans.create({ data: { key, name, amount_monthly, amount_yearly, channels: 5, posts_per_month: 400, team_members: 0, ai_images: 100, visible: false } });
+    await this.platform.log(admin, "created", "plans", key, name, { amount_monthly, amount_yearly });
+    return this.plans();
   }
 
   @Put("plans/:key")
   async savePlan(@Param("key") key: string, @Body() body: unknown, @User() admin: users) {
-    if (!isPlan(key)) throw new ApiError(404, "Not found.");
+    const plans = await loadPlans(this.db);
+    const free = key === "FREE";
+    if (!free && !Object.hasOwn(plans, key)) throw new ApiError(404, "Not found.");
     const price = z.string().max(100).regex(/^price_\w+$/, "A Stripe price id starts with price_.").nullable();
     const data = parse(
       z.object({
         amount_monthly: amount.refine((n) => n > 0, "Write the amount."), amount_yearly: amount.refine((n) => n > 0, "Write the amount."), channels: limit, posts_per_month: limit, team_members: limit, ai_images: limit,
         webhooks: z.boolean(), analytics: z.boolean(), visible: z.boolean(), stripe_monthly: price, stripe_yearly: price,
         ai_monthly_usd: dollars, ai_daily_usd: dollars, ai_rate_limit_per_min: perMinute, feature_quotas: z.partialRecord(z.enum(MODULE_KEYS), z.coerce.number().min(0).max(1e6)),
+        name: z.string().min(1).max(60), modules: z.array(z.enum(SECTION_KEYS)).max(SECTION_KEYS.length).nullable(),
+        feature_counts: z.partialRecord(z.enum(METER_KEYS), z.coerce.number().int().min(0).max(1e9).nullable()), overage_prices: z.partialRecord(z.enum(METER_KEYS), z.coerce.number().min(0).max(1e6).nullable()),
       }).partial(),
       body,
     );
-    const { ai_monthly_usd, ai_daily_usd, ai_rate_limit_per_min, feature_quotas, ...columns } = data;
-    const old = (await loadPlans(this.db))[key];
-    const { limits, ...details } = { ...old, ...columns };
+    const { ai_monthly_usd, ai_daily_usd, ai_rate_limit_per_min, feature_quotas, feature_counts, overage_prices, ...given } = data;
+    // The free plan has no price and is not sold: only what it includes can be written.
+    const columns: Partial<typeof given> = free ? (given.modules === undefined ? {} : { modules: given.modules }) : isPlan(key) ? { ...given, name: undefined } : given;
+    const old = free ? await this.freePlan() : plans[key];
+    const { limits, modules, name, ...details } = { ...old, ...columns };
     // A budget of 0 for a section means no budget. What is not written here stays as it was.
     const quotas = feature_quotas && Object.fromEntries(Object.entries(feature_quotas).filter(([, n]) => Number(n) > 0));
-    const written = Object.fromEntries(Object.entries({ ai_monthly_usd, ai_daily_usd, ai_rate_limit_per_min, feature_quotas: quotas }).filter(([, v]) => v !== undefined));
-    const next = { ...details, limits: { ...limits, ...written } as Prisma.InputJsonObject };
+    const counted = (list?: Record<string, number | null | undefined>) => list && Object.fromEntries(Object.entries(list).filter(([, n]) => n !== null && n !== undefined));
+    const written = Object.fromEntries(Object.entries({ ai_monthly_usd, ai_daily_usd, ai_rate_limit_per_min, feature_quotas: quotas, feature_counts: counted(feature_counts), overage_prices: counted(overage_prices) }).filter(([, v]) => v !== undefined));
+    const next = { ...details, name: name ?? null, modules: modules ?? Prisma.DbNull, limits: { ...limits, ...written } as Prisma.InputJsonObject };
     await this.db.billing_plans.upsert({ where: { key }, create: { key, ...next }, update: next });
     await this.platform.log(admin, "updated", "plans", key, key, { before: { ...pick(old, Object.keys(columns) as (keyof typeof old)[]), ...(Object.keys(written).length ? { limits } : {}) }, after: data });
     return this.plans();
+  }
+
+  private async freePlan(): Promise<PlanDetails> {
+    const row = await this.db.billing_plans.findUnique({ where: { key: "FREE" } });
+    return {
+      amount_monthly: 0, amount_yearly: 0, channels: -1, posts_per_month: -1, team_members: -1, ai_images: -1, webhooks: true, analytics: true, visible: false, stripe_monthly: null, stripe_yearly: null, name: null,
+      limits: (row?.limits ?? null) as PlanDetails["limits"], modules: (row?.modules ?? null) as string[] | null,
+    };
   }
 
   /* ── AI use ─────────────────────────────────────────────────────────── */
@@ -205,7 +238,7 @@ export class PlatformController {
         registration_open: z.boolean(), maintenance: z.boolean(), maintenance_message: z.string().max(500).nullable(), support_email: z.email("The email field must be a valid email address.").max(255).nullable(),
         send_enabled: z.boolean(), ai_enabled: z.boolean(), agent_enabled: z.boolean(), website_builder: z.boolean(), website_hosting: z.boolean(), website_analytics: z.boolean(), website_monthly_usd: dollars, text_model: model, reasoning_model: model, image_model: model, feature_models: z.partialRecord(z.enum(FEATURES), z.string().max(100)),
         ai_emergency_stop: z.boolean(), ai_global_daily_usd: dollars, ai_rate_limit_per_min: perMinute, module_caps: z.partialRecord(z.enum(MODULE_KEYS), z.coerce.number().min(0).max(1e6)),
-        ai_auto_switch: z.boolean(), ai_auto_switch_at: z.coerce.number().int().min(1).max(100), ai_economy_text_model: model, ai_economy_image_model: model, ai_markup: z.coerce.number().min(0).max(100),
+        ai_auto_switch: z.boolean(), ai_auto_switch_at: z.coerce.number().int().min(1).max(100), ai_economy_text_model: model, ai_economy_image_model: model, ai_markup: z.coerce.number().min(0).max(100), ops_alerts_enabled: z.boolean(), ops_alert_email: z.email("The email field must be a valid email address.").max(255).nullable(),
       }).partial(),
       body,
     );

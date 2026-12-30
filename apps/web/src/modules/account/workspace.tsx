@@ -41,7 +41,7 @@ export function Workspace() {
     );
 }
 
-const STATUS: Record<string, [Tone, Words]> = { active: ['good', ['Active', 'نشطة']], free: ['neutral', ['Free', 'مجانية']], expired: ['warn', ['Ended', 'منتهية']], suspended: ['bad', ['Suspended', 'موقوفة']] };
+const STATUS: Record<string, [Tone, Words]> = { active: ['good', ['Active', 'نشطة']], trial: ['info', ['Trial', 'فترة تجربة']], free: ['neutral', ['Free', 'مجانية']], expired: ['warn', ['Ended', 'منتهية']], suspended: ['bad', ['Suspended', 'موقوفة']] };
 
 export function Subscription() {
     const { tr, say, day } = useWords();

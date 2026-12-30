@@ -12,6 +12,7 @@ import Tabs from '@components/UI/Tabs';
 import KpiCard from '@components/UI/KpiCard';
 import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@/lib/utils';
+import Licenses, { LicenseKeys } from '@/modules/admin/licenses';
 import Tenants, { Pager } from '@/modules/admin/tenants';
 import { AiUse, AuditLog, LegalRoom, Models, Plans, PlatformSettings, Prompts } from '@/modules/admin/rooms';
 import { useWords, Words } from '@/modules/kit';
@@ -46,6 +47,8 @@ const ROOMS: { key: string; label: Words; Room: () => ReactNode }[] = [
     { key: 'users', label: ['Users', 'المستخدمون'], Room: UserList },
     { key: 'tenants', label: ['Customers', 'العملاء'], Room: Tenants },
     { key: 'plans', label: ['Plans and prices', 'الباقات والأسعار'], Room: Plans },
+    { key: 'licenses', label: ['Licenses', 'التراخيص'], Room: Licenses },
+    { key: 'keys', label: ['License keys', 'مفاتيح التراخيص'], Room: LicenseKeys },
     { key: 'models', label: ['AI models', 'نماذج الذكاء الاصطناعي'], Room: Models },
     { key: 'usage', label: ['AI costs', 'تكاليف الذكاء الاصطناعي'], Room: AiUse },
     { key: 'prompts', label: ['Prompt library', 'مكتبة الطلبات'], Room: Prompts },

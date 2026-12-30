@@ -127,6 +127,27 @@ export class MailService {
     await this.send(to, subject, plainHtml(organization, body));
   }
 
+  /** The platform's own bill for a plan. */
+  async invoice(to: string, { number, amount, hosted, pdf }: { number: string | null; amount: string; hosted: string | null; pdf: string | null }, paid: boolean): Promise<void> {
+    const safe = (url: string | null) => (url && /^https:\/\//.test(url) ? escapeHtml(url) : null);
+    const [page, file] = [safe(hosted), safe(pdf)];
+    if (!paid) {
+      return this.send(to, `${BRAND} — payment failed`, layout("Payment could not be processed", [
+        paragraph(`We could not charge your card for your ${BRAND} subscription${amount && ` (${escapeHtml(amount)})`}.`),
+        paragraph("Please update your payment method to keep your workspace active."), ...(page ? [button("Update payment", page)] : []), muted("Need a hand? Just reply to this email."),
+      ]));
+    }
+    await this.send(to, `${BRAND} invoice${number ? ` ${number}` : ""}`, layout("Thanks for your payment", [
+      paragraph(`Your ${BRAND} invoice${number ? ` ${escapeHtml(number)}` : ""}${amount && ` for ${escapeHtml(amount)}`} has been paid.`),
+      ...(page ? [button("View invoice", page)] : []), ...(file ? [paragraph(`<a href="${file}">Download a PDF copy</a>`)] : []), muted(`Thank you for using ${BRAND}.`),
+    ]));
+  }
+
+  /** A notice about the account of a workspace: what happened, what follows from it, one button. */
+  async notice(to: string, subject: string, heading: string, lines: string[], [label, path]: [string, string]): Promise<void> {
+    await this.send(to, `${BRAND} — ${subject}`, layout(escapeHtml(heading), [...lines.map((l) => paragraph(escapeHtml(l))), button(label, appUrl(path))]));
+  }
+
   /** Sends without making the caller wait; a failure is only logged. */
   later(work: Promise<void>): void {
     work.catch((e: Error) => this.log.error(`Email failed: ${e.message}`));

@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 import type { Role } from "../../auth/context";
-import { Db } from "../../common/db";
 import { clean } from "../../common/http";
+import { Licenses } from "../../licensing/licenses.service";
 import { PlatformService } from "../../platform/platform.service";
 import { TOOLS } from "../../shared/tools";
 import { type Action, ActionRegistry } from "../actions/registry";
@@ -41,7 +41,7 @@ const AREAS: Record<string, string> = { ...Object.fromEntries(MODULES.map(([key,
 /** What the agent can do for one person. A tool that is not in here does not exist for it, whatever it was told. */
 @Injectable()
 export class AgentCatalog {
-  constructor(private readonly toolbox: Toolbox, private readonly db: Db, private readonly platform: PlatformService, private readonly registry: ActionRegistry) {}
+  constructor(private readonly toolbox: Toolbox, private readonly platform: PlatformService, private readonly registry: ActionRegistry, private readonly licenses: Licenses) {}
 
   /** Open for this workspace and for the platform. */
   async isOpen(organizationId: string): Promise<boolean> {
@@ -67,7 +67,7 @@ export class AgentCatalog {
   }
 
   async listFor(me: Actor): Promise<AgentTool[]> {
-    const off = new Set(me.user.isSuperAdmin ? [] : (await this.db.workspace_modules.findMany({ where: { organization_id: me.org.id, enabled: false }, select: { module: true } })).map((m) => m.module));
+    const off = new Set(me.user.isSuperAdmin ? [] : await this.licenses.closed(me.org.id));
     return Object.keys(TOOLS).map((id) => this.get(id)).filter((t) => t !== null).filter((t) => hasRole(me.role, t.role) && !(t.module && off.has(t.module)));
   }
 

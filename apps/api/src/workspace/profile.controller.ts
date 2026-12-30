@@ -8,10 +8,12 @@ import { AuthService } from "../auth/auth.service";
 import { refuseLeaked, strongPassword } from "../auth/password";
 import { SessionService } from "../auth/session.service";
 import { SignInService } from "../auth/sign-in.service";
-import { loadPlans, isPlan } from "../billing/plans";
+import { loadPlans } from "../billing/plans";
 import { Events } from "../business/events";
 import { Db } from "../common/db";
 import { found, invalid, parse, pick } from "../common/http";
+import { onTrial, tierOf } from "../licensing/config";
+import { endOf } from "../licensing/licenses.service";
 import { MailService } from "../mail/mail.service";
 import { MediaService } from "../media/media.service";
 
@@ -60,9 +62,9 @@ export class ProfileController {
   async subscription(@Org() org: organizations) {
     const now = new Date();
     const conversations_used = await this.db.conversations.count({ where: { organization_id: org.id, created_at: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)) } } });
-    const plan = isPlan(org.subscription_tier) ? (await loadPlans(this.db))[org.subscription_tier] : null;
+    const plan = (await loadPlans(this.db))[tierOf(org)] ?? null;
     return {
-      workspace: org.name, plan: org.subscription_tier, status: statusOf(org), expires_at: org.subscription_expires_at, conversations_used,
+      workspace: org.name, plan: org.subscription_tier, status: statusOf(org), expires_at: endOf(org) ?? org.subscription_expires_at, conversations_used,
       price_monthly: plan?.amount_monthly ?? null, channels: plan?.channels ?? null, posts_per_month: plan?.posts_per_month ?? null, team_members: plan?.team_members ?? null,
     };
   }
@@ -152,8 +154,8 @@ export class ProfileController {
 }
 
 /** What the plan of a workspace is worth today. */
-function statusOf(org: organizations): "suspended" | "free" | "expired" | "active" {
+function statusOf(org: organizations): "suspended" | "free" | "trial" | "expired" | "active" {
   if (org.suspended_at) return "suspended";
-  if (!isPlan(org.subscription_tier)) return "free";
+  if (org.subscription_tier === "FREE") return onTrial(org) ? "trial" : endOf(org) ? "expired" : "free";
   return org.subscription_expires_at && org.subscription_expires_at < new Date() ? "expired" : "active";
 }

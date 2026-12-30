@@ -1,12 +1,13 @@
 import { Injectable, OnModuleInit } from "@nestjs/common";
 import type { organizations, Prisma } from "@prisma/client";
-import { isPlan } from "../billing/plans";
 import { functionOfFeature, functionPrefix, ModuleKey, moduleOfFunction } from "../business/modules";
 import { monthStart, UsageMeter } from "../business/usage.service";
 import { aiMeter, aiScope } from "../common/ai-scope";
 import { Db } from "../common/db";
 import { ApiError } from "../common/http";
 import { env } from "../integrations/meta/graph";
+import { tierOf } from "../licensing/config";
+import { Licenses } from "../licensing/licenses.service";
 import { PlatformService } from "../platform/platform.service";
 import { AiQuotaError } from "./failures";
 
@@ -24,9 +25,11 @@ export interface PlanLimits {
   feature_quotas?: Record<string, number>;
   feature_counts?: Record<string, number>;
   overage_prices?: Record<string, number>;
+  tokens_month?: number | null;
+  images_month?: number | null;
 }
 type Status = "ok" | "warning" | "exhausted";
-type Limited = Pick<organizations, "id" | "subscription_tier" | "ai_cap" | "ai_bonus" | "ai_daily_cap" | "ai_rate_limit">;
+type Limited = Pick<organizations, "id" | "subscription_tier" | "ai_cap" | "ai_bonus" | "ai_daily_cap" | "ai_rate_limit"> & { trial_ends_at?: Date | null };
 
 export const ALERT_LEVELS = [80, 95, 100] as const;
 const WARN_AT = 80;
@@ -39,7 +42,7 @@ const statusOf = (percent: number | null): Status => (percent === null || percen
 /** Asked before every AI call. A limit stops the next call; the one under way is allowed to finish. */
 @Injectable()
 export class QuotaService implements OnModuleInit {
-  constructor(private readonly db: Db, private readonly platform: PlatformService, private readonly meter: UsageMeter) {}
+  constructor(private readonly db: Db, private readonly platform: PlatformService, private readonly meter: UsageMeter, private readonly licenses: Licenses) {}
 
   onModuleInit(): void {
     aiMeter.check = () => {
@@ -77,6 +80,7 @@ export class QuotaService implements OnModuleInit {
   private async workspace(id: string, org: organizations | null): Promise<void> {
     if (!org) return;
     if (org.suspended_at) throw new ApiError(403, "This workspace is suspended. Contact support.");
+    if (await this.licenses.blockReason(org)) throw new AiQuotaError("subscription_required", "An active subscription is required.", 402);
     if (!org.ai_enabled) throw new AiQuotaError("tenant_ai_disabled", "The AI is switched off for this workspace.");
     const plan = await this.planLimits(org);
     const rate = await this.rateLimit(org, plan);
@@ -96,9 +100,12 @@ export class QuotaService implements OnModuleInit {
     return Number((await this.db.ai_usage.aggregate({ where, _sum: { cost: true } }))._sum.cost ?? 0);
   }
 
-  async planLimits(org: Pick<organizations, "subscription_tier">): Promise<PlanLimits> {
-    if (!isPlan(org.subscription_tier)) return {};
-    return ((await this.db.billing_plans.findUnique({ where: { key: org.subscription_tier }, select: { limits: true } }))?.limits ?? {}) as PlanLimits;
+  /** What the plan says, and over it what was written for this workspace alone. */
+  async planLimits(org: Pick<organizations, "id" | "subscription_tier"> & { trial_ends_at?: Date | null }): Promise<PlanLimits> {
+    const [plan, own] = await Promise.all([
+      this.db.billing_plans.findUnique({ where: { key: tierOf(org) }, select: { limits: true } }), this.db.licenses.findUnique({ where: { organization_id: org.id }, select: { limits_override: true } }),
+    ]);
+    return { ...(plan?.limits as object | null), ...(own?.limits_override as object | null) } as PlanLimits;
   }
 
   /** The workspace, then its plan, then the platform. A 0 written on the way means no limit at all. */
@@ -110,9 +117,8 @@ export class QuotaService implements OnModuleInit {
 
   /* ── The month of a workspace ───────────────────────────────────────── */
 
-  /** The platform's own people are not stopped by a plan. */
-  async unlimited(organizationId: string): Promise<boolean> {
-    return (await this.db.user_organizations.count({ where: { organization_id: organizationId, user: { isSuperAdmin: true, deleted_at: null } } })) > 0;
+  unlimited(organizationId: string): Promise<boolean> {
+    return this.licenses.unlimited(organizationId);
   }
 
   /** What the services may cost this month, in dollars. Null means no limit, 0 means no AI at all. */

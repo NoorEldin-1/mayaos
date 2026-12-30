@@ -4,7 +4,8 @@ import { z } from "zod";
 import { limitAi } from "../../ai/ai.controller";
 import { QuotaService } from "../../ai/quota.service";
 import { type AiCallMeta, aiError, AiSpine } from "../../ai/spine.service";
-import { isPlan } from "../../billing/plans";
+import { knownTier } from "../../billing/plans";
+import { tierOf } from "../../licensing/config";
 import { sha256 } from "../../common/crypto";
 import { Db } from "../../common/db";
 import { cut } from "../../common/http";
@@ -56,14 +57,14 @@ export class LegalAdvisor {
 
   /* ── What the plan allows ───────────────────────────────────────────── */
 
-  async allowed(org: Pick<organizations, "id" | "subscription_tier">): Promise<Allowed> {
+  async allowed(org: Pick<organizations, "id" | "subscription_tier" | "trial_ends_at">): Promise<Allowed> {
     if (await this.quota.unlimited(org.id)) return PLAN_LEGAL.ULTIMATE;
     const [limits, own] = await Promise.all([this.quota.planLimits(org), this.db.workspace_modules.findUnique({ where: { organization_id_module: { organization_id: org.id, module: "legal" } }, select: { settings: true } })]);
-    return { ...PLAN_LEGAL[isPlan(org.subscription_tier) ? org.subscription_tier : "FREE"], ...(limits as { legal?: Partial<Allowed> }).legal, ...((own?.settings as { legal?: Partial<Allowed> } | null)?.legal ?? {}) };
+    return { ...PLAN_LEGAL[knownTier(tierOf(org))], ...(limits as { legal?: Partial<Allowed> }).legal, ...((own?.settings as { legal?: Partial<Allowed> } | null)?.legal ?? {}) };
   }
 
   /** What is allowed and how much of it is gone, for the screen. */
-  async use(org: Pick<organizations, "id" | "subscription_tier">) {
+  async use(org: Pick<organizations, "id" | "subscription_tier" | "trial_ends_at">) {
     const own = { organization_id: org.id };
     const [limits, messages, conversations, reviews] = await Promise.all([
       this.allowed(org),

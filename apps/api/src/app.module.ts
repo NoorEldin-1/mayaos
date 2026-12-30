@@ -67,6 +67,7 @@ import { WhatsAppController } from "./messaging/whatsapp.controller";
 import { PostsController } from "./posts/posts.controller";
 import { PublishQueue } from "./posts/publish.queue";
 import { Publisher } from "./posts/publisher.service";
+import { licensingControllers, licensingProviders } from "./licensing";
 import { platformControllers, platformProviders } from "./platform";
 import { AdminController } from "./workspace/admin.controller";
 import { NotificationController, NotificationService } from "./workspace/notifications";
@@ -118,7 +119,7 @@ import { PostStats } from "./marketing/engagement/stats.service";
     BillingController,
     PaymentWebhooksController,
     ...businessControllers,
-    ...platformControllers,
+    ...licensingControllers, ...platformControllers,
     AdCampaignsController,
   ],
   providers: [
@@ -160,7 +161,7 @@ import { PostStats } from "./marketing/engagement/stats.service";
     PublishQueue,
     Publisher,
     ...businessProviders,
-    ...platformProviders,
+    ...licensingProviders, ...platformProviders,
     AdWriter,
     AdCampaigns,
     AdCare,

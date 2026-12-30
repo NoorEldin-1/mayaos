@@ -6,6 +6,7 @@ import { settingsOf } from "../business/support";
 import { randomString } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, cut } from "../common/http";
+import { Licenses } from "../licensing/licenses.service";
 import { appUrl } from "../mail/mail.service";
 import { escapeHtml } from "../mail/templates";
 import { ChannelSender } from "../messaging/sender.service";
@@ -77,7 +78,7 @@ ${parts.join("\n")}
 export class EmailCampaigns {
   private readonly log = new Logger("email-campaigns");
 
-  constructor(private readonly db: Db, private readonly sender: ChannelSender, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly sender: ChannelSender, private readonly events: Events, private readonly licenses: Licenses) {}
 
   /** Who would get it, each address once, without those who asked to stop. */
   async recipients(organizationId: string, audience: Audience) {
@@ -170,7 +171,7 @@ export class EmailCampaigns {
 
   private async next(email: email_campaigns): Promise<void> {
     const org = await this.db.organizations.findFirst({ where: { id: email.organization_id } });
-    if (!org || org.suspended_at || !(await this.sender.enabled()) || !(await this.sender.emailReady(org.id))) return;
+    if (!org || !(await this.licenses.working(org.id)) || !(await this.sender.enabled()) || !(await this.sender.emailReady(org.id))) return;
     const from = this.letterhead(org, await settingsOf(this.db, org.id));
     const author = email.user_id ? await this.db.users.findFirst({ where: { id: email.user_id } }) : null;
     const batch = await this.db.email_sends.findMany({ where: { email_id: email.id, status: "pending" }, orderBy: { id: "asc" }, take: A_MINUTE });

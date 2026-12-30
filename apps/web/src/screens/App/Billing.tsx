@@ -8,6 +8,8 @@ import AppLayout from '@components/Layout/AppLayout';
 import PageHeader from '@components/UI/PageHeader';
 import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@/lib/utils';
+import { BlockedNotice, Impact, Invoices, License } from '@/modules/billing';
+import { useIsAdmin, type Row } from '@/modules/kit';
 
 interface PlanLimits {
     channels:        number;
@@ -18,6 +20,8 @@ interface PlanLimits {
     analytics?:      boolean;
     amount_monthly?: number;
     amount_yearly?:  number;
+    /** Only plans the platform added have one. */
+    name?:           string | null;
 }
 
 interface BillingData {
@@ -28,6 +32,10 @@ interface BillingData {
         subscription_expires_at: string | null;
     };
     subscription: unknown;
+    license:      Row;
+    blocked:      string | null;
+    customer:     boolean;
+    gateways:     { stripe: boolean; paymob: boolean };
     plans:        Record<string, PlanLimits>;
 }
 
@@ -39,14 +47,13 @@ interface Usage {
 
 type Period = 'monthly' | 'yearly';
 
-const TIER_RANK: Record<string, number> = {
-    FREE: 0, STANDARD: 1, PRO: 2, TEAM: 3, ULTIMATE: 4,
-};
+const KNOWN = ['STANDARD', 'PRO', 'TEAM', 'ULTIMATE'];
 
 const isUnlimited = (n: number) => n === -1 || n >= 9999;
 
 export default function Billing() {
-    const { t } = useTranslation();
+    const { t, lang } = useTranslation();
+    const isAdmin = useIsAdmin();
     const [data, setData]       = useState<BillingData | null>(null);
     const [usage, setUsage]     = useState<Usage | null>(null);
     const [period, setPeriod]   = useState<Period>('yearly');
@@ -55,6 +62,8 @@ export default function Billing() {
     const [error, setError]     = useState<string | null>(null);
     // Plan the user clicked "Upgrade" on, awaiting a payment-gateway choice.
     const [pendingPlan, setPendingPlan] = useState<string | null>(null);
+
+    const reload = () => void axios.get('/api/billing').then(r => setData(r.data)).catch(() => undefined);
 
     useEffect(() => {
         Promise.all([
@@ -105,7 +114,7 @@ export default function Billing() {
     const tier      = data?.organization.subscription_tier ?? 'FREE';
     const expiresAt = data?.organization.subscription_expires_at;
     const isFree    = tier === 'FREE';
-    const tierRank  = TIER_RANK[tier] ?? 0;
+    const paying    = data?.plans[tier]?.amount_monthly ?? 0;
     const locale    = undefined; // browser default digits, as before
     const n         = (v: number) => v.toLocaleString(locale);
 
@@ -145,6 +154,9 @@ export default function Billing() {
                     </div>
                 )}
 
+                <BlockedNotice reason={data?.blocked ?? null} />
+                {!loading && data && !isAdmin && <p className="text-body-sm text-carbon-500">{lang === 'ar' ? 'يدير الاشتراك مالك مساحة العمل أو أحد مسؤوليها فقط.' : 'Only the workspace owner or an admin can manage billing.'}</p>}
+
                 {loading ? (
                     <div className="flex flex-col gap-4">
                         <div className="h-[180px] animate-pulse rounded-2xl bg-carbon-100" />
@@ -164,7 +176,7 @@ export default function Billing() {
                                     <span className="font-display text-[26px] font-bold tracking-[-0.5px] text-carbon-900">{tier}</span>
                                     {isFree
                                         ? <span className="rounded-full bg-carbon-100 px-2 py-0.5 text-[11px] font-medium text-carbon-500">{t('billing.freeForever')}</span>
-                                        : <span className="rounded-full bg-brand-gradient px-2 py-0.5 text-[11px] font-semibold text-white">{t('billing.active')}</span>
+                                        : <span className="rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-success">{t('billing.active')}</span>
                                     }
                                 </div>
                                 {expiresAt && (
@@ -199,6 +211,8 @@ export default function Billing() {
                             )}
                         </section>
 
+                        <License data={data} reload={reload} />
+
                         {/* Billing period toggle */}
                         <div className="flex items-center justify-center pt-2">
                             <div role="tablist" className="inline-flex gap-0.5 rounded-full bg-carbon-100 p-1">
@@ -224,12 +238,12 @@ export default function Billing() {
 
                         {/* Plan grid */}
                         <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2 lg:grid-cols-4">
-                            {(['STANDARD', 'PRO', 'TEAM', 'ULTIMATE'] as const).map(planKey => {
+                            {Object.keys(data.plans).map(planKey => {
                                 const limits     = data.plans[planKey];
                                 if (!limits) return null;
                                 const price      = { monthly: limits.amount_monthly ?? 0, yearly: limits.amount_yearly ?? 0 };
                                 const isCurrent  = tier === planKey;
-                                const isDowngrade = (TIER_RANK[planKey] ?? 0) < tierRank;
+                                const isDowngrade = price.monthly < paying;
                                 const isHighlight = planKey === 'PRO';
                                 const periodPrice = period === 'yearly' ? Math.round(price.yearly / 12) : price.monthly;
 
@@ -246,14 +260,14 @@ export default function Billing() {
                                         )}
                                     >
                                         {isHighlight && !isCurrent && (
-                                            <span className="absolute -top-3 start-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand-gradient px-3 py-1 text-[10px] font-semibold text-white rtl:translate-x-1/2">
+                                            <span className="absolute -top-3 start-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-carbon-900 px-3 py-1 text-[10px] font-semibold text-carbon-0 rtl:translate-x-1/2">
                                                 {t('billing.popular')}
                                             </span>
                                         )}
 
                                         <div className="mb-4">
-                                            <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[1.2px] text-carbon-500">{planKey}</h3>
-                                            <p className="mt-1 min-h-[36px] text-[13px] leading-snug text-carbon-600">{t(`billing.tag.${planKey}`)}</p>
+                                            <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[1.2px] text-carbon-500">{limits.name ?? planKey}</h3>
+                                            <p className="mt-1 min-h-[36px] text-[13px] leading-snug text-carbon-600">{KNOWN.includes(planKey) && t(`billing.tag.${planKey}`)}</p>
                                         </div>
 
                                         <div className="mb-5">
@@ -275,16 +289,14 @@ export default function Billing() {
 
                                         <button
                                             onClick={() => setPendingPlan(planKey)}
-                                            disabled={isCurrent || !!busy}
+                                            disabled={isCurrent || !!busy || !isAdmin}
                                             className={cn(
                                                 'h-10 rounded-lg text-[13px] font-semibold transition disabled:opacity-60',
                                                 isCurrent
                                                     ? 'cursor-default bg-pulse-500/10 text-pulse-600'
                                                     : isDowngrade
                                                         ? 'border border-carbon-200 text-carbon-600 hover:bg-carbon-50 hover:text-carbon-900'
-                                                        : isHighlight
-                                                            ? 'bg-brand-gradient text-white shadow-cta hover:opacity-95'
-                                                            : 'bg-carbon-900 text-carbon-0 hover:bg-carbon-800',
+                                                        : 'bg-carbon-900 text-carbon-0 hover:bg-carbon-800',
                                             )}
                                         >
                                             {isCurrent
@@ -299,6 +311,8 @@ export default function Billing() {
                                 );
                             })}
                         </div>
+
+                        {isAdmin && data.customer && <Invoices />}
 
                         {/* FAQ */}
                         <section className="rounded-2xl border border-carbon-200 bg-card p-6">
@@ -358,6 +372,7 @@ function GatewayModal({
     onChoose: (gateway: 'stripe' | 'paymob') => void;
 }) {
     const { t } = useTranslation();
+    const [allowed, setAllowed] = useState(false);
     return (
         <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-carbon-950/50 p-4 backdrop-blur-sm"
@@ -383,17 +398,21 @@ function GatewayModal({
                     {priceLabel && <> · <span dir="ltr">{priceLabel}</span></>}
                 </p>
 
+                <Impact plan={plan} onKnown={setAllowed} />
+
                 <div className="mt-5 flex flex-col gap-3">
                     <GatewayOption
                         title={t('billing.gw.stripe')}
                         subtitle={t('billing.gw.stripeSub')}
                         onClick={() => onChoose('stripe')}
+                        disabled={!allowed}
                         icon={<CreditCard size={20} />}
                     />
                     <GatewayOption
                         title={t('billing.gw.paymob')}
                         subtitle={t('billing.gw.paymobSub')}
                         onClick={() => onChoose('paymob')}
+                        disabled={!allowed}
                         icon={<Smartphone size={20} />}
                     />
                 </div>
@@ -409,16 +428,19 @@ function GatewayOption({
     subtitle,
     icon,
     onClick,
+    disabled,
 }: {
     title: string;
     subtitle: string;
     icon: React.ReactNode;
     onClick: () => void;
+    disabled: boolean;
 }) {
     return (
         <button
             onClick={onClick}
-            className="group flex w-full items-center gap-3.5 rounded-xl border border-carbon-200 bg-card px-4 py-3.5 text-start transition-all hover:border-carbon-300 hover:shadow-card"
+            disabled={disabled}
+            className="group flex w-full items-center gap-3.5 rounded-xl border border-carbon-200 bg-card px-4 py-3.5 text-start transition-all hover:border-carbon-300 hover:shadow-card disabled:pointer-events-none disabled:opacity-50"
         >
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-pulse-500/10 text-pulse-600">
                 {icon}
@@ -447,7 +469,7 @@ function UsageStat({ label, current, limit, fmt }: { label: string; current: num
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-carbon-100">
                 <div
-                    className={cn('h-full rounded-full transition-all', nearLimit ? 'bg-error' : 'bg-brand-gradient')}
+                    className={cn('h-full rounded-full transition-all', nearLimit ? 'bg-error' : 'bg-carbon-900')}
                     style={{ width: unlimited ? '15%' : `${pct}%` }}
                 />
             </div>

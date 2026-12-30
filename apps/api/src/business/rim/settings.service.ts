@@ -1,8 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import type { rim_config } from "@prisma/client";
 import { QuotaService } from "../../ai/quota.service";
-import { isPlan } from "../../billing/plans";
+import { knownTier } from "../../billing/plans";
 import { Db } from "../../common/db";
+import { tierOf } from "../../licensing/config";
 import { refuse } from "../actions/registry";
 import { addDays } from "../support";
 import { monthStart } from "../usage.service";
@@ -29,11 +30,11 @@ export class RimSettings {
 
   /** What the workspace was given comes before the plan, and that before the usual. */
   async features(org: string): Promise<Features> {
-    const { id, subscription_tier } = await this.db.organizations.findUniqueOrThrow({ where: { id: org }, select: { id: true, subscription_tier: true } });
+    const workspace = await this.db.organizations.findUniqueOrThrow({ where: { id: org }, select: { id: true, subscription_tier: true, trial_ends_at: true } });
     const own = await this.own(org);
-    if (await this.quota.unlimited(id)) return { ...PLAN_RIM.ULTIMATE, ...own };
-    const plan = (await this.quota.planLimits({ subscription_tier })) as { rim?: Partial<Features> };
-    return { ...PLAN_RIM[isPlan(subscription_tier) ? subscription_tier : "FREE"], ...plan.rim, ...own };
+    if (await this.quota.unlimited(org)) return { ...PLAN_RIM.ULTIMATE, ...own };
+    const plan = (await this.quota.planLimits(workspace)) as { rim?: Partial<Features> };
+    return { ...PLAN_RIM[knownTier(tierOf(workspace))], ...plan.rim, ...own };
   }
 
   async driftLimits(org: string): Promise<{ alertAt: number; crisisAt: number }> {

@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import type { organization_invitations, Prisma, user_organizations, workspace_seats } from "@prisma/client";
-import { isPlan, loadPlans } from "../billing/plans";
+import { loadPlans } from "../billing/plans";
 import { Events } from "../business/events";
 import { Db } from "../common/db";
 import { found, invalid } from "../common/http";
+import { LICENSING, tierOf } from "../licensing/config";
 
 type Tx = Prisma.TransactionClient;
 
@@ -22,12 +23,15 @@ export class SeatsService {
 
   /** Null means no limit. Plans limit nobody until billing is enforced; a limit written for one workspace always counts. */
   async limit(organizationId: string): Promise<number | null> {
-    const org = await this.db.organizations.findFirst({ where: { id: organizationId }, select: { seat_limit: true, subscription_tier: true } });
+    const org = await this.db.organizations.findFirst({ where: { id: organizationId }, select: { seat_limit: true, subscription_tier: true, trial_ends_at: true } });
     if (!org) return null;
     if (org.seat_limit !== null) return org.seat_limit;
-    if (process.env.BILLING_ENFORCE !== "true" || !isPlan(org.subscription_tier)) return null;
-    const extra = (await loadPlans(this.db))[org.subscription_tier].team_members;
-    // The plan counts the people beside the owner.
+    return LICENSING.enforced() ? this.ofPlan(tierOf(org)) : null;
+  }
+
+  /** The plan counts the people beside the owner. */
+  async ofPlan(plan: string): Promise<number | null> {
+    const extra = (await loadPlans(this.db))[plan]?.team_members ?? -1;
     return extra < 0 ? null : extra + 1;
   }
 

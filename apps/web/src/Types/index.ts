@@ -144,6 +144,9 @@ export interface Flash {
     new_account_password?: string;
 }
 
+/** Why a section is not fully open to a workspace. */
+export type SectionVerdict = 'not_in_plan' | 'overflow_read_only' | 'switched_off';
+
 export type PageProps<T extends Record<string, unknown> = Record<string, unknown>> = T & {
     auth: { user: User | null; picture?: string | null };
     organization: Organization | null;
@@ -153,6 +156,10 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
     seat_paused?: boolean;
     /** They changed their address and have not opened the link we sent to the new one. */
     email_unverified?: boolean;
+    /** The subscription ended or was stopped: only billing and the account are open. */
+    blocked?: 'subscription_required' | 'license_suspended' | 'license_revoked' | 'license_expired' | null;
+    /** The sections that are not fully open. */
+    sections?: Record<string, SectionVerdict>;
     /** The agent may be used in this workspace. */
     agent?: boolean;
     /** The password was right and the second step is still to come. */

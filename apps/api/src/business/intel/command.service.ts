@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { Db } from "../../common/db";
+import { Licenses } from "../../licensing/licenses.service";
 import { CONNECTED } from "../../shared/connectors";
 import { OPEN_TASK } from "../../shared/people";
 import { OPEN_TICKETS } from "../../shared/support";
@@ -23,16 +24,16 @@ const CARDS: [module: string, href: string, admin?: true][] = [
 /** One look at the whole workspace. A section that is off, or that this person may not open, is not here at all. */
 @Injectable()
 export class CommandCenter {
-  constructor(private readonly db: Db, private readonly registry: ActionRegistry, private readonly operations: OperationsService) {}
+  constructor(private readonly db: Db, private readonly registry: ActionRegistry, private readonly operations: OperationsService, private readonly licenses: Licenses) {}
 
   async page(me: Actor) {
     const own = { organization_id: me.org.id };
     const now = new Date();
     const week = addDays(now, -7);
     const [{ currency, timezone }, today, off] = await Promise.all([
-      settingsOf(this.db, me.org.id), todayAt(this.db, me.org.id), this.db.workspace_modules.findMany({ where: { ...own, enabled: false }, select: { module: true } }),
+      settingsOf(this.db, me.org.id), todayAt(this.db, me.org.id), this.licenses.closed(me.org.id),
     ]);
-    const on = new Set<string>(MODULE_KEYS.filter((k) => !off.some((m) => m.module === k)));
+    const on = new Set<string>(MODULE_KEYS.filter((k) => !off.includes(k)));
     const admin = hasRole(me.role, "ADMIN");
     const money = admin && on.has("finance");
     const pending = { ...own, intake_status: "pending_approval" };

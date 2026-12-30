@@ -8,6 +8,7 @@ import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { Back, Badge, Empty, inputClass, Loading, Option, patch, Row, useApi, useDialogs, useWords } from '../kit';
 import { NETWORKS } from '../marketing/numbers';
+import { LicensePanel, usePlanOptions } from './licenses';
 
 export const TIERS: readonly Option[] = [['FREE', ['Free', 'مجانية']], ['STANDARD', ['Standard', 'Standard']], ['PRO', ['Pro', 'Pro']], ['TEAM', ['Team', 'Team']], ['ULTIMATE', ['Ultimate', 'Ultimate']]];
 
@@ -50,11 +51,12 @@ function Tenant({ id, onBack }: { id: string; onBack: () => void }) {
     const usd = useUsd();
     const dialogs = useDialogs();
     const url = `/api/admin/tenants/${id}`;
+    const plans = usePlanOptions();
     const { data, error, reload, setData } = useApi<Row>(url);
     if (!data) return <><Back onClick={onBack} /><Loading error={error} reload={reload} /></>;
     const edit = () => dialogs.form(tr('Plan and limits', 'الباقة والحدود'), {
         fields: [
-            { name: 'subscription_tier', label: ['Plan', 'الباقة'], type: 'select', options: TIERS, half: true }, { name: 'subscription_expires_at', label: ['Until', 'حتى'], type: 'date', half: true, when: (v) => v.subscription_tier !== 'FREE', hint: ['Empty never ends.', 'إذا تركته فارغًا لا تنتهي.'] },
+            { name: 'subscription_tier', label: ['Plan', 'الباقة'], type: 'select', options: plans, half: true }, { name: 'subscription_expires_at', label: ['Until', 'حتى'], type: 'date', half: true, when: (v) => v.subscription_tier !== 'FREE', hint: ['Empty never ends.', 'إذا تركته فارغًا لا تنتهي.'] },
             { name: 'ai_cap', label: ['Most AI cost a month, in dollars', 'أقصى تكلفة ذكاء اصطناعي شهريًا بالدولار'], type: 'number', hint: ['Empty means no cap from the platform.', 'إذا تركته فارغًا فلا حد من المنصة.'] },
             { name: 'admin_note', label: ['Note (only platform admins see it)', 'ملاحظة (تظهر لمديري المنصة فقط)'], type: 'textarea' },
         ],
@@ -67,7 +69,7 @@ function Tenant({ id, onBack }: { id: string; onBack: () => void }) {
         <div className="space-y-5">
             <Back onClick={onBack} />
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0"><h2 dir="auto" className="text-xl font-bold">{data.name}</h2><p className="mt-1 flex flex-wrap items-center gap-2 text-body-sm text-carbon-500"><Badge tone="info">{label(TIERS, data.subscription_tier)}</Badge>{data.suspended_at && <Badge tone="bad">{tr('Suspended', 'موقوفة')}</Badge>}<span>{tr('Since', 'منذ')} {day(data.created_at)}</span></p></div>
+                <div className="min-w-0"><h2 dir="auto" className="text-xl font-bold">{data.name}</h2><p className="mt-1 flex flex-wrap items-center gap-2 text-body-sm text-carbon-500"><Badge tone="info">{label(plans, data.subscription_tier)}</Badge>{data.suspended_at && <Badge tone="bad">{tr('Suspended', 'موقوفة')}</Badge>}<span>{tr('Since', 'منذ')} {day(data.created_at)}</span></p></div>
                 <div className="flex flex-wrap gap-2"><Button variant="secondary" size="sm" onClick={edit}>{tr('Plan and limits', 'الباقة والحدود')}</Button><Button variant={data.suspended_at ? 'primary' : 'danger'} size="sm" onClick={stop}>{data.suspended_at ? tr('Open again', 'إعادة الفتح') : tr('Suspend', 'إيقاف')}</Button></div>
             </div>
             {data.suspended_at && <p role="note" className="rounded-xl bg-error-bg px-4 py-3 text-body-sm">{moment(data.suspended_at)}{data.suspended_reason && <> · <span dir="auto">{data.suspended_reason}</span></>}</p>}
@@ -84,6 +86,7 @@ function Tenant({ id, onBack }: { id: string; onBack: () => void }) {
                 <Panel title={tr('AI by month', 'الذكاء الاصطناعي شهريًا')} sub={data.ai_cap === null ? tr('No cap', 'بلا حد') : tr(`Cap ${usd(data.ai_cap)} a month`, `الحد ${usd(data.ai_cap)} شهريًا`)}>{data.usage.length ? <ul className="space-y-2">{data.usage.map((u: Row) => <li key={u.month} className="flex justify-between text-body-sm"><span>{month(u.month)}</span><span className="tabular-nums">{tr(`${num(u.calls)} requests`, `${num(u.calls)} طلب`)} · {usd(u.cost)}</span></li>)}</ul> : <p className="text-body-sm text-carbon-500">{tr('No AI used yet.', 'لم يُستخدم الذكاء الاصطناعي بعد.')}</p>}</Panel>
                 <Panel title={tr('Payments', 'المدفوعات')}>{data.payments.length ? <ul className="space-y-2">{data.payments.map((p: Row) => <li key={p.id} className="flex justify-between gap-3 text-body-sm"><span>{p.type} · {p.period}</span><span className="text-carbon-500">{p.status} · {day(p.created_at)}</span></li>)}</ul> : <p className="text-body-sm text-carbon-500">{tr('No payment yet.', 'لا توجد مدفوعات بعد.')}</p>}</Panel>
             </div>
+            <LicensePanel key={JSON.stringify([data.subscription_tier, data.subscription_expires_at, data.suspended_at])} id={id} />
         </div>
     );
 }

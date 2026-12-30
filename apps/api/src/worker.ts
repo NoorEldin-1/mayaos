@@ -40,6 +40,9 @@ import { InboundService } from "./messaging/inbound.service";
 import { InboxAi } from "./messaging/inbox-ai.service";
 import { Mailboxes } from "./messaging/mailbox.service";
 import { StatusService } from "./platform/status.service";
+import { LicenseKeys } from "./licensing/keys.service";
+import { LicenseSweeps } from "./licensing/sweeps.service";
+import { LICENSING } from "./licensing/config";
 import { Publisher } from "./posts/publisher.service";
 import { PublishQueue, QUEUE, SLOW_QUEUE, VerifyJob } from "./posts/publish.queue";
 
@@ -120,6 +123,12 @@ async function main(): Promise<void> {
     "calendar-sweep": () => app.get(Cache).withLock("calendar-sweep", 1800, () => app.get(CalendarSync).sweep()),
     "time-reminders": () => app.get(Cache).withLock("time-reminders", 600, () => app.get(CalendarReminders).tick()),
     "calendar-weekly": () => app.get(Cache).withLock("calendar-weekly", 3600, () => app.get(CalendarReview).weekly()),
+    "licenses-daily": () => app.get(Cache).withLock("licenses-daily", 3600, () => app.get(LicenseSweeps).daily()),
+    "license-keys": () => (LICENSING.keys() ? app.get(LicenseKeys).expire() : Promise.resolve(0)),
+    "usage-alerts": () => app.get(Cache).withLock("usage-alerts", 3500, async () => {
+      await app.get(LicenseSweeps).usage();
+      await app.get(LicenseSweeps).unprofitable();
+    }),
     reminders: () => app.get(RemindersService).run(),
   };
   /** Runs once a job has used up its attempts. */
@@ -153,6 +162,9 @@ async function main(): Promise<void> {
     "engagement-weekly": "0 3 * * 0",
     "meta-grants": "15 4 * * *",
     "strategy-weekly": "0 8 * * 1",
+    "licenses-daily": "15 2 * * *",
+    "license-keys": "30 2 * * *",
+    "usage-alerts": "55 * * * *",
     "automation-tick": "0 * * * *",
     "flow-tick": "*/5 * * * *",
     "automation-rules": "*/15 * * * *",

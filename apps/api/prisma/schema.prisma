@@ -345,6 +345,8 @@ model subscriptions {
   billing_address         Json?
   total_channels_override Int?
   amount_cents Int?
+  /// When the first payment of this round failed. Empty again once one succeeds.
+  past_due_since DateTime?
   created_at              DateTime? @default(now())
   updated_at              DateTime? @updatedAt
   deleted_at              DateTime?
@@ -3125,6 +3127,8 @@ model inbox_agents {
 
 model billing_plans {
   key String @id
+  /// Only for plans the platform admin added.
+  name String?
   amount_monthly Decimal @db.Decimal(10, 2)
   amount_yearly Decimal @db.Decimal(10, 2)
   channels Int
@@ -3135,6 +3139,8 @@ model billing_plans {
   analytics Boolean @default(false)
   visible Boolean @default(true)
   limits Json?
+  /// The sections it includes. Empty means all of them.
+  modules Json?
   stripe_monthly String?
   stripe_yearly String?
   created_at DateTime @default(now())
@@ -4585,4 +4591,80 @@ model meta_deletion_requests {
   detail Json?
   completed_at DateTime?
   created_at DateTime @default(now())
+}
+
+/// What a workspace may do beyond or below its plan. The plan, its end and the trial stand on the workspace itself.
+model licenses {
+  id String @id @default(uuid())
+  organization_id String @unique
+  /// subscription, manual or key: who decided last.
+  source String @default("subscription")
+  /// active, or a mark that closes it: suspended, revoked, expired; grace until the day below.
+  status String @default("active")
+  /// The plan and the state it was last seen in, so that a change is noticed once.
+  plan String
+  state String
+  modules_override Json?
+  limits_override Json?
+  grace_until DateTime?
+  /// Until then the sections a smaller plan lost can still be read.
+  overflow_until DateTime?
+  notes String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+/// What happened to a license. Nothing changes or deletes these rows.
+model license_events {
+  id String @id @default(uuid())
+  license_id String
+  organization_id String
+  event String
+  actor_id String?
+  /// The address of the person, or "system".
+  actor String @default("system")
+  from Json?
+  to Json?
+  meta Json?
+  occurred_at DateTime @default(now())
+
+  @@index([organization_id, occurred_at])
+}
+
+/// Only the hash of a key is kept. The key itself is shown once.
+model license_keys {
+  id String @id @default(uuid())
+  key_hash String @unique
+  key_prefix String
+  plan String?
+  seats Int?
+  modules Json?
+  /// issued, active, suspended, revoked or expired.
+  status String @default("issued")
+  max_activations Int @default(1)
+  activation_count Int @default(0)
+  valid_from DateTime?
+  valid_until DateTime?
+  issued_to_email String?
+  issued_by String?
+  reseller_ref String?
+  notes String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([status, valid_until])
+}
+
+model license_key_activations {
+  id String @id @default(uuid())
+  license_key_id String
+  organization_id String
+  fingerprint String?
+  activated_at DateTime @default(now())
+  deactivated_at DateTime?
+  ip String?
+  user_agent String?
+
+  @@index([license_key_id])
+  @@index([organization_id])
 }

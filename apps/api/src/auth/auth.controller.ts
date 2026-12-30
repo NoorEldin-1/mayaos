@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, Res } from "@
 import type { users } from "@prisma/client";
 import type { Request, Response } from "express";
 import { z } from "zod";
+import { Licenses } from "../licensing/licenses.service";
 import { AgentCatalog } from "../business/agent/catalog.service";
 import { ApiError, invalid, parse, pick } from "../common/http";
 import { Cache } from "../common/redis";
@@ -26,7 +27,7 @@ const required = (name: string) => z.string({ error: `The ${name} field is requi
 export class AuthController {
   constructor(
     private readonly auth: AuthService, private readonly sessions: SessionService, private readonly signIn: SignInService,
-    private readonly twoFactor: TwoFactorService, private readonly media: MediaService, private readonly cache: Cache, private readonly agent: AgentCatalog,
+    private readonly twoFactor: TwoFactorService, private readonly media: MediaService, private readonly cache: Cache, private readonly agent: AgentCatalog, private readonly licenses: Licenses,
   ) {}
 
   @Public()
@@ -134,6 +135,8 @@ export class AuthController {
     this.sessions.csrfCookie(req, res);
     res.setHeader("Cache-Control", "no-store");
     const { user, organization, session } = req.ctx;
+    const asked = user && organization && !user.isSuperAdmin ? organization : null;
+    const verdicts = asked ? await this.licenses.verdicts(asked.id) : {};
     return {
       auth: {
         user: user ? pick(user, ["id", "name", "email", "isSuperAdmin", "timezone", "show_welcome_screen", "weekly_digest", "picture_id"]) : null,
@@ -144,6 +147,9 @@ export class AuthController {
       seat_paused: req.ctx.seatPaused ?? false,
       email_unverified: mustVerify(req.ctx),
       social_logins: user ? [] : socialLogins(),
+      /** Why this workspace is locked, and the sections that are not fully open. */
+      blocked: asked ? await this.licenses.blockReason(asked) : null,
+      sections: Object.fromEntries(Object.entries(verdicts).filter(([, v]) => v !== "allowed")),
       agent: user && organization ? await this.agent.isOpen(organization.id) : false,
       two_factor: !user && (await this.signIn.pending(req)) !== null,
       flash: (session && (await this.sessions.pull<Record<string, string>>(session, "flash"))) ?? {},

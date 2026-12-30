@@ -5,11 +5,13 @@ import axios from 'axios';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Download, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { FormEvent, ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import AppLayout from '@components/Layout/AppLayout';
+import { SectionUsage } from '@components/Layout/UsageGauge';
 import Button from '@components/UI/Button';
 import PageHeader from '@components/UI/PageHeader';
 import Tabs from '@components/UI/Tabs';
 import { useTranslation } from '@hooks/useTranslation';
 import { Head, usePage } from '@/lib/inertia';
+import { sectionOfUrl } from '@/lib/sections';
 import { cn } from '@/lib/utils';
 import { useModalStore } from '@stores/useModalStore';
 import { useToastStore } from '@stores/useToastStore';
@@ -135,11 +137,12 @@ export function Section({ module, tabs = [], start, admin, actions, children }: 
         setHash(key);
     };
     const title = t(`module.${module}`);
+    const counted = sectionOfUrl(usePage().url);
     return (
         <AppLayout>
             <Head title={title} />
             <div className="mx-auto max-w-6xl break-words">
-                <PageHeader title={title} subtitle={t(`module.${module}.mission`)} actions={admin && !isAdmin ? undefined : actions} />
+                <PageHeader title={title} subtitle={t(`module.${module}.mission`)} actions={admin && !isAdmin ? undefined : <>{counted && <SectionUsage section={counted} />}{actions}</>} />
                 {admin && !isAdmin ? (
                     <Empty icon={<Lock size={20} />} text={tr('Only admins of this workspace can open this section.', 'هذا القسم متاح لمديري مساحة العمل فقط.')} />
                 ) : (

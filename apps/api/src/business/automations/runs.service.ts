@@ -56,6 +56,10 @@ export class FlowRuns {
   /** A run of either kind. */
   async execute(id: string): Promise<void> {
     const found = await this.db.automation_runs.findUnique({ where: { id } });
+    if (found && !(await this.registry.working(found.organization_id))) {
+      await this.db.automation_runs.updateMany({ where: { id, status: { in: ["queued", "waiting"] } }, data: { status: "failed", error: "An active subscription is required.", finished_at: new Date() } });
+      return;
+    }
     const flow = found && (await this.db.automations.findUnique({ where: { id: found.automation_id } }));
     if (!found || flow?.kind !== "graph") return this.steps.execute(id);
     // Taking the run and starting it are one step, so it never runs twice.

@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { Db } from "../../common/db";
+import { Licenses } from "../../licensing/licenses.service";
 import { channelOn, confidenceFloor, criticalityLimit, type HubSettings } from "./settings";
 
 /** What came in, or what somebody asked the hub to look at. */
@@ -38,7 +39,7 @@ export const newCorrelation = (): string => randomUUID();
 export class Governance {
   private readonly logger = new Logger("governance");
 
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Db, private readonly licenses: Licenses) {}
 
   /** The order is fixed. The first reason stops everything, and every stop is written down. */
   async gate(s: HubSettings, input: Incoming): Promise<Blocked | null> {
@@ -46,8 +47,7 @@ export class Governance {
     const stop = async (status: string, event: string, reason_code: string, reason_human: string, retry?: number): Promise<Blocked> => ({
       status, reason_code, reason_human, ...(retry ? { retry_after_seconds: retry } : {}), governance_log_id: await this.log(input, "blocked", event, { code: reason_code, human: reason_human }),
     });
-    const org = await this.db.organizations.findFirst({ where: { id: input.organizationId }, select: { suspended_at: true } });
-    if (!org || org.suspended_at) return stop("subscription_inactive", "subscription_inactive", "SUBSCRIPTION_INACTIVE", both("This workspace needs an active subscription.", "تحتاج مساحة العمل إلى اشتراك فعّال."));
+    if (!(await this.licenses.working(input.organizationId))) return stop("subscription_inactive", "subscription_inactive", "SUBSCRIPTION_INACTIVE", both("This workspace needs an active subscription.", "تحتاج مساحة العمل إلى اشتراك فعّال."));
     if (!s.is_enabled) return stop("hub_disabled", "hub_disabled", "HUB_DISABLED", both("Operations hub is disabled for this tenant.", "مركز العمليات معطّل لهذا الحساب."));
     if (input.channel && !channelOn(s, input.channel)) return stop("channel_disabled", "channel_disabled", "CHANNEL_DISABLED", both(`Channel [${input.channel}] is not enabled.`, `قناة [${input.channel}] غير مفعّلة.`));
     // A cleared message was processed too.

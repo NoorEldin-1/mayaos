@@ -19,7 +19,7 @@ export async function startApp(providers?: Provider[]) {
   const db = app.get(Db);
 
   async function reset(): Promise<void> {
-    await db.$executeRawUnsafe("TRUNCATE users, organizations, sessions, registration_otps, password_reset_tokens, personal_access_tokens, media, notifications, webhooks CASCADE");
+    await db.$executeRawUnsafe("TRUNCATE users, organizations, sessions, registration_otps, password_reset_tokens, personal_access_tokens, media, notifications, webhooks, license_keys CASCADE");
     // Most sections keep the workspace's id without a foreign key. Emptying small tables is far quicker than truncating a hundred.
     await db.$executeRawUnsafe(`DO $$ DECLARE t text; BEGIN
       FOR t IN SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables b USING (table_schema, table_name) WHERE c.table_schema = 'public' AND c.column_name = 'organization_id' AND b.table_type = 'BASE TABLE'

@@ -2,7 +2,9 @@ import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 import type { Role } from "../../auth/context";
 import { ApiError, parse } from "../../common/http";
-import { Db } from "../../common/db";
+import { closed } from "../../licensing/closed";
+import { LICENSING } from "../../licensing/config";
+import { Licenses } from "../../licensing/licenses.service";
 import { Events } from "../events";
 import { type Actor, hasRole } from "../support";
 
@@ -38,7 +40,7 @@ export const defineAction = <I extends z.ZodType>(action: Action<I>): Action => 
 export const forFlow = (a: Pick<Action, "via" | "module">): boolean => a.via.includes("flow") || (a.via.includes("agent") && a.module !== "automations");
 export const keyOf = (a: Pick<Action, "engine" | "name">): string => `${a.engine}:${a.name}`;
 
-const STATUS: Record<string, number> = { not_found: 404, permission_denied: 403, module_disabled: 403 };
+const STATUS: Record<string, number> = { not_found: 404, permission_denied: 403, module_disabled: 403, subscription_required: 402 };
 
 /** A refusal the screens, the agent and the automations can all tell apart by its code. */
 export const refuse = (code: string, message: string, extra: Record<string, unknown> = {}): ApiError => new ApiError(STATUS[code.toLowerCase()] ?? 422, message, { reason_code: code, ...extra });
@@ -48,7 +50,7 @@ export const refuse = (code: string, message: string, extra: Record<string, unkn
 export class ActionRegistry {
   private readonly actions = new Map<string, Action>();
 
-  constructor(private readonly db: Db, private readonly events: Events) {}
+  constructor(private readonly events: Events, private readonly licenses: Licenses) {}
 
   register(actions: readonly Action[]): void {
     for (const action of actions) {
@@ -72,7 +74,12 @@ export class ActionRegistry {
     if (!action) throw refuse("UNKNOWN_ACTION", "Unknown action.");
     // The owner of the platform looks after every section, so their agent reaches those that are off too.
     const everywhere = ctx.via === "agent" && ctx.me?.user.isSuperAdmin;
-    if (!everywhere && !(await this.enabled(ctx.organizationId, action.module))) throw refuse("module_disabled", "This section is not enabled for your workspace.", { module: action.module });
+    if (!everywhere) {
+      if (!(await this.working(ctx.organizationId))) throw refuse("subscription_required", "An active subscription is required.");
+      const verdict = await this.licenses.verdict(ctx.organizationId, action.module);
+      // What a smaller plan lost can still be looked at for a while.
+      if (verdict !== "allowed" && !(verdict === "overflow_read_only" && action.reads === true)) throw closed(action.module, verdict);
+    }
     if (!(ctx.via === "flow" ? forFlow(action) : action.via.includes(ctx.via))) throw refuse("UNKNOWN_ACTION", "Unknown action.");
     if (ctx.me && !hasRole(ctx.me.role, action.role)) throw refuse("permission_denied", "Insufficient permissions.");
     const said = parse(action.input, input);
@@ -84,10 +91,14 @@ export class ActionRegistry {
     return result;
   }
 
-  /** Sections are open until a workspace, or the platform, switches one off. */
+  /** Sections are open until a workspace or the platform switches one off, the plan does not have it, or the subscription ended. */
   async enabled(organizationId: string, module: string): Promise<boolean> {
-    const row = await this.db.workspace_modules.findUnique({ where: { organization_id_module: { organization_id: organizationId, module } } });
-    return row?.enabled ?? true;
+    return (await this.licenses.verdict(organizationId, module)) === "allowed" && this.working(organizationId);
+  }
+
+  /** Nothing works by itself in a workspace whose time ran out. */
+  async working(organizationId: string): Promise<boolean> {
+    return !LICENSING.enforced() || this.licenses.working(organizationId);
   }
 }
 

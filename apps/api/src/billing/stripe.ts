@@ -1,11 +1,19 @@
 import { createHmac } from "crypto";
 import { safeEqual } from "../common/crypto";
-import { bearer, env, Json, post } from "../integrations/meta/graph";
+import { bearer, call, env, getAs, Json, post } from "../integrations/meta/graph";
 
 const TOLERANCE_SECONDS = 300;
 
 export async function stripe(path: string, params: Record<string, string>): Promise<Json> {
   const { ok, status, json } = await post(`https://api.stripe.com/v1/${path}`, params, bearer(env("STRIPE_SECRET")));
+  if (!ok) throw new Error(json.error?.message ?? `Stripe: HTTP ${status}`);
+  return json;
+}
+
+/** Reads, or ends a subscription at once. */
+export async function stripeRead(path: string, query: Record<string, string> = {}, method: "GET" | "DELETE" = "GET"): Promise<Json> {
+  const url = `https://api.stripe.com/v1/${path}`;
+  const { ok, status, json } = await (method === "GET" ? getAs(env("STRIPE_SECRET"), url, query) : call(url, { method, headers: bearer(env("STRIPE_SECRET")) }));
   if (!ok) throw new Error(json.error?.message ?? `Stripe: HTTP ${status}`);
   return json;
 }

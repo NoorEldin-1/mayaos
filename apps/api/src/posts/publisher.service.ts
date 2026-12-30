@@ -6,6 +6,7 @@ import { IntegrationsService } from "../integrations/integrations.service";
 import type { Connection, PostData, Provider } from "../integrations/provider";
 import { postMedia } from "../integrations/meta/graph";
 import { Registry } from "../integrations/registry";
+import { Licenses } from "../licensing/licenses.service";
 import { MailService } from "../mail/mail.service";
 import { fitsInstagram, IMAGE_MAX, squareJpeg } from "../marketing/content/overlay";
 import { LIMITS, platformOf, withHashtags } from "../marketing/content/platforms";
@@ -29,6 +30,7 @@ export class Publisher {
     private readonly mail: MailService,
     private readonly queue: PublishQueue,
     private readonly files: MediaService,
+    private readonly licenses: Licenses,
   ) {}
 
   /** Publishes every due post. One failure never stops the others. */
@@ -44,10 +46,10 @@ export class Publisher {
   }
 
   private async publishOnce(postId: string): Promise<void> {
-    const post = await this.db.posts.findUnique({ where: { id: postId }, include: { integration: true, organization: { select: { suspended_at: true } } } });
+    const post = await this.db.posts.findUnique({ where: { id: postId }, include: { integration: true } });
     if (!post || post.state !== "QUEUE") return;
     // It waits in the queue until the workspace is open again.
-    if (post.organization.suspended_at) return;
+    if (!(await this.licenses.working(post.organization_id))) return;
     const row = post.integration;
     if (!row) return;
     if (row.disabled || row.deleted_at) {

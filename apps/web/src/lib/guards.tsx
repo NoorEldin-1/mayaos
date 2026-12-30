@@ -3,7 +3,9 @@
 import { ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { LockKeyhole } from 'lucide-react';
+import LockedSection from '@components/Layout/LockedSection';
 import { afterSignIn, router, sendOn, usePage } from '@/lib/inertia';
+import { sectionOfUrl } from '@/lib/sections';
 
 /** The API enforces access; these only send people to the page that fits them. */
 export function SignedIn({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
@@ -11,7 +13,7 @@ export function SignedIn({ children, admin = false }: { children: ReactNode; adm
     const next = useRouter();
     const { user } = props.auth;
     const verify = props.email_unverified && !/^\/(profile|email\/verify)/.test(url);
-    const target = verify ? '/email/verify' : !user ? (url === '/dashboard' ? '/login' : `/login?intended=${encodeURIComponent(url)}`) : admin && !user.isSuperAdmin ? '/dashboard' : null;
+    const target = verify ? '/email/verify' : !user ? (url === '/dashboard' ? '/login' : `/login?intended=${encodeURIComponent(url)}`) : admin && !user.isSuperAdmin ? '/dashboard' : props.blocked && !props.seat_paused && !/^\/(billing|profile|admin|invitations)/.test(url) ? '/billing' : null;
 
     useEffect(() => {
         if (target) sendOn(next, target);
@@ -19,6 +21,9 @@ export function SignedIn({ children, admin = false }: { children: ReactNode; adm
     if (target) return null;
     // Their own account stays open to them.
     if (props.seat_paused && !url.startsWith('/profile')) return <SeatPaused workspace={props.organization?.name ?? ''} />;
+    const section = sectionOfUrl(url);
+    const verdict = section ? props.sections?.[section] : undefined;
+    if (section && verdict && verdict !== 'overflow_read_only') return <LockedSection section={section} verdict={verdict} />;
     return <>{children}</>;
 }
 
