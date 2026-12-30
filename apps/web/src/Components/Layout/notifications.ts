@@ -13,7 +13,7 @@ export interface Notif {
 /** Icon + tint per backend notification type (NotificationService callers). */
 export function typeMeta(type: string | null): { icon: LucideIcon; chip: string } {
     const tp = type ?? '';
-    if (tp.endsWith('_failed') || ['reputation_crisis', 'stock_low', 'invoice_overdue', 'promise_broken'].includes(tp)) return { icon: AlertTriangle, chip: 'bg-error-bg text-error' };
+    if (tp.endsWith('_failed') || ['reputation_crisis', 'rim_drift_alert', 'stock_low', 'invoice_overdue', 'promise_broken'].includes(tp)) return { icon: AlertTriangle, chip: 'bg-error-bg text-error' };
     if (tp === 'post_published') return { icon: Send, chip: 'bg-success-bg text-success' };
     if (tp.startsWith('image_') || tp.startsWith('content_')) return { icon: ImageIcon, chip: 'bg-pulse-50 text-pulse-600 dark:bg-pulse-500/15 dark:text-pulse-400' };
     if (tp.startsWith('engagement_')) return { icon: tp === 'engagement_reaction' ? Heart : tp === 'engagement_mention' ? AtSign : MessageCircle, chip: 'bg-carbon-100 text-carbon-700' };

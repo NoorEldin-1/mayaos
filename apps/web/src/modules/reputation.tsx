@@ -8,6 +8,7 @@ import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { readCsv } from './csv';
 import { AskForReviews } from './places';
+import Guard from './reputation/guard';
 import Health from './reputation/health';
 import { LEVEL_TONE, LEVELS, PLACES, REPLIES, reputation, SOURCES, TONES } from './reputation/parts';
 import Sources from './reputation/places';
@@ -124,8 +125,8 @@ function Reviews({ first, onTaken }: { first: string | null; onTaken: () => void
 export default function Reputation() {
     const [review, setReview] = useState<string | null>(null);
     return (
-        <Section module="reputation-intelligence" tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'reviews', label: ['Reviews', 'الآراء'] }, { key: 'health', label: ['Score and alerts', 'الدرجة والتنبيهات'] }, { key: 'sources', label: ['Sources', 'المصادر'] }, { key: 'reports', label: ['Reports', 'التقارير'] }, { key: 'ask', label: ['Ask for reviews', 'طلب التقييم'] }]}>
-            {(tab, go) => (tab === 'reviews' ? <Reviews first={review} onTaken={() => setReview(null)} /> : tab === 'health' ? <Health /> : tab === 'sources' ? <Sources /> : tab === 'reports' ? <Reports open={(id) => { setReview(id); go('reviews'); }} /> : tab === 'ask' ? <AskForReviews /> : <Overview />)}
+        <Section module="reputation-intelligence" tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'reviews', label: ['Reviews', 'الآراء'] }, { key: 'health', label: ['Score and alerts', 'الدرجة والتنبيهات'] }, { key: 'sources', label: ['Sources', 'المصادر'] }, { key: 'reports', label: ['Reports', 'التقارير'] }, { key: 'guard', label: ['Protect and compete', 'الحماية والمنافسة'], manager: true }, { key: 'ask', label: ['Ask for reviews', 'طلب التقييم'] }]}>
+            {(tab, go) => (tab === 'reviews' ? <Reviews first={review} onTaken={() => setReview(null)} /> : tab === 'health' ? <Health /> : tab === 'sources' ? <Sources /> : tab === 'guard' ? <Guard /> : tab === 'reports' ? <Reports open={(id) => { setReview(id); go('reviews'); }} /> : tab === 'ask' ? <AskForReviews /> : <Overview />)}
         </Section>
     );
 }

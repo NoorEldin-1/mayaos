@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { heldBack } from './finance-invoice';
 import { Badge, Bars, Columns, inputClass, Loading, Option, post, Row, Tone, useApi, useDialogs, useIsAdmin, useIsManager, useRun, useWords } from './kit';
 import { aiNote } from './leads';
+import { localize } from './messages';
 import { PRIORITY } from './shared';
 
 const hub = <T = Row,>(action: string, input: object = {}) => post<T>('/api/app/operations-hub/run', { action, input });
@@ -33,7 +34,7 @@ const STEPS: readonly Option[] = [
     ['reply_message', ['Reply to the customer', 'رد على العميل']], ['send_reply', ['Reply to the customer', 'رد على العميل']], ['create_task', ['Create a task', 'إنشاء مهمة']], ['assign_task', ['Create a task', 'إنشاء مهمة']],
     ['create_lead', ['Add a lead', 'إضافة عميل محتمل']], ['route_to_sales', ['Add a lead', 'إضافة عميل محتمل']], ['route_to_support', ['Open a support ticket', 'فتح تذكرة دعم']], ['create_ticket', ['Open a support ticket', 'فتح تذكرة دعم']],
     ['notify', ['Notify the team', 'تنبيه الفريق']], ['notify_team', ['Notify the team', 'تنبيه الفريق']], ['send_product_image', ['Send a product picture', 'إرسال صورة منتج']],
-    ['order_upsert', ['Prepare an order', 'تجهيز طلب']], ['order_confirm', ['Confirm the order', 'تأكيد الطلب']], ['order_cancel', ['Cancel the order', 'إلغاء الطلب']], ['record_decision', ['Note a decision', 'تسجيل قرار']], ['csat_recorded', ['Record the rating of the customer', 'تسجيل تقييم العميل']],
+    ['order_upsert', ['Prepare an order', 'تجهيز طلب']], ['order_confirm', ['Confirm the order', 'تأكيد الطلب']], ['order_cancel', ['Cancel the order', 'إلغاء الطلب']], ['record_decision', ['Note a decision', 'تسجيل قرار']], ['rim_action', ['Protect the reputation', 'حماية السمعة']], ['csat_recorded', ['Record the rating of the customer', 'تسجيل تقييم العميل']],
 ];
 const REASONS: readonly Option[] = [
     ['criticality', ['Sensitive matter', 'موضوع حساس']], ['low_confidence', ['The AI is not sure', 'الذكاء الاصطناعي غير متأكد']], ['manual_override', ['Set to wait for a person', 'مضبوط لينتظر موظفًا']], ['ai_agent_off', ['Draft, nothing was sent', 'مسودة ولم يُرسل شيء']], ['handover', ['Needs a person', 'يحتاج موظفًا']],
@@ -56,10 +57,12 @@ const priorityOf = (n: number): [string, Tone] => (n >= 0.75 ? ['urgent', 'bad']
 function useNames() {
     const { tr, label, lang } = useWords();
     return {
-        channel: (c: string | null) => (!c || c === 'other' ? tr('No channel', 'بلا قناة') : c === 'billing' ? tr('Finance', 'المالية') : c === 'meeting' ? tr('Meeting', 'اجتماع') : channelName(c, lang)),
+        channel: (c: string | null) => (!c || c === 'other' ? tr('No channel', 'بلا قناة') : c === 'billing' ? tr('Finance', 'المالية') : c === 'meeting' ? tr('Meeting', 'اجتماع') : c === 'reputation' ? tr('Reputation', 'السمعة') : channelName(c, lang)),
         why: (detail?: string) => {
             const [, filter] = /content_filter:(\w+)/.exec(detail ?? '') ?? [];
             if (filter) return label(FILTERED, filter);
+            // The offers and campaigns of the reputation section say in a sentence why they were not carried out.
+            if (/(not sent|already|any more|to carry out)\.$/.test(detail ?? '')) return localize(detail!, lang);
             if (/^engine not enabled|^could not create/.test(detail ?? '')) return tr('This section is off, or it cannot do this.', 'هذا القسم متوقف أو لا يستطيع تنفيذ ذلك.');
             return heldBack(tr, /^reply blocked: (\w+)$/.exec(detail ?? '')?.[1]);
         },
@@ -69,7 +72,7 @@ function useNames() {
 /* ── Approvals ────────────────────────────────────────────────────────── */
 
 function Head({ item, children }: { item: Row; children?: ReactNode }) {
-    const { tr, label, moment } = useWords();
+    const { tr, label, moment, lang } = useWords();
     const { channel } = useNames();
     const [priority, tone] = priorityOf(item.criticality);
     return (
@@ -80,7 +83,7 @@ function Head({ item, children }: { item: Row; children?: ReactNode }) {
                 {item.tag && <span>· {label(TAGS, item.tag)}</span>}
                 <span className="inline-flex items-center gap-1"><Clock size={12} aria-hidden />{moment(item.created_at)}</span>
             </div>
-            <h3 dir="auto" className="mt-2 font-medium text-carbon-900 [overflow-wrap:anywhere]">{item.title ?? tr('A message that needs a look', 'رسالة تحتاج مراجعة')}</h3>
+            <h3 dir="auto" className="mt-2 font-medium text-carbon-900 [overflow-wrap:anywhere]">{(item.title && localize(item.title, lang)) ?? tr('A message that needs a look', 'رسالة تحتاج مراجعة')}</h3>
             {children}
             {(item.link || item.conversation_id) && <Link href={item.link ?? `/inbox?conversation=${item.conversation_id}`} className="mt-2 inline-block text-body-sm font-medium text-carbon-600 underline underline-offset-2 hover:text-carbon-900">{item.link ? tr('Open it', 'فتح') : tr('Open the conversation', 'فتح المحادثة')}</Link>}
         </>

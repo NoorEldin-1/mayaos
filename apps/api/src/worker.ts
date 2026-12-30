@@ -11,6 +11,7 @@ import { TicketTriage } from "./business/desk/triage.service";
 import { HubDecisions } from "./business/hub/decisions.service";
 import { OmniService } from "./business/hub/omni.service";
 import { LegalLibrary } from "./business/legal/library.service";
+import { RimRounds } from "./business/rim/rounds.service";
 import { GoogleMeet } from "./business/meetings/google-meet.service";
 import { MeetingsService } from "./business/meetings/meetings.service";
 import { KnowledgeService } from "./business/knowledge/knowledge.service";
@@ -101,6 +102,7 @@ async function main(): Promise<void> {
     "legal-retry": (job) => app.get(Cache).withLock(`legal-retry:${job.data?.source ?? "daily"}`, 1800, async () => {
       await (job.data?.source ? app.get(LegalLibrary).retry(job.data.source) : app.get(LegalLibrary).daily());
     }),
+    "rim-round": () => app.get(Cache).withLock("rim-round", 3500, () => app.get(RimRounds).hourly()),
     "prompt-part": (job) => app.get(PromptLibrary).runPart(job.data.jobId, job.data.part),
     "prompt-assemble": (job) => app.get(PromptLibrary).assemble(job.data.jobId),
     // One round may be slower than the time to the next.
@@ -156,6 +158,7 @@ async function main(): Promise<void> {
     "google-meet": "5 * * * *",
     "support-sla": "*/15 * * * *",
     "support-close": "25 * * * *",
+    "rim-round": "35 * * * *",
     "calendar-sweep": "*/15 * * * *",
     "time-reminders": "*/5 * * * *",
     "calendar-weekly": "5 * * * *",

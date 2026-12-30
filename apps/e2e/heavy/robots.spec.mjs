@@ -291,3 +291,79 @@ test("reputation: read the inbox, add, import, answer, advice, alarm", async ({ 
   }
   await expect(staff.getByRole("heading", { name: "الفريق" })).toHaveCount(0);
 });
+
+test("reputation: an offer for an angry customer, competitors, and a yes in the hub", async ({ open }) => {
+  const page = await open("guard");
+  await go(page, "/reputation-intelligence#guard");
+  await expect(panel(page, "How it works")).toContainText("Nothing reaches a customer");
+  page.allowed.add(422);
+  await button(page, "Compare").click();
+  await toast(page, "There is not enough to compare yet.");
+
+  await button(page, "Win one back").click();
+  await submit(page, { "Or what the customer wrote": "Thank you, all good" });
+  await toast(page, "This customer is not angry enough for an offer.");
+  await button(page, "Win one back").click();
+  await submit(page, { "Or what the customer wrote": "Cancel my order, I want my money back!" });
+  await toast(page, "An offer waits for approval in the operations hub.");
+  const offers = panel(page, "Customers who may leave");
+  await expect(offers).toContainText("Waiting for approval");
+  await expect(offers).toContainText("Please give us another chance.");
+  // Nobody promised that much.
+  await expect(offers).not.toContainText("900");
+
+  const rivals = panel(page, "Competitors");
+  await button(page, "Add a competitor").click();
+  await needs(page, "Name");
+  await submit(page, { Name: "Brew Bros", Website: "https://brewbros.example", "Address of their price page": "http://brewbros.example/prices" }, { error: "https" });
+  await submit(page, { "Address of their price page": "" });
+  await expect(rivals).toContainText("brewbros.example");
+  await button(page, "Suggest some").click();
+  await toast(page, "1 suggested. Check them first.");
+  const bean = rivals.locator("li").filter({ hasText: "Bean House" });
+  await expect(bean).toContainText("Suggested by the AI, not checked");
+  await button(bean, "This is one").click();
+  await expect(bean).not.toContainText("not checked");
+  await button(bean, "Stop watching: Bean House").click();
+  await expect(bean).toContainText("Not watched");
+  await button(bean, "Remove: Bean House").click();
+  await submit(page, { Why: "no" }, { error: "few words" });
+  await submit(page, { Why: "Sells beans to factories" });
+  await expect(rivals).not.toContainText("Bean House");
+
+  const reviews = ["date,author,rating,text", ...[1, 2, 3, 4, 5].map((n) => `${day()},Person ${n},1,Brew Bros never brought order ${n}`), ...[6, 7, 8].map((n) => `${day()},Person ${n},5,Brew Bros has lovely live tracking ${n}`)].join("\n");
+  await api(page, "POST", "/api/reputation/import", { source: "google", csv: reviews });
+  await api(page, "POST", "/api/reputation/refresh");
+  await button(page, "Look for gaps").click();
+  await toast(page, "1 found.");
+  const gaps = panel(page, "What they are praised for");
+  await expect(gaps).toContainText("People like to know where their order is.");
+  await gaps.getByRole("combobox", { name: "Status: Live tracking" }).selectOption({ label: "Planned" });
+  await toast(page, "Saved.");
+  const crises = panel(page, "Unhappy customers of competitors");
+  await button(crises, "Search").click();
+  await expect(crises).toContainText("Orders do not arrive.");
+  await expect(crises).toContainText("Coffee that arrives, every morning");
+  await page.screenshot({ path: "screens/reputation_guard.png", fullPage: true });
+
+  await page.getByRole("link", { name: "2 waiting for approval" }).click();
+  await button(page, "Approve: Customers of Brew Bros are unhappy (outage)").click();
+  await expect(button(page, "Approve: Customers of Brew Bros are unhappy (outage)")).toHaveCount(0);
+  await go(page, "/reputation-intelligence#guard");
+  await expect(panel(page, "Campaign plans")).toContainText("Coffee that arrives, every morning");
+  await expect(panel(page, "Unhappy customers of competitors")).toContainText("Drafts are ready");
+
+  const phone = await open("guard", { lang: "ar", ...PHONE });
+  await go(phone, "/reputation-intelligence#guard");
+  await expect(panel(phone, "عملاء قد يغادرون")).toContainText("بانتظار الموافقة");
+  await phone.screenshot({ path: "screens/reputation_guard_phone.png", fullPage: true });
+  const wide = await phone.evaluate(() => [document.documentElement, ...document.querySelectorAll("main")].map((e) => e.scrollWidth - e.clientWidth));
+  expect(Math.max(...wide), "the screen is wider than the phone").toBeLessThanOrEqual(1);
+});
+
+test("reputation: without a plan the screen says so", async ({ open }) => {
+  const page = await open("repute");
+  await go(page, "/reputation-intelligence#guard");
+  await expect(panel(page, "Protect and compete")).toContainText("This is not part of your plan.");
+  await expect(page.getByRole("link", { name: "See the plans" })).toHaveAttribute("href", "/billing");
+});

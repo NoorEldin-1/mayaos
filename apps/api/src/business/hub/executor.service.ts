@@ -9,6 +9,8 @@ import { LeadsService } from "../crm/leads.service";
 import { Events } from "../events";
 import { type Reading, priorityIn } from "../desk/rules";
 import { SupportSpine } from "../desk/spine.service";
+import { RimExecutor } from "../rim/executor.service";
+import { RIM_ACTION } from "../rim/governance.service";
 import { ChatOrders, ORDER_STEPS } from "../chat/chat-orders.service";
 import { type Outcome, said, Unavailable } from "../chat/outcome";
 import { ChatPhotos } from "../chat/photos.service";
@@ -70,7 +72,7 @@ export function readAction(raw: unknown): Suggested | null {
 export class HubExecutor {
   constructor(
     private readonly db: Db, private readonly governance: Governance, private readonly registry: ActionRegistry, private readonly outbound: OutboundService, private readonly support: SupportSpine,
-    private readonly leads: LeadsService, private readonly events: Events, private readonly orders: ChatOrders, private readonly photos: ChatPhotos,
+    private readonly leads: LeadsService, private readonly events: Events, private readonly orders: ChatOrders, private readonly photos: ChatPhotos, private readonly rim: RimExecutor,
   ) {}
 
   async execute(actions: Suggested[], intake: operations_intake): Promise<Done[]> {
@@ -174,6 +176,11 @@ export class HubExecutor {
     if (TASKS.includes(type)) return this.task(p, intake);
     if (LEADS.includes(type)) return this.lead(p, intake, conversation);
     if (TICKETS.includes(type)) return this.ticket(p, intake, conversation);
+    if (type === RIM_ACTION) {
+      const { overall_status, reason, detail } = await this.rim.run(intake);
+      if (overall_status === "failed") throw new (reason === "in_progress" ? Error : Unavailable)(detail);
+      return detail;
+    }
     if (type === "notify" || type === "notify_team") {
       const title = said(p.message) || said(p.title) || said(p.content) || `Operations alert${intake.channel ? ` — ${intake.channel}` : ""}`;
       const reason = said(p.reason);
