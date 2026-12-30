@@ -1,4 +1,4 @@
-import { button, day, dialog, expect, field, go, kpi, needs, panel, PHONE, remove, row, search, submit, test, toast } from "./kit.mjs";
+import { button, day, dialog, expect, field, fill, go, kpi, needs, panel, PHONE, remove, row, search, submit, test, toast } from "./kit.mjs";
 
 test("employees: add, refuse, link an account, edit, filter, delete", async ({ open }) => {
   const page = await open("people");
@@ -240,7 +240,9 @@ test("a login is given, used, and taken away", async ({ open }) => {
   const page = await open("hands");
   await go(page, "/hr");
   await button(page, "Add an employee").first().click();
-  await submit(page, { Name: "Dina Login", Email: "dina-login@example.com", "Annual leave days": "21", "Give them a login": true, "What they may do": "Manager" });
+  await fill(dialog(page), { Name: "Dina Login", Email: "dina-login@example.com", "Annual leave days": "21", "Give them a login": true, "What they may do": "Manager" });
+  await dialog(page).locator('button[type="submit"]').click();
+  // The window with the password takes the place of the form.
   const shown = dialog(page).filter({ hasText: "The login is ready" });
   await expect(shown).toContainText("dina-login@example.com");
   const password = await shown.locator("dd.font-mono").innerText();

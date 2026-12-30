@@ -162,7 +162,7 @@ export default function Hr() {
     return (
         <Section
             module="hr"
-            tabs={[{ key: 'employees', label: ['Employees', 'الموظفون'], manager: true }, { key: 'attendance', label: ['Attendance', 'الحضور'], admin: true }, { key: 'payslips', label: ['Payslips', 'القسائم'], admin: true }, { key: 'leaves', label: ['Leaves', 'الإجازات'], manager: true }, { key: 'hiring', label: ['Hiring', 'التوظيف'], admin: true }, { key: 'papers', label: ['Papers', 'الوثائق'], admin: true }, { key: 'reviews', label: ['Reviews', 'التقييمات'], admin: true }, { key: 'access', label: ['Team access', 'حسابات الفريق'], admin: true }, { key: 'companies', label: ['Company leads', 'شركات مرشّحة'] }, { key: 'me', label: ['My file', 'ملفي'] }]}
+            tabs={[{ key: 'employees', label: ['Employees', 'الموظفون'], manager: true }, { key: 'attendance', label: ['Attendance', 'الحضور'], admin: true }, { key: 'payslips', label: ['Payslips', 'القسائم'], admin: true }, { key: 'leaves', label: ['Leaves', 'الإجازات'], manager: true }, { key: 'hiring', label: ['Hiring', 'التوظيف'], admin: true }, { key: 'papers', label: ['Papers', 'الوثائق'], admin: true }, { key: 'reviews', label: ['Reviews', 'التقييمات'], admin: true }, { key: 'access', label: ['Team access', 'حسابات الفريق'], admin: true }, { key: 'me', label: ['My file', 'ملفي'] }, { key: 'companies', label: ['Company leads', 'شركات مرشّحة'] }]}
         >
             {(tab) => (
                 <>
