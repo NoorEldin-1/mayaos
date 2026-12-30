@@ -2,8 +2,11 @@
 
 Base URL: `https://your-instance.example.com/api/v1`
 
-All endpoints require **Sanctum personal access token** authentication. Create one
-from Settings → API tokens, then send it as a bearer token:
+The newest reference, with the actions of every section, is at `/docs/api`, and as an
+OpenAPI document at `/api/v1/openapi.json`.
+
+All endpoints need an API token. An admin creates one from Settings → API tokens. It opens
+one workspace. Send it as a bearer token:
 
 ```
 Authorization: Bearer YOUR_TOKEN
@@ -17,8 +20,8 @@ Accept: application/json
 
 ## Rate limits
 
-- Default: **60 requests per minute** per token.
-- AI endpoints: **20 requests per minute** per token.
+- **120 requests per minute** for all tokens of a workspace together.
+- A token can have a lower limit of its own.
 
 Exceeding the limit returns `429 Too Many Requests` with a `Retry-After` header.
 
@@ -29,7 +32,9 @@ can call. Pick the narrowest set that fits.
 
 | Ability               | Grants access to                                        |
 |-----------------------|---------------------------------------------------------|
-| `*`                   | Everything (equivalent to a session cookie)             |
+| `*`                   | Everything its owner may do                             |
+| `read`                | The reading actions of `POST /{engine}/run`, `GET /engines`, `GET /usage` |
+| `write`               | All actions of `POST /{engine}/run`, `GET /engines`, `GET /usage` |
 | `posts:read`          | `GET /posts`, `GET /posts/{id}`                         |
 | `posts:write`         | `POST /posts`, `PUT /posts/{id}`, `DELETE /posts/{id}`  |
 | `integrations:read`   | `GET /integrations`, `GET /integrations/{id}`           |

@@ -41,6 +41,12 @@ const config: NextConfig = {
   redirects: async () => [
     { source: "/careers", destination: "/hiring", permanent: false },
     { source: "/changelog", destination: "/news", permanent: false },
+    { source: "/privacy", destination: "/privacy-policy", permanent: false },
+    { source: "/terms", destination: "/terms-of-service", permanent: false },
+    { source: "/signup", destination: "/register", permanent: false },
+    // We hold no SOC 2 report. This page says what we do instead.
+    { source: "/soc2", destination: "/security", permanent: false },
+    { source: "/docs/api-reference", destination: "/docs/api", permanent: false },
   ],
   headers: async () => [
     {

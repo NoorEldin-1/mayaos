@@ -1,9 +1,10 @@
 import { CanActivate, createParamDecorator, ExecutionContext, Injectable, SetMetadata } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { organizations, personal_access_tokens, sessions, users } from "@prisma/client";
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { safeEqual, sha256 } from "../common/crypto";
 import { aiScope } from "../common/ai-scope";
+import { Cache } from "../common/redis";
 import { Db } from "../common/db";
 import { abortIf, ApiError } from "../common/http";
 import { mailReady } from "../mail/mail.service";
@@ -11,6 +12,7 @@ import { closed } from "../licensing/closed";
 import { Licenses } from "../licensing/licenses.service";
 import { sectionOf } from "../licensing/sections";
 import { PlatformService } from "../platform/platform.service";
+import { API_PER_MINUTE } from "./abilities";
 import { CSRF_COOKIE, SessionService } from "./session.service";
 
 /** Agent, manager, admin and owner of a workspace. The stored names are older than the names on the screens. */
@@ -80,7 +82,7 @@ const NOT_AS_ANOTHER = /^\/api\/(billing|tokens)(\/|$)/;
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector, private readonly db: Db, private readonly sessions: SessionService, private readonly platform: PlatformService, private readonly licenses: Licenses) {}
+  constructor(private readonly reflector: Reflector, private readonly db: Db, private readonly sessions: SessionService, private readonly platform: PlatformService, private readonly licenses: Licenses, private readonly cache: Cache) {}
 
   async canActivate(c: ExecutionContext): Promise<boolean> {
     const req = c.switchToHttp().getRequest<Request>();
@@ -95,6 +97,7 @@ export class AuthGuard implements CanActivate {
     if (req.ctx.user) await this.organization(req);
     if (meta<boolean>("public")) return true;
     if (!req.ctx.user) throw new ApiError(401, "Unauthenticated.");
+    if (req.ctx.token) await this.byKey(req, c.switchToHttp().getResponse<Response>());
     if (req.ctx.seatPaused && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Your seat in this workspace is paused. Ask an admin to resume it.", { reason_code: "seat_paused" });
 
     if (mustVerify(req.ctx) && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Verify your new email address first.", { reason_code: "email_unverified" });
@@ -145,6 +148,19 @@ export class AuthGuard implements CanActivate {
     if (maintenance) throw new ApiError(503, maintenance_message || "The platform is being updated. You can look around, but nothing can be saved right now.");
   }
 
+  /** A key stops with the place of its owner in the workspace, and with the workspace. */
+  private async byKey(req: Request, res: Response): Promise<void> {
+    const { token, organization } = req.ctx;
+    if (token!.organization_id && !organization) throw new ApiError(403, "This key no longer opens a workspace.", { reason_code: "NO_TENANT_ACCESS" });
+    if (!req.path.startsWith("/api/v1/")) return;
+    if (organization?.suspended_at) throw new ApiError(403, "This workspace is suspended. Contact support.", { reason_code: "ACCOUNT_SUSPENDED" });
+    const mine = await this.cache.hit(`api-key:${token!.id}`, 60);
+    const all = await this.cache.hit(`api:${organization?.id ?? token!.user_id}`, 60);
+    if (all <= API_PER_MINUTE && mine <= (token!.rate_limit ?? API_PER_MINUTE)) return;
+    res.setHeader("Retry-After", "60");
+    throw new ApiError(429, "Too many requests. Please wait a minute.", { reason_code: "RATE_LIMITED" });
+  }
+
   private async byToken(req: Request, bearer: string): Promise<void> {
     const plain = bearer.includes("|") ? bearer.slice(bearer.indexOf("|") + 1) : bearer;
     const token = await this.db.personal_access_tokens.findUnique({ where: { token: sha256(plain) } });
@@ -170,9 +186,10 @@ export class AuthGuard implements CanActivate {
 
   /** Only workspaces the user belongs to can be selected; the old backend accepted any id here. */
   private async organization(req: Request): Promise<void> {
+    const bound = req.ctx.token?.organization_id;
     const asked = req.headers["x-organization-id"] ?? req.query.organization_id;
     const memberships = await this.db.user_organizations.findMany({
-      where: { user_id: req.ctx.user!.id, disabled: false, organization: { deleted_at: null } },
+      where: { user_id: req.ctx.user!.id, disabled: false, ...(bound ? { organization_id: bound } : {}), organization: { deleted_at: null } },
       include: { organization: true, seat: { select: { status: true } } },
       orderBy: { created_at: "asc" },
     });

@@ -164,15 +164,20 @@ model organization_invitations {
 model personal_access_tokens {
   id           Int       @id @default(autoincrement())
   user_id      String
+  /// The one workspace this key opens. Older keys have none and follow the header.
+  organization_id String?
   name         String
   token        String    @unique
   abilities    Json?
+  /// Most requests in a minute, below what the whole workspace may do.
+  rate_limit   Int?
   last_used_at DateTime?
   expires_at   DateTime?
   created_at   DateTime? @default(now())
   updated_at   DateTime? @updatedAt
 
   @@index([user_id])
+  @@index([organization_id])
 }
 
 model media {

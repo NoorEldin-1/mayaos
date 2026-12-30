@@ -4,6 +4,7 @@ import { compare, hash } from "bcryptjs";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { Ability, Org, ownAccount, User } from "../auth/context";
+import { ABILITIES } from "../auth/abilities";
 import { AuthService } from "../auth/auth.service";
 import { refuseLeaked, strongPassword } from "../auth/password";
 import { SessionService } from "../auth/session.service";
@@ -24,7 +25,7 @@ export class ProfileController {
     private readonly mail: MailService, private readonly events: Events, private readonly media: MediaService,
   ) {}
 
-  @Ability("posts:read", "integrations:read")
+  @Ability(...ABILITIES)
   @Get(["auth/me", "v1/me"])
   async me(@User() user: users, @Req() req: Request) {
     const row = await this.db.users.findUniqueOrThrow({
@@ -38,7 +39,8 @@ export class ProfileController {
       ...rest,
       workspace: organization ? { ...pick(organization, ["id", "name"]), plan: organization.subscription_tier, status: statusOf(organization), role } : null,
       ...(token ? { token: pick(token, ["name", "abilities"]) } : {}),
-      organizations: memberships.filter((m) => !m.disabled && !m.organization.deleted_at).map((m) => ({ ...m.organization, pivot: pick(m, ["role", "disabled"]) })),
+      // A key of one workspace says nothing about the others.
+      organizations: memberships.filter((m) => !m.disabled && !m.organization.deleted_at && (!token?.organization_id || m.organization_id === token.organization_id)).map((m) => ({ ...m.organization, pivot: pick(m, ["role", "disabled"]) })),
     };
   }
 

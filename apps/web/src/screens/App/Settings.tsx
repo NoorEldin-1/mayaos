@@ -30,10 +30,16 @@ interface ApiToken {
     last_used_at:   string | null;
     created_at:     string | null;
     token_preview:  string;
+    expires_at:     string | null;
+    expired:        boolean;
+    rate_limit:     number | null;
+    workspace:      string | null;
 }
 
 const ABILITY_OPTIONS: { value: string; label: string }[] = [
     { value: '*',                  label: 'tokens.ab.all' },
+    { value: 'read',               label: 'tokens.ab.read' },
+    { value: 'write',              label: 'tokens.ab.write' },
     { value: 'posts:read',         label: 'tokens.ab.postsRead' },
     { value: 'posts:write',        label: 'tokens.ab.postsWrite' },
     { value: 'integrations:read',  label: 'tokens.ab.intRead' },
@@ -61,6 +67,8 @@ export default function Settings() {
     const [tokens, setTokens]               = useState<ApiToken[]>([]);
     const [tokenName, setTokenName]         = useState('');
     const [tokenAbilities, setTokenAbilities] = useState<string[]>(['*']);
+    const [tokenDays, setTokenDays]         = useState('90');
+    const [tokenLimit, setTokenLimit]       = useState('');
     const [newTokenValue, setNewTokenValue] = useState<string | null>(null);
     const [creatingToken, setCreatingToken] = useState(false);
     const [tokenError, setTokenError]       = useState<string | null>(null);
@@ -74,7 +82,7 @@ export default function Settings() {
         setCreatingToken(true);
         setTokenError(null);
         try {
-            const res = await axios.post('/api/tokens', { name: tokenName.trim(), abilities: tokenAbilities });
+            const res = await axios.post('/api/tokens', { name: tokenName.trim(), abilities: tokenAbilities, expires_in_days: tokenDays ? Number(tokenDays) : null, rate_limit: tokenLimit ? Number(tokenLimit) : null });
             setNewTokenValue(res.data.token);
             setTokenName('');
             loadTokens();
@@ -209,7 +217,7 @@ export default function Settings() {
                 {tab === 'tokens' && (
                     <div className="flex flex-col gap-[16px] max-w-[900px]">
                         {/* Create form */}
-                        <div className="bg-card border border-carbon-200 rounded-2xl p-5 flex flex-col gap-4">
+                        {!admin ? <p className="rounded-2xl border border-carbon-200 bg-card p-5 text-[14px] text-carbon-500">{t('tokens.adminsOnly')}</p> : <div className="bg-card border border-carbon-200 rounded-2xl p-5 flex flex-col gap-4">
                             <div className="flex flex-col gap-[4px]">
                                 <h2 className="text-body font-bold text-carbon-900">{t('tokens.create.title')}</h2>
                                 <p className="text-[12px] text-carbon-500">
@@ -244,6 +252,19 @@ export default function Settings() {
                                         </label>
                                     ))}
                                 </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <label className="flex flex-col gap-[8px] text-[12px] font-medium text-carbon-700">
+                                    {t('tokens.expires')}
+                                    <select value={tokenDays} onChange={e => setTokenDays(e.target.value)} className="h-10 px-3 bg-card border border-carbon-200 rounded-lg text-[14px] font-normal outline-none transition focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5">
+                                        {['30', '90', '365', ''].map(d => <option key={d} value={d}>{t(`tokens.days.${d || 'never'}`)}</option>)}
+                                    </select>
+                                </label>
+                                <label className="flex flex-col gap-[8px] text-[12px] font-medium text-carbon-700">
+                                    {t('tokens.limit')}
+                                    <input type="number" min={1} max={120} value={tokenLimit} onChange={e => setTokenLimit(e.target.value)} placeholder="120" className="h-10 px-3 bg-card border border-carbon-200 rounded-lg text-[14px] font-normal outline-none transition focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5" />
+                                </label>
                             </div>
 
                             <div className="flex justify-end">
@@ -284,10 +305,10 @@ export default function Settings() {
                                     </div>
                                 </div>
                             )}
-                        </div>
+                        </div>}
 
                         {/* Existing tokens */}
-                        <div className="bg-card border border-carbon-200 rounded-2xl overflow-hidden">
+                        <div className="bg-card border border-carbon-200 rounded-2xl overflow-x-auto">
                             <div className="px-5 py-4 border-b border-carbon-100 flex items-center justify-between">
                                 <h3 className="flex items-center gap-2 text-[14px] font-bold text-carbon-900">{t('tokens.active')} <span className="rounded-full bg-carbon-100 px-2 py-0.5 font-mono text-[11px] font-medium text-carbon-500">{tokens.length}</span></h3>
                             </div>
@@ -298,12 +319,13 @@ export default function Settings() {
                                         <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('tokens.abilities')}</th>
                                         <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('tokens.lastUsed')}</th>
                                         <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('tokens.created')}</th>
+                                        <th className="px-4 text-start font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-carbon-500">{t('tokens.expires')}</th>
                                         <th className="px-4 text-end"></th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {tokens.length === 0 && (
-                                        <tr><td colSpan={5} className="px-[16px] py-[24px] text-center text-[14px] text-carbon-500">
+                                        <tr><td colSpan={6} className="px-[16px] py-[24px] text-center text-[14px] text-carbon-500">
                                             {t('tokens.empty')}
                                         </td></tr>
                                     )}
@@ -313,6 +335,7 @@ export default function Settings() {
                                                 <div className="flex flex-col">
                                                     <span className="font-medium text-carbon-900"><bdi>{tok.name}</bdi></span>
                                                     <span dir="ltr" className="text-start font-mono text-[11px] text-carbon-500">…{tok.token_preview}</span>
+                                                    {tok.workspace && <span className="text-[11px] text-carbon-500"><bdi>{tok.workspace}</bdi></span>}
                                                 </div>
                                             </td>
                                             <td className="px-[16px] py-[12px] text-[12px]">
@@ -327,6 +350,10 @@ export default function Settings() {
                                             </td>
                                             <td className="px-[16px] py-[12px] text-[12px] text-carbon-500">
                                                 {tok.created_at ? new Date(tok.created_at).toLocaleDateString() : '—'}
+                                            </td>
+                                            <td className="px-[16px] py-[12px] text-[12px] text-carbon-500">
+                                                {tok.expired ? <span className="font-medium text-error">{t('tokens.expired')}</span> : tok.expires_at ? new Date(tok.expires_at).toLocaleDateString() : t('tokens.never')}
+                                                {tok.rate_limit && <span className="block whitespace-nowrap">{t('tokens.perMinute').replace(':n', String(tok.rate_limit))}</span>}
                                             </td>
                                             <td className="px-[16px] py-[12px] text-end">
                                                 <button
@@ -351,7 +378,7 @@ export default function Settings() {
   -H "Authorization: Bearer YOUR_TOKEN" \\
   -H "Accept: application/json"`}</code></pre>
                             <p className="text-[12px] text-carbon-500">
-                                {t('tokens.ref')} <a dir="ltr" href="/api-reference.md" target="_blank" className="underline text-pulse-600 hover:opacity-80">/api-reference.md</a>
+                                {t('tokens.ref')} <a dir="ltr" href="/docs/api" target="_blank" className="underline text-pulse-600 hover:opacity-80">/docs/api</a>
                             </p>
                         </div>
                     </div>

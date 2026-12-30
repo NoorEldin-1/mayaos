@@ -1,5 +1,6 @@
 import { ActionRegistry } from "./actions/registry";
 import { RunController } from "./actions/run.controller";
+import { V1Controller } from "./actions/v1.controller";
 import { AgentCatalog } from "./agent/catalog.service";
 import { AgentMemory } from "./agent/memory.service";
 import { AgentSteps } from "./agent/steps.service";
@@ -171,7 +172,7 @@ import { WebsiteActions } from "./website/website.actions";
 import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
-  RunController, IntelController,
+  RunController, V1Controller, IntelController,
   RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, CalendarController, ProjectsController, LegalController, ContractsController, LegalLibraryController, SupportController, CallsController, VoiceWebhookController,
   WebsiteController, SitesController, HostingController, SiteVisitorsController, PublicController, EvaluationController, SharedLinksController, ReputationController, RimController, AutomationsController, AutomationWebhookController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
 ];

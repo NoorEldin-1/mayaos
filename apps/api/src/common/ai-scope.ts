@@ -48,7 +48,7 @@ const FEATURES: Record<string, string> = {
 /** "/api/legal/draft" belongs to "legal". */
 export function featureOf(path: string): string {
   const [, , first, second] = path.split("/");
-  // "/api/app/sales/run" is a request to Sales.
-  const part = (first === "app" ? second : first) ?? "other";
+  // "/api/app/sales/run" and "/api/v1/sales/run" are requests to Sales.
+  const part = (first === "app" || first === "v1" ? second : first) ?? "other";
   return FEATURES[part] ?? (part.includes("ads") ? "ads" : part);
 }

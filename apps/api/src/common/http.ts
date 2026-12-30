@@ -89,8 +89,11 @@ export class ErrorFilter implements ExceptionFilter {
     const res = host.switchToHttp().getResponse<Response>();
     if (res.headersSent) return;
     if (error instanceof HttpException) {
-      const body = error.getResponse();
-      res.status(error.getStatus()).json(typeof body === "string" ? { message: body } : body);
+      const said = error.getResponse();
+      const body = typeof said === "string" ? { message: said } : said;
+      // Programs read the same few words in every refusal of the public API.
+      const open = host.switchToHttp().getRequest<Request>().path.startsWith("/api/v1/");
+      res.status(error.getStatus()).json(open ? { status: "error", ...(error.getStatus() === 401 ? { reason_code: "UNAUTHENTICATED" } : {}), ...body } : body);
       return;
     }
     // Errors raised by Express itself (bad JSON, body too large) carry their own 4xx status.
