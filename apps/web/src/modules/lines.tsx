@@ -21,7 +21,7 @@ function Variation({ product, value, onChange }: { product: string; value: strin
 }
 
 /** Rows of an invoice (free text) or of a purchase (products by what they cost). */
-export function Lines({ value, onChange, cost }: { value: Row[] | ''; onChange: (rows: Row[]) => void; cost?: boolean }) {
+export function Lines({ value, onChange, cost, discount }: { value: Row[] | ''; onChange: (rows: Row[]) => void; cost?: boolean; /** Each line may cost less by an amount. */ discount?: boolean }) {
     const { tr } = useWords();
     const price = cost ? 'cost' : 'unit_price';
     const priceName = cost ? tr('Unit cost', 'تكلفة الوحدة') : tr('Unit price', 'سعر الوحدة');
@@ -40,6 +40,7 @@ export function Lines({ value, onChange, cost }: { value: Row[] | ''; onChange: 
                     </div>
                     <input required type="number" min={cost ? 1 : 0.01} step={cost ? 1 : 'any'} aria-label={tr('Quantity', 'الكمية')} placeholder={tr('Quantity', 'الكمية')} value={r.quantity} onChange={(e) => set(i, { quantity: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-16')} />
                     <input required type="number" min={0} step="any" aria-label={priceName} placeholder={priceName} value={r[price]} onChange={(e) => set(i, { [price]: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-20')} />
+                    {discount && <input type="number" min={0} step="any" aria-label={tr('Discount', 'خصم')} placeholder={tr('Discount', 'خصم')} value={r.discount ?? ''} onChange={(e) => set(i, { discount: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-16')} />}
                     <Button type="button" variant="ghost" className="px-2.5" disabled={rows.length === 1} aria-label={tr('Remove line', 'حذف البند')} onClick={() => onChange(rows.filter((_, n) => n !== i))}><Trash2 size={16} /></Button>
                 </div>
             ))}

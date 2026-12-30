@@ -23,7 +23,8 @@ export function Paper({ title, business, row, facts }: { title: string; business
                     <tbody>
                         {row.items.map((i: Row, n: number) => <tr key={n} className="border-b border-carbon-100 tabular-nums"><td dir="auto" className="py-2">{i.description}{i.discount > 0 && <span className="block text-xs text-carbon-500">{tr('Discount', 'خصم')} {cash(i.discount)}</span>}</td><td className="e px-2 py-2 text-end">{num(i.quantity, 2)}</td><td className="e whitespace-nowrap px-1.5 py-2 text-end sm:px-2">{cash(i.unit_price)}</td><td className="e whitespace-nowrap py-2 text-end">{cash(i.quantity * i.unit_price - (i.discount ?? 0))}</td></tr>)}
                         <tr className="tabular-nums"><td colSpan={3} className="e pt-4 text-end text-carbon-500">{tr('Subtotal', 'المجموع')}</td><td className="e whitespace-nowrap pt-4 text-end">{cash(row.subtotal)}</td></tr>
-                        <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Tax', 'الضريبة')} {num(row.tax_rate, 2)}%</td><td className="e whitespace-nowrap text-end">{cash(row.tax)}</td></tr>
+                        {row.discount > 0 && <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Discount', 'خصم')}</td><td className="e whitespace-nowrap text-end">{cash(-row.discount)}</td></tr>}
+                        <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{row.tax_inclusive ? tr('Tax inside the prices', 'ضريبة داخل الأسعار') : tr('Tax', 'الضريبة')} {num(row.tax_rate, 2)}%</td><td className="e whitespace-nowrap text-end">{cash(row.tax)}</td></tr>
                         <tr className="text-body font-bold tabular-nums"><td colSpan={3} className="e py-2 text-end">{tr('Total', 'الإجمالي')}</td><td className="e whitespace-nowrap py-2 text-end"><b>{cash(row.total)}</b></td></tr>
                         {row.paid_amount > 0 && row.paid_amount < row.total && (
                             <>
@@ -31,6 +32,7 @@ export function Paper({ title, business, row, facts }: { title: string; business
                                 <tr className="font-bold tabular-nums"><td colSpan={3} className="e py-1 text-end">{tr('Left to pay', 'المتبقي')}</td><td className="e whitespace-nowrap py-1 text-end">{cash(row.total - row.paid_amount)}</td></tr>
                             </>
                         )}
+                        {row.credited > 0 && <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Credit notes', 'الإشعارات الدائنة')}</td><td className="e whitespace-nowrap text-end">{cash(-row.credited)}</td></tr>}
                     </tbody>
                 </table>
             </div>

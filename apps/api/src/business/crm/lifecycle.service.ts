@@ -44,7 +44,9 @@ export class LifecycleService {
       await tx.$executeRaw`
         UPDATE crm_contacts SET total_spend = COALESCE((
           SELECT sum(p.amount) FROM finance_payments p LEFT JOIN finance_invoices i ON i.id = p.invoice_id LEFT JOIN orders o ON o.id = p.order_id AND p.invoice_id IS NULL
-          WHERE p.organization_id = ${organizationId} AND COALESCE(i.contact_id, o.contact_id) = ${contactId} AND p.currency = ${currency}), 0)
+          WHERE p.organization_id = ${organizationId} AND COALESCE(i.contact_id, o.contact_id) = ${contactId} AND p.currency = ${currency}), 0) - COALESCE((
+          SELECT sum(c.amount) FROM finance_credit_notes c JOIN finance_invoices i ON i.id = c.invoice_id WHERE c.organization_id = ${organizationId} AND i.contact_id = ${contactId} AND c.currency = ${currency}), 0),
+          avg_days_to_pay = (SELECT round(avg(GREATEST(0, i.paid_on - i.issued_on)), 2) FROM finance_invoices i WHERE i.organization_id = ${organizationId} AND i.contact_id = ${contactId} AND i.status = 'paid' AND i.paid_on IS NOT NULL)
         WHERE id = ${contactId} AND organization_id = ${organizationId}`;
     });
   }

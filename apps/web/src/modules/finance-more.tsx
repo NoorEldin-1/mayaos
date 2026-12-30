@@ -9,15 +9,17 @@ import Panel from '@components/UI/Panel';
 import { useOrganization } from '@hooks/useOrganization';
 import { cn } from '@/lib/utils';
 import { Badge, Bars, Columns, Field, inputClass, isoToday, Loading, Option, Picker, post, Records, Row, ShareLink, useApi, useDialogs, useRun, useWords } from './kit';
+import { regionField } from './finance-invoice';
+import { KeyFigures } from './finance-desk';
 import { Lines } from './lines';
 import { PrintButton } from './paper';
 
-const METHODS: readonly Option[] = [['cash', ['Cash', 'نقدي']], ['bank', ['Bank transfer', 'تحويل بنكي']], ['card', ['Card', 'بطاقة']], ['wallet', ['Mobile wallet', 'محفظة إلكترونية']], ['cheque', ['Cheque', 'شيك']], ['other', ['Other', 'أخرى']]];
+const METHODS: readonly Option[] = [['cash', ['Cash', 'نقدي']], ['bank', ['Bank transfer', 'تحويل بنكي']], ['card', ['Card', 'بطاقة']], ['wallet', ['Mobile wallet', 'محفظة إلكترونية']], ['cheque', ['Cheque', 'شيك']], ['online', ['Online', 'أونلاين']], ['other', ['Other', 'أخرى']]];
 const EVERY: readonly Option[] = [['month', ['Every month', 'كل شهر']], ['week', ['Every week', 'كل أسبوع']], ['quarter', ['Every 3 months', 'كل 3 أشهر']], ['year', ['Every year', 'كل سنة']]];
 const REPEATS: readonly Option[] = [['invoice', ['Invoice for a customer', 'فاتورة لعميل']], ['expense', ['Expense', 'مصروف']]];
 
 /** What was paid for one invoice, in one go or in parts. */
-export function Payments({ row, onChange }: { row: Row; onChange: (row: Row) => void }) {
+export function Payments({ row, plan, credit = 0, onChange }: { row: Row; plan?: Row | null; /** What the customer paid too much before. */ credit?: number; onChange: (row: Row) => void }) {
     const { tr, money, day, label } = useWords();
     const { data, error, reload } = useApi<Row>(`/api/finance/invoices/${row.id}/payments`);
     const { busy, run } = useRun();
@@ -26,17 +28,24 @@ export function Payments({ row, onChange }: { row: Row; onChange: (row: Row) => 
     const changed = (r?: Row) => { if (r) { onChange(r); reload(); } };
     const add = () =>
         dialogs.form(tr('Add a payment', 'إضافة دفعة'), {
-            initial: { amount: left, paid_on: isoToday() },
+            initial: { amount: left, payment_date: isoToday() },
             fields: [
                 { name: 'amount', label: ['Amount', 'المبلغ'], type: 'number', required: true, half: true, hint: [`Left to pay: ${left}`, `المتبقي: ${left}`] },
-                { name: 'paid_on', label: ['Date', 'التاريخ'], type: 'date', required: true, half: true },
-                { name: 'method', label: ['Paid by', 'طريقة الدفع'], type: 'select', options: METHODS, half: true },
-                { name: 'note', label: ['Note', 'ملاحظة'], half: true },
+                { name: 'payment_date', label: ['Date', 'التاريخ'], type: 'date', required: true, half: true },
+                { name: 'payment_method', label: ['Paid by', 'طريقة الدفع'], type: 'select', options: METHODS, half: true },
+                { name: 'notes', label: ['Note', 'ملاحظة'], half: true },
+                { name: 'reference', label: ['Reference', 'المرجع'], half: true },
+                { name: 'allow_overpayment', label: ['Keep what is too much as credit of the customer', 'احتفظ بالزيادة كرصيد للعميل'], type: 'switch', when: (v) => Number(v.amount) > left },
             ],
-            save: (body) => post(`/api/finance/invoices/${row.id}/payments`, body), onDone: changed,
+            save: async (body) => {
+                await post('/api/app/finance/run', { action: 'record_payment', input: { ...body, invoice_id: row.id, plan_id: plan?.id } });
+                return (await axios.get<Row>(`/api/records/invoices/${row.id}`)).data;
+            },
+            onDone: changed,
         });
     return (
         <Panel title={tr('Payments', 'الدفعات')} sub={row.paid_amount > 0 && left > 0 ? tr(`${money(left, row.currency)} left`, `متبقي ${money(left, row.currency)}`) : undefined} action={row.status === 'sent' && left > 0 && <Button size="sm" onClick={add}><Banknote size={15} />{tr('Add a payment', 'إضافة دفعة')}</Button>}>
+            {credit > 0 && <p className="mb-3 text-body-sm text-carbon-600">{tr('Credit of the customer from earlier payments:', 'رصيد للعميل من دفعات سابقة:')} <b className="tabular-nums">{money(credit, row.currency)}</b></p>}
             {!data ? <Loading error={error} reload={reload} /> : !data.payments.length ? <p className="text-body-sm text-carbon-500">{tr('Nothing was paid yet.', 'لم يُدفع شيء بعد.')}</p> : (
                 <ul className="divide-y divide-carbon-100 text-body-sm">
                     {data.payments.map((p: Row) => (
@@ -61,7 +70,7 @@ const REPEATING: Field[] = [
     { name: 'title', label: ['Title', 'العنوان'], required: true, hint: ['Written on every invoice or expense it makes.', 'يُكتب على كل فاتورة أو مصروف ينتج عنه.'] },
     { name: 'contact_id', label: ['Customer', 'العميل'], type: 'ref', from: 'contacts', half: true, when: isInvoice },
     { name: 'customer_name', label: ['Or write a name', 'أو اكتب الاسم'], half: true, when: isInvoice },
-    { name: 'items', label: ['Lines', 'البنود'], type: 'custom', render: (v, change) => <Lines value={v} onChange={change} />, when: isInvoice },
+    { name: 'items', label: ['Lines', 'البنود'], type: 'custom', render: (v, change) => <Lines discount value={v} onChange={change} />, when: isInvoice },
     { name: 'tax_rate', label: ['Tax %', 'الضريبة %'], type: 'number', when: isInvoice },
     { name: 'category', label: ['Category', 'التصنيف'], required: true, half: true, when: isExpense },
     { name: 'amount', label: ['Amount', 'المبلغ'], type: 'number', required: true, half: true, when: isExpense },
@@ -75,17 +84,19 @@ const REPEATING: Field[] = [
 
 export function Recurring({ settings }: { settings: Row | null }) {
     const { tr, money, day, label } = useWords();
-    if (!settings) return <Loading />;
+    const { data: places } = useApi<Row>('/api/records/tax_rates?all=1');
+    if (!settings || !places) return <Loading />;
+    const fields = REPEATING.flatMap((f) => (f.name === 'tax_rate' ? [...regionField(places.data).map((r) => ({ ...r, half: false, when: isInvoice })), { ...f, when: (v: Row) => isInvoice(v) && !v.region }] : [f]));
     return (
         <Records
-            resource="recurring" fields={REPEATING} add={['Add something that repeats', 'إضافة بند متكرر']} defaults={{ active: true, next_on: isoToday(), tax_rate: settings.tax_rate }}
+            resource="recurring" fields={fields} add={['Add something that repeats', 'إضافة بند متكرر']} defaults={{ active: true, next_on: isoToday(), tax_rate: settings.tax_rate }}
             empty={['Nothing repeats yet. Subscriptions, rent and monthly retainers are made by themselves on their day.', 'لا يوجد ما يتكرر بعد. الاشتراكات والإيجار والعقود الشهرية تُسجَّل تلقائيًا في يومها.']}
             columns={[
                 { key: 'title', label: ['Title', 'العنوان'] },
                 { key: 'kind', label: ['What repeats', 'ما الذي يتكرر'], render: (r) => label(REPEATS, r.kind) },
                 { key: 'every', label: ['Repeats', 'التكرار'], render: (r) => label(EVERY, r.every) },
                 { key: 'next_on', label: ['Next date', 'التاريخ القادم'], render: (r) => (r.active ? day(r.next_on) : '—') },
-                { key: 'active', label: ['Status', 'الحالة'], render: (r) => <Badge tone={r.active ? 'good' : 'neutral'}>{r.active ? tr('Working', 'يعمل') : tr('Stopped', 'متوقف')}</Badge> },
+                { key: 'active', label: ['Status', 'الحالة'], render: (r) => (r.last_error ? <span title={r.last_error}><Badge tone="bad">{tr('Could not be made', 'تعذر إنشاؤها')}</Badge></span> : <Badge tone={r.active ? 'good' : 'neutral'}>{r.active ? tr('Working', 'يعمل') : tr('Stopped', 'متوقف')}</Badge>) },
                 { key: 'amount', label: ['Amount', 'المبلغ'], end: true, render: (r) => money(r.amount, settings.currency) },
             ]}
         />
@@ -145,6 +156,7 @@ export function Reports() {
                     {data.debtors.length > 0 && <ul className="mt-5 divide-y divide-carbon-100 border-t border-carbon-100 text-body-sm">{data.debtors.map((d: Row) => <li key={d.name} className="flex items-start justify-between gap-3 py-2"><span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{d.name}{d.days > 0 && <span className="block text-xs text-error">{tr(`${d.days} days late`, `متأخر ${d.days} يومًا`)}</span>}</span><span className="shrink-0 font-medium tabular-nums">{cash(d.value)}</span></li>)}</ul>}
                 </Panel>
             </div>
+            <KeyFigures />
             <Statement />
         </div>
     );
@@ -165,7 +177,7 @@ function Statement() {
                     <p dir="auto" className="text-body-sm text-carbon-600">{org?.name} · {day(isoToday())}</p>
                     <table className="mt-4 w-full text-body-sm tabular-nums">
                         <thead><tr className="border-b border-carbon-200 text-xs text-carbon-500">{[tr('Date', 'التاريخ'), tr('What', 'البيان')].map((h) => <th key={h} scope="col" className="py-2 pe-3 text-start font-medium">{h}</th>)}{[tr('Billed', 'عليه'), tr('Paid', 'دفع'), tr('Balance', 'الرصيد')].map((h) => <th key={h} scope="col" className="e py-2 ps-3 text-end font-medium">{h}</th>)}</tr></thead>
-                        <tbody>{data.lines.map((l: Row, i: number) => <tr key={i} className="border-b border-carbon-100"><td className="whitespace-nowrap py-2 pe-3">{day(l.date)}</td><td className="py-2 pe-3">{l.kind === 'invoice' ? tr('Invoice', 'فاتورة') : tr('Payment for', 'دفعة للفاتورة')} #{l.number}</td><td className="e py-2 ps-3 text-end">{l.billed ? money(l.billed, data.currency) : ''}</td><td className="e py-2 ps-3 text-end">{l.paid ? money(l.paid, data.currency) : ''}</td><td className="e py-2 ps-3 text-end font-medium">{money(l.balance, data.currency)}</td></tr>)}</tbody>
+                        <tbody>{data.lines.map((l: Row, i: number) => <tr key={i} className="border-b border-carbon-100"><td className="whitespace-nowrap py-2 pe-3">{day(l.date)}</td><td className="py-2 pe-3">{l.kind === 'invoice' ? tr('Invoice', 'فاتورة') : l.kind === 'credit_note' ? tr('Credit note', 'إشعار دائن') : l.kind === 'refund' ? tr('Money returned, note', 'مبلغ مسترد، إشعار') : tr('Payment for', 'دفعة للفاتورة')} #{l.number}</td><td className="e py-2 ps-3 text-end">{l.billed ? money(l.billed, data.currency) : ''}</td><td className="e py-2 ps-3 text-end">{l.paid ? money(l.paid, data.currency) : ''}</td><td className="e py-2 ps-3 text-end font-medium">{money(l.balance, data.currency)}</td></tr>)}</tbody>
                     </table>
                 </div>
             ))}

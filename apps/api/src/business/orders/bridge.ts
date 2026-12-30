@@ -2,6 +2,7 @@ import type { finance_invoices, orders, Prisma } from "@prisma/client";
 import type { Db } from "../../common/db";
 import { cut } from "../../common/http";
 import type { Tx } from "../catalog/core";
+import { dropCase } from "../finance/cases";
 import { nextNumber } from "../resources";
 import { addDays, round2, todayAt } from "../support";
 import { type Doer, log } from "./present";
@@ -66,6 +67,16 @@ export async function followInvoice(tx: Tx, invoice: finance_invoices, who: Doer
   await log(tx, who, order.id, { entry_type: "payment", via: "system", note: `${order.payment_status} → ${status} · #${invoice.number}` });
 }
 
+/** All the money of the bill went back: so did that of the order. A part of it has no word on the order, which stays as it is. */
+export async function refundOrder(tx: Tx, invoice: finance_invoices, who: Doer): Promise<void> {
+  if (!invoice.order_id) return;
+  await tx.$queryRaw`SELECT id FROM orders WHERE id = ${invoice.order_id} FOR UPDATE`;
+  const order = await tx.orders.findFirst({ where: { id: invoice.order_id, organization_id: invoice.organization_id, invoice_id: invoice.id } });
+  if (!order || order.payment_status === "refunded") return;
+  await tx.orders.update({ where: { id: order.id }, data: { payment_status: "refunded", amount_paid: 0 } });
+  await log(tx, who, order.id, { entry_type: "payment", via: "system", note: `${order.payment_status} → refunded · #${invoice.number} credit note` });
+}
+
 /** The order hears that its bill was cancelled in Finance, and can be billed again. */
 export async function invoiceVoided(tx: Tx, invoice: Pick<finance_invoices, "id" | "number" | "order_id" | "organization_id">, who: Doer): Promise<void> {
   const order = invoice.order_id ? await tx.orders.findFirst({ where: { id: invoice.order_id, organization_id: invoice.organization_id, invoice_id: invoice.id } }) : null;
@@ -80,5 +91,6 @@ export async function voidWithOrder(tx: Tx, order: orders, mayVoidSent: boolean,
   if (!["draft", "sent"].includes(invoice.status) || Number(invoice.paid_amount) > 0) return said("kept — it holds a payment; refund it with a credit note in Finance");
   if (invoice.status === "sent" && !mayVoidSent) return said("kept — it was issued; cancel it in Finance");
   await tx.finance_invoices.update({ where: { id: invoice.id }, data: { status: VOID } });
+  await dropCase(tx, invoice.id);
   await said("cancelled with the order");
 }

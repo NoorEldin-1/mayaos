@@ -1,5 +1,5 @@
 // The same work in Arabic on a small phone: nothing may be cut off, hidden or left in English.
-import { button, dialog, expect, field, fill, go, PHONE, put, row, so, test, toast } from "./kit.mjs";
+import { api, button, day, dialog, expect, field, fill, go, PHONE, put, row, so, test, toast } from "./kit.mjs";
 
 // A failure here keeps every request and click, to tell a slow machine from a lost press.
 test.use({ trace: "retain-on-failure" });
@@ -146,6 +146,27 @@ test("the warehouse", async ({ open }) => {
   await send(page, { "كود الصنف": "GLASS-LONG-CODE-000123", "الكمية": "2" });
   await expect(row(page, "#1").first()).toContainText("مسودة");
   await fits(page, "warehouse-shipments");
+});
+
+test("the money", async ({ open }) => {
+  const page = await start(open);
+  await go(page, "/finance#invoices");
+  await button(page, "فاتورة جديدة").first().click();
+  await fits(page, "invoice-form");
+  await send(page, { "أو اكتب الاسم": "شركة المقاولات والتجهيزات العامة المحدودة", "الوصف": "توريد وتركيب", "سعر الوحدة": "1200", "التاريخ": day(-9), "الاستحقاق": day(-4) });
+  await button(row(page, "شركة المقاولات"), "تم الإرسال").click();
+  await expect(row(page, "شركة المقاولات")).toContainText("متأخرة");
+  await api(page, "POST", "/api/app/finance/run", { action: "mark_overdue", input: {} });
+  await go(page, "/finance#collections");
+  await fits(page, "collections");
+  await button(page, "شركة المقاولات والتجهيزات العامة المحدودة").click();
+  await expect(button(page, "تسجيل وعد")).toBeVisible();
+  await fits(page, "case");
+  for (const place of ["ledger", "reports", "assistant", "settings"]) {
+    await go(page, `/finance#${place}`);
+    await expect(page.getByRole("status", { name: "جارٍ التحميل" })).toHaveCount(0);
+    await fits(page, `finance-${place}`);
+  }
 });
 
 test("a press that the router never finishes still opens the page", async ({ open }) => {

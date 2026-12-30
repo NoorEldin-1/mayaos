@@ -849,6 +849,9 @@ model business_settings {
   digest_week String?
   report_every String?
   report_period String?
+  company_address String?
+  finance_auto_remind Boolean @default(false)
+  finance_auto_send Boolean @default(false)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -1624,6 +1627,17 @@ model finance_invoices {
   source_proposal_id String?
   order_id String?
   reference_number String?
+  discount Decimal @default(0) @db.Decimal(14, 2)
+  discount_type String?
+  discount_value Decimal @default(0) @db.Decimal(14, 2)
+  tax_inclusive Boolean @default(false)
+  region String?
+  payment_terms String?
+  sent_at DateTime?
+  send_failed_at DateTime?
+  overdue_at DateTime?
+  overpaid Decimal @default(0) @db.Decimal(14, 2)
+  credited Decimal @default(0) @db.Decimal(14, 2)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -1643,6 +1657,9 @@ model finance_expenses {
   amount Decimal @db.Decimal(14, 2)
   notes String?
   reference String?
+  payment_method String?
+  attachment_url String?
+  recurring Boolean @default(false)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -1968,6 +1985,7 @@ model finance_payments {
   method String @default("cash")
   note String?
   bank_id String?
+  reference String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -1995,6 +2013,8 @@ model finance_recurring {
   send Boolean @default(false)
   active Boolean @default(true)
   last_on DateTime? @db.Date
+  region String?
+  last_error String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -2897,4 +2917,198 @@ model sales_sends {
   created_at DateTime @default(now())
 
   @@unique([organization_id, client_message_id])
+}
+
+model finance_credit_notes {
+  id String @id @default(uuid())
+  organization_id String
+  invoice_id String
+  contact_id String?
+  order_id String?
+  number Int
+  amount Decimal @db.Decimal(14, 2)
+  currency String
+  reason String?
+  refund_method String @default("none")
+  notes String?
+  issued_on DateTime @db.Date
+  created_by String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, number])
+  @@index([invoice_id])
+  @@index([organization_id, issued_on])
+}
+
+model finance_plans {
+  id String @id @default(uuid())
+  organization_id String
+  invoice_id String
+  total Decimal @db.Decimal(14, 2)
+  status String @default("active")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([invoice_id, status])
+  @@index([organization_id])
+}
+
+model finance_installments {
+  id String @id @default(uuid())
+  organization_id String
+  plan_id String
+  invoice_id String
+  position Int
+  amount Decimal @db.Decimal(14, 2)
+  due_on DateTime @db.Date
+  status String @default("pending")
+  payment_id String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([plan_id, position])
+  @@index([payment_id])
+  @@index([organization_id])
+}
+
+model finance_tax_rates {
+  id String @id @default(uuid())
+  organization_id String
+  region String
+  rate Decimal @default(0) @db.Decimal(6, 3)
+  label String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, region])
+}
+
+model finance_reconcile_log {
+  id String @id @default(uuid())
+  organization_id String
+  amount Decimal @db.Decimal(14, 2)
+  reference String?
+  gateway String @default("other")
+  matched Boolean @default(false)
+  invoice_id String?
+  payment_id String?
+  confidence Decimal @default(0) @db.Decimal(5, 4)
+  outcome String
+  created_at DateTime @default(now())
+
+  @@index([organization_id, created_at])
+}
+
+model collection_cases {
+  id String @id @default(uuid())
+  organization_id String
+  contact_id String?
+  invoice_id String
+  case_status String @default("pending")
+  outstanding_amount Decimal @default(0) @db.Decimal(14, 2)
+  days_overdue Int @default(0)
+  assigned_to String?
+  risk_score Int?
+  risk_level String?
+  risk_factors Json?
+  ai_analysis String?
+  predicted_days_to_pay Int?
+  risk_scored_at DateTime?
+  promise_on DateTime? @db.Date
+  promise_amount Decimal? @db.Decimal(14, 2)
+  promise_status String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([invoice_id])
+  @@index([organization_id, case_status])
+  @@index([contact_id])
+}
+
+model collection_logs {
+  id String @id @default(uuid())
+  organization_id String
+  case_id String?
+  invoice_id String?
+  user_id String?
+  action String
+  idempotency_key String?
+  tone String?
+  message_preview String?
+  selected_channel String?
+  risk_score Int?
+  risk_level String?
+  created_at DateTime @default(now())
+
+  @@index([case_id, action])
+  @@index([invoice_id, action, created_at])
+  @@index([organization_id, created_at])
+}
+
+model collection_promises {
+  id String @id @default(uuid())
+  organization_id String
+  case_id String
+  promise_on DateTime @db.Date
+  promise_amount Decimal @db.Decimal(14, 2)
+  status String @default("open")
+  notes String?
+  created_by String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([case_id, status])
+  @@index([organization_id])
+}
+
+model collection_settlements {
+  id String @id @default(uuid())
+  organization_id String
+  case_id String
+  offer_amount Decimal @db.Decimal(14, 2)
+  discount_pct Decimal @default(0) @db.Decimal(6, 3)
+  rationale String?
+  expires_at DateTime?
+  requires_approval Boolean @default(false)
+  status String @default("active")
+  created_by String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([case_id, status])
+  @@index([organization_id])
+}
+
+model operations_intake {
+  id String @id @default(uuid())
+  organization_id String
+  conversation_id String?
+  message_id String?
+  intake_status String @default("pending_approval")
+  ai_suggested_actions Json?
+  executed_actions Json?
+  chunk_key String?
+  criticality_score Decimal? @db.Decimal(5, 4)
+  confidence_score Decimal? @db.Decimal(5, 4)
+  tag String?
+  tag_source String?
+  pending_reason String?
+  channel String?
+  source_type String?
+  correlation_id String?
+  subject String?
+  link String?
+  decided_by String?
+  decided_at DateTime?
+  decision_note String?
+  retry_count Int @default(0)
+  dry_run Boolean @default(false)
+  undo_window_expires_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, chunk_key])
+  @@index([organization_id, intake_status, created_at])
+  @@index([conversation_id])
 }

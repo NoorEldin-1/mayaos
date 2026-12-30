@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Req } from "@nestjs/common";
-import type { Request } from "express";
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, Res } from "@nestjs/common";
+import type { Request, Response } from "express";
 import { z } from "zod";
 import { Public } from "../auth/context";
 import { Db } from "../common/db";
@@ -7,6 +7,9 @@ import { ApiError, found, literal, parse, pick } from "../common/http";
 import { Cache } from "../common/redis";
 import { ContractsService, markOf } from "./contracts.service";
 import { Events } from "./events";
+import { goodLink } from "./finance/delivery.service";
+import { InvoicePaper } from "./finance/paper.service";
+import { sendPdf } from "./finance.controller";
 import { QuotesService } from "./quotes.service";
 import { limitVisitor } from "./support";
 
@@ -16,7 +19,7 @@ const PAPER = ["number", "customer_name", "items", "subtotal", "tax_rate", "tax"
 @Public()
 @Controller("api/public")
 export class SharedLinksController {
-  constructor(private readonly db: Db, private readonly cache: Cache, private readonly quotes: QuotesService, private readonly contracts: ContractsService, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly cache: Cache, private readonly quotes: QuotesService, private readonly contracts: ContractsService, private readonly events: Events, private readonly paper: InvoicePaper) {}
 
   @Get("quote/:slug")
   async quote(@Param("slug") slug: string, @Req() req: Request) {
@@ -47,7 +50,16 @@ export class SharedLinksController {
   @Get("invoice/:slug")
   async invoice(@Param("slug") slug: string) {
     const invoice = found(await this.db.finance_invoices.findFirst({ where: { slug, status: { in: ["sent", "paid"] } } }));
-    return { ...pick(invoice, [...PAPER, "issued_on", "due_on", "paid_amount"]), business: await this.nameOf(invoice.organization_id) };
+    return { ...pick(invoice, [...PAPER, "issued_on", "due_on", "paid_amount", "discount", "tax_inclusive", "reference_number", "payment_terms", "credited"]), business: await this.nameOf(invoice.organization_id) };
+  }
+
+  /** By the address in a message, which ends after a while, or by the shared page, which does not. */
+  @Get("invoice/:key/pdf")
+  async pdf(@Param("key") key: string, @Query() query: Record<string, unknown>, @Req() req: Request, @Res() res: Response) {
+    await limitVisitor(this.cache, req, "invoice-pdf", 60);
+    const signed = goodLink(key, query.until, query.mark);
+    const invoice = found(await this.db.finance_invoices.findFirst({ where: signed ? { id: key, status: { not: "void" } } : { slug: key, status: { in: ["sent", "paid"] } } }));
+    sendPdf(res, invoice.number, await this.paper.render(invoice, query.lang === "ar" || query.lang === "en" ? query.lang : null));
   }
 
   @Get("contract/:slug")

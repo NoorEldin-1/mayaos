@@ -9,7 +9,8 @@ export const MEASURES = {
   income: async (db, organization_id, gte, lt) => {
     const { currency } = await settingsOf(db, organization_id);
     const { _sum } = await db.finance_payments.aggregate({ where: { organization_id, currency, paid_on: { gte, lt } }, _sum: { amount: true } });
-    return round2(Number(_sum.amount ?? 0));
+    const back = await db.finance_credit_notes.aggregate({ where: { organization_id, currency, issued_on: { gte, lt } }, _sum: { amount: true } });
+    return round2(Number(_sum.amount ?? 0) - Number(back._sum.amount ?? 0));
   },
   won_value: async (db, organization_id, gte, lt) => {
     const { _sum } = await db.crm_deals.aggregate({ where: { organization_id, ...PIPELINE, stage: "won", closed_at: { gte, lt } }, _sum: { value: true } });

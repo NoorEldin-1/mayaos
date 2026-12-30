@@ -1,6 +1,7 @@
 'use client';
 
 /** Papers a customer opens by a link: a quote to answer, an invoice to pay. */
+import { Download } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
 import { Badge, Form, Loading, post, Row, useApi, useWords } from './kit';
@@ -36,12 +37,12 @@ export function QuotePage({ slug }: { slug: string }) {
 }
 
 export function InvoicePage({ slug }: { slug: string }) {
-    const { tr, day } = useWords();
+    const { tr, day, lang } = useWords();
     const { data, error } = useApi<Row>(`/api/public/invoice/${encodeURIComponent(slug)}`);
     if (!data) return error ? <Missing error={error} /> : <Frame title="MayaOS"><Loading /></Frame>;
     return (
         <Frame title={data.business} wide>
-            <div className="mb-5 flex items-center justify-between gap-3">{data.status === 'paid' ? <Badge tone="good">{tr('Paid', 'مدفوعة')}</Badge> : <Badge tone="info">{tr('Waiting to be paid', 'بانتظار السداد')}</Badge>}<PrintButton id="invoice" title={`${tr('Invoice', 'فاتورة')} ${data.number}`} /></div>
+            <div className="mb-5 flex items-center justify-between gap-3">{data.status === 'paid' ? <Badge tone="good">{tr('Paid', 'مدفوعة')}</Badge> : <Badge tone="info">{tr('Waiting to be paid', 'بانتظار السداد')}</Badge>}<div className="flex flex-wrap justify-end gap-2"><a href={`/api/public/invoice/${encodeURIComponent(slug)}/pdf?lang=${lang}`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-2 rounded-lg border border-carbon-200 bg-card px-3 text-xs font-semibold text-carbon-800 hover:bg-carbon-50"><Download size={15} />{tr('Download PDF', 'تنزيل PDF')}</a><PrintButton id="invoice" title={`${tr('Invoice', 'فاتورة')} ${data.number}`} /></div></div>
             <div className="rounded-2xl border border-carbon-200 p-5 sm:p-8">
                 <Paper title={tr('Invoice', 'فاتورة')} business={data.business} row={data} facts={[[tr('Customer', 'العميل'), data.customer_name], [tr('Date', 'التاريخ'), day(data.issued_on)], [tr('Due', 'الاستحقاق'), day(data.due_on)]]} />
             </div>

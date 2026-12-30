@@ -6,6 +6,7 @@ import { Events } from "./events";
 import { MonitorService } from "./monitor.service";
 import { OperationsService } from "./operations.service";
 import { ReportsService } from "../marketing/reports.service";
+import { OverdueService } from "./finance/overdue.service";
 import { addDays, isoDay, today } from "./support";
 
 /** Hourly: tells people about what is due. Each thing is told once. */
@@ -13,12 +14,12 @@ import { addDays, isoDay, today } from "./support";
 export class RemindersService {
   private readonly log = new Logger("reminders");
 
-  constructor(private readonly db: Db, private readonly events: Events, private readonly calls: CallsService, private readonly billing: BillingService, private readonly monitor: MonitorService, private readonly operations: OperationsService, private readonly reports: ReportsService) {}
+  constructor(private readonly db: Db, private readonly events: Events, private readonly calls: CallsService, private readonly billing: BillingService, private readonly monitor: MonitorService, private readonly operations: OperationsService, private readonly reports: ReportsService, private readonly overdue: OverdueService) {}
 
   async run(): Promise<void> {
     // One part that fails must not hide the others.
     for (const [name, work] of Object.entries({
-      tasks: () => this.tasks(), recurring: () => this.billing.runRecurring(), invoices: () => this.invoices(), budgets: () => this.billing.alertBudgets(), contracts: () => this.contracts(), obligations: () => this.obligations(), papers: () => this.papers(), projects: () => this.projects(), calls: () => this.calls.closeStale(), appointments: () => this.appointments(), sites: () => this.monitor.run(), digest: () => this.operations.digest(), reports: () => this.reports.runScheduled(),
+      tasks: () => this.tasks(), recurring: () => this.billing.runRecurring(), invoices: () => this.overdue.run(), budgets: () => this.billing.alertBudgets(), contracts: () => this.contracts(), obligations: () => this.obligations(), papers: () => this.papers(), projects: () => this.projects(), calls: () => this.calls.closeStale(), appointments: () => this.appointments(), sites: () => this.monitor.run(), digest: () => this.operations.digest(), reports: () => this.reports.runScheduled(),
     })) {
       await work().catch((e: Error) => this.log.error(`${name}: ${e.message}`));
     }
@@ -39,15 +40,6 @@ export class RemindersService {
     for (const a of rows) {
       await this.db.appointments.update({ where: { id: a.id }, data: { reminded_at: new Date() } });
       await this.events.tellAdmins(a.organization_id, "appointment_soon", `Soon: an appointment with ${a.name}`, "/call-center#appointments");
-    }
-  }
-
-  private async invoices(): Promise<void> {
-    const rows = await this.db.finance_invoices.findMany({ where: { status: "sent", reminded_at: null, due_on: { lt: today() } }, take: 500 });
-    for (const i of rows) {
-      await this.db.finance_invoices.update({ where: { id: i.id }, data: { reminded_at: new Date() } });
-      await this.events.tellAdmins(i.organization_id, "invoice_overdue", `Invoice #${i.number} (${i.customer_name}) is overdue`, "/finance");
-      await this.events.emit(i.organization_id, "invoice.overdue", { invoice_id: i.id, contact_id: i.contact_id, name: i.customer_name, title: `#${i.number}`, amount: Number(i.total) });
     }
   }
 

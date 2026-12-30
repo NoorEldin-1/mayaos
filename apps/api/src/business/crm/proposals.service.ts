@@ -7,7 +7,7 @@ import { cut } from "../../common/http";
 import { ChannelSender, type Outcome } from "../../messaging/sender.service";
 import { refuse } from "../actions/registry";
 import { BillingService } from "../billing.service";
-import { RESOURCES } from "../resources";
+import { RESOURCES, withinCredit } from "../resources";
 import { type Actor, MAX_MONEY } from "../support";
 import { eventsOf } from "./deal-rules";
 import { LeadsService } from "./leads.service";
@@ -147,6 +147,7 @@ export class ProposalsService {
       const customer = contactId ? await tx.crm_contacts.findFirst({ where: { ...own, id: contactId } }) : null;
       if (input.customer_id && !customer) throw refuse("NOT_FOUND", "Customer not found.");
       const invoice = await this.billing.createInvoice(tx, organizationId, { contact_id: customer?.id, customer_name: customer ? undefined : (proposal.customer_name ?? proposal.title), items: lines, notes: cut(`Proposal v${proposal.version}: ${proposal.title}`, 5000) }, { deal_id: deal?.id, source_proposal_id: id });
+      if (customer && !input.force_new) await withinCredit(tx, organizationId, customer.id, Number(invoice.total), invoice.currency);
       await tx.sales_proposals.update({ where: { id }, data: { invoice_id: invoice.id } });
       if (deal) await tx.crm_deals.update({ where: { id: deal.id }, data: { payment_status: "invoiced", events: [...eventsOf(deal), { at: new Date().toISOString(), actor: input.userId, action: "convert_proposal_to_invoice", proposal_id: id, invoice_id: invoice.id }] } });
       return { id: invoice.id, invoice_id: invoice.id, ...done, items_count: lines.length, idempotent: false };

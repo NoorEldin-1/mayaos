@@ -24,6 +24,15 @@ import { Events } from "./events";
 import { FulfilmentService } from "./orders/fulfilment.service";
 import { OrderActions } from "./orders/order.actions";
 import { OrdersService } from "./orders/orders.service";
+import { CollectionsActions } from "./finance/collections.actions";
+import { CollectionsController } from "./finance/collections.controller";
+import { CollectionsService } from "./finance/collections.service";
+import { InvoiceDelivery } from "./finance/delivery.service";
+import { FinanceActions } from "./finance/finance.actions";
+import { FinanceAi } from "./finance/finance-ai.service";
+import { FinanceService } from "./finance/finance.service";
+import { OverdueService } from "./finance/overdue.service";
+import { InvoicePaper } from "./finance/paper.service";
 import { FinanceController } from "./finance.controller";
 import { HrController } from "./hr.controller";
 import { PeopleService } from "./hr-more.service";
@@ -65,12 +74,13 @@ import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
   RunController,
-  RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
+  RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
   WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController, KnowledgeController, OnboardingController,
 ];
 export const businessProviders = [
   ActionRegistry,
   PartyService, LifecycleService, CustomersService, CustomerActions, OrderDealService, LeadsService, SalesAiService, ProposalsService, SalesActions, CatalogActions, OrdersService, FulfilmentService, OrderActions,
+  InvoiceDelivery, InvoicePaper, OverdueService, FinanceService, FinanceAi, FinanceActions, CollectionsService, CollectionsActions,
   WarehouseAutopilot, PurchasingService, ShipmentsService, WarehouseAi, WarehouseActions,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

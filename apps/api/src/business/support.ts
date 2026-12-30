@@ -27,7 +27,7 @@ export const Me = createParamDecorator((_: unknown, c: ExecutionContext): Actor 
 
 export { hasRole } from "../auth/context";
 
-export const round2 = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
+export { round2 } from "../shared/totals";
 export const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
 export const monthOf = (date: Date): string => date.toISOString().slice(0, 7);
 /** The calendar day in the workspace's own time zone, kept as midnight UTC like every other day here. */

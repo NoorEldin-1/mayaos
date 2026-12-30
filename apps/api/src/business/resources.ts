@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Role } from "../auth/context";
 import { randomString } from "../common/crypto";
 import { ApiError, found, invalid, literal } from "../common/http";
+import { costOf } from "../shared/totals";
 import { refuse } from "./actions/registry";
 import { bookedEvent, claim } from "./appointments.service";
 import { PIPELINE, STAGES, stageChange, tellDeal } from "./crm/deal-rules";
@@ -25,6 +26,8 @@ const id = z.string().max(64);
 const url = z.url("The link is not valid.").max(2048).startsWith("http", "The link is not valid.").nullish();
 const star = z.coerce.number().int().min(1).max(5);
 const lines = z.array(z.object({ description: text(500), quantity: z.coerce.number().positive().max(1e6), unit_price: amount })).min(1, "Add at least one line.").max(100);
+/** A bill knows more than an offer: every line may have its own discount. */
+const billLines = z.array(z.object({ description: text(500), quantity: z.coerce.number().positive().max(1e6), unit_price: amount, discount: amount.nullish() })).min(1, "Add at least one line.").max(100);
 const orderLines = z.array(z.object({ product_id: id, variant_id: id.nullish(), quantity: z.coerce.number().int().positive().max(1e6), price: amount.nullish() })).min(1, "Add at least one product.").max(100);
 
 type Tx = Prisma.TransactionClient;
@@ -77,16 +80,15 @@ export async function unlink(tx: Tx, links: NonNullable<Resource["links"]>, orga
 }
 
 /** Numbers without gaps or repeats, one series per workspace and table. */
-export async function nextNumber(tx: Tx, model: "finance_invoices" | "support_tickets" | "sales_quotes" | "purchase_orders" | "shipments", organizationId: string): Promise<number> {
+export async function nextNumber(tx: Tx, model: "finance_invoices" | "finance_credit_notes" | "support_tickets" | "sales_quotes" | "purchase_orders" | "shipments", organizationId: string): Promise<number> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${model}:${organizationId}`}))`;
   const last = await (tx[model] as typeof tx.finance_invoices).aggregate({ where: { organization_id: organizationId }, _max: { number: true } });
   return (last._max.number ?? 0) + 1;
 }
 
 export function invoiceTotals(items: { quantity: number; unit_price: number }[], taxRate: number) {
-  const subtotal = round2(items.reduce((sum, i) => sum + round2(i.quantity * i.unit_price), 0));
-  const tax = round2((subtotal * taxRate) / 100);
-  return { subtotal, tax, total: affordable(round2(subtotal + tax)) };
+  const { subtotal, tax, total } = costOf(items, { tax_rate: taxRate });
+  return { subtotal, tax, total: affordable(total) };
 }
 
 export function affordable(total: number): number {
@@ -106,14 +108,35 @@ async function nameCustomer(tx: Tx, next: Row, old: Row | null, me: Actor): Prom
   next.customer_name = contact.company || contact.name;
 }
 
+/** The tax of a place. One nobody wrote down has none. */
+export async function regionRate(tx: Pick<Tx, "finance_tax_rates">, organization_id: string, region: string): Promise<number> {
+  return Number((await tx.finance_tax_rates.findFirst({ where: { organization_id, region } }))?.rate ?? 0);
+}
+
+/** What a customer still owes beside this bill, against the most they may owe. No limit means nobody set one. */
+export async function creditOf(tx: Pick<Tx, "crm_contacts" | "finance_invoices">, organization_id: string, contact_id: string, bill: number, currency: string) {
+  const contact = await tx.crm_contacts.findFirst({ where: { id: contact_id, organization_id }, select: { credit_limit: true } });
+  const { _sum } = await tx.finance_invoices.aggregate({ where: { organization_id, contact_id, status: "sent", currency }, _sum: { total: true, paid_amount: true } });
+  const outstanding = round2(Number(_sum.total ?? 0) - Number(_sum.paid_amount ?? 0));
+  const limit = Number(contact?.credit_limit ?? 0);
+  return { allowed: limit <= 0 || round2(outstanding + bill) <= limit, outstanding, limit, over_by: limit <= 0 ? 0 : round2(Math.max(0, outstanding + bill - limit)) };
+}
+
+export async function withinCredit(tx: Pick<Tx, "crm_contacts" | "finance_invoices">, organization_id: string, contact_id: string, bill: number, currency: string) {
+  const check = await creditOf(tx, organization_id, contact_id, bill, currency);
+  if (!check.allowed) throw refuse("credit_limit_exceeded", `This customer would owe ${check.over_by} more than their credit limit.`, { credit_check: check });
+  return check;
+}
+
 /** The bill of an order says what the order says. Its dates and its notes are its own. */
 function backedChange(data: Row, old: Row): Row {
   const same = (a: Row[], b: Row[]) => a.length === b.length && a.every((x, i) => x.description === b[i].description && x.quantity === b[i].quantity && x.unit_price === b[i].unit_price);
   if ((data.items && !same(data.items, old.items)) || (data.tax_rate !== undefined && data.tax_rate !== Number(old.tax_rate))) throw refuse("order_backed_invoice", `This invoice belongs to the order ${old.reference_number}. Void it and change the order instead.`, { orderNumber: old.reference_number });
+  if (["discount_type", "discount_value", "tax_inclusive", "currency", "region"].some((k) => data[k] !== undefined && String(data[k] ?? "") !== String(old[k] ?? "") && !(data[k] === null && !Number(old[k])))) throw refuse("order_backed_invoice", `This invoice belongs to the order ${old.reference_number}. Void it and change the order instead.`, { orderNumber: old.reference_number });
   const issued_on = data.issued_on ?? old.issued_on;
   const due_on = data.due_on ?? old.due_on;
   if (due_on < issued_on) throw invalid({ due_on: "The due date is before the invoice date." });
-  return { issued_on, due_on, ...(data.notes === undefined ? {} : { notes: data.notes }) };
+  return { issued_on, due_on, ...(data.notes === undefined ? {} : { notes: data.notes }), ...(data.payment_terms === undefined ? {} : { payment_terms: data.payment_terms }) };
 }
 
 /** The next date of something that repeats. The 31st becomes the last day of a shorter month, then the 31st again. */
@@ -168,7 +191,7 @@ export const RESOURCES: Record<string, Resource> = {
     private: ["total_spend", "credit_limit", "credit_balance", "avg_days_to_pay", "collections_risk_score"],
     schema: z.object({ name: text(), company: maybe(), email, phone: maybe(50), status: z.enum(["lead", "customer", "inactive"]).optional(), source: z.string().max(50).optional(), notes: maybe(5000), follow_up_on: day.nullish(), campaign_id: id.nullish(), preferred_channel: maybe(50), timezone: maybe(64) }),
     links: [
-      ["crm_deals", "contact_id", "clear"], ["crm_activities", "contact_id", "delete"], ["orders", "contact_id", "clear"], ["shipments", "contact_id", "clear"], ["finance_invoices", "contact_id", "clear"], ["support_tickets", "contact_id", "clear"], ["calls", "contact_id", "clear"],
+      ["crm_deals", "contact_id", "clear"], ["crm_activities", "contact_id", "delete"], ["orders", "contact_id", "clear"], ["shipments", "contact_id", "clear"], ["finance_invoices", "contact_id", "clear"], ["finance_credit_notes", "contact_id", "clear"], ["collection_cases", "contact_id", "clear"], ["support_tickets", "contact_id", "clear"], ["calls", "contact_id", "clear"],
       ["sales_quotes", "contact_id", "clear"], ["finance_recurring", "contact_id", "clear"], ["time_projects", "contact_id", "clear"], ["appointments", "contact_id", "clear"], ["email_sends", "contact_id", "clear"],
       ["crm_deals", "source_lead_id", "clear"], ["crm_outreach", "contact_id", "delete"], ["crm_lead_scores", "contact_id", "delete"], ["sales_proposals", "contact_id", "clear"], ["sales_sends", "contact_id", "clear"],
     ],
@@ -363,19 +386,32 @@ export const RESOURCES: Record<string, Resource> = {
   },
   invoices: {
     model: "finance_invoices", label: "number", search: ["customer_name", "notes"], filters: ["status", "contact_id"], read: "ADMIN", write: "ADMIN", refs: { contact_id: "crm_contacts" },
-    schema: z.object({ contact_id: id.nullish(), customer_name: maybe(), items: lines, tax_rate: z.coerce.number().min(0).max(100).optional(), issued_on: day.optional(), due_on: day.optional(), notes: maybe(5000) }),
-    before: async (tx, data, old, me) => {
+    schema: z.object({
+      contact_id: id.nullish(), customer_name: maybe(), items: billLines, tax_rate: z.coerce.number().min(0).max(100).nullish(), region: maybe(60), tax_inclusive: z.boolean().nullish(), discount_type: z.enum(["flat", "percent"]).nullish(), discount_value: amount.nullish(),
+      currency: z.string().regex(/^[A-Z]{3}$/, "Use a three-letter currency code, for example USD.").nullish(), reference_number: maybe(100), payment_terms: maybe(100), issued_on: day.optional(), due_on: day.optional(), notes: maybe(5000), skip_credit_check: z.boolean().nullish(),
+    }),
+    before: async (tx, { skip_credit_check, ...data }, old, me) => {
       if (old && old.status !== "draft") throw new ApiError(422, "Only a draft invoice can be changed.");
       if (old?.order_id) return backedChange(data, old);
       const settings = await settingsOf(tx as never, me.org.id);
       const next = { ...data };
       await nameCustomer(tx, next, old, me);
-      next.tax_rate = data.tax_rate ?? Number(old?.tax_rate ?? settings.tax_rate);
-      Object.assign(next, invoiceTotals(data.items ?? old!.items, next.tax_rate));
+      // A rate written by hand takes the place of the one of a region.
+      next.region = data.region !== undefined ? data.region : data.tax_rate == null ? old?.region ?? null : null;
+      next.tax_rate = next.region ? await regionRate(tx, me.org.id, next.region) : data.tax_rate ?? Number(old?.tax_rate ?? settings.tax_rate);
+      next.tax_inclusive = data.tax_inclusive ?? old?.tax_inclusive ?? false;
+      next.discount_type = data.discount_type === undefined ? old?.discount_type ?? null : data.discount_type;
+      next.discount_value = data.discount_value === undefined ? (data.discount_type === null ? 0 : Number(old?.discount_value ?? 0)) : data.discount_value ?? 0;
+      if (next.discount_type === "percent" && next.discount_value > 100) throw invalid({ discount_value: "A discount is 100 percent at most." });
+      const { subtotal, discount, tax, total } = costOf(data.items ?? old!.items, next);
+      Object.assign(next, { subtotal, discount, tax, total: affordable(total), currency: data.currency ?? old?.currency ?? settings.currency });
+      const contact = next.contact_id === undefined ? old?.contact_id : next.contact_id;
+      // What the system makes by itself, such as an offer the customer accepted, has no person behind it.
+      if (me.user && !skip_credit_check && contact) await withinCredit(tx, me.org.id, contact, total, next.currency);
       const issued = data.issued_on ?? old?.issued_on ?? today();
       const due = data.due_on ?? old?.due_on ?? addDays(issued, 14);
       if (due < issued) throw invalid({ due_on: "The due date is before the invoice date." });
-      return { ...next, issued_on: issued, due_on: due, ...(old ? {} : { currency: settings.currency, number: await nextNumber(tx, "finance_invoices", me.org.id) }) };
+      return { ...next, issued_on: issued, due_on: due, ...(old ? {} : { number: await nextNumber(tx, "finance_invoices", me.org.id) }) };
     },
     // Deleting a sent invoice would leave a hole in the books.
     beforeDelete: (row) => {
@@ -405,7 +441,7 @@ export const RESOURCES: Record<string, Resource> = {
   recurring: {
     model: "finance_recurring", label: "title", search: ["title", "customer_name", "vendor"], filters: ["kind", "active"], read: "ADMIN", write: "ADMIN", order: [{ active: "desc" }, { next_on: "asc" }], refs: { contact_id: "crm_contacts" },
     schema: z.object({
-      kind: z.enum(["invoice", "expense"]).optional(), title: text(), contact_id: id.nullish(), customer_name: maybe(), items: lines.nullish(), tax_rate: z.coerce.number().min(0).max(100).optional(), category: maybe(100), vendor: maybe(),
+      kind: z.enum(["invoice", "expense"]).optional(), title: text(), contact_id: id.nullish(), customer_name: maybe(), items: billLines.nullish(), tax_rate: z.coerce.number().min(0).max(100).optional(), region: maybe(60), category: maybe(100), vendor: maybe(),
       amount: amount.optional(), every: z.enum(["week", "month", "quarter", "year"]).optional(), next_on: day, ends_on: day.nullish(), send: z.boolean().optional(), active: z.boolean().optional(),
     }),
     before: async (tx, data, old, me) => {
@@ -414,7 +450,9 @@ export const RESOURCES: Record<string, Resource> = {
       if (all.kind === "invoice") {
         if (!all.items?.length) throw invalid({ items: "Add at least one line." });
         await nameCustomer(tx, next, old, me);
-        next.tax_rate = data.tax_rate ?? Number(old?.tax_rate ?? (await settingsOf(tx as never, me.org.id)).tax_rate);
+        next.region = data.region !== undefined ? data.region : data.tax_rate === undefined ? old?.region ?? null : null;
+        next.tax_rate = next.region ? await regionRate(tx, me.org.id, next.region) : data.tax_rate ?? Number(old?.tax_rate ?? (await settingsOf(tx as never, me.org.id)).tax_rate);
+        next.last_error = null;
         next.amount = invoiceTotals(all.items, next.tax_rate).total;
       } else {
         if (!all.category) throw invalid({ category: "Choose a category for this expense." });
@@ -433,6 +471,15 @@ export const RESOURCES: Record<string, Resource> = {
       return next;
     },
   },
+  // The tax of each place the business sells to.
+  tax_rates: {
+    model: "finance_tax_rates", label: "region", search: ["region", "label"], read: "ADMIN", write: "ADMIN", order: [{ region: "asc" }],
+    schema: z.object({ region: text(60), rate: z.coerce.number().min(0).max(100), label: maybe(100) }),
+    before: async (tx, data, old, me) => {
+      if (data.region && (await tx.finance_tax_rates.count({ where: { organization_id: me.org.id, id: { not: old?.id ?? "" }, region: { equals: literal(data.region), mode: "insensitive" } } }))) throw invalid({ region: "This place already has a rate." });
+      return data;
+    },
+  },
   budgets: {
     model: "finance_budgets", label: "category", search: ["category"], read: "ADMIN", write: "ADMIN", order: [{ category: "asc" }],
     schema: z.object({ category: text(100), amount: amount.refine((n) => n > 0, "Write the amount.") }),
@@ -443,7 +490,7 @@ export const RESOURCES: Record<string, Resource> = {
   },
   expenses: {
     model: "finance_expenses", label: "category", search: ["category", "vendor", "notes"], filters: ["category"], read: "ADMIN", write: "ADMIN", order: [{ spent_on: "desc" }],
-    schema: z.object({ spent_on: day, category: text(100), vendor: maybe(), amount, notes: maybe(2000) }),
+    schema: z.object({ spent_on: day, category: text(100), vendor: maybe(), amount, notes: maybe(2000), payment_method: maybe(40), recurring: z.boolean().optional(), attachment_url: url.nullish() }),
     links: [["bank_transactions", "expense_id", "clear"]],
   },
   documents: {

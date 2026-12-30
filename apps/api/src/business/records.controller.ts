@@ -24,6 +24,10 @@ const settings = z.object({
   }, "Unknown time zone."),
   about: z.string().max(5000).nullable(),
   language: z.enum(["ar", "en"]).nullable(),
+  company_address: z.string().max(500).nullable(),
+  // Both write to customers by themselves, so they are off until somebody switches them on.
+  finance_auto_send: z.boolean(),
+  finance_auto_remind: z.boolean(),
   help_enabled: z.boolean(),
   call_enabled: z.boolean(),
   call_greeting: z.string().max(500).nullable(),

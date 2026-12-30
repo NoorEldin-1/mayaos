@@ -21,7 +21,7 @@ const FILTERS = ['select', 'multi_select', 'boolean', 'reference', 'category', '
 const NAMED = ['kind', 'status', 'stockStatus', 'warehouseId', 'categoryId', 'cat', 'type', 'dtype'];
 
 /** Asks an action again whenever its question changes. An answer that arrives late is dropped. */
-export function useAction<T = Row>(action: string, input: object | null) {
+export function useAction<T = Row>(action: string, input: object | null, call?: <R>(action: string, input?: object) => Promise<R>) {
     const { lang } = useWords();
     const [state, setState] = useState<{ data: T | null; error: unknown }>({ data: null, error: null });
     const [turn, setTurn] = useState(0);
@@ -29,9 +29,9 @@ export function useAction<T = Row>(action: string, input: object | null) {
     useEffect(() => {
         if (!key) return;
         let live = true;
-        runner(action)<T>(action, JSON.parse(key) as object).then((data) => live && setState({ data, error: null }), (error: unknown) => live && setState((s) => ({ data: s.data, error })));
+        (call ?? runner(action))<T>(action, JSON.parse(key) as object).then((data) => live && setState({ data, error: null }), (error: unknown) => live && setState((s) => ({ data: s.data, error })));
         return () => { live = false; };
-    }, [action, key, turn]);
+    }, [action, key, turn]); // eslint-disable-line react-hooks/exhaustive-deps
     const reload = useCallback(() => setTurn((n) => n + 1), []);
     return { data: state.data, error: state.error ? messageOf(state.error, lang) : null, refused: refusal(state.error).reason_code as string | undefined, reload };
 }

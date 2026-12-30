@@ -6,6 +6,16 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
+  ["You analyse the money of this business", (d) => ({ insights: [`${d.late.length} invoices are late`], recommendations: ["Call the late ones"], revenue_forecast: "Steady", kpis: {} })],
+  ["Draft an invoice from the brief", (_d, raw) => ({ invoice_text: "For the work below", line_items: [{ description: /Brief: (.*)/.exec(raw)?.[1], quantity: 2, unit_price: 150 }], smart_notes: "Thank you" })],
+  ["Write a concise summary of the finances", (d) => `The customers still owe ${d.kpis.outstanding}.`],
+  ["Score the risk that this debtor", () => ({ risk_score: 75, risk_factors: { payment_history: "Paid late twice" }, recommended_action: "Offer a plan", predicted_days_to_pay: 25 })],
+  ["payment reminder to this customer", (d) => ({ subject: "Your invoice", message: `Hello ${d.customer}, please settle invoice ${d.invoice}.`, follow_up_days: 3 })],
+  ["Suggest a discount that settles", () => ({ discount_pct: 10, rationale: "They answer quickly" })],
+  ["what kind of person should follow this case", () => ({ reason: "Knows the customer", confidence: 0.8 })],
+  ["Analyse these debts", (d) => ({ summary: `${d.open_cases} open debts`, predicted_recovery_30d: 100, predicted_recovery_60d: 200, predicted_recovery_90d: 300, recommendations: ["Start with the largest"] })],
+  ["Classify the message of a debtor", () => ({ intent: "promise", promise_date: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10), promise_amount: 250, sentiment: "positive" })],
+  ["Recommend how to collect this debt", () => ({ strategy: "payment_plan", reason: "They can pay in parts", confidence: 0.7, suggested_next: "Offer three parts" })],
   ["You analyse the supply of a warehouse", (d) => ({ summary: `Looked at ${d.dashboard.total_skus} items`, predictions: [{ sku: d.low_stock[0]?.sku ?? "NONE", predicted_demand: 60, confidence: 0.8 }], recommendations: ["Order before the holiday"] })],
   ["You look for what is wrong in a warehouse", () => ({ risk_score: 35, summary: "One thing looks odd", anomalies: [{ type: "loss", description: "Two pieces are missing", severity: "low" }], recommendations: [] })],
   ["You are an expert in the space of a warehouse", () => ({ overall_efficiency: 70, summary: "There is room", suggestions: ["Use the upper shelf"], recommendations: [] })],

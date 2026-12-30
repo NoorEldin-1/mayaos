@@ -3,23 +3,18 @@
 import { AlertTriangle, ArrowDownUp, Landmark, TrendingUp, Wallet } from 'lucide-react';
 import axios from 'axios';
 import { useSearchParams } from 'next/navigation';
-import { ChangeEvent, ReactNode, useEffect, useState } from 'react';
+import { ChangeEvent, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
-import { useOrganization } from '@hooks/useOrganization';
-import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
-import { Back, Badge, Bars, Columns, Empty, Field, inputClass, isoToday, Loading, Option, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
+import { Badge, Bars, Columns, Empty, Field, isoToday, Loading, post, Records, Row, Section, useApi, useDialogs, useIsManager, useRun, useWords } from './kit';
 import { readCsv } from './csv';
-import { Lines } from './lines';
-import { Budgets, Payments, Recurring, Reports } from './finance-more';
-import { Paper, PrintButton } from './paper';
+import { Collections } from './collections';
+import { Assistant, FinanceSettings, Ledger, Shortcuts } from './finance-desk';
+import { Invoice, invoiceFields, StateBadge, STATUS } from './finance-invoice';
+import { Budgets, Recurring, Reports } from './finance-more';
 import { useSettings } from './shared';
-
-const STATUS: readonly Option[] = [['draft', ['Draft', 'مسودة']], ['sent', ['Sent', 'مرسلة']], ['paid', ['Paid', 'مدفوعة']], ['void', ['Void', 'ملغاة']]];
-const TONE: Record<string, Tone> = { draft: 'neutral', sent: 'info', paid: 'good', void: 'neutral' };
-const late = (r: Row) => r.status === 'sent' && r.due_on.slice(0, 10) < isoToday();
 
 function Overview({ go }: { go: (tab: string) => void }) {
     const { tr, money, month } = useWords();
@@ -62,61 +57,35 @@ function Overview({ go }: { go: (tab: string) => void }) {
     );
 }
 
-/** The invoice as the customer sees it, with its payments and link. Printing gives a PDF. */
-function Invoice({ row: first, onBack }: { row: Row; onBack: () => void }) {
-    const { tr, day, label } = useWords();
-    const org = useOrganization();
-    const [row, setRow] = useState(first);
-    return (
-        <>
-            <div className="flex items-start justify-between gap-3"><Back onClick={onBack} /><PrintButton id="invoice" title={`${tr('Invoice', 'فاتورة')} ${row.number}`} /></div>
-            <div className="space-y-5">
-                <Panel bodyClassName="p-5 sm:p-8">
-                    <Paper
-                        title={tr('Invoice', 'فاتورة')} business={org?.name} row={row}
-                        facts={[[tr('Customer', 'العميل'), row.customer_name], [tr('Date', 'التاريخ'), day(row.issued_on)], [tr('Due', 'الاستحقاق'), day(row.due_on)], [tr('Status', 'الحالة'), label(STATUS, row.status)], ...(row.order_id ? [[tr('Order', 'الطلب'), <Link key="order" dir="ltr" className="underline underline-offset-2" href={`/products?order=${row.order_id}`}>{row.reference_number}</Link>] as [string, ReactNode]] : [])]}
-                    />
-                </Panel>
-                {['sent', 'paid'].includes(row.status) && <Payments row={row} onChange={setRow} />}
-            </div>
-        </>
-    );
-}
-
-function Invoices({ settings }: { settings: Row | null }) {
-    const { tr, money, day, label } = useWords();
-    const { busy, run, notice } = useRun();
+function Invoices({ settings, wanted: asked, onShown }: { settings: Row | null; /** Opened from another tab. */ wanted: string | null; onShown: () => void }) {
+    const { tr, money, day } = useWords();
+    const { busy, run } = useRun();
     const [open, setOpen] = useState<Row | null>(null);
+    const { data: places } = useApi<Row>('/api/records/tax_rates?all=1');
+    const show = (id: string) => void run('open', () => axios.get<Row>(`/api/records/invoices/${encodeURIComponent(id)}`)).then((r) => r && setOpen(r.data));
     // An order points at its invoice with ?invoice=…
     useEffect(() => {
-        const wanted = new URLSearchParams(window.location.search).get('invoice');
+        const wanted = asked ?? new URLSearchParams(window.location.search).get('invoice');
         if (!wanted) return;
         history.replaceState(null, '', `${window.location.pathname}#invoices`);
-        void run('open', () => axios.get<Row>(`/api/records/invoices/${encodeURIComponent(wanted)}`)).then((r) => r && setOpen(r.data));
+        onShown();
+        show(wanted);
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
     if (open) return <Invoice row={open} onBack={() => setOpen(null)} />;
-    if (!settings) return <Loading />;
+    if (!settings || !places) return <Loading />;
     const set = (r: Row, status: string, reload: () => void) => void run(r.id + status, () => post(`/api/finance/invoices/${r.id}/status`, { status })).then(reload);
     return (
         <Records
-            resource="invoices" onOpen={setOpen} add={['New invoice', 'فاتورة جديدة']}
-            defaults={{ tax_rate: settings.tax_rate, issued_on: isoToday(), due_on: isoToday(14) }}
-            fields={[
-                { name: 'contact_id', label: ['Customer', 'العميل'], type: 'ref', from: 'contacts', half: true },
-                { name: 'customer_name', label: ['Or write a name', 'أو اكتب الاسم'], half: true },
-                { name: 'items', label: ['Lines', 'البنود'], type: 'custom', render: (v, change) => <Lines value={v} onChange={change} /> },
-                { name: 'tax_rate', label: ['Tax %', 'الضريبة %'], type: 'number' },
-                { name: 'issued_on', label: ['Date', 'التاريخ'], type: 'date', half: true, required: true },
-                { name: 'due_on', label: ['Due', 'الاستحقاق'], type: 'date', half: true, required: true },
-                { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea', rows: 2 },
-            ]}
+            resource="invoices" onOpen={setOpen} add={['New invoice', 'فاتورة جديدة']} toolbar={(reload) => <Shortcuts reload={reload} onOpen={show} />}
+            defaults={{ tax_rate: settings.tax_rate, currency: settings.currency, issued_on: isoToday(), due_on: isoToday(14) }}
+            fields={invoiceFields(settings, places.data)}
             empty={['No invoices yet. Write one here, or make it from an order.', 'لا توجد فواتير بعد. اكتب واحدة هنا، أو أنشئها من طلب.']}
             filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }]}
             canEdit={(r) => r.status === 'draft' && !r.order_id} canDelete={(r) => r.status === 'draft' && !(r.paid_amount > 0)}
             columns={[
                 { key: 'number', label: ['Invoice', 'الفاتورة'], render: (r) => `#${r.number}` },
                 { key: 'customer_name', label: ['Customer', 'العميل'], render: (r) => <span dir="auto">{r.customer_name}</span> },
-                { key: 'status', label: ['Status', 'الحالة'], render: (r) => (late(r) ? <Badge tone="bad">{tr('Overdue', 'متأخرة')}</Badge> : r.status === 'sent' && r.paid_amount > 0 ? <Badge tone="info">{tr('Partly paid', 'مدفوعة جزئيًا')}</Badge> : <Badge tone={TONE[r.status]}>{label(STATUS, r.status)}</Badge>) },
+                { key: 'status', label: ['Status', 'الحالة'], render: (r) => <StateBadge row={r} /> },
                 { key: 'due_on', label: ['Due', 'الاستحقاق'], render: (r) => day(r.due_on) },
                 { key: 'total', label: ['Total', 'الإجمالي'], end: true, render: (r) => money(r.total, r.currency) },
             ]}
@@ -125,7 +94,7 @@ function Invoices({ settings }: { settings: Row | null }) {
                     {r.status === 'draft' && <Button size="sm" loading={busy === `${r.id}sent`} onClick={() => set(r, 'sent', reload)}>{tr('Mark as sent', 'تم الإرسال')}</Button>}
                     {r.status === 'sent' && <Button size="sm" loading={busy === `${r.id}paid`} onClick={() => set(r, 'paid', reload)}>{tr('Mark as paid', 'تم الدفع')}</Button>}
                     {r.status === 'sent' && !r.paid_amount && <Button size="sm" variant="ghost" loading={busy === `${r.id}void`} onClick={() => set(r, 'void', reload)}>{tr('Void', 'إلغاء')}</Button>}
-                    {r.status === 'paid' && <Button size="sm" variant="ghost" loading={busy === `${r.id}sent`} onClick={() => set(r, 'sent', reload)}>{tr('Undo payment', 'تراجع عن الدفع')}</Button>}
+                    {r.status === 'paid' && !r.credited && <Button size="sm" variant="ghost" loading={busy === `${r.id}sent`} onClick={() => set(r, 'sent', reload)}>{tr('Undo payment', 'تراجع عن الدفع')}</Button>}
                 </>
             )}
         />
@@ -137,6 +106,9 @@ const EXPENSE: Field[] = [
     { name: 'amount', label: ['Amount', 'المبلغ'], type: 'number', required: true, half: true },
     { name: 'spent_on', label: ['Date', 'التاريخ'], type: 'date', required: true, half: true },
     { name: 'vendor', label: ['Paid to', 'المدفوع له'], half: true },
+    { name: 'payment_method', label: ['Paid by', 'طريقة الدفع'], type: 'select', half: true, options: [['', ['Not said', 'غير محددة']], ['cash', ['Cash', 'نقدي']], ['bank', ['Bank transfer', 'تحويل بنكي']], ['card', ['Card', 'بطاقة']], ['wallet', ['Mobile wallet', 'محفظة إلكترونية']], ['other', ['Other', 'أخرى']]] },
+    { name: 'attachment_url', label: ['Link to the receipt', 'رابط الإيصال'], type: 'url', half: true },
+    { name: 'recurring', label: ['This one comes back', 'هذا المصروف يتكرر'], type: 'switch' },
     { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea', rows: 2 },
 ];
 
@@ -201,20 +173,33 @@ function Bank({ currency }: { currency: string }) {
 
 export default function Finance() {
     const { money, day } = useWords();
+    const isManager = useIsManager();
     // Read by the router: while a link is being followed, the window still shows the old address.
     const search = useSearchParams();
-    const [linked] = useState(() => search.get('invoice'));
+    const [linked] = useState(() => (search.get('case') ? 'collections' : search.get('invoice') ? 'invoices' : undefined));
     return (
-        <Section admin module="finance" start={linked ? 'invoices' : undefined} tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'invoices', label: ['Invoices', 'الفواتير'] }, { key: 'expenses', label: ['Expenses', 'المصروفات'] }, { key: 'bank', label: ['Bank', 'البنك'] }, { key: 'recurring', label: ['Repeating', 'المتكررة'] }, { key: 'budgets', label: ['Budgets', 'الميزانيات'] }, { key: 'reports', label: ['Reports', 'التقارير'] }]}>
-            {(tab, go) => <Body tab={tab} go={go} money={money} day={day} />}
+        <Section
+            admin={!isManager} module="finance" start={linked}
+            tabs={[
+                { key: 'overview', label: ['Overview', 'نظرة عامة'], admin: true }, { key: 'invoices', label: ['Invoices', 'الفواتير'], admin: true }, { key: 'collections', label: ['Collections', 'التحصيل'] }, { key: 'expenses', label: ['Expenses', 'المصروفات'], admin: true },
+                { key: 'bank', label: ['Bank', 'البنك'], admin: true }, { key: 'ledger', label: ['Ledger', 'دفتر الحركات'], admin: true }, { key: 'recurring', label: ['Repeating', 'المتكررة'], admin: true }, { key: 'budgets', label: ['Budgets', 'الميزانيات'], admin: true },
+                { key: 'reports', label: ['Reports', 'التقارير'], admin: true }, { key: 'assistant', label: ['Assistant', 'المساعد'], admin: true }, { key: 'settings', label: ['Settings', 'الإعدادات'], admin: true },
+            ]}
+        >
+            {(tab, go) => (tab === 'collections' ? <Collections /> : <Body tab={tab} go={go} money={money} day={day} />)}
         </Section>
     );
 }
 
 function Body({ tab, go, money, day }: { tab: string; go: (tab: string) => void; money: (n: number, c?: string) => string; day: (d: string) => string }) {
-    const { settings, currency } = useSettings();
+    const { settings, currency, reload } = useSettings();
+    const [wanted, setWanted] = useState<string | null>(null);
+    const open = (id: string) => { setWanted(id); go('invoices'); };
     if (tab === 'overview') return <Overview go={go} />;
-    if (tab === 'invoices') return <Invoices settings={settings} />;
+    if (tab === 'invoices') return <Invoices settings={settings} wanted={wanted} onShown={() => setWanted(null)} />;
+    if (tab === 'ledger') return <Ledger onOpen={open} />;
+    if (tab === 'assistant') return <Assistant onOpen={open} />;
+    if (tab === 'settings') return <FinanceSettings settings={settings} reload={reload} />;
     if (tab === 'bank') return <Bank currency={currency} />;
     if (tab === 'recurring') return <Recurring settings={settings} />;
     if (tab === 'budgets') return <Budgets currency={currency} />;

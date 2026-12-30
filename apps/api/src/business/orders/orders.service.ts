@@ -11,6 +11,7 @@ import { LifecycleService } from "../crm/lifecycle.service";
 import { OrderDealService } from "../crm/order-deal.service";
 import { PartyService } from "../crm/party.service";
 import { Events } from "../events";
+import { InvoiceDelivery } from "../finance/delivery.service";
 import { hasRole, isoDay, round2, settingsOf, todayAt } from "../support";
 import { invoiceOrder, liveInvoice, lockWithInvoice, voidWithOrder, wayOf } from "./bridge";
 import { claim, LINES, linesOf, lockProducts, orderOf, type PlannedLine, planLines, priced, totalsOf, writeLines } from "./plan";
@@ -42,7 +43,7 @@ export class OrdersService {
 
   constructor(
     private readonly db: Db, private readonly registry: ActionRegistry, private readonly events: Events, private readonly parties: PartyService,
-    private readonly billing: BillingService, private readonly deals: OrderDealService, private readonly lifecycle: LifecycleService,
+    private readonly billing: BillingService, private readonly deals: OrderDealService, private readonly lifecycle: LifecycleService, private readonly delivery: InvoiceDelivery,
   ) {}
 
   show = async (org: string, order: string) => ({ order: await presentOrder(this.db, this.registry, org, order) });
@@ -241,10 +242,10 @@ export class OrdersService {
       await log(tx, doer(ctx), order.id, { entry_type: "invoice", via: "manual", note: `Invoice #${made.number} created` });
       return made;
     });
-    const issued = Boolean(input.send) && (await this.issue(org, invoice.id));
+    const sent = input.send ? await this.delivery.send(org, invoice.id, { byPerson: ctx.via === "http" }) : null;
     await this.billed(org, input.id!);
     const now = await this.db.finance_invoices.findUniqueOrThrow({ where: { id: invoice.id } });
-    return { ...(await this.show(org, input.id!)), invoice: { id: now.id, invoiceNumber: `#${now.number}`, status: now.status, total: Number(now.total), currency: now.currency }, sent: input.send ? { issued, delivered: false } : null };
+    return { ...(await this.show(org, input.id!)), invoice: { id: now.id, invoiceNumber: `#${now.number}`, status: now.status, total: Number(now.total), currency: now.currency }, sent: sent && { issued: sent.issued, delivered: sent.delivered } };
   }
 
   /** The bill the workspace asked for. Never throws: a bill that fails must not undo a payment or a delivery. */
@@ -260,16 +261,11 @@ export class OrdersService {
         await log(tx, doer(ctx), orderId, { entry_type: "invoice", via: "auto", note: `Invoice #${made.number} created automatically (${when === "when_paid" ? "order paid" : "order fulfilled"})` });
         return made;
       });
-      if (invoice && policy.autoSend) await this.issue(org, invoice.id);
+      if (invoice && policy.autoSend) await this.delivery.auto(org, invoice.id);
       if (invoice) await this.billed(org, orderId);
     } catch (e) {
       this.log.error(`invoice of order ${orderId}: ${(e as Error).message}`);
     }
-  }
-
-  /** The bill is final. Bringing it to the customer is the work of Finance. */
-  private async issue(org: string, invoice: string): Promise<boolean> {
-    return (await this.db.finance_invoices.updateMany({ where: { id: invoice, organization_id: org, status: "draft" }, data: { status: "sent" } })).count > 0;
   }
 
   /** Money that came with the order now counts for the invoice. The customer already became one when it came. */

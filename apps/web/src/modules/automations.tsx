@@ -11,7 +11,7 @@ import { messageOf } from './messages';
 
 const TRIGGERS: readonly Option[] = [
     ['message.received', ['A customer writes in the inbox', 'عميل كتب في صندوق الوارد']], ['lead.created', ['A new lead arrives', 'وصل عميل محتمل جديد']], ['deal.won', ['A deal is won', 'كُسبت صفقة']], ['ticket.created', ['A support ticket is opened', 'فُتحت تذكرة دعم']],
-    ['order.confirmed', ['An order is placed', 'سُجل طلب جديد']], ['order.paid', ['An order is paid', 'دُفع طلب بالكامل']], ['stock.low', ['A product runs low', 'انخفض مخزون منتج']], ['invoice.overdue', ['An invoice becomes overdue', 'تأخر سداد فاتورة']], ['contract.ending', ['A contract is about to end', 'اقترب انتهاء عقد']],
+    ['order.confirmed', ['An order is placed', 'سُجل طلب جديد']], ['order.paid', ['An order is paid', 'دُفع طلب بالكامل']], ['invoice.sent', ['An invoice is sent', 'أُرسلت فاتورة']], ['stock.low', ['A product runs low', 'انخفض مخزون منتج']], ['invoice.overdue', ['An invoice becomes overdue', 'تأخر سداد فاتورة']], ['contract.ending', ['A contract is about to end', 'اقترب انتهاء عقد']],
     ['customer.converted', ['A lead becomes a customer', 'أصبح العميل المحتمل عميلًا']], ['review.negative', ['A negative review arrives', 'وصل رأي سلبي']], ['appointment.booked', ['An appointment is booked', 'حُجز موعد']], ['invoice.paid', ['An invoice is paid in full', 'سُددت فاتورة بالكامل']], ['deal.lost', ['A deal is lost', 'خُسرت صفقة']], ['ticket.solved', ['A ticket is solved', 'حُلّت تذكرة']], ['site.down', ['A watched website stops opening', 'توقف موقع مراقَب']],
     ['schedule', ['At a set time', 'في وقت محدد']], ['manual', ['Only when I press Run', 'عندما أضغط تشغيل فقط']],
 ];

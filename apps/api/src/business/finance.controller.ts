@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Res } from "@nestjs/common";
 import type { finance_invoices } from "@prisma/client";
+import type { Response } from "express";
 import { z } from "zod";
 import { MinRole } from "../auth/context";
 import { randomString, sha256 } from "../common/crypto";
@@ -7,7 +8,10 @@ import { Db } from "../common/db";
 import { ApiError, cut, found, invalid, parse, pick } from "../common/http";
 import { BillingService } from "./billing.service";
 import { Events } from "./events";
-import { invoiceVoided } from "./orders/bridge";
+import { InvoiceDelivery } from "./finance/delivery.service";
+import { FinanceService } from "./finance/finance.service";
+import { InvoicePaper } from "./finance/paper.service";
+import { ledger } from "./finance/reports";
 import type { Doer } from "./orders/present";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
@@ -20,7 +24,7 @@ const NEXT: Record<string, string[]> = { draft: ["sent"], sent: ["paid", "void"]
 @MinRole("ADMIN")
 @Controller("api/finance")
 export class FinanceController {
-  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly events: Events, private readonly billing: BillingService) {}
+  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly events: Events, private readonly billing: BillingService, private readonly finance: FinanceService, private readonly delivery: InvoiceDelivery, private readonly paper: InvoicePaper) {}
 
   @Get("summary")
   async summary(@Me() me: Actor) {
@@ -28,17 +32,19 @@ export class FinanceController {
     const now = today();
     const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1));
     const own = { organization_id: me.org.id };
-    const [paid, sent, expenses, deals, other] = await Promise.all([
+    const [paid, sent, expenses, deals, other, credits] = await Promise.all([
       this.db.finance_payments.findMany({ where: { ...own, currency, paid_on: { gte: from } }, select: { amount: true, paid_on: true } }),
       this.db.finance_invoices.findMany({ where: { ...own, currency, status: "sent" }, select: { total: true, paid_amount: true, due_on: true } }),
       this.db.finance_expenses.findMany({ where: { ...own, spent_on: { gte: from } }, select: { amount: true, spent_on: true, category: true } }),
       this.db.crm_deals.findMany({ where: { ...own, ...PIPELINE, stage: { notIn: ["won", "lost"] }, expected_close: { gte: now } }, select: { value: true, stage: true, probability: true, expected_close: true } }),
       this.db.finance_invoices.count({ where: { ...own, currency: { not: currency }, status: { in: ["sent", "paid"] } } }),
+      this.db.finance_credit_notes.findMany({ where: { ...own, currency, issued_on: { gte: from } }, select: { amount: true, issued_on: true } }),
     ]);
     const months = Array.from({ length: 12 }, (_, i) => monthOf(new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + i, 1))));
     const add = (rows: { amount: unknown }[]) => round2(rows.reduce((s, r) => s + Number(r.amount), 0));
     const series = months.map((month) => {
-      const income = add(paid.filter((p) => monthOf(p.paid_on) === month));
+      // What was given back with a credit note was not earned.
+      const income = round2(add(paid.filter((p) => monthOf(p.paid_on) === month)) - add(credits.filter((c) => monthOf(c.issued_on) === month)));
       const spent = add(expenses.filter((e) => monthOf(e.spent_on) === month));
       return { month, income, expenses: spent, profit: round2(income - spent) };
     });
@@ -75,16 +81,8 @@ export class FinanceController {
     if (invoice.status === "paid" && (await this.db.bank_transactions.count({ where: { organization_id: me.org.id, invoice_id: id } }))) throw new ApiError(422, "This invoice is matched to a bank line. Unmatch it first.");
     if (status === "paid") await this.billing.told(await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, { paid_on: today(), method: "other" }, { who: doer(me) })));
     else if (invoice.status === "paid") await this.billing.told(await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id, {}, doer(me))));
-    else {
-      if (Number(invoice.paid_amount) > 0) throw new ApiError(422, "Remove the payments of this invoice first.");
-      const { count } = await this.db.finance_invoices.updateMany({ where: { id, status: invoice.status, paid_amount: 0 }, data: { status } });
-      if (!count) throw new ApiError(409, "Someone else changed this invoice. Refresh the page.");
-      // Hours on a void invoice can be billed again.
-      if (status === "void") {
-        await this.db.time_entries.updateMany({ where: { organization_id: me.org.id, invoice_id: id }, data: { invoice_id: null } });
-        await invoiceVoided(this.db, invoice as finance_invoices, doer(me));
-      }
-    }
+    else if (status === "void") await this.finance.cancel({ organizationId: me.org.id, me, via: "http" }, id);
+    else if (!(await this.delivery.issue(me.org.id, id))) throw new ApiError(409, "Someone else changed this invoice. Refresh the page.");
     await this.events.record(me.org.id, me.user.id, `invoice_${status}`, "invoices", id, `#${invoice.number}`);
     return this.records.get("invoices", id, me);
   }
@@ -99,7 +97,7 @@ export class FinanceController {
   async pay(@Param("id") id: string, @Body() body: unknown, @Me() me: Actor) {
     const data = parse(
       z.object({
-        amount: z.coerce.number().positive().max(MAX_MONEY).transform(round2), method: z.enum(["cash", "bank", "card", "wallet", "cheque", "other"]).default("cash"), note: z.string().max(500).nullish(),
+        amount: z.coerce.number().positive().max(MAX_MONEY).transform(round2), method: z.enum(["cash", "bank", "card", "wallet", "cheque", "online", "other"]).default("cash"), note: z.string().max(500).nullish(),
         paid_on: z.string().refine((v) => parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!).refine((d) => d <= addDays(today(), 1), "This day has not come yet."),
       }),
       body,
@@ -120,6 +118,17 @@ export class FinanceController {
     return this.records.get("invoices", id, me);
   }
 
+  @Get("invoices/:id/pdf")
+  async pdf(@Param("id") id: string, @Query("lang") lang: unknown, @Me() me: Actor, @Res() res: Response) {
+    const invoice = (await this.records.own(resource("invoices"), id, me)) as finance_invoices;
+    sendPdf(res, invoice.number, await this.paper.render(invoice, lang === "ar" || lang === "en" ? lang : null));
+  }
+
+  @Get("ledger")
+  async ledger(@Me() me: Actor) {
+    return { lines: await ledger(this.db, me.org.id) };
+  }
+
   /** The address the customer opens the invoice at. It stays the same once made. */
   @Post("invoices/:id/share")
   @HttpCode(200)
@@ -137,14 +146,15 @@ export class FinanceController {
     const { currency } = await settingsOf(this.db, me.org.id);
     const own = { organization_id: me.org.id };
     const inYear = { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
-    const [payments, expenses, open, budgets] = await Promise.all([
+    const [payments, expenses, open, budgets, credits] = await Promise.all([
       this.db.finance_payments.findMany({ where: { ...own, currency, paid_on: inYear }, select: { amount: true, paid_on: true } }),
       this.db.finance_expenses.findMany({ where: { ...own, spent_on: inYear }, select: { amount: true, spent_on: true, category: true } }),
       this.db.finance_invoices.findMany({ where: { ...own, currency, status: "sent" }, select: { customer_name: true, total: true, paid_amount: true, due_on: true } }),
       this.billing.budgets(me.org.id),
+      this.db.finance_credit_notes.findMany({ where: { ...own, currency, issued_on: inYear }, select: { amount: true, issued_on: true } }),
     ]);
     const months = Array.from({ length: 12 }, (_, m) => {
-      const income = round2(payments.filter((p) => p.paid_on.getUTCMonth() === m).reduce((s, p) => s + Number(p.amount), 0));
+      const income = round2(payments.filter((p) => p.paid_on.getUTCMonth() === m).reduce((s, p) => s + Number(p.amount), 0) - credits.filter((c) => c.issued_on.getUTCMonth() === m).reduce((s, c) => s + Number(c.amount), 0));
       const spent = round2(expenses.filter((e) => e.spent_on.getUTCMonth() === m).reduce((s, e) => s + Number(e.amount), 0));
       return { month: `${year}-${String(m + 1).padStart(2, "0")}`, income, expenses: spent, profit: round2(income - spent) };
     });
@@ -176,11 +186,15 @@ export class FinanceController {
     const own = { organization_id: me.org.id };
     const invoices = await this.db.finance_invoices.findMany({ where: { ...own, currency, contact_id: contactId, status: { in: ["sent", "paid"] } }, select: { id: true, number: true, total: true, issued_on: true } });
     const payments = await this.db.finance_payments.findMany({ where: { ...own, invoice_id: { in: invoices.map((i) => i.id) } }, select: { invoice_id: true, amount: true, paid_on: true } });
+    const credits = await this.db.finance_credit_notes.findMany({ where: { ...own, invoice_id: { in: invoices.map((i) => i.id) } } });
     let balance = 0;
     const lines = [
       ...invoices.map((i) => ({ date: i.issued_on, kind: "invoice", number: i.number, billed: Number(i.total), paid: 0 })),
       ...payments.map((p) => ({ date: p.paid_on, kind: "payment", number: invoices.find((i) => i.id === p.invoice_id)!.number, billed: 0, paid: Number(p.amount) })),
-    ].sort((a, b) => a.date.getTime() - b.date.getTime() || a.paid - b.paid).map((l) => ({ ...l, balance: (balance = round2(balance + l.billed - l.paid)) }));
+      // A credit note takes it off the bill. When the money itself went back too, it is no longer with us.
+      ...credits.map((c) => ({ date: c.issued_on, kind: "credit_note", number: c.number, billed: -Number(c.amount), paid: 0 })),
+      ...credits.filter((c) => c.refund_method !== "none").map((c) => ({ date: c.issued_on, kind: "refund", number: c.number, billed: 0, paid: -Number(c.amount) })),
+    ].sort((a, b) => a.date.getTime() - b.date.getTime() || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).map((l) => ({ ...l, balance: (balance = round2(balance + l.billed - l.paid)) }));
     return { customer: contact.company || contact.name, currency, lines, balance };
   }
 
@@ -289,6 +303,9 @@ export class FinanceController {
   }
 }
 
+/** What happens first on one day. */
+const ORDER = ["invoice", "payment", "credit_note", "refund"];
+export const sendPdf = (res: Response, number: number, file: Buffer): void => void res.set({ "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="invoice-${number}.pdf"`, "Cache-Control": "private, no-store" }).send(file);
 const leftOf = (i: { total: unknown; paid_amount: unknown }): number => round2(Number(i.total) - Number(i.paid_amount));
 const near = (a: Date, b: Date): number => Math.abs(a.getTime() - b.getTime());
 
