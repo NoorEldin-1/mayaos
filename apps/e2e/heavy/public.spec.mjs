@@ -136,3 +136,21 @@ test("a visit that is measured sends its numbers once, when it ends", async ({ o
     expect(answer.status()).toBe(204);
   }).toPass({ timeout: 15_000 });
 });
+
+test("an address that leads nowhere says so and shows the ways on", async ({ open }) => {
+  const visitor = await open(null, { ip: "10.45.0.5", ...PHONE });
+  visitor.allowed.add(404);
+  const answer = await visitor.goto("/nothing-here/at-all");
+  expect(answer.status()).toBe(404);
+  await expect(visitor.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(visitor.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+  await expect(visitor.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
+  await expect(visitor.getByRole("link", { name: "Guides" })).toHaveAttribute("href", "/docs");
+  await expect(visitor.locator("main")).not.toContainText(/node_modules|Error:|at /);
+  expect(await visitor.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  const page = await open("robots", { lang: "ar" });
+  page.allowed.add(404);
+  await page.goto("/app/dashboard");
+  await expect(page.getByRole("heading", { name: "الصفحة غير موجودة" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "العودة إلى مركز القيادة" })).toHaveAttribute("href", "/command-center");
+});
