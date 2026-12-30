@@ -69,7 +69,8 @@ test("a law comes in, and questions and documents are answered from it", async (
   await page.screenshot({ path: "screens/legal_check.png", fullPage: true });
 
   await page.getByRole("tab", { name: "Documents" }).click();
-  await button(page, "Add a document").click();
+  // While the list is empty the same button is in the middle of it too.
+  await button(page, "Add a document").first().click();
   await submit(page, { Title: "Supplier", Text: `${NOTICE} `.repeat(4) });
   await row(page, "Supplier").getByRole("button", { name: "Supplier" }).first().click();
   await button(page, "Check against the law").click();

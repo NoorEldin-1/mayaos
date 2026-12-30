@@ -87,7 +87,8 @@ export class ChannelWebhooksController {
   @Get("x")
   challenge(@Query("crc_token") token: unknown) {
     const secret = env("X_CONSUMER_SECRET");
-    if (!secret || typeof token !== "string" || !token) throw new ApiError(403, "Forbidden");
+    // Anything else could be the text of an event, and we would sign it for whoever asks.
+    if (!secret || typeof token !== "string" || !/^[\w+/=-]{1,200}$/.test(token)) throw new ApiError(403, "Forbidden");
     return { response_token: `sha256=${signed(secret, token).digest("base64")}` };
   }
 

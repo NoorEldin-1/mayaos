@@ -98,6 +98,7 @@ describe("messages from every channel", () => {
       const proof = createHmac("sha256", "x-secret").update("abc").digest("base64");
       expect((await server().get("/webhooks/x?crc_token=abc").expect(200)).body).toEqual({ response_token: `sha256=${proof}` });
       await server().get("/webhooks/x").expect(403);
+      await server().get(`/webhooks/x?crc_token=${encodeURIComponent('{"for_user_id":"900"}')}`).expect(403);
       const event = (id: string, from: string, text: string) => ({ id, created_timestamp: String(Date.now()), message_create: { sender_id: from, message_data: { text } } });
       const raw = JSON.stringify({ for_user_id: "900", users: { "55": { name: "Sara" } }, direct_message_events: [event("d1", "55", "hello"), event("d2", "900", "our own")] });
       await post("x", raw, { "X-Twitter-Webhooks-Signature": "sha256=wrong" }).expect(401);
