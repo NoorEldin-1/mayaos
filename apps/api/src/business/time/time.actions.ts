@@ -51,7 +51,7 @@ export class TimeActions implements OnModuleInit {
       defineAction({ ...team, name: "chat", via: asked, reads: true, input: z.object({ message: words(20_000), language }), run: (ctx, input) => tracking.chat(ctx, input) }),
 
       // Google sends the person back to us, so only somebody in a browser can say yes there.
-      defineAction({ ...calendar, name: "connect_calendar", via: ["http"], reads: true, input: z.object({ provider: words(20) }), run: (ctx, input) => sync.connect(ctx, input.provider) }),
+      defineAction({ ...calendar, name: "connect_calendar", via: ["http", "api"], reads: true, input: z.object({ provider: words(20) }), run: (ctx, input) => sync.connect(ctx, input.provider) }),
       defineAction({ ...calendar, name: "list_events", reads: true, input: z.object({ start: at, end: at, timezone: words(64), provider, event_types: z.array(z.enum(EVENT_TYPES)).nullish(), status: z.enum(["confirmed", "tentative", "cancelled"]).nullish() }), run: (ctx, input) => events.list(ctx, input) }),
       defineAction({
         ...calendar, name: "create_event", risk: "risky", input: z.object({ ...event, provider, enforce_no_conflict: flag, reminders: z.array(z.object({ minutes_before: whole.min(1).max(10_080), channels: z.array(z.enum(CHANNELS)).nullish() })).max(5).nullish() }),

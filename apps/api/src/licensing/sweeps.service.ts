@@ -1,10 +1,11 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import type { organizations, users } from "@prisma/client";
 import { levelOf, QuotaService } from "../ai/quota.service";
 import { loadPlans } from "../billing/plans";
 import { isoDay, monthOf } from "../business/support";
 import { monthStart } from "../business/usage.service";
 import { Db } from "../common/db";
+import { eachOf } from "../common/each";
 import { Cache } from "../common/redis";
 import { MailService } from "../mail/mail.service";
 import { PlatformService } from "../platform/platform.service";
@@ -48,6 +49,8 @@ const PROJECTED: Notice = {
 /** What has to be said when a day passes. Access itself never waits for these. */
 @Injectable()
 export class LicenseSweeps {
+  private readonly log = new Logger("licenses");
+
   constructor(
     private readonly db: Db, private readonly cache: Cache, private readonly licenses: Licenses, private readonly quota: QuotaService, private readonly platform: PlatformService, private readonly mail: MailService, private readonly notifications: NotificationService,
   ) {}
@@ -57,7 +60,7 @@ export class LicenseSweeps {
     if (!LICENSING.enforced()) return [];
     const due: Due[] = [];
     const orgs = await this.db.organizations.findMany({ where: { suspended_at: null, OR: [{ subscription_expires_at: { not: null } }, { trial_ends_at: { not: null } }] }, orderBy: { created_at: "asc" } });
-    for (const org of orgs) {
+    await eachOf(orgs, this.log, (o) => o.id, async (org) => {
       const row = await this.licenses.row(org.id);
       const { status, grace_until } = standing(org, row, now);
       const end = endOf(org);
@@ -76,7 +79,7 @@ export class LicenseSweeps {
       }
       if (status === "expired" && row?.state !== "expired") say("expired", null, end);
       if (!dryRun && row?.state !== status) await this.licenses.sync(org.id);
-    }
+    });
     return due;
   }
 
@@ -119,22 +122,22 @@ export class LicenseSweeps {
     const since = { gte: monthStart(now) };
     const active = await this.db.ai_usage.groupBy({ by: ["organization_id"], where: { created_at: since, organization_id: { not: null } } });
     let sent = 0;
-    for (const { organization_id } of active) {
+    await eachOf(active, this.log, (a) => `usage of ${a.organization_id}`, async ({ organization_id }) => {
       const org = await this.db.organizations.findFirst({ where: { id: organization_id!, suspended_at: null } });
-      if (!org) continue;
+      if (!org) return;
       const percent = await this.quota.rawPercent(org);
-      if (percent === null) continue;
+      if (percent === null) return;
       const level = levelOf(percent);
       const heard = (await this.db.notifications.findMany({ where: { organization_id: org.id, type: { startsWith: "ai_usage_" }, created_at: since }, distinct: ["type"], select: { type: true } })).map((n) => n.type);
       if (level !== null) {
-        if (heard.some((t) => Number(t?.slice("ai_usage_".length)) >= level)) continue;
+        if (heard.some((t) => Number(t?.slice("ai_usage_".length)) >= level)) return;
         await this.tell(org.id, usageNotice(level), "ai_usage");
       } else {
-        if (heard.length || ((await this.quota.forecast(org, now)).projected_percent ?? 0) < 100) continue;
+        if (heard.length || ((await this.quota.forecast(org, now)).projected_percent ?? 0) < 100) return;
         await this.tell(org.id, PROJECTED, "ai_usage");
       }
       sent++;
-    }
+    });
     return sent;
   }
 
@@ -145,13 +148,13 @@ export class LicenseSweeps {
     const [plans, spent] = await Promise.all([loadPlans(this.db), this.db.ai_usage.groupBy({ by: ["organization_id"], where: { created_at: { gte: monthStart(now) }, organization_id: { not: null } }, _sum: { cost: true } })]);
     let owners: users[] | null = null;
     let told = 0;
-    for (const { organization_id, _sum } of spent) {
+    await eachOf(spent, this.log, (a) => `cost of ${a.organization_id}`, async ({ organization_id, _sum }) => {
       const cost = Number(_sum.cost ?? 0);
       const org = cost > 0 ? await this.db.organizations.findFirst({ where: { id: organization_id! } }) : null;
       // While the plans are not enforced, a free workspace is not a customer who should have paid.
-      if (!org || (org.subscription_tier === "FREE" && !LICENSING.enforced())) continue;
+      if (!org || (org.subscription_tier === "FREE" && !LICENSING.enforced())) return;
       const revenue = Object.hasOwn(plans, org.subscription_tier) ? plans[org.subscription_tier].amount_monthly : 0;
-      if (cost <= revenue || !(await this.cache.add(`unprofitable:${org.id}:${monthOf(now)}`, 1, 40 * 86_400))) continue;
+      if (cost <= revenue || !(await this.cache.add(`unprofitable:${org.id}:${monthOf(now)}`, 1, 40 * 86_400))) return;
       owners ??= await this.db.users.findMany({ where: { isSuperAdmin: true, deleted_at: null } });
       const usd = (n: number) => `${n.toFixed(2)} USD`;
       for (const owner of owners) await this.notifications.notify(owner, null, "ops_unprofitable", `${org.name} costs more AI than it pays: ${usd(cost)} against ${usd(revenue)}.`, "/admin");
@@ -163,7 +166,7 @@ export class LicenseSweeps {
         }
       }
       told++;
-    }
+    });
     return told;
   }
 }

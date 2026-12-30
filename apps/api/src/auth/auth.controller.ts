@@ -7,6 +7,7 @@ import { AgentCatalog } from "../business/agent/catalog.service";
 import { ApiError, invalid, parse, pick } from "../common/http";
 import { Cache } from "../common/redis";
 import { MediaService } from "../media/media.service";
+import { RUM } from "../platform/rum.controller";
 import { AuthService } from "./auth.service";
 import { mustVerify, Public, User } from "./context";
 import { refuseLeaked, strongPassword } from "./password";
@@ -154,6 +155,7 @@ export class AuthController {
       two_factor: !user && (await this.signIn.pending(req)) !== null,
       flash: (session && (await this.sessions.pull<Record<string, string>>(session, "flash"))) ?? {},
       impersonating: Boolean(session?.impersonator_id),
+      rum: { enabled: RUM.enabled(), sample_rate: RUM.sampleRate() },
     };
   }
 

@@ -46,6 +46,7 @@ const config: NextConfig = {
     { source: "/signup", destination: "/register", permanent: false },
     // We hold no SOC 2 report. This page says what we do instead.
     { source: "/soc2", destination: "/security", permanent: false },
+    { source: "/security.txt", destination: "/.well-known/security.txt", permanent: false },
     { source: "/docs/api-reference", destination: "/docs/api", permanent: false },
   ],
   headers: async () => [

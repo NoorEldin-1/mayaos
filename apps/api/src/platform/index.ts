@@ -21,9 +21,10 @@ import { LibrariesController } from "./libraries.controller";
 import { PlatformController } from "./platform.controller";
 import { PlatformService } from "./platform.service";
 import { PublicPlatformController } from "./public-platform.controller";
+import { RumController } from "./rum.controller";
 import { PlatformRoomsController } from "./rooms.controller";
 import { StatusService } from "./status.service";
 import { SystemLog } from "./system-log.service";
 
-export const platformControllers = [MarketingController, ContentController, EmailController, EmailLinksController, CampaignLinkController, InboxAiController, PlatformRoomsController, LibrariesController, PlatformController, PublicPlatformController];
+export const platformControllers = [MarketingController, ContentController, EmailController, EmailLinksController, CampaignLinkController, InboxAiController, PlatformRoomsController, LibrariesController, PlatformController, PublicPlatformController, RumController];
 export const platformProviders = [PlatformService, SystemLog, Customers, Impersonation, PlatformActivity, StatusService, MarketingNumbers, ReportsService, Channels, BrandService, ContentWriter, ContentJobs, ContentPosts, BestHours, ContentPlans, ContentActions, EmailCampaigns, InboxAi];

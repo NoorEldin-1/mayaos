@@ -12,6 +12,8 @@ x-app: &app
     OPENAI_MODEL: gpt-4o-mini
     # No test asks the public list of leaked passwords.
     PASSWORD_BREACH_CHECK: "false"
+    # Nobody measures by chance here; one test asks for it.
+    RUM_SAMPLE_RATE: "0"
   # The worker reads the files people give to the API.
   volumes: [uploads:/data/uploads]
   depends_on:
@@ -44,6 +46,8 @@ services:
       api: { condition: service_healthy }
   web:
     image: maya-web
+    # Read when the server runs, not when it is built.
+    environment: { HSTS_PRELOAD: "true", CANONICAL_HOST: maya.example.com }
     ports: ["3000:3000"]
     depends_on:
       api: { condition: service_healthy }

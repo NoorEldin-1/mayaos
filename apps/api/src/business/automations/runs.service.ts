@@ -3,6 +3,7 @@ import { type automation_runs, type automations, Prisma } from "@prisma/client";
 import type { Role } from "../../auth/context";
 import { aiScope } from "../../common/ai-scope";
 import { Db } from "../../common/db";
+import { eachOf } from "../../common/each";
 import { cut, parse } from "../../common/http";
 import type { FlowGraph, FlowNode, NodeResult } from "../../shared/flows";
 import { PublishQueue } from "../../posts/publish.queue";
@@ -39,15 +40,18 @@ export class FlowRuns {
   /** Every five minutes: what is due by the clock, and what was lost on the way. */
   async sweep(now = new Date()): Promise<number> {
     let started = 0;
-    for (const flow of await this.db.automations.findMany({ where: { trigger: "schedule", active: true, kind: "graph" } })) {
+    const flows = await this.db.automations.findMany({ where: { trigger: "schedule", active: true, kind: "graph" } });
+    const open = new Map<string, boolean>();
+    for (const { organization_id: org } of flows) if (!open.has(org)) open.set(org, await this.registry.enabled(org, "automations"));
+    await eachOf(flows.filter((f) => open.get(f.organization_id)), this.log, (f) => f.id, async (flow) => {
       const { timezone } = await settingsOf(this.db, flow.organization_id);
-      if (!isDue(flow.config, flow.last_run_at, now, timezone)) continue;
+      if (!isDue(flow.config, flow.last_run_at, now, timezone)) return;
       // Whoever moves the clock starts it, so two sweeps never start the same one.
       const { count } = await this.db.automations.updateMany({ where: { id: flow.id, active: true, last_run_at: flow.last_run_at }, data: { last_run_at: now } });
-      if (!count) continue;
+      if (!count) return;
       await this.start(flow, "schedule", null);
       started++;
-    }
+    });
     const lost = await this.db.automation_runs.findMany({ where: { status: "running", state: { not: Prisma.DbNull }, updated_at: { lt: new Date(now.getTime() - SILENT) } }, select: { id: true }, take: 200 });
     for (const { id } of lost) await this.queue.slow.add("automation-run", { id }, { attempts: 1 });
     return started;

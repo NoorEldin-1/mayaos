@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Db } from "../common/db";
+import { Licenses } from "../licensing/licenses.service";
 import { found } from "../common/http";
 import { OPEN_TASK } from "../shared/people";
 import { PublishQueue } from "../posts/publish.queue";
@@ -49,7 +50,7 @@ const SECTIONS: Record<string, { href: string; admin?: boolean; tables: string[]
 export class OperationsService {
   private readonly log = new Logger("operations");
 
-  constructor(private readonly db: Db, private readonly queue: PublishQueue, private readonly reputation: ReputationService, private readonly billing: BillingService, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly queue: PublishQueue, private readonly reputation: ReputationService, private readonly billing: BillingService, private readonly events: Events, private readonly licenses: Licenses) {}
 
   /** Everything that waits for a person, from every section this person may see. */
   async overview(me: Actor) {
@@ -153,6 +154,7 @@ export class OperationsService {
       const day = zonedDay(now, s.timezone);
       if (day.getUTCDay() !== 1 || localMinutes(now, s.timezone) < 8 * 60 || s.digest_week === isoDay(day)) continue;
       try {
+        if (!(await this.licenses.working(s.organization_id))) continue;
         const { count } = await this.db.business_settings.updateMany({ where: { organization_id: s.organization_id, OR: [{ digest_week: null }, { digest_week: { not: isoDay(day) } }] }, data: { digest_week: isoDay(day) } });
         if (!count) continue;
         const me = { org: { id: s.organization_id }, user: { id: "" }, role: "ADMIN" } as unknown as Actor;

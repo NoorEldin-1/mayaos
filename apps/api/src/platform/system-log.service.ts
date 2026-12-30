@@ -3,10 +3,10 @@ import { randomUUID } from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import { Db } from "../common/db";
 import { cut } from "../common/http";
-import { safePath, type SystemEvent, systemLog } from "../common/system-log";
+import { CORRELATION, correlationOf, safePath, type SystemEvent, systemLog } from "../common/system-log";
 
 /** Beacons of visitors, files, and the log that reads itself. */
-const SKIP = /^\/(api\/(health|admin\/activity|website\/track|public\/site)|website\/track|storage|w)(\/|$)/;
+const SKIP = /^\/(api\/(health|rum|admin\/activity|website\/track|public\/site)|website\/track|storage|w)(\/|$)/;
 /** So that a robot trying addresses cannot fill the table. */
 const PER_MINUTE = 600;
 const days = (): number => Math.max(1, Number(process.env.LOG_RETENTION_DAYS) || 30);
@@ -33,7 +33,9 @@ export class SystemLog implements OnModuleInit {
 
   /** Writes down each request that changes something or is refused. Who sent it is known only when it ends. */
   follow = (req: Request, res: Response, next: NextFunction): void => {
-    const [started, id] = [Date.now(), randomUUID()];
+    const [started, id] = [Date.now(), correlationOf(req.get(CORRELATION)) ?? randomUUID()];
+    // The one who asked can name it when something goes wrong, and every line about it carries it.
+    res.setHeader(CORRELATION, id);
     const path = safePath(req.originalUrl);
     res.on("finish", () => {
       const reading = ["GET", "HEAD", "OPTIONS"].includes(req.method);

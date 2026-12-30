@@ -7,7 +7,7 @@
 import axios from 'axios';
 import NextLink from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ComponentProps, MouseEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { ComponentProps, lazy, MouseEvent, ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import type { Flash, PageProps } from '@/Types';
 
@@ -21,6 +21,11 @@ axios.interceptors.response.use(undefined, (error) => {
     if (error.response?.status === 401) void router.visit('/login');
     return Promise.reject(error);
 });
+
+/** Loaded only by those who measure. */
+const Vitals = lazy(() => import('@components/Layout/Vitals'));
+/** Drawn once for the whole visit. */
+const LUCK = Math.random();
 
 const useShared = create<{ props: PageProps | null; failed: boolean }>(() => ({ props: null, failed: false }));
 
@@ -205,5 +210,6 @@ export function PageRoot({ children }: { children: ReactNode }) {
             </div>
         );
     }
-    return props ? <>{children}</> : null;
+    if (!props) return null;
+    return <>{children}{props.rum?.enabled && LUCK < props.rum.sample_rate && <Suspense fallback={null}><Vitals /></Suspense>}</>;
 }

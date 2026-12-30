@@ -1,7 +1,8 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { type automation_rules, Prisma } from "@prisma/client";
 import { AiQuotaError } from "../../ai/failures";
 import { Db } from "../../common/db";
+import { eachOf } from "../../common/each";
 import { cut } from "../../common/http";
 import { ChannelSender } from "../../messaging/sender.service";
 import { type ActionContext, ActionRegistry, refuse } from "../actions/registry";
@@ -128,8 +129,8 @@ export class AutomationRules {
   async sweep(organizationId?: string): Promise<{ status: string; evaluated: number; fired: number }> {
     const total = { evaluated: 0, fired: 0 };
     const rules = await this.db.automation_rules.findMany({ where: { enabled: true, trigger_type: { in: ["scheduled", "invoice_overdue", "negative_review"] }, ...(organizationId ? { organization_id: organizationId } : {}) }, orderBy: { created_at: "asc" } });
-    for (const org of new Set(rules.map((r) => r.organization_id))) {
-      if (!(await this.registry.enabled(org, "automations"))) continue;
+    await eachOf(new Set(rules.map((r) => r.organization_id)), new Logger("automation-rules"), (org) => org, async (org) => {
+      if (!(await this.registry.enabled(org, "automations"))) return;
       const mine = rules.filter((r) => r.organization_id === org);
       const of = (type: string) => mine.filter((r) => r.trigger_type === type);
       for (const rule of of("scheduled")) {
@@ -149,7 +150,7 @@ export class AutomationRules {
       };
       if (of("invoice_overdue").length) for (const { key, event } of await this.lateInvoices(org)) await each(of("invoice_overdue"), key, event);
       if (of("negative_review").length) for (const { key, event } of await this.badReviews(org)) await each(of("negative_review"), key, event);
-    }
+    });
     return { status: "ok", ...total };
   }
 

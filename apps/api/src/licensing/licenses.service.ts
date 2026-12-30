@@ -73,6 +73,15 @@ export class Licenses {
     return Boolean(org && !org.suspended_at && !(await this.blockReason(org)));
   }
 
+  /** Those of these workspaces that work now and have the section open. Background work asks before it reads anything heavy. */
+  async opened(rows: { organization_id: string }[], section: string | null): Promise<string[]> {
+    const open: string[] = [];
+    for (const org of new Set(rows.map((r) => r.organization_id))) {
+      if ((!section || (await this.verdict(org, section)) === "allowed") && (await this.working(org))) open.push(org);
+    }
+    return open;
+  }
+
   /** The platform's own people are not stopped by a plan. */
   async unlimited(organizationId: string): Promise<boolean> {
     return (await this.db.user_organizations.count({ where: { organization_id: organizationId, user: { isSuperAdmin: true, deleted_at: null } } })) > 0;

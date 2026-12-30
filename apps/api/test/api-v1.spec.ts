@@ -69,7 +69,7 @@ describe("the API for other programs", () => {
     const token = await key(user.id, org.id, ["write"]);
     expect((await run(token, "usage", "summary").expect(200)).body.status).toBe("ok");
     await get(token, "/api/v1/usage").expect(200);
-    await run(token, "warehouse", "warehouse_upsert", { name: "From the shop" }).expect(200);
+    await run(token, "warehouse", "warehouse_upsert", { name: "From the shop", code: "SHOP" }).expect(200);
     expect(await h.db.activity_log.findFirst({ where: { organization_id: org.id } })).toMatchObject({ user_id: user.id });
     // The role of the person still counts.
     const agent = await h.account("agent@example.com", "USER", org.id);

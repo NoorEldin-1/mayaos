@@ -11,7 +11,7 @@ const HEARTBEAT = "status:checked";
 const STILL_MS = 16 * 60_000;
 const DAYS = 90;
 
-const within = <T>(ms: number, work: Promise<T>): Promise<T> => {
+export const within = <T>(ms: number, work: Promise<T>): Promise<T> => {
   let timer: NodeJS.Timeout;
   return Promise.race([work, new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error("No answer in time.")), ms); })]).finally(() => clearTimeout(timer));
 };
@@ -19,7 +19,7 @@ const within = <T>(ms: number, work: Promise<T>): Promise<T> => {
 /** Looks at the parts of the platform from the outside and keeps one count for each day. */
 @Injectable()
 export class StatusService {
-  private readonly log = new Logger("status");
+  readonly log = new Logger("status");
 
   constructor(private readonly db: Db, private readonly cache: Cache) {}
 
@@ -41,6 +41,12 @@ export class StatusService {
     }
     await this.cache.put(HEARTBEAT, Date.now(), 86_400);
     await this.db.status_days.deleteMany({ where: { day: { lt: addDays(today(), -DAYS - 10) } } });
+  }
+
+  /** The last sign of life of the worker, or null when it never gave one. */
+  async beat(): Promise<{ at: string; alive: boolean } | null> {
+    const at = await this.cache.get<number>(HEARTBEAT);
+    return at ? { at: new Date(at).toISOString(), alive: Date.now() - at < STILL_MS } : null;
   }
 
   async report() {

@@ -1,10 +1,12 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import type { automation_runs, automations, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { AiService } from "../ai/ai.service";
 import { aiScope } from "../common/ai-scope";
 import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
+import { eachOf } from "../common/each";
+import { Licenses } from "../licensing/licenses.service";
 import { cut, found } from "../common/http";
 import { safeFetch } from "../common/ssrf";
 import { Cache } from "../common/redis";
@@ -65,21 +67,24 @@ export class AutomationsService {
   constructor(
     private readonly db: Db, private readonly ai: AiService, private readonly media: MediaService, private readonly publisher: Publisher,
     private readonly outbound: OutboundService, private readonly events: Events, private readonly support: SupportService, private readonly cache: Cache, private readonly queue: PublishQueue, private readonly leads: LeadsService,
+    private readonly licenses: Licenses,
   ) {}
 
   /** Hourly: starts what is planned for this hour in the workspace's own time zone. */
   async tick(now = new Date()): Promise<void> {
     // A wait is kept by the queue; what the queue lost is taken up here.
     for (const { id } of await this.db.automation_runs.findMany({ where: { status: "waiting", resume_at: { lt: new Date(now.getTime() - 300_000) } }, select: { id: true }, take: 500 })) await this.queue.queue.add("automation-run", { id }, { attempts: 1 });
-    for (const row of await this.db.automations.findMany({ where: { trigger: "schedule", active: true, kind: "steps" } })) {
+    const rows = await this.db.automations.findMany({ where: { trigger: "schedule", active: true, kind: "steps" } });
+    const open = new Set(await this.licenses.opened(rows, "automations"));
+    await eachOf(rows.filter((r) => open.has(r.organization_id)), new Logger("automations"), (r) => r.id, async (row) => {
       const config = row.config as { hour?: number | null; weekday?: number | null };
       const settings = await this.db.business_settings.findUnique({ where: { organization_id: row.organization_id }, select: { timezone: true } });
       const parts = new Intl.DateTimeFormat("en-US", { timeZone: settings?.timezone ?? "UTC", hour: "2-digit", hourCycle: "h23", weekday: "short" }).formatToParts(now);
       const part = (type: string) => parts.find((p) => p.type === type)!.value;
-      if (Number(part("hour")) !== (config.hour ?? 9)) continue;
-      if (typeof config.weekday === "number" && ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(part("weekday")) !== config.weekday) continue;
+      if (Number(part("hour")) !== (config.hour ?? 9)) return;
+      if (typeof config.weekday === "number" && ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(part("weekday")) !== config.weekday) return;
       if (await this.cache.add(`automation:${row.id}:${now.toISOString().slice(0, 13)}`, 1, 7200)) await this.events.start(row, {}, { by: "schedule" });
-    }
+    });
   }
 
   async execute(runId: string): Promise<void> {

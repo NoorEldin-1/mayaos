@@ -109,9 +109,12 @@ export class BillingService {
 
   /** Makes every repeating invoice and expense that is due. Several missed dates are caught up, each once. */
   async runRecurring(): Promise<void> {
-    const rows = await this.db.finance_recurring.findMany({ where: { active: true, next_on: { lte: today() } }, take: 500 });
+    const where = { active: true, next_on: { lte: today() } };
+    // Asked first, or the closed workspaces would fill the round and nobody else would have a turn.
+    const open: string[] = [];
+    for (const { organization_id: org } of await this.db.finance_recurring.findMany({ where, distinct: ["organization_id"], select: { organization_id: true } })) if (await this.registry.enabled(org, "finance")) open.push(org);
+    const rows = await this.db.finance_recurring.findMany({ where: { ...where, organization_id: { in: open } }, orderBy: { next_on: "asc" }, take: 500 });
     for (const row of rows) {
-      if (!(await this.registry.enabled(row.organization_id, "finance"))) continue;
       let date: Date | null = row.next_on;
       for (let i = 0; date && date <= today() && i < 12; i++) {
         const next = following(date, row.every, row.anchor_day);
@@ -172,6 +175,7 @@ export class BillingService {
     const month = monthOf(new Date());
     const waiting = await this.db.finance_budgets.findMany({ where: { OR: [{ alerted_month: null }, { alerted_month: { not: month } }] }, select: { organization_id: true }, distinct: ["organization_id"] });
     for (const { organization_id } of waiting) {
+      if (!(await this.registry.enabled(organization_id, "finance"))) continue;
       for (const b of await this.budgets(organization_id)) {
         if (b.spent <= b.amount || b.alerted_month === month) continue;
         await this.db.finance_budgets.update({ where: { id: b.id }, data: { alerted_month: month } });

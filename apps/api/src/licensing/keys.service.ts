@@ -1,6 +1,7 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { type license_keys, type licenses, Prisma, type users } from "@prisma/client";
 import { Db } from "../common/db";
+import { eachOf } from "../common/each";
 import { cut, found } from "../common/http";
 import { keyHash, looksValid, newKey, prefixOf } from "./keygen";
 import { Licenses } from "./licenses.service";
@@ -92,7 +93,7 @@ export class LicenseKeys {
   /** Every activation checks the day itself; this keeps the list honest and closes what ran out. */
   async expire(now = new Date()): Promise<number> {
     const due = await this.db.license_keys.findMany({ where: { status: { in: ["issued", "active"] }, valid_until: { lte: now } }, select: { id: true } });
-    for (const { id } of due) await this.setStatus(id, "expired", { reason: "valid_until" });
+    await eachOf(due, new Logger("license-keys"), (k) => k.id, ({ id }) => this.setStatus(id, "expired", { reason: "valid_until" }));
     return due.length;
   }
 }

@@ -3,6 +3,7 @@ import type { post_metrics, Prisma } from "@prisma/client";
 import { ActionRegistry, refuse } from "../../business/actions/registry";
 import { DAY } from "../../business/support";
 import { Db } from "../../common/db";
+import { eachOf } from "../../common/each";
 import { ApiError } from "../../common/http";
 import { UpkeepService } from "../../insights/upkeep.service";
 import { IntegrationsService } from "../../integrations/integrations.service";
@@ -119,20 +120,20 @@ export class PostStats {
 
   /** Every hour: the newest posts of Facebook and Instagram. The rest are read at night. */
   async hourly(): Promise<void> {
-    for (const card of await this.watched()) {
+    await eachOf(await this.watched(), this.log, (c) => c.id, async (card) => {
       const rows = await this.db.posts.findMany({ where: { integration_id: card.id, state: "PUBLISHED", release_id: { not: null }, published_at: { gte: new Date(Date.now() - 30 * DAY) } }, orderBy: { published_at: "desc" }, take: EVERY_HOUR, select: { id: true } });
       for (const { id } of rows) await this.upkeep.postMetric(id);
-    }
+    });
   }
 
   /** Every five minutes: comments that Meta did not tell about by itself. The same comment is never told twice. */
   async poll(now = Date.now()): Promise<void> {
     const seen = new Set<string>();
-    for (const card of await this.watched()) {
+    await eachOf(await this.watched(), this.log, (c) => c.id, async (card) => {
       const platform = platformOf(card.identifier) as "facebook" | "instagram";
       const open = this.store.open(card);
       const account = platform === "facebook" ? this.desk.identity(open)?.id : card.provider_identifier;
-      if (!account) continue;
+      if (!account) return;
       const rows = await this.db.posts.findMany({ where: { integration_id: card.id, state: "PUBLISHED", release_id: { not: null } }, orderBy: { published_at: "desc" }, take: STORED, select: { release_id: true } });
       for (const { release_id } of rows) {
         if (seen.has(`${platform}:${release_id}`)) continue;
@@ -143,7 +144,7 @@ export class PostStats {
           : { field: "comments", value: { id: c.id, text: c.text, from: { id: c.from?.id, username: c.username ?? c.from?.username } } });
         if (changes.length) await this.news.capture(platform, account, changes);
       }
-    }
+    });
   }
 
   /** The pages of the workspaces that use this section. */

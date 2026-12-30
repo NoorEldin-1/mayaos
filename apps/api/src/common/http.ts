@@ -2,7 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from "@n
 import { Prisma } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { safePath, systemLog } from "./system-log";
+import { CORRELATION, safePath, systemLog } from "./system-log";
 
 /** Error with the same JSON body Laravel returned: `{ message, errors? }`. */
 export class ApiError extends HttpException {
@@ -65,12 +65,16 @@ export function normalizeInput(req: Request, _res: Response, next: NextFunction)
   next();
 }
 
+/** `preload` takes months to undo, so it is only said when somebody asked for it. */
+const hsts = (): string => `max-age=${Number(process.env.HSTS_MAX_AGE) || 31_536_000}; includeSubDomains${process.env.HSTS_PRELOAD === "true" ? "; preload" : ""}`;
+
 export function securityHeaders(req: Request, res: Response, next: NextFunction): void {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Permissions-Policy", "geolocation=(), microphone=(self), camera=(), payment=()");
-  if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  res.setHeader("X-XSS-Protection", "0");
+  if (req.secure) res.setHeader("Strict-Transport-Security", hsts());
   next();
 }
 
@@ -117,9 +121,11 @@ export class ErrorFilter implements ExceptionFilter {
       res.status(503).json({ message: "The server is busy. Please try again in a moment." });
       return;
     }
-    this.log.error(error instanceof Error ? error.stack : String(error));
+    const correlation = res.getHeader(CORRELATION);
+    const correlation_id = typeof correlation === "string" ? correlation : undefined;
+    this.log.error(`${correlation_id ?? "-"} ${error instanceof Error ? error.stack : String(error)}`);
     const req = host.switchToHttp().getRequest<Request>();
-    systemLog.write({ type: "error", summary: error instanceof Error ? `${error.name}: ${error.message}` : String(error), method: req.method, path: safePath(req.originalUrl), status: 500, user_id: req.ctx?.user?.id, organization_id: req.ctx?.organization?.id, meta: whereIn(error) });
+    systemLog.write({ type: "error", correlation_id, summary: error instanceof Error ? `${error.name}: ${error.message}` : String(error), method: req.method, path: safePath(req.originalUrl), status: 500, user_id: req.ctx?.user?.id, organization_id: req.ctx?.organization?.id, meta: whereIn(error) });
     res.status(500).json({ message: "Server Error" });
   }
 }

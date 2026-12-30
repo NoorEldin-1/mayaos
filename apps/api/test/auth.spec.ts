@@ -100,7 +100,7 @@ describe("sign-in", () => {
     await b.post("/api/auth/login", { email: user.email, password: "correct-horse" }).expect(422);
   });
 
-  it("answers the health check", () => request(h.app.getHttpServer()).get("/api/health").expect(200, { status: "ok" }));
+  it("answers the health check", () => request(h.app.getHttpServer()).get("/api/health").expect(200).expect((r) => expect(r.body.status).toBe("ok")));
 });
 
 describe("helpers", () => {

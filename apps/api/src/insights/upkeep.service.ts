@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Db } from "../common/db";
+import { eachOf } from "../common/each";
 import { ADS, INSIGHTS, IntegrationsService, MESSAGING } from "../integrations/integrations.service";
 import { CONNECTED } from "../shared/connectors";
 import { Registry } from "../integrations/registry";
@@ -19,12 +20,12 @@ export class UpkeepService {
   /** Renews everything that expires within two weeks. */
   async refreshTokens(): Promise<void> {
     const rows = await this.db.integrations.findMany({ where: { disabled: false, token_expiration: { lte: new Date(Date.now() + 14 * DAY) } }, select: { id: true } });
-    for (const { id } of rows) {
+    await eachOf(rows, this.log, (r) => `Token ${r.id}`, async ({ id }) => {
       // Read again: an earlier refresh may have renewed this card too (X shares one grant).
       const connection = await this.store.find(id);
-      if (!connection || !this.registry.has(connection.identifier)) continue;
+      if (!connection || !this.registry.has(connection.identifier)) return;
       await this.registry.get(connection.identifier).refreshToken(connection).catch((e: Error) => this.log.warn(`Token refresh failed for ${connection.identifier} ${id}: ${e.message}`));
-    }
+    });
   }
 
   async postMetrics(): Promise<void> {

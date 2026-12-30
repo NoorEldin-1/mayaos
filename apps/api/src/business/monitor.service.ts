@@ -1,6 +1,8 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import type { site_monitors } from "@prisma/client";
 import { Db } from "../common/db";
+import { eachOf } from "../common/each";
+import { Licenses } from "../licensing/licenses.service";
 import { cut } from "../common/http";
 import { Events } from "./events";
 import { SiteService } from "./site.service";
@@ -12,12 +14,14 @@ const FALL = 10;
 /** Opens the watched websites once a day and says when one is down or got worse. */
 @Injectable()
 export class MonitorService {
-  constructor(private readonly db: Db, private readonly site: SiteService, private readonly events: Events) {}
+  constructor(private readonly db: Db, private readonly site: SiteService, private readonly events: Events, private readonly licenses: Licenses) {}
 
   async run(): Promise<void> {
     const before = addDays(new Date(), -1);
-    const rows = await this.db.site_monitors.findMany({ where: { OR: [{ checked_at: null }, { checked_at: { lt: before } }, { problem: { not: null } }] }, take: 100 });
-    for (const row of rows) await this.check(row);
+    const where = { OR: [{ checked_at: null }, { checked_at: { lt: before } }, { problem: { not: null } }] };
+    const open = await this.licenses.opened(await this.db.site_monitors.findMany({ where, distinct: ["organization_id"], select: { organization_id: true } }), null);
+    const rows = await this.db.site_monitors.findMany({ where: { ...where, organization_id: { in: open } }, take: 100 });
+    await eachOf(rows, new Logger("site-monitor"), (r) => r.id, (row) => this.check(row));
   }
 
   async check(row: site_monitors): Promise<site_monitors> {

@@ -5,6 +5,7 @@ import { AiQuotaError } from "../../ai/failures";
 import { aiError, type AiCallMeta, AiSpine } from "../../ai/spine.service";
 import { cuid, decryptString, encryptString, sha256 } from "../../common/crypto";
 import { Db } from "../../common/db";
+import { eachOf } from "../../common/each";
 import { cut, found, known } from "../../common/http";
 import { Cache } from "../../common/redis";
 import { IntegrationsService } from "../../integrations/integrations.service";
@@ -354,16 +355,16 @@ export class MeetingsService {
   /** Frees what a stopped worker left behind, tries again what had to wait, and reads what has words but was never read. */
   async sweep(): Promise<void> {
     const before = (ms: number) => ({ lt: new Date(Date.now() - ms) });
-    for (const meeting of await this.db.meetings.findMany({ where: { status: { in: ["fetching", "analyzing"] }, updated_at: before(STALE) } })) {
+    await eachOf(await this.db.meetings.findMany({ where: { status: { in: ["fetching", "analyzing"] }, updated_at: before(STALE) } }), this.log, (m) => m.id, async (meeting) => {
       await this.fail(meeting.id, "stale_claim");
       // One more chance, not a circle.
       if (meeting.last_error !== "stale_claim" && (meeting.recording_url || meeting.audio_path)) await this.start(meeting.id);
-    }
+    });
     for (const { id } of await this.db.meetings.findMany({ where: { status: "pending", updated_at: before(LATER) }, select: { id: true }, take: 100 })) await this.start(id);
-    for (const { id, audio_path } of await this.db.meetings.findMany({ where: { status: "failed", audio_path: { not: null }, updated_at: before(KEEP_FAILED) }, select: { id: true, audio_path: true } })) {
+    await eachOf(await this.db.meetings.findMany({ where: { status: "failed", audio_path: { not: null }, updated_at: before(KEEP_FAILED) }, select: { id: true, audio_path: true } }), this.log, (m) => m.id, async ({ id, audio_path }) => {
       await this.change(id, { audio_path: null });
       await dropRecording(audio_path);
-    }
+    });
     // By itself the AI works only where somebody switched the hub on.
     for (const { organization_id } of await this.db.operations_hub_settings.findMany({ where: { is_enabled: true }, select: { organization_id: true } })) {
       if (await this.registry.enabled(organization_id, HUB)) await this.catchUp(organization_id).catch((e: Error) => this.log.error(`${organization_id}: ${e.message}`));

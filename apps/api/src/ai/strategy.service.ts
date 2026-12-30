@@ -1,8 +1,11 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import type { marketing_strategies, Prisma, strategy_runs } from "@prisma/client";
 import { aiScope } from "../common/ai-scope";
 import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
+import { eachOf } from "../common/each";
+import { Cache } from "../common/redis";
+import { Licenses } from "../licensing/licenses.service";
 import { BrandService } from "../marketing/content/brand.service";
 import { withLogo } from "../marketing/content/overlay";
 import { MediaService } from "../media/media.service";
@@ -41,6 +44,8 @@ export class StrategyService {
     private readonly queue: PublishQueue,
     private readonly notifications: NotificationService,
     private readonly brand: BrandService,
+    private readonly cache: Cache,
+    private readonly licenses: Licenses,
   ) {}
 
   async start(type: RunType, strategy: marketing_strategies, userId: string | null): Promise<strategy_runs> {
@@ -50,13 +55,16 @@ export class StrategyService {
     return run;
   }
 
-  async startWeekly(): Promise<void> {
+  /** Each strategy once a week, whoever asks twice: a plan costs money and makes posts. */
+  async startWeekly(now = new Date()): Promise<void> {
     if (!this.ai.isEnabled()) return;
-    for (const strategy of await this.db.marketing_strategies.findMany({ where: { status: "active" } })) {
-      if (!list(strategy.channels).length) continue;
+    const rows = await this.db.marketing_strategies.findMany({ where: { status: "active" } });
+    const open = new Set(await this.licenses.opened(rows, "marketing"));
+    await eachOf(rows.filter((s) => open.has(s.organization_id) && list(s.channels).length), new Logger("strategy"), (s) => s.id, async (strategy) => {
+      if (!(await this.cache.add(`strategy-weekly:${strategy.id}:${now.toISOString().slice(0, 10)}`, 1, 3 * 86_400))) return;
       await this.start("review", strategy, null);
       await this.start("plan", strategy, null);
-    }
+    });
   }
 
   async execute(runId: string): Promise<void> {

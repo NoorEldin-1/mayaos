@@ -71,3 +71,68 @@ test("a key made in the settings runs what it was allowed", async ({ open }) => 
   await expect(line).toHaveCount(0);
   expect((await call("list_customers")).status()).toBe(401);
 });
+
+test("search engines and researchers are told where to look", async ({ open }) => {
+  test.setTimeout(120_000);
+  const { request } = await open(null, { ip: "10.45.0.2" });
+  const robots = await (await request.get(`${BASE}/robots.txt`)).text();
+  for (const line of ["Disallow: /sales", "Disallow: /admin", "Disallow: /invoice/", `Sitemap: ${BASE}/sitemap.xml`]) expect(robots).toContain(line);
+  const map = await request.get(`${BASE}/sitemap.xml`);
+  expect(map.headers()["content-type"]).toContain("application/xml");
+  const pages = [...(await map.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  expect(pages.length).toBeGreaterThan(30);
+  const hidden = robots.split("\n").filter((l) => l.startsWith("Disallow: ")).map((l) => l.slice(10));
+  const wrong = [];
+  for (const url of pages) {
+    const answer = await request.get(url, { maxRedirects: 0 });
+    const path = new URL(url).pathname;
+    if (answer.status() !== 200) wrong.push(`${answer.status()} ${path}`);
+    if (hidden.some((rule) => (rule.endsWith("$") ? path === rule.slice(0, -1) : path.startsWith(rule)))) wrong.push(`hidden ${path}`);
+  }
+  expect(wrong).toEqual([]);
+  const security = await (await request.get(`${BASE}/security.txt`)).text();
+  expect(security).toContain(`Contact: ${BASE}/contact`);
+  const days = (Date.parse(/Expires: (.*)/.exec(security)[1]) - Date.now()) / 86_400_000;
+  expect(days).toBeGreaterThan(30);
+  expect(days).toBeLessThan(366);
+});
+
+test("pages carry their headers, and another host leads to the right one", async ({ open }) => {
+  const { request } = await open(null, { ip: "10.45.0.3" });
+  const page = await request.get(`${BASE}/login`, { headers: { "X-Correlation-Id": "abc-123-DEF" } });
+  expect(page.headers()).toMatchObject({ "x-correlation-id": "abc-123-DEF", "x-content-type-options": "nosniff", "x-frame-options": "SAMEORIGIN", "x-xss-protection": "0" });
+  expect(page.headers()["strict-transport-security"]).toBeUndefined();
+  const secure = await request.get(`${BASE}/login`, { headers: { "X-Forwarded-Proto": "https", "X-Correlation-Id": "not a name" } });
+  expect(secure.headers()["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains; preload");
+  expect(secure.headers()["x-correlation-id"]).toMatch(/^[0-9a-f-]{36}$/);
+  const moved = await request.get(`${BASE}/pricing?x=1`, { headers: { "X-Forwarded-Host": "www.maya.example.com" }, maxRedirects: 0 });
+  expect([moved.status(), moved.headers().location]).toEqual([301, "http://maya.example.com/pricing?x=1"]);
+  expect((await request.get(`${BASE}/pricing`, { headers: { "X-Forwarded-Host": "maya.example.com" }, maxRedirects: 0 })).status()).toBe(200);
+});
+
+test("a visit that is measured sends its numbers once, when it ends", async ({ open }) => {
+  const page = await open(null, { ip: "10.45.0.4" });
+  await page.route("**/api/page-props", async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...(await answer.json()), rum: { enabled: true, sample_rate: 1 } } });
+  });
+  await page.addInitScript(() => {
+    window.sent = [];
+    navigator.sendBeacon = (url, body) => { window.sent.push([url, body]); return true; };
+  });
+  await page.goto("/pricing");
+  await expect(page.locator("h1").first()).toBeVisible();
+  await page.locator("h1").first().click();
+  await expect(async () => {
+    const batches = await page.evaluate(async () => {
+      window.dispatchEvent(new Event("pagehide"));
+      return Promise.all(window.sent.map(async ([url, body]) => ({ url, ...JSON.parse(await body.text()) })));
+    });
+    expect(batches[0].url).toBe("/api/rum");
+    const metrics = batches.flatMap((b) => b.metrics);
+    expect(metrics.map((m) => m.name)).toContain("TTFB");
+    expect(metrics[0].path).toBe("/pricing");
+    const answer = await page.request.post(`${BASE}/api/rum`, { data: { nav: batches[0].nav, conn: batches[0].conn, metrics: batches[0].metrics } });
+    expect(answer.status()).toBe(204);
+  }).toPass({ timeout: 15_000 });
+});

@@ -166,6 +166,8 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
     two_factor?: boolean;
     /** The other accounts a visitor can sign in with. */
     social_logins?: string[];
+    /** Whether this browser measures how fast the pages are, and how many of the page loads do. */
+    rum?: { enabled: boolean; sample_rate: number };
     flash: Flash;
     impersonating?: boolean;
 };
