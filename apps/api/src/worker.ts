@@ -98,7 +98,9 @@ async function main(): Promise<void> {
     "support-close": () => app.get(Cache).withLock("support-close", 1800, () => app.get(TicketTriage).closeSolved()),
     "knowledge-index": (job) => app.get(KnowledgeService).index(job.data.type, job.data.id),
     "legal-source": (job) => app.get(LegalLibrary).process(job.data.id),
-    "legal-retry": (job) => app.get(Cache).withLock(`legal-retry:${job.data?.source ?? "daily"}`, 1800, () => (job.data?.source ? app.get(LegalLibrary).retry(job.data.source) : app.get(LegalLibrary).daily())),
+    "legal-retry": (job) => app.get(Cache).withLock(`legal-retry:${job.data?.source ?? "daily"}`, 1800, async () => {
+      await (job.data?.source ? app.get(LegalLibrary).retry(job.data.source) : app.get(LegalLibrary).daily());
+    }),
     "prompt-part": (job) => app.get(PromptLibrary).runPart(job.data.jobId, job.data.part),
     "prompt-assemble": (job) => app.get(PromptLibrary).assemble(job.data.jobId),
     // One round may be slower than the time to the next.

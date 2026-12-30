@@ -53,7 +53,7 @@ export class LegalPapers {
   }
 
   async review(me: Actor, id: string, language: "ar" | "en"): Promise<Review> {
-    const document: legal_documents = await this.records.own(resource("documents"), id, me);
+    const document = (await this.records.own(resource("documents"), id, me)) as legal_documents;
     await limitAi(this.cache, me.user.id);
     const references = await this.references(document.kind, (await settingsOf(this.db, me.org.id)).country);
     const answer = await this.ai.json(

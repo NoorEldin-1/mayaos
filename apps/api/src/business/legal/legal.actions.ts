@@ -84,7 +84,8 @@ export class LegalActions implements OnModuleInit {
           const what: PaperKind = input.document_type ?? input.type ?? "other";
           const said = { title: input.title, kind: what, party: input.counterparty, language: languageOf(input.language, `${input.title} ${input.terms ?? ""}`) };
           const row = await (input.terms ? this.papers.draft(me, { ...said, terms: input.terms }) : this.papers.blank(me, said));
-          return { status: "ok", id: row.id, document_id: row.id, title: input.title, document_type: what };
+          const made = (row as { id: string }).id;
+          return { status: "ok", id: made, document_id: made, title: input.title, document_type: what };
         },
       }),
       defineAction({
