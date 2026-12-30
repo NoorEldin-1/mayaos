@@ -4,7 +4,8 @@
 import { Clock, Eye, FileText, Heart, Users } from 'lucide-react';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
-import { Bars, Columns, Option, Row, useWords } from '../kit';
+import { Badge, Bars, Columns, Option, Row, useWords } from '../kit';
+import { CLASS_TONE, CLASSES } from '../shared';
 
 export const NETWORKS: readonly Option[] = [
     ['facebook', ['Facebook', 'فيسبوك']], ['instagram', ['Instagram', 'إنستجرام']], ['threads', ['Threads', 'ثريدز']], ['twitter', ['X', 'إكس']], ['linkedin', ['LinkedIn', 'لينكدإن']], ['linkedin_page', ['LinkedIn page', 'صفحة لينكدإن']],
@@ -44,6 +45,22 @@ export function PeriodNumbers({ data }: { data: Row }) {
             <Panel title={tr('Day by day', 'يومًا بيوم')}>
                 <Columns title={tr('Engagement by day', 'التفاعل حسب اليوم')} series={[tr('Engagement', 'التفاعل')]} rows={data.days.map((d: Row) => ({ name: day(d.day), values: [d.engagement] }))} format={(n) => num(n)} />
             </Panel>
+            {/* Reports made before these numbers were kept do not have them. */}
+            {data.classes && (
+                <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
+                    <Panel title={tr('Reach and clicks', 'الوصول والنقرات')} sub={totals.reach ? tr(`${num((totals.clicks / totals.reach) * 100, 2)}% of those reached clicked`, `نقر ${num((totals.clicks / totals.reach) * 100, 2)}% ممن وصل إليهم`) : undefined}>
+                        <Columns title={tr('Reach and clicks by day', 'الوصول والنقرات حسب اليوم')} series={[tr('Reach', 'الوصول'), tr('Clicks', 'النقرات')]} rows={data.days.map((d: Row) => ({ name: day(d.day), values: [d.reach ?? 0, d.clicks ?? 0] }))} format={(n) => num(n)} />
+                    </Panel>
+                    <Panel title={tr('How the posts did', 'أداء المنشورات')} sub={tr('Each post against what its own account usually gets', 'كل منشور مقارنة بالمعتاد في حسابه')}>
+                        {Object.values(data.classes as Record<string, number>).some(Boolean)
+                            ? <Bars rows={CLASSES.map(([k, text]) => ({ name: say(text), value: data.classes[k] ?? 0, text: num(data.classes[k] ?? 0) }))} empty="" />
+                            : <p className="text-body-sm text-carbon-500">{tr('Posts are judged once a week of numbers is known for the account.', 'تُقيَّم المنشورات بعد توفر أرقام أسبوع للحساب.')}</p>}
+                    </Panel>
+                    <Panel title={tr('Reach by channel', 'الوصول حسب القناة')} className="lg:col-span-2">
+                        <Bars rows={data.channels.filter((c: Row) => c.reach > 0).map((c: Row) => ({ name: c.name, value: c.reach, text: `${num(c.reach)} · ${num((c.reach / totals.reach) * 100)}%` }))} empty={tr('No reach was measured in this period.', 'لم يُقَس أي وصول في هذه الفترة.')} />
+                    </Panel>
+                </div>
+            )}
             <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
                 <Panel title={tr('Channels', 'القنوات')} sub={tr('By engagement', 'حسب التفاعل')}>
                     {totals.engagement > 0
@@ -64,7 +81,7 @@ export function PeriodNumbers({ data }: { data: Row }) {
                     {data.top.length ? <ol className="space-y-4">{data.top.map((p: Row) => (
                         <li key={p.id} className="text-body-sm">
                             <p dir="auto" className="line-clamp-2 text-carbon-900">{p.content || tr('Post without text', 'منشور بلا نص')}</p>
-                            <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-carbon-500"><bdi>{p.channel}</bdi><span>{day(p.published_at)}</span><span className="font-medium text-carbon-800">{tr(`${num(p.engagement)} engagement`, `${num(p.engagement)} تفاعل`)}</span>{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{tr('Open', 'فتح')}</a>}</p>
+                            <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-carbon-500"><bdi>{p.channel}</bdi><span>{day(p.published_at)}</span><span className="font-medium text-carbon-800">{tr(`${num(p.engagement)} engagement`, `${num(p.engagement)} تفاعل`)}</span>{p.classification && <Badge tone={CLASS_TONE[p.classification]}>{label(CLASSES, p.classification)}{p.score != null && ` ${num(p.score, 2)}`}</Badge>}{p.url && <a href={p.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{tr('Open', 'فتح')}</a>}</p>
                         </li>
                     ))}</ol> : <p className="text-body-sm text-carbon-500">{tr('Posts with engagement show up here.', 'تظهر هنا المنشورات التي حصلت على تفاعل.')}</p>}
                 </Panel>

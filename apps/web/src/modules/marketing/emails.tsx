@@ -7,7 +7,7 @@ import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
-import { Back, Badge, Empty, FieldBox, inputClass, Loading, Option, patch, post, Records, Row, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from '../kit';
+import { Back, Badge, Empty, FieldBox, inputClass, Loading, Option, patch, post, Records, Row, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords, Words } from '../kit';
 import { CONTACT_STATUS, SOURCES } from '../shared';
 import { fieldErrors } from '../messages';
 import { ReadyPrompts } from '../ready';
@@ -15,6 +15,17 @@ import { ReadyPrompts } from '../ready';
 const STATUS: readonly Option[] = [['draft', ['Draft', 'مسودة']], ['scheduled', ['Scheduled', 'مجدولة']], ['sending', ['Sending', 'جارٍ الإرسال']], ['sent', ['Sent', 'أُرسلت']], ['stopped', ['Stopped', 'أُوقفت']]];
 const TONE: Record<string, Tone> = { draft: 'neutral', scheduled: 'info', sending: 'warn', sent: 'good', stopped: 'bad' };
 const LANGUAGES: readonly Option[] = [['ar', ['Arabic', 'العربية']], ['en', ['English', 'الإنجليزية']]];
+/** Who it goes to: everybody in Sales narrowed down by hand, a group of customers, or one address. */
+const GROUPS: readonly Option[] = [['all', ['All customers', 'كل العملاء']], ['active', ['Active customers (last 30 days)', 'العملاء النشطون (آخر 30 يومًا)']], ['new', ['New customers (last 30 days)', 'العملاء الجدد (آخر 30 يومًا)']], ['vip', ['VIP customers', 'كبار العملاء']]];
+const READY: readonly { name: Words; subject: Words; body: Words }[] = [
+    { name: ['Weekly newsletter', 'نشرة أسبوعية'], subject: ['This week at [your business]', 'جديدنا هذا الأسبوع في [اسم نشاطك]'], body: ['Hi {{name}},\n\nHere is what is new this week:\n\n- [First piece of news]\n- [Second piece of news]\n- [Third piece of news]\n\nReply to this email if you have a question. We read every one.', 'مرحبًا {{name}}،\n\nإليك جديدنا هذا الأسبوع:\n\n- [الخبر الأول]\n- [الخبر الثاني]\n- [الخبر الثالث]\n\nإذا كان لديك سؤال فرد على هذه الرسالة. نحن نقرأ كل الردود.'] },
+    { name: ['Flash sale', 'عرض سريع'], subject: ['[Discount] off until [day]', 'خصم [النسبة] حتى [اليوم]'], body: ['Hi {{name}},\n\nUntil [day] you get [discount] off [what is on sale].\n\nUse the code [CODE] when you order.\n\n[Shop now](https://example.com)', 'مرحبًا {{name}}،\n\nحتى يوم [اليوم] لك خصم [النسبة] على [ما يشمله العرض].\n\nاستخدم الكود [الكود] عند الطلب.\n\n[تسوق الآن](https://example.com)'] },
+    { name: ['Welcome', 'ترحيب'], subject: ['Welcome to [your business]', 'أهلًا بك في [اسم نشاطك]'], body: ['Hi {{name}},\n\nThank you for choosing us. Here is how to start:\n\n1. [First step]\n2. [Second step]\n3. [Third step]\n\nIf anything is unclear, reply to this email.', 'مرحبًا {{name}}،\n\nشكرًا لاختيارك لنا. هكذا تبدأ:\n\n1. [الخطوة الأولى]\n2. [الخطوة الثانية]\n3. [الخطوة الثالثة]\n\nإذا كان هناك شيء غير واضح فرد على هذه الرسالة.'] },
+    { name: ['New product', 'منتج جديد'], subject: ['New: [product]', 'جديدنا: [المنتج]'], body: ['Hi {{name}},\n\n[Product] is here. [What it does for the customer, in one sentence.]\n\nIt costs [price] and is ready to order.\n\n[See it](https://example.com)', 'مرحبًا {{name}}،\n\nوصل [المنتج]. [فائدته للعميل في جملة واحدة.]\n\nسعره [السعر] ويمكنك طلبه الآن.\n\n[شاهده](https://example.com)'] },
+    { name: ['We miss you', 'اشتقنا إليك'], subject: ['It has been a while, {{name}}', 'مر وقت طويل يا {{name}}'], body: ['Hi {{name}},\n\nWe have not seen you for a while. Since your last visit we added [what is new].\n\nCome back before [day] and get [offer].\n\n[Have a look](https://example.com)', 'مرحبًا {{name}}،\n\nلم نرك منذ فترة. منذ زيارتك الأخيرة أضفنا [الجديد].\n\nعد إلينا قبل [اليوم] واحصل على [العرض].\n\n[ألق نظرة](https://example.com)'] },
+    { name: ['Order confirmation', 'تأكيد طلب'], subject: ['We have your order [number]', 'استلمنا طلبك رقم [الرقم]'], body: ['Hi {{name}},\n\nWe have your order [number] and are getting it ready.\n\nTotal: [amount]\nIt should arrive by: [day]\n\nReply to this email if you want to change something.', 'مرحبًا {{name}}،\n\nاستلمنا طلبك رقم [الرقم] ونحن نجهزه الآن.\n\nالإجمالي: [المبلغ]\nموعد الوصول المتوقع: [اليوم]\n\nإذا أردت تغيير شيء فرد على هذه الرسالة.'] },
+];
+const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMPTY = { name: '', subject: '', preview: '', body: '', campaign_id: '', audience: {} };
 
 function Choices({ title, options, value, onChange }: { title: string; options: readonly Option[]; value: string[]; onChange: (v: string[]) => void }) {
@@ -29,19 +40,35 @@ function Choices({ title, options, value, onChange }: { title: string; options: 
     );
 }
 
-function AudiencePanel({ value, onChange, campaigns }: { value: Row; onChange: (v: Row) => void; campaigns: Row[] }) {
-    const { tr, num } = useWords();
+function AudiencePanel({ value, onChange, campaigns, segments }: { value: Row; onChange: (v: Row) => void; campaigns: Row[]; segments: Record<string, number> }) {
+    const { tr, num, say } = useWords();
+    const kind = value.to_email !== undefined && value.to_email !== null ? 'one' : (value.segment ?? '');
+    const pick = (to: string) => onChange(to === 'one' ? { to_email: '' } : to ? { segment: to } : {});
     const [found, setFound] = useState<Row | null>(null);
     const asked = JSON.stringify(value);
     useEffect(() => {
         let live = true;
-        const wait = setTimeout(() => void post('/api/marketing/email/audience', JSON.parse(asked)).then((r) => live && setFound(r), () => live && setFound(null)), 300);
+        const wait = setTimeout(() => void (kind === 'one' && !ADDRESS.test(value.to_email) ? Promise.resolve({ count: 0, left: { no_email: 0, stopped: 0, repeated: 0 } }) : post('/api/marketing/email/audience', JSON.parse(asked))).then((r) => live && setFound(r), () => live && setFound(null)), 300);
         return () => { live = false; clearTimeout(wait); };
-    }, [asked]);
+    }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
     const left = found?.left ?? {};
     return (
         <Panel title={tr('Who gets it', 'من يستلمها')} sub={tr('From your customers in Sales. Nothing chosen means everyone.', 'من عملائك في المبيعات. عدم الاختيار يعني الجميع.')}>
             <div className="space-y-5">
+                <label className="block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Send to', 'إرسال إلى')}
+                    <select value={kind} onChange={(e) => pick(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
+                        <option value="">{tr('Everyone in Sales, or some of them', 'كل من في المبيعات أو بعضهم')}</option>
+                        {GROUPS.map(([v, text]) => <option key={v} value={v}>{say(text)} ({num(segments[v] ?? 0)})</option>)}
+                        <option value="one">{tr('One email address', 'عنوان بريد واحد')}</option>
+                    </select>
+                </label>
+                {kind === 'one' && (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <FieldBox field={{ name: 'to_email', label: ['Email address', 'عنوان البريد'], type: 'email', required: true }} value={value.to_email ?? ''} onChange={(to_email) => onChange({ ...value, to_email: String(to_email ?? '') })} />
+                        <FieldBox field={{ name: 'to_name', label: ['Their name', 'اسم المستلم'] }} value={value.to_name ?? ''} onChange={(to_name) => onChange({ ...value, to_name })} />
+                    </div>
+                )}
+                {kind === '' && <>
                 <Choices title={tr('Status', 'الحالة')} options={CONTACT_STATUS} value={value.status ?? []} onChange={(status) => onChange({ ...value, status })} />
                 <Choices title={tr('Where they came from', 'مصدرهم')} options={SOURCES} value={value.source ?? []} onChange={(source) => onChange({ ...value, source })} />
                 {campaigns.length > 0 && (
@@ -49,6 +76,7 @@ function AudiencePanel({ value, onChange, campaigns }: { value: Row; onChange: (
                         <select value={value.campaign_id ?? ''} onChange={(e) => onChange({ ...value, campaign_id: e.target.value || null })} className={cn(inputClass, 'h-10 font-normal')}><option value="">{tr('Any', 'أي حملة')}</option>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
                     </label>
                 )}
+                </>}
                 <div role="status" className="rounded-xl bg-carbon-50 p-4 text-body-sm">
                     <p className="font-semibold">{found ? tr(`${num(found.count)} people will get it`, `سيستلمها ${num(found.count)} شخص`) : tr('Counting…', 'جارٍ العد…')}</p>
                     {found && (left.no_email > 0 || left.stopped > 0 || left.repeated > 0) && <p className="mt-1 text-xs text-carbon-500">{tr(`Left out: ${num(left.no_email)} without an email, ${num(left.stopped)} unsubscribed, ${num(left.repeated)} repeated.`, `مستبعدون: ${num(left.no_email)} بلا بريد، ${num(left.stopped)} ألغوا الاشتراك، ${num(left.repeated)} مكرر.`)}</p>}
@@ -58,8 +86,8 @@ function AudiencePanel({ value, onChange, campaigns }: { value: Row; onChange: (
     );
 }
 
-function Editor({ email, campaigns, ready, onBack, onSaved }: { email: Row | null; campaigns: Row[]; ready: boolean; onBack: () => void; onSaved: (id: string) => void }) {
-    const { tr, lang } = useWords();
+function Editor({ email, campaigns, ready, segments, onBack, onSaved }: { email: Row | null; campaigns: Row[]; ready: boolean; segments: Record<string, number>; onBack: () => void; onSaved: (id: string) => void }) {
+    const { tr, say, lang } = useWords();
     const dialogs = useDialogs();
     const { busy, run } = useRun();
     const [form, setForm] = useState<Row>(() => ({ ...EMPTY, language: lang, ...Object.fromEntries(Object.entries(email ?? {}).map(([k, v]) => [k, v ?? (EMPTY as Row)[k] ?? ''])) }));
@@ -74,6 +102,10 @@ function Editor({ email, campaigns, ready, onBack, onSaved }: { email: Row | nul
         const wait = setTimeout(() => void post('/api/marketing/email/preview', JSON.parse(shown)).then((r) => live && setHtml(r.html), () => undefined), 400);
         return () => { live = false; clearTimeout(wait); };
     }, [shown]);
+
+    // Without the address it would go to everybody.
+    const nobody = form.audience?.to_email !== undefined && form.audience.to_email !== null && !ADDRESS.test(form.audience.to_email);
+    const incomplete = nobody || !form.subject.trim() || !form.body.trim();
 
     const save = async (): Promise<Row | undefined> => {
         setErrors({});
@@ -105,6 +137,14 @@ function Editor({ email, campaigns, ready, onBack, onSaved }: { email: Row | nul
             <Back onClick={onBack} />
             <div className="grid gap-5 xl:grid-cols-2 [&>*]:min-w-0">
                 <div className="space-y-5">
+                    <Panel title={tr('Start from a ready email', 'ابدأ من رسالة جاهزة')} sub={tr('Change what is between the brackets.', 'غيّر ما بين الأقواس.')}>
+                        <div className="flex flex-wrap gap-2">{READY.map((t) => (
+                            <Button key={t.name[0]} type="button" size="sm" variant="secondary" onClick={() => {
+                                const use = () => set({ subject: t.subject[form.language === 'ar' ? 1 : 0], body: t.body[form.language === 'ar' ? 1 : 0], name: form.name || say(t.name) });
+                                if (form.body.trim()) dialogs.confirm(say(t.name), tr('This replaces what is written now.', 'سيحل هذا محل المكتوب الآن.'), tr('Replace', 'استبدال'), async () => use(), () => undefined); else use();
+                            }}>{say(t.name)}</Button>
+                        ))}</div>
+                    </Panel>
                     <Panel title={tr('Write it with AI', 'اكتبها بالذكاء الاصطناعي')}>
                         <div className="space-y-3">
                             <ReadyPrompts feature="marketing" onPick={setBrief} />
@@ -122,7 +162,7 @@ function Editor({ email, campaigns, ready, onBack, onSaved }: { email: Row | nul
                             {campaigns.length > 0 && <FieldBox field={{ name: 'campaign_id', label: ['Part of campaign', 'ضمن حملة'], type: 'select', options: [['', ['None', 'بدون']], ...campaigns.map((c) => [c.id, [c.name, c.name]] as Option)] }} value={form.campaign_id} onChange={(campaign_id) => set({ campaign_id })} />}
                         </div>
                     </Panel>
-                    <AudiencePanel value={form.audience ?? {}} onChange={(audience) => set({ audience })} campaigns={campaigns} />
+                    <AudiencePanel value={form.audience ?? {}} onChange={(audience) => set({ audience })} campaigns={campaigns} segments={segments} />
                 </div>
                 <div className="space-y-5 xl:sticky xl:top-32 xl:self-start">
                     <Panel title={tr('Preview', 'معاينة')} bodyClassName="p-0"><iframe title={tr('Preview of the email', 'معاينة الرسالة')} sandbox="" srcDoc={html} className="h-[520px] w-full rounded-b-2xl bg-white" /></Panel>
@@ -130,9 +170,9 @@ function Editor({ email, campaigns, ready, onBack, onSaved }: { email: Row | nul
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
                 {!ready && <p className="me-auto max-w-md text-pretty text-xs text-carbon-500">{tr('Sending opens once your mail server is added in Settings. Until then your drafts are kept here.', 'يُتاح الإرسال بعد إضافة خادم بريدك من الإعدادات. وحتى ذلك الحين تُحفظ مسوداتك هنا.')}</p>}
-                <Button variant="secondary" loading={busy === 'save'} disabled={!form.subject.trim() || !form.body.trim()} onClick={() => void save().then((r) => r && onSaved(r.id))}>{tr('Save draft', 'حفظ المسودة')}</Button>
-                <Button variant="secondary" loading={busy === 'test'} disabled={!ready || !form.subject.trim() || !form.body.trim()} onClick={test}>{tr('Send me a test', 'أرسل لي نسخة تجريبية')}</Button>
-                <Button disabled={!ready || !form.subject.trim() || !form.body.trim()} onClick={send}><Send size={16} />{tr('Send', 'إرسال')}</Button>
+                <Button variant="secondary" loading={busy === 'save'} disabled={incomplete} onClick={() => void save().then((r) => r && onSaved(r.id))}>{tr('Save draft', 'حفظ المسودة')}</Button>
+                <Button variant="secondary" loading={busy === 'test'} disabled={!ready || incomplete} onClick={test}>{tr('Send me a test', 'أرسل لي نسخة تجريبية')}</Button>
+                <Button disabled={!ready || incomplete} onClick={send}><Send size={16} />{tr('Send', 'إرسال')}</Button>
             </div>
         </div>
     );
@@ -178,7 +218,7 @@ export default function Emails() {
     if (!admin) return <Empty icon={<Mail size={20} />} text={tr('Only admins of this workspace can send emails to customers.', 'إرسال الرسائل للعملاء متاح لمديري مساحة العمل فقط.')} />;
     if (!status) return <Loading error={error} reload={reload} />;
     const back = () => { setOpen(null); reload(); };
-    if (open === 'new' || (open && open.status === 'draft')) return <Editor key={open === 'new' ? 'new' : open.id} email={open === 'new' ? null : open} campaigns={campaigns} ready={status.ready} onBack={back} onSaved={back} />;
+    if (open === 'new' || (open && open.status === 'draft')) return <Editor key={open === 'new' ? 'new' : open.id} email={open === 'new' ? null : open} campaigns={campaigns} ready={status.ready} segments={status.segments ?? {}} onBack={back} onSaved={back} />;
     if (open) return <Results id={open.id} onBack={back} />;
     return (
         <div className="space-y-5">

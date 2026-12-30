@@ -71,6 +71,11 @@ import { SeatsService } from "./workspace/seats.service";
 import { TeamController } from "./workspace/team.controller";
 import { TokensController } from "./workspace/tokens.controller";
 import { WebhooksController } from "./workspace/webhooks.controller";
+import { EngagementActions } from "./marketing/engagement/engagement.actions";
+import { PageDesk } from "./marketing/engagement/page.service";
+import { ReplyWriter } from "./marketing/engagement/replies.service";
+import { PostScores } from "./marketing/engagement/scores.service";
+import { PostStats } from "./marketing/engagement/stats.service";
 
 @Module({
   controllers: [
@@ -150,6 +155,11 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     AdCampaigns,
     AdCare,
     AdCampaignActions,
+    PostScores,
+    PageDesk,
+    PostStats,
+    ReplyWriter,
+    EngagementActions,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ErrorFilter },
   ],

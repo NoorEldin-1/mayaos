@@ -21,9 +21,9 @@ export class InstagramProvider extends Provider {
   readonly identifier: string = "instagram";
   readonly name: string = "Instagram";
   readonly supportsPageInsights: boolean = true;
-  protected readonly directScopes: string = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights";
+  protected readonly directScopes: string = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments";
   protected readonly unifiedScopes: string =
-    "instagram_basic,instagram_content_publish,instagram_manage_insights,pages_show_list,pages_read_engagement,business_management";
+    "instagram_basic,instagram_content_publish,instagram_manage_insights,instagram_manage_comments,pages_show_list,pages_read_engagement,business_management";
 
   constructor(protected readonly store: IntegrationsService, private readonly pollMs = 3000) {
     super();
@@ -187,19 +187,20 @@ export class InstagramProvider extends Provider {
     if (!item.release_id || !token) return null;
     const url = `${this.base(connection)}/${item.release_id}`;
     // One request per metric: Meta rejects the whole request when one name is not served.
-    const [fields, views, reach, shares] = await Promise.all([
-      get(url, { fields: "like_count,comments_count", access_token: token }),
-      ...["views", "reach", "shares"].map((name) => get(`${url}/insights`, { metric: name, access_token: token })),
+    const [fields, views, reach, shares, saves] = await Promise.all([
+      get(url, { fields: "like_count,comments_count,media_type,media_product_type", access_token: token }),
+      ...["views", "reach", "shares", "saved"].map((name) => get(`${url}/insights`, { metric: name, access_token: token })),
     ]);
-    if (![fields, views, reach, shares].some((r) => r.ok)) return null;
+    if (![fields, views, reach, shares, saves].some((r) => r.ok)) return null;
     const value = (res: typeof views, name: string) => num(metric((res.json.data as Json[]) ?? [], name));
     return {
-      reach: value(reach, "reach"),
-      impressions: value(views, "views"),
-      likes: num(fields.json.like_count),
-      comments: num(fields.json.comments_count),
-      shares: value(shares, "shares"),
-      clicks: 0,
+      // What was refused is left out, so that a zero never takes the place of a number.
+      ...(reach.ok ? { reach: value(reach, "reach") } : {}),
+      ...(shares.ok ? { shares: value(shares, "shares") } : {}),
+      ...(saves.ok ? { saves: value(saves, "saved") } : {}),
+      ...(fields.ok ? { likes: num(fields.json.like_count), comments: num(fields.json.comments_count) } : {}),
+      // Meta replaced "plays" and "video views" with one number for everything that is watched.
+      ...(views.ok ? { impressions: value(views, "views"), ...(fields.json.media_type === "VIDEO" ? { video_views: value(views, "views") } : {}) } : {}),
     };
   }
 

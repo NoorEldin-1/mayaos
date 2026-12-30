@@ -7,6 +7,7 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
   ["Given a weekly content theme", (_d, raw) => ({ topics: [1, 2, 3].map((n) => `${/Theme: (.*)/.exec(raw)?.[1]}, day ${n}`) })],
+  ["TASK: suggest_reply", () => ({ reply_suggestion: "It is ten pounds. Come and see us!", detected_lead: true, lead_intent_signals: ["Asked the price"], sentiment_assessment: "positive", follow_up_action: "route_to_sales" })],
   ["TASK: build_campaign", (_d, raw) => ({ name: `Campaign for ${/Product\/Topic: (.*)/.exec(raw)?.[1]}`, ads: ["pain_point", "social_proof", "urgency"].map((angle, i) => ({ headline: `Ad idea ${i + 1}`, primary_text: `Reason ${i + 1} to try ${/Product\/Topic: (.*)/.exec(raw)?.[1]}`, description: "Fresh today", cta: "SHOP_NOW", angle, image_prompt: "A warm cup" })) })],
   ["TASK: generate_carousel", (_d, raw) => ({ caption: `Swipe through ${/Topic: (.*)/.exec(raw)?.[1]}`, hashtags: ["swipe"], slides: ["Hook", "Value", "Order today"].map((title, i) => ({ slide_number: i + 1, title, key_message: `Message ${i + 1}`, image_prompt: `Scene ${i + 1}` })) })],
   ["TASK: generate_content_plan", (_d, raw) => ({ posts: Array.from({ length: Number(/plan of (\d+) posts/.exec(raw)?.[1] ?? 1) }, (_, i) => ({ post_index: i + 1, sub_topic: `Planned idea ${i + 1}`, pillar: ["Beans", "Baristas", "Guests"][i % 3], format: "single_image", hook_angle: "insight" })) })],

@@ -190,7 +190,7 @@ describe("ad campaigns", () => {
       expect(ads[2]).toMatchObject({ headline: "Beans", image_url: null });
       const [system, user] = calls.find((c) => c.path.includes("chat"))!.body.messages.map((m: Row) => m.content) as [string, string];
       expect(system).toContain("You are the brand marketer.");
-      expect(system).toContain("NEVER write about: politics");
+      expect(system).toContain("NEVER mention or reference these forbidden topics: politics");
       expect(user).toContain("Target countries: EG");
       expect(await h.db.ad_campaigns.count()).toBe(0);
       expect((await done(b, "generate_campaign_ads", { name: "Beans", count: 1 })).ads).toHaveLength(1);

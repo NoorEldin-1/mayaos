@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { business_settings, email_campaigns, organizations, Prisma } from "@prisma/client";
+import { refuse } from "../business/actions/registry";
 import { Events } from "../business/events";
 import { settingsOf } from "../business/support";
 import { randomString } from "../common/crypto";
@@ -18,7 +19,20 @@ export interface Audience {
   status?: string[] | null;
   source?: string[] | null;
   campaign_id?: string | null;
+  segment?: Segment | null;
+  /** One customer, or one address that is nobody's. */
+  customer_id?: string | null;
+  to_email?: string | null;
+  to_name?: string | null;
 }
+export const SEGMENTS = ["all", "active", "new", "vip"] as const;
+export type Segment = (typeof SEGMENTS)[number];
+const TIERS = ["vip", "gold", "platinum"];
+/** The customers of the business, not everybody who ever asked something. */
+const segmentOf = (segment: Segment): Prisma.crm_contactsWhereInput => {
+  const lately = new Date(Date.now() - 30 * 86_400_000);
+  return { lifecycle: "customer", ...(segment === "active" ? { last_interaction: { gte: lately } } : segment === "new" ? { created_at: { gte: lately } } : segment === "vip" ? { customer_tier: { in: TIERS, mode: "insensitive" as const } } : {}) };
+};
 type Content = Pick<email_campaigns, "subject" | "preview" | "body" | "language">;
 
 /** Addresses in the text, in order: a click names one by its place, so nobody can use the link to go elsewhere. */
@@ -67,8 +81,14 @@ export class EmailCampaigns {
 
   /** Who would get it, each address once, without those who asked to stop. */
   async recipients(organizationId: string, audience: Audience) {
+    const direct = audience.to_email?.trim().toLowerCase();
+    if (direct) {
+      const stopped = await this.db.email_optouts.count({ where: { organization_id: organizationId, email: direct } });
+      return { people: stopped ? [] : [{ id: null as string | null, name: audience.to_name?.trim() ?? "", email: direct }], left: { no_email: 0, stopped, repeated: 0 } };
+    }
     const where: Prisma.crm_contactsWhereInput = {
       organization_id: organizationId,
+      ...(audience.segment ? segmentOf(audience.segment) : {}), ...(audience.customer_id ? { id: audience.customer_id } : {}),
       ...(audience.status?.length ? { status: { in: audience.status } } : {}), ...(audience.source?.length ? { source: { in: audience.source } } : {}), ...(audience.campaign_id ? { campaign_id: audience.campaign_id } : {}),
     };
     const [contacts, optouts] = await Promise.all([
@@ -78,7 +98,7 @@ export class EmailCampaigns {
     const stopped = new Set(optouts.map((o) => o.email));
     const seen = new Set<string>();
     const left = { no_email: 0, stopped: 0, repeated: 0 };
-    const people: { id: string; name: string; email: string }[] = [];
+    const people: { id: string | null; name: string; email: string }[] = [];
     for (const c of contacts) {
       const email = c.email?.trim().toLowerCase();
       if (!email) left.no_email++;
@@ -90,6 +110,28 @@ export class EmailCampaigns {
       }
     }
     return { people, left };
+  }
+
+  /** How many would get it in each group of customers. */
+  async segments(organizationId: string): Promise<Record<Segment, number>> {
+    const counts = await Promise.all(SEGMENTS.map(async (segment) => [segment, (await this.recipients(organizationId, { segment })).people.length] as const));
+    return Object.fromEntries(counts) as Record<Segment, number>;
+  }
+
+  /** Written and sent in one go: to a group of customers, to one of them, or to one address. */
+  async broadcast(organizationId: string, userId: string | null, input: { subject: string; body: string; audience: Audience }) {
+    await this.require(organizationId);
+    const { people } = await this.recipients(organizationId, input.audience);
+    if (!people.length) throw refuse("NO_RECIPIENTS", "Nobody in this audience can receive an email.");
+    const language = /[\u0600-\u06ff]/.test(input.body) ? "ar" : "en";
+    // An email that speaks to nobody by name reads like one for everybody.
+    const greeting = /\{\{\s*name\s*\}\}/.test(input.body) ? "" : people.length === 1 && !people[0].name ? "" : language === "ar" ? "مرحبًا {{name}}،\n\n" : "Hi {{name}},\n\n";
+    const email = await this.db.email_campaigns.create({
+      data: { organization_id: organizationId, user_id: userId, name: cut(input.subject, 255), subject: cut(input.subject, 255), body: cut(greeting + input.body, 20_000), language, audience: Object.fromEntries(Object.entries(input.audience).filter(([, v]) => v)) as Prisma.InputJsonObject },
+    });
+    await this.start(email, null);
+    await this.events.later("email-tick", {});
+    return { status: "ok", email_id: email.id, recipients: people.length, segment: input.audience.segment ?? null };
   }
 
   async test(org: organizations, email: email_campaigns, to: { name: string; email: string }): Promise<void> {
@@ -157,7 +199,7 @@ export class EmailCampaigns {
   }
 
   private async require(organizationId: string): Promise<void> {
-    if (!(await this.sender.emailReady(organizationId))) throw new ApiError(422, "Sending email is not set up yet. Add your mail server in Settings. Your draft is saved and ready.");
+    if (!(await this.sender.emailReady(organizationId))) throw refuse("MISSING_EXTERNAL_CREDS", "Sending email is not set up yet. Add your mail server in Settings. Your draft is saved and ready.");
   }
 
   private letterhead(org: organizations, settings: business_settings) {

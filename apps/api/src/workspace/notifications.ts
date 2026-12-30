@@ -8,7 +8,9 @@ import { found, parse } from "../common/http";
 import { effectivePrefs, SWITCH_OF } from "./prefs";
 
 /** What the marketing section tells about. */
-const MARKETING: Prisma.notificationsWhereInput = { OR: ["post_", "image_", "content_", "strategy_", "campaign_", "email_sent", "report_ready"].map((kind) => ({ type: { startsWith: kind } })) };
+const MARKETING: Prisma.notificationsWhereInput = { OR: ["post_", "image_", "content_", "strategy_", "campaign_", "engagement_", "email_sent", "report_ready"].map((kind) => ({ type: { startsWith: kind } })) };
+/** One kind of news inside that section. */
+const KINDS: Record<string, string[]> = { comments: ["engagement_comment"], reactions: ["engagement_reaction"], mentions: ["engagement_mention"], published: ["post_published", "campaign_published", "email_sent"] };
 /** A notification belongs to its workspace; what is about the account itself shows everywhere. */
 const seen = (user: users, req: Request): Prisma.notificationsWhereInput => ({ user_id: user.id, OR: [{ organization_id: null }, ...(req.ctx.organization ? [{ organization_id: req.ctx.organization.id }] : [])] });
 
@@ -52,19 +54,22 @@ export class NotificationController {
 
   @Ability("notifications:read")
   @Get(["notifications", "v1/notifications"])
-  async index(@User() user: users, @Req() req: Request, @Query("unread") unread?: string, @Query("limit") limit?: string, @Query("scope") scope?: string) {
+  async index(@User() user: users, @Req() req: Request, @Query("unread") unread?: string, @Query("limit") limit?: string, @Query("scope") scope?: string, @Query("kind") kind?: string) {
     const take = Math.min(Math.max(Number.parseInt(limit ?? "20", 10) || 0, 1), 100);
     const mine = { ...seen(user, req), ...(scope === "marketing" ? { AND: [MARKETING] } : {}) };
-    const [items, unread_count] = await Promise.all([
+    const types = typeof kind === "string" && Object.hasOwn(KINDS, kind) ? KINDS[kind] : null;
+    const [items, unread_count, groups] = await Promise.all([
       this.db.notifications.findMany({
-        where: { ...mine, ...(["1", "true"].includes(unread ?? "") ? { read_at: null } : {}) },
+        where: { ...mine, ...(types ? { type: { in: types } } : {}), ...(["1", "true"].includes(unread ?? "") ? { read_at: null } : {}) },
         orderBy: { created_at: "desc" },
         take,
         select: { id: true, content: true, type: true, url: true, data: true, read_at: true, created_at: true },
       }),
       this.db.notifications.count({ where: { ...mine, read_at: null } }),
+      scope === "marketing" ? this.db.notifications.groupBy({ by: ["type"], where: mine, _count: { _all: true } }) : [],
     ]);
-    return { items, unread_count };
+    const count = (list: string[]) => groups.filter((g) => list.includes(g.type ?? "")).reduce((sum, g) => sum + g._count._all, 0);
+    return { items, unread_count, ...(scope === "marketing" ? { kinds: Object.fromEntries(Object.entries(KINDS).map(([name, list]) => [name, count(list)])) } : {}) };
   }
 
   @Post("notifications/read-all")

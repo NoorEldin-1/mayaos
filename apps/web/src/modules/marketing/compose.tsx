@@ -10,13 +10,12 @@ import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Badge, inputClass, Loading, localMoment, Option, post, Row, Tone, useApi, useRun, useWords, Words } from '../kit';
 import { aiNote } from '../leads';
+import { CLASS_TONE, CLASSES } from '../shared';
 
 export const PLATFORMS: readonly Option[] = [
     ['instagram', ['Instagram', 'إنستجرام']], ['facebook', ['Facebook', 'فيسبوك']], ['linkedin', ['LinkedIn', 'لينكدإن']], ['x', ['X', 'إكس']], ['tiktok', ['TikTok', 'تيك توك']], ['youtube', ['YouTube', 'يوتيوب']], ['snapchat', ['Snapchat', 'سناب شات']], ['threads', ['Threads', 'ثريدز']],
 ];
 export const POST_TYPES: readonly Option[] = [['post', ['Post', 'منشور']], ['carousel', ['Carousel', 'منشور متعدد الصور']], ['image', ['Image', 'صورة']], ['reel', ['Reel', 'ريل']], ['story', ['Story', 'ستوري']], ['video', ['Video', 'فيديو']]];
-export const CLASSES: readonly Option[] = [['leading', ['Leading', 'متصدر']], ['promising', ['Promising', 'واعد']], ['average', ['Average', 'متوسط']], ['weak', ['Weak', 'ضعيف']]];
-export const CLASS_TONE: Record<string, Tone> = { leading: 'good', promising: 'info', average: 'neutral', weak: 'warn' };
 const VIDEO = /\.(mp4|mov|avi)(\?|$)/i;
 const PICTURE = /\.(jpe?g|png|gif|webp)(\?|$)/i;
 const TAGS_MAX = 30;

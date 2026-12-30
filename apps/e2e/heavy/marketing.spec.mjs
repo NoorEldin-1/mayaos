@@ -67,6 +67,7 @@ test("campaign: results from posts, visits and customers", async ({ open }) => {
 test("feed: every page beside the other", async ({ open }) => {
   const page = await open("market");
   await go(page, "/marketing#timeline");
+  await button(page, "Sent from here").click();
   const feed = page.getByRole("region", { name: "Page market" }).first();
   await expect(feed.getByRole("article")).toHaveCount(5);
   await expect(feed.getByRole("article").first()).toContainText("Market post 1");
@@ -416,4 +417,117 @@ test("ads: a campaign written by hand, in Arabic on a phone", async ({ open }) =
   await expect(row(page, "بن الصباح").first()).toContainText("مسودة");
   await flat();
   await page.screenshot({ path: "screens/ads_phone.png", fullPage: true });
+});
+
+/** The network of the page is played here: the server never asks a real one. */
+const LIVE = {
+  list_feed: ({ platform }) => platform !== "facebook" ? { status: "ok", platform, supported: false, message: "Reading LinkedIn posts isn’t available via their API (your access is publish-only).", posts: [], canModerate: false } : {
+    status: "ok", platform, supported: true, canModerate: true, canReadNames: false, page: { id: "77", name: "The Shop", picture: null },
+    posts: [{ id: "77_1", text: "Fresh beans are in. Come by this week and taste them before everybody else does.", imageUrl: null, permalink: "https://example.com/1", createdAt: "2026-12-01T10:00:00Z", likeCount: 12, commentCount: 2, shareCount: 1 }, { id: "77_2", text: "", imageUrl: null, permalink: null, createdAt: "2026-11-30T10:00:00Z", likeCount: 0, commentCount: 0, shareCount: 0 }],
+  },
+  list_post_comments: () => ({
+    status: "ok", canModerate: true, canReadNames: false, page: { id: "77", name: "The Shop", picture: null },
+    comments: [{ id: "1_1", text: "How much is a bag?", author: "Mona", createdAt: "2026-12-01T11:00:00Z", likeCount: 1, fromPage: false, hidden: false, replies: [{ id: "1_2", text: "We will tell you soon", author: "The Shop", createdAt: "2026-12-01T12:00:00Z", likeCount: 0, fromPage: true, hidden: false, replies: [] }] }, { id: "1_3", text: "Spam", author: null, createdAt: "2026-12-01T13:00:00Z", likeCount: 0, fromPage: false, hidden: false, replies: [] }],
+  }),
+  reply_comment: ({ comment_id, message }) => ({ status: "ok", parent_id: comment_id, comment_id: "1_9", page: { id: "77", name: "The Shop", picture: null }, comment: { id: "1_9", text: message, author: "The Shop", createdAt: "2026-12-02T10:00:00Z", likeCount: 0, fromPage: true, hidden: false, replies: [] } }),
+  hide_comment: ({ hidden }) => ({ status: "ok", hidden }), like_comment: () => ({ status: "ok" }), delete_comment: () => ({ status: "ok" }), edit_page_post: () => ({ status: "ok" }), delete_page_post: () => ({ status: "ok" }),
+};
+async function live(page) {
+  const asked = [];
+  await page.route("**/api/app/marketing/run", (route) => {
+    const { action, input } = route.request().postDataJSON();
+    asked.push([action, input]);
+    return LIVE[action] ? route.fulfill({ json: LIVE[action](input) }) : route.continue();
+  });
+  return asked;
+}
+
+test("live feed: comments, a suggested reply, a lead for Sales, hiding and deleting", async ({ open }) => {
+  const page = await open("market");
+  const asked = await live(page);
+  await go(page, "/marketing#timeline");
+  const card = page.getByRole("article").first();
+  await expect(card).toContainText("Fresh beans are in");
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(page.getByRole("note")).toContainText("hides the names");
+  await button(card, "Comments").click();
+  const mona = card.locator("li").filter({ hasText: "How much is a bag?" }).first();
+  await button(mona, "Suggest a reply").click();
+  const reply = field(mona, "Write a reply");
+  await expect(reply).toHaveValue("It is ten pounds. Come and see us!");
+  await expect(mona).toContainText("May want to buy");
+  await page.screenshot({ path: "screens/feed_live.png", fullPage: true });
+  await button(mona, "Add to Sales").click();
+  await submit(page, { Phone: "+201000000077" });
+  await toast(page, "Added to Sales");
+  await reply.fill("Ten pounds a bag.");
+  await button(mona, "Send the reply").click();
+  await toast(page, "The reply is out");
+  await expect(mona.locator("ul li").last()).toContainText("Ten pounds a bag.");
+  await expect(card).toContainText("3 comments");
+  const spam = card.locator("li").filter({ hasText: "Spam" });
+  await expect(spam).toContainText("Facebook user");
+  await button(spam, "Hide").click();
+  await expect(spam).toContainText("Hidden");
+  await button(spam, "Show again").click();
+  await expect(button(spam, "Hide")).toBeVisible();
+  await button(spam, "Delete the comment").click();
+  await button(dialog(page), "Delete").click();
+  await expect(card.getByText("Spam", { exact: true })).toHaveCount(0);
+  expect(asked.find(([a]) => a === "reply_comment")[1]).toMatchObject({ comment_id: "1_1", message: "Ten pounds a bag." });
+  expect(asked.find(([a]) => a === "hide_comment")[1]).toMatchObject({ comment_id: "1_3", hidden: true, post_id: "77_1" });
+  await button(card, "Edit").click();
+  await submit(page, { Text: "Better words" });
+  expect(asked.some(([a, i]) => a === "edit_page_post" && i.message === "Better words")).toBe(true);
+  await button(page, "LinkedIn").click();
+  await expect(page.locator("main")).toContainText("publish-only");
+});
+
+test("emails: a ready text, a group of customers, one address", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing#email");
+  await button(page, "New email").click();
+  await button(page, "Flash sale").click();
+  await expect(field(page, "Subject")).toHaveValue(/off until/);
+  await button(page, "Welcome").click();
+  await button(dialog(page), "Replace").click();
+  await expect(field(page, "Subject")).toHaveValue(/^Welcome to/);
+  const to = field(page, "Send to");
+  await expect(to.locator("option")).toHaveCount(6);
+  await to.selectOption("one");
+  await expect(button(page, "Save draft")).toBeDisabled();
+  await field(page, "Email address").fill("one@example.com");
+  await expect(panel(page, "Who gets it")).toContainText("1 people will get it");
+  await button(page, "Save draft").click();
+  await expect(row(page, "Welcome")).toHaveCount(1);
+  await row(page, "Welcome").getByText("Welcome", { exact: true }).first().click();
+  await expect(field(page, "Email address")).toHaveValue("one@example.com");
+});
+
+test("numbers: one post, the whole period, notifications, a phone in Arabic", async ({ open }) => {
+  const page = await open("market");
+  await go(page, "/marketing#content?state=PUBLISHED");
+  await button(post(page, "Market post 1").first(), "Numbers of the post").click();
+  await expect(dialog(page)).toContainText("Reach");
+  await go(page, "/marketing#overview");
+  await expect(panel(page, "Posts by state")).toContainText("Published");
+  await expect(panel(page, "What happened last").locator("li").first()).toBeVisible();
+  await page.screenshot({ path: "screens/marketing_overview.png", fullPage: true });
+  await go(page, "/marketing#analytics");
+  await expect(panel(page, "How the posts did")).toBeVisible();
+  await expect(button(page, "Read the numbers now")).toBeVisible();
+  await go(page, "/marketing#notifications");
+  await button(page, "Comments").click();
+  await expect(button(page, "Comments")).toHaveAttribute("aria-pressed", "true");
+  const phone = await open("market", { lang: "ar", ...PHONE });
+  await live(phone);
+  for (const [place, name] of [["timeline", "feed_phone"], ["overview", "marketing_overview_phone"], ["analytics", "analytics_phone"]]) {
+    await go(phone, `/marketing#${place}`);
+    if (place === "timeline") {
+      await button(phone.getByRole("article").first(), "التعليقات").click();
+      await expect(phone.getByRole("article").first()).toContainText("How much is a bag?");
+    } else await expect(panel(phone, "أفضل المنشورات")).toBeVisible();
+    expect(await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await phone.screenshot({ path: `screens/${name}.png`, fullPage: true });
+  }
 });

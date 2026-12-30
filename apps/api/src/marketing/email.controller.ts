@@ -13,7 +13,7 @@ import { ChannelSender } from "../messaging/sender.service";
 import { PublishQueue } from "../posts/publish.queue";
 import { EmailCampaigns, emailHtml, linksOf } from "./email.service";
 
-export const audienceInput = z.object({ status: z.array(z.string().max(40)).max(20).nullish(), source: z.array(z.string().max(40)).max(40).nullish(), campaign_id: z.string().max(64).nullish() });
+export const audienceInput = z.object({ status: z.array(z.string().max(40)).max(20).nullish(), source: z.array(z.string().max(40)).max(40).nullish(), campaign_id: z.string().max(64).nullish(), segment: z.enum(["all", "active", "new", "vip"]).nullish(), customer_id: z.string().max(64).nullish(), to_email: z.email("The email address is not valid.").max(255).nullish(), to_name: z.string().max(200).nullish() });
 
 @MinRole("ADMIN")
 @Controller("api/marketing/email")
@@ -23,9 +23,9 @@ export class EmailController {
   @Get("status")
   async status(@Me() me: Actor) {
     const own = { organization_id: me.org.id };
-    const [ready, reachable, stopped, settings] = await Promise.all([this.sender.emailReady(me.org.id), this.emails.recipients(me.org.id, {}), this.db.email_optouts.count({ where: own }), settingsOf(this.db, me.org.id)]);
+    const [ready, reachable, stopped, settings, segments] = await Promise.all([this.sender.emailReady(me.org.id), this.emails.recipients(me.org.id, {}), this.db.email_optouts.count({ where: own }), settingsOf(this.db, me.org.id), this.emails.segments(me.org.id)]);
     const info = (settings.business_info ?? {}) as { street?: string; city?: string };
-    return { ready, reachable: reachable.people.length, stopped, has_address: Boolean(info.street || info.city) };
+    return { ready, segments, reachable: reachable.people.length, stopped, has_address: Boolean(info.street || info.city) };
   }
 
   @Post("audience")

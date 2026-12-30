@@ -38,7 +38,7 @@ export class FacebookProvider extends Provider {
   readonly identifier: string = "facebook";
   readonly name: string = "Facebook Page";
   readonly supportsPageInsights = true;
-  protected readonly scopes: string = "pages_manage_posts,pages_read_engagement,pages_show_list,read_insights";
+  protected readonly scopes: string = "pages_manage_posts,pages_read_engagement,pages_show_list,read_insights,pages_manage_engagement,pages_read_user_content";
 
   constructor(private readonly store: IntegrationsService) {
     super();
@@ -177,21 +177,25 @@ export class FacebookProvider extends Provider {
     const settings = settingsOf(connection);
     const owner = settings.pages?.find((p) => item.release_id!.startsWith(`${p.id}_`)) ?? selectedPage(settings);
     if (!owner?.access_token) return null;
-    const res = await get(`${facebookGraph()}/${item.release_id}/insights`, {
-      metric: "post_media_view,post_total_media_view_unique,post_clicks,post_activity_by_action_type,post_reactions_by_type_total",
-      access_token: owner.access_token,
-    });
-    if (!res.ok) return null;
-    const data = (res.json.data as Json[]) ?? [];
+    const post = `${facebookGraph()}/${item.release_id}`;
+    // The post itself counts what people did even when its insights are refused.
+    const [res, seen] = await Promise.all([
+      get(`${post}/insights`, { metric: "post_media_view,post_total_media_view_unique,post_clicks,post_activity_by_action_type,post_reactions_by_type_total,post_video_views", access_token: owner.access_token }),
+      get(post, { fields: "likes.summary(true),comments.summary(true),shares", access_token: owner.access_token }),
+    ]);
+    if (!res.ok && !seen.ok) return null;
+    const data = (res.ok ? (res.json.data as Json[]) : null) ?? [];
     const activity = (metric(data, "post_activity_by_action_type") ?? {}) as Json;
-    const reactions = Object.values((metric(data, "post_reactions_by_type_total") ?? {}) as Json).reduce((sum: number, v) => sum + num(v), 0);
+    const kinds = Object.fromEntries(Object.entries((metric(data, "post_reactions_by_type_total") ?? {}) as Json).map(([kind, n]) => [kind, num(n)]).filter(([, n]) => Number(n) > 0)) as Record<string, number>;
+    const reactions = Object.values(kinds).reduce((sum, n) => sum + n, 0);
+    const total = (part: Json | undefined): number => num(part?.summary?.total_count);
     return {
-      reach: num(metric(data, "post_total_media_view_unique")),
-      impressions: num(metric(data, "post_media_view")),
-      likes: reactions || num(activity.like),
-      comments: num(activity.comment),
-      shares: num(activity.share),
-      clicks: num(metric(data, "post_clicks")),
+      // What was refused is left out, so that a zero never takes the place of a number.
+      ...(res.ok ? { reach: num(metric(data, "post_total_media_view_unique")), impressions: num(metric(data, "post_media_view")), clicks: num(metric(data, "post_clicks")), video_views: num(metric(data, "post_video_views")) } : {}),
+      likes: reactions || num(activity.like) || total(seen.json.likes),
+      comments: num(activity.comment) || total(seen.json.comments),
+      shares: num(activity.share) || num(seen.json.shares?.count),
+      ...(reactions ? { reactions_breakdown: kinds } : {}),
     };
   }
 

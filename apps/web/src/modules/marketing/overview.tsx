@@ -5,10 +5,37 @@ import { useState } from 'react';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
-import { inputClass, Loading, Option, Row, useApi, useWords } from '../kit';
+import { Badge, inputClass, Loading, Option, Row, useApi, useWords } from '../kit';
 import { PeriodNumbers } from './numbers';
 
 export const PERIODS: readonly Option[] = [['7', ['Last 7 days', 'آخر 7 أيام']], ['30', ['Last 30 days', 'آخر 30 يومًا']], ['90', ['Last 90 days', 'آخر 90 يومًا']]];
+
+const PIPELINE: readonly Option[] = [['DRAFT', ['Drafts', 'مسودات']], ['QUEUE', ['Scheduled', 'مجدولة']], ['PUBLISHED', ['Published', 'منشورة']], ['ERROR', ['Did not go out', 'لم تُنشر']]];
+const HAPPENED: readonly Option[] = [['post_draft', ['Draft', 'مسودة']], ['post_queue', ['Scheduled', 'مجدول']], ['post_published', ['Published', 'نُشر']], ['post_error', ['Did not go out', 'لم يُنشر']], ['ads', ['Ad campaign', 'حملة إعلانية']], ['email', ['Email sent', 'رسالة أُرسلت']]];
+
+/** What is being made, what the ads bring and what happened last. */
+function Board({ data }: { data: Row }) {
+    const { tr, say, num, money, label, moment } = useWords();
+    return (
+        <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
+            <Panel title={tr('Posts by state', 'المنشورات حسب الحالة')} className="lg:col-span-2">
+                <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-carbon-200 bg-carbon-200 sm:grid-cols-4">{PIPELINE.map(([state, text]) => (
+                    <li key={state}><Link href={`/marketing#content?state=${state}`} className="block bg-card p-4 hover:bg-carbon-50"><span className="block text-xl font-semibold tabular-nums">{num(data.pipeline[state])}</span><span className="text-xs text-carbon-600">{say(text)}</span></Link></li>
+                ))}</ul>
+            </Panel>
+            <Panel title={tr('Ads that reach the most', 'الإعلانات الأكثر وصولًا')} sub={tr(`${num(data.ads_running)} campaigns run now`, `${num(data.ads_running)} حملات تعمل الآن`)}>
+                {data.ads.length ? <ul className="divide-y divide-carbon-100">{data.ads.map((c: Row) => (
+                    <li key={c.id} className="py-2.5 text-body-sm first:pt-0 last:pb-0"><p dir="auto" className="truncate font-medium text-carbon-900">{c.name}</p><p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-carbon-600"><span>{tr(`${num(c.reach)} reached`, `وصول ${num(c.reach)}`)}</span><span>{tr(`${num(c.ctr, 2)}% clicked`, `نقر ${num(c.ctr, 2)}%`)}</span><span>{c.currency ? money(c.spend, c.currency) : num(c.spend, 2)}</span></p></li>
+                ))}</ul> : <p className="text-body-sm text-carbon-500">{tr('Ad campaigns with results show up here.', 'تظهر هنا الحملات الإعلانية التي حققت نتائج.')}</p>}
+            </Panel>
+            <Panel title={tr('What happened last', 'آخر ما حدث')}>
+                {data.activity.length ? <ul tabIndex={0} aria-label={tr('What happened last', 'آخر ما حدث')} className="scrollbar-custom max-h-72 space-y-3 overflow-y-auto">{data.activity.map((a: Row) => (
+                    <li key={`${a.kind}-${a.id}`} className="text-body-sm"><Link href={a.url} className="block min-w-0 hover:underline"><span dir="auto" className="block truncate text-carbon-900">{a.name || tr('Post without text', 'منشور بلا نص')}</span></Link><p className="mt-0.5 flex items-center gap-2 text-xs text-carbon-500"><Badge tone={a.kind === 'post_error' ? 'bad' : a.kind === 'post_published' || a.kind === 'email' ? 'good' : 'neutral'}>{label(HAPPENED, a.kind)}</Badge>{moment(a.at)}</p></li>
+                ))}</ul> : <p className="text-body-sm text-carbon-500">{tr('Nothing yet.', 'لا شيء بعد.')}</p>}
+            </Panel>
+        </div>
+    );
+}
 
 export default function Overview() {
     const { tr, say, num, moment } = useWords();
@@ -49,6 +76,7 @@ export default function Overview() {
                             ))}</ul> : <p className="text-body-sm text-carbon-500">{tr('Schedule posts in Compose and they show up here.', 'جدول منشورات من تبويب الإنشاء لتظهر هنا.')}</p>}
                         </Panel>
                     </div>
+                    <Board data={data} />
                     <PeriodNumbers data={data} />
                 </>
             )}

@@ -27,6 +27,8 @@ import { ContentJobs } from "./marketing/content/jobs.service";
 import { AdCare } from "./ads/campaigns/care.service";
 import { ContentPlans } from "./marketing/content/plans.service";
 import { EmailCampaigns } from "./marketing/email.service";
+import { PostScores } from "./marketing/engagement/scores.service";
+import { PostStats } from "./marketing/engagement/stats.service";
 import { InboundService } from "./messaging/inbound.service";
 import { InboxAi } from "./messaging/inbox-ai.service";
 import { Mailboxes } from "./messaging/mailbox.service";
@@ -58,6 +60,13 @@ async function main(): Promise<void> {
     "ads-results": (job) => app.get(Cache).withLock(`ads-results:${job.data?.id ?? "all"}`, 1800, () => app.get(AdCare).results(job.data?.id)),
     "ads-optimize": () => app.get(Cache).withLock("ads-optimize", 3600, () => app.get(AdCare).optimize()),
     "ads-learn": () => app.get(Cache).withLock("ads-learn", 3600, () => app.get(AdCare).learn()),
+    "engagement-numbers": () => app.get(Cache).withLock("engagement-numbers", 3500, () => app.get(PostStats).hourly()),
+    "engagement-poll": () => app.get(Cache).withLock("engagement-poll", 900, () => app.get(PostStats).poll()),
+    // What is usual comes first: the lessons are drawn from posts judged against it.
+    "engagement-weekly": () => app.get(Cache).withLock("engagement-weekly", 3600, async () => {
+      await app.get(PostScores).averages();
+      await app.get(PostScores).evolve();
+    }),
     "strategy-plan": (job) => strategy.execute(job.data.id),
     "strategy-review": (job) => strategy.execute(job.data.id),
     "strategy-weekly": () => strategy.startWeekly(),
@@ -112,6 +121,9 @@ async function main(): Promise<void> {
     "ads-results": "40 * * * *",
     "ads-optimize": "0 4 * * *",
     "ads-learn": "30 4 * * *",
+    "engagement-numbers": "50 * * * *",
+    "engagement-poll": "*/5 * * * *",
+    "engagement-weekly": "0 3 * * 0",
     "meta-grants": "15 4 * * *",
     "strategy-weekly": "0 8 * * 1",
     "automation-tick": "0 * * * *",

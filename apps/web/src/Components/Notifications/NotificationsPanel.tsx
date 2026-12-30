@@ -5,22 +5,25 @@ import { BellOff, Check, Loader2, RefreshCw } from 'lucide-react';
 import { type Notif, typeMeta, timeAgo } from '@components/Layout/notifications';
 import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@/lib/utils';
+import { localize } from '@/modules/messages';
 
 /** Full notifications list (Marketing → Notifications): filter, mark read, open. */
 export default function NotificationsPanel() {
-    const { t } = useTranslation();
+    const { t, lang } = useTranslation();
     const [filter, setFilter]   = useState<'all' | 'unread'>('all');
+    const [kind, setKind]       = useState('');
+    const [kinds, setKinds]     = useState<Record<string, number>>({});
     const [items, setItems]     = useState<Notif[]>([]);
     const [unread, setUnread]   = useState(0);
     const [loading, setLoading] = useState(true);
 
     const load = useCallback(() => {
         setLoading(true);
-        axios.get('/api/notifications', { params: { limit: 100, scope: 'marketing', unread: filter === 'unread' ? 1 : undefined } })
-            .then(r => { setItems(r.data.items ?? []); setUnread(r.data.unread_count ?? 0); })
+        axios.get('/api/notifications', { params: { limit: 100, scope: 'marketing', kind: kind || undefined, unread: filter === 'unread' ? 1 : undefined } })
+            .then(r => { setItems(r.data.items ?? []); setUnread(r.data.unread_count ?? 0); setKinds(r.data.kinds ?? {}); })
             .catch(() => setItems([]))
             .finally(() => setLoading(false));
-    }, [filter]);
+    }, [filter, kind]);
 
     useEffect(() => { load(); }, [load]);
 
@@ -95,6 +98,23 @@ export default function NotificationsPanel() {
                 </div>
             </div>
 
+            <div role="group" aria-label={t('notif.kinds')} className="flex flex-wrap gap-1.5 border-b border-carbon-100 px-5 py-3">
+                {['', 'comments', 'reactions', 'mentions', 'published'].map(k => (
+                    <button
+                        key={k}
+                        type="button"
+                        aria-pressed={kind === k}
+                        onClick={() => setKind(k)}
+                        className={cn(
+                            'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30',
+                            kind === k ? 'border-carbon-900 bg-carbon-900 text-carbon-0' : 'border-carbon-200 text-carbon-700 hover:border-carbon-400',
+                        )}
+                    >
+                        {t(`notif.kind.${k || 'all'}`)}{k && kinds[k] ? ` (${kinds[k]})` : ''}
+                    </button>
+                ))}
+            </div>
+
             {loading && items.length === 0 ? (
                 <div className="flex items-center justify-center py-16 text-carbon-400"><Loader2 size={20} className="animate-spin" /></div>
             ) : items.length === 0 ? (
@@ -121,7 +141,7 @@ export default function NotificationsPanel() {
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span dir="auto" className={cn('block text-sm leading-snug', n.read_at ? 'text-carbon-600' : 'font-medium text-carbon-900')}>
-                                            {n.content}
+                                            {localize(n.content, lang)}
                                         </span>
                                         <span className="mt-1 block text-caption text-carbon-400">{timeAgo(n.created_at, t)}</span>
                                     </span>

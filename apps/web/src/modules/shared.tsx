@@ -16,9 +16,13 @@ export const TICKET_STATUS: readonly Option[] = [
     ['open', ['Open', 'مفتوحة']], ['in_progress', ['In progress', 'قيد العمل']], ['pending', ['Waiting for customer', 'بانتظار العميل']], ['escalated', ['Escalated', 'مصعّدة']], ['solved', ['Solved', 'محلولة']], ['ai_solved', ['Solved by the AI', 'حلها الذكاء الاصطناعي']], ['closed', ['Closed', 'مغلقة']],
 ];
 export const SOURCES: readonly Option[] = [
-    ['manual', ['Added by hand', 'إضافة يدوية']], ['website', ['Website', 'الموقع']], ['call', ['Call', 'مكالمة']], ['whatsapp', ['WhatsApp', 'واتساب']],
+    ['facebook', ['Facebook', 'فيسبوك']], ['manual', ['Added by hand', 'إضافة يدوية']], ['website', ['Website', 'الموقع']], ['call', ['Call', 'مكالمة']], ['whatsapp', ['WhatsApp', 'واتساب']],
     ['messenger', ['Messenger', 'ماسنجر']], ['instagram_dm', ['Instagram', 'إنستجرام']], ['instagram', ['Instagram', 'إنستجرام']], ['telegram', ['Telegram', 'تيليجرام']], ['sms', ['SMS', 'رسالة نصية']], ['email', ['Email', 'البريد']], ['x', ['X', 'إكس']], ['tiktok', ['TikTok', 'تيك توك']], ['web', ['Website chat', 'دردشة الموقع']], ['referral', ['Referral', 'توصية']], ['import', ['Imported file', 'ملف مستورد']], ['automation', ['Automation', 'أتمتة']], ['other', ['Other', 'أخرى']],
 ];
+
+/** How a post did against what its account usually gets. */
+export const CLASSES: readonly Option[] = [['leading', ['Leading', 'متصدر']], ['promising', ['Promising', 'واعد']], ['bubble', ['Seen, not felt', 'وصول بلا تفاعل']], ['low', ['Low', 'منخفض']]];
+export const CLASS_TONE: Record<string, Tone> = { leading: 'good', promising: 'info', bubble: 'warn', low: 'neutral' };
 
 export const CONTACT_STATUS: readonly Option[] = [['lead', ['Lead', 'عميل محتمل']], ['customer', ['Customer', 'عميل']], ['inactive', ['Inactive', 'غير نشط']]];
 

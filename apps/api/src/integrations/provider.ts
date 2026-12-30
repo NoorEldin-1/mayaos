@@ -49,6 +49,10 @@ export interface PostMetrics {
   comments?: number;
   shares?: number;
   clicks?: number;
+  saves?: number;
+  video_views?: number;
+  /** How many of each kind, where the network tells them apart. */
+  reactions_breakdown?: Record<string, number>;
 }
 
 export type CardFormat = "number" | "percent" | "decimal" | "duration_ms" | "duration_min" | "duration_sec";

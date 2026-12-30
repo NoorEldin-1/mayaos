@@ -34,9 +34,9 @@ export class MarketingController {
 
   @Get("overview")
   async overview(@Me() me: Actor, @Query("days") asked?: string) {
-    const days = [7, 30, 90].includes(Number(asked)) ? Number(asked) : 30;
-    const [period, attention] = await Promise.all([this.numbers.period(me.org.id, addDays(today(), 1 - days), today()), this.numbers.attention(me.org.id)]);
-    return { ...period, ...attention };
+    const days = [7, 14, 30, 90].includes(Number(asked)) ? Number(asked) : 30;
+    const [period, attention, board] = await Promise.all([this.numbers.period(me.org.id, addDays(today(), 1 - days), today()), this.numbers.attention(me.org.id), this.numbers.board(me.org.id)]);
+    return { ...period, ...attention, ...board };
   }
 
   /** Every post of the workspace, whatever became of it. */
@@ -228,7 +228,9 @@ export class MarketingController {
   async shared(@Param("slug") slug: string) {
     const report = found(await this.db.marketing_reports.findFirst({ where: { slug } }));
     const org = found(await this.db.organizations.findFirst({ where: { id: report.organization_id } }));
-    return { title: report.title, from_day: report.from_day, to_day: report.to_day, data: report.data, summary: report.summary, business: org.name };
+    // What was spent on ads stays inside the business.
+    const { ads: _ads, ...data } = report.data as Prisma.JsonObject;
+    return { title: report.title, from_day: report.from_day, to_day: report.to_day, data, summary: report.summary, business: org.name };
   }
 }
 

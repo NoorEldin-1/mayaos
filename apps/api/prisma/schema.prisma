@@ -640,10 +640,11 @@ model post_metrics {
   saves            Int     @default(0)
   video_views      Int     @default(0)
   points           Int     @default(0)
-  reach_index      Decimal? @db.Decimal(8, 2)
-  engagement_index Decimal? @db.Decimal(8, 2)
-  score            Decimal? @db.Decimal(8, 2)
+  reach_index      Decimal? @db.Decimal(10, 4)
+  engagement_index Decimal? @db.Decimal(10, 4)
+  score            Decimal? @db.Decimal(10, 4)
   classification   String?
+  reactions_breakdown Json?
   scored_at        DateTime?
   fetched_at     DateTime?
   created_at     DateTime? @default(now())
@@ -2750,10 +2751,27 @@ model comment_records {
   comment_id String
   post_id String?
   author_id String?
-  author_name String
+  author_name String?
+  /// Instagram leaves hidden comments out of its list, so the ones hidden here are remembered.
+  hidden Boolean @default(false)
   created_at DateTime @default(now())
 
   @@unique([organization_id, platform, comment_id])
+  @@index([organization_id, platform, post_id])
+}
+
+/// What a post of an account usually gets, worked out every week from the last thirty days.
+model account_averages {
+  id String @id @default(uuid())
+  organization_id String
+  account_key String
+  platform String
+  avg_reach Decimal @default(0) @db.Decimal(14, 2)
+  avg_points Decimal @default(0) @db.Decimal(14, 2)
+  posts_count Int @default(0)
+  calculated_at DateTime @default(now())
+
+  @@unique([organization_id, account_key])
 }
 
 /// Before the operations hub. Its rows were copied to operations_hub_settings; nothing reads them any more.

@@ -60,7 +60,7 @@ export async function startApp(providers?: Provider[]) {
 
 export type Harness = Awaited<ReturnType<typeof startApp>>;
 
-interface Call {
+export interface Call {
   path: string;
   query: URLSearchParams;
   auth: string | null;

@@ -21,7 +21,8 @@ export class ReportsService {
   constructor(private readonly db: Db, private readonly numbers: MarketingNumbers, private readonly events: Events) {}
 
   async create(organizationId: string, from: Date, to: Date, { title, userId = null, automatic = false }: { title?: string | null; userId?: string | null; automatic?: boolean } = {}): Promise<marketing_reports> {
-    const data = await this.numbers.period(organizationId, from, to);
+    const [period, { ads }] = await Promise.all([this.numbers.period(organizationId, from, to), this.numbers.board(organizationId)]);
+    const data = { ...period, ads };
     const row = await this.db.marketing_reports.create({
       data: { organization_id: organizationId, title: title || `${isoDay(from)} – ${isoDay(to)}`, from_day: from, to_day: to, data: JSON.parse(JSON.stringify(data)) as Prisma.InputJsonObject, user_id: userId, automatic },
     });

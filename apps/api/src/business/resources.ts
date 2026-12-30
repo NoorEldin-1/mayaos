@@ -606,7 +606,7 @@ export const RESOURCES: Record<string, Resource> = {
     model: "email_campaigns", label: "name", search: ["name", "subject"], filters: ["status"], read: "ADMIN", write: "ADMIN", refs: { campaign_id: "marketing_campaigns" },
     schema: z.object({
       name: text(), subject: text(), preview: maybe(), body: text(20_000), language: z.enum(["ar", "en"]).optional(), campaign_id: id.nullish(),
-      audience: z.object({ status: z.array(text(40)).max(20).nullish(), source: z.array(text(40)).max(40).nullish(), campaign_id: id.nullish() }).optional(),
+      audience: z.object({ status: z.array(text(40)).max(20).nullish(), source: z.array(text(40)).max(40).nullish(), campaign_id: id.nullish(), segment: z.enum(["all", "active", "new", "vip"]).nullish(), customer_id: id.nullish(), to_email: z.email("The email address is not valid.").max(255).nullish(), to_name: z.string().max(200).nullish() }).optional(),
     }),
     links: [["email_sends", "email_id", "delete"]],
     before: async (_tx, data, old, me) => {

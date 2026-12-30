@@ -15,7 +15,6 @@ import TikTokAdsManagerPanel from '@components/Ads/TikTokAdsManagerPanel';
 import LinkedInAdsManagerPanel from '@components/Ads/LinkedInAdsManagerPanel';
 import TwitterAdsManagerPanel from '@components/Ads/TwitterAdsManagerPanel';
 import GoogleAdsManagerPanel from '@components/Ads/GoogleAdsManagerPanel';
-import AnalyticsPanel from '@components/Analytics/AnalyticsPanel';
 import PageInsightsPanel from '@components/Insights/PageInsightsPanel';
 import MediaLibrary from '@components/Media/MediaLibrary';
 import NotificationsPanel from '@components/Notifications/NotificationsPanel';
@@ -23,6 +22,7 @@ import { MetaIcon, TikTokIcon, LinkedInIcon, XIcon, GoogleIcon } from '@componen
 import { PageProps } from '@/Types';
 import { useTranslation } from '@hooks/useTranslation';
 import Ads from '@/modules/marketing/ads';
+import Analytics from '@/modules/marketing/analytics';
 import Campaigns from '@/modules/marketing/campaigns';
 import Compose from '@/modules/marketing/compose';
 import { Content, Timeline } from '@/modules/marketing/content';
@@ -161,7 +161,7 @@ export default function Marketing() {
             {tab === 'x-ads'         && <TwitterAdsManagerPanel />}
             {tab === 'google-ads'    && <GoogleAdsManagerPanel />}
             {tab === 'media'         && <MediaLibrary />}
-            {tab === 'analytics'     && <AnalyticsPanel />}
+            {tab === 'analytics'     && <Analytics />}
             {tab === 'page-insights' && <PageInsightsPanel />}
             {tab === 'notifications' && <NotificationsPanel />}
             </div>

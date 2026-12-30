@@ -1,14 +1,16 @@
 'use client';
 
 import axios from 'axios';
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, ImageIcon, Pencil, RefreshCw, Rocket, Search, Trash2 } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, Copy, ExternalLink, ImageIcon, Pencil, RefreshCw, Rocket, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
-import { Badge, Empty, inputClass, Loading, Option, post, Row, Tone, useApi, useDialogs, useRun, useWords } from '../kit';
+import { Badge, Bars, Empty, inputClass, Loading, Option, post, Row, Tone, useApi, useDialogs, useRun, useWords } from '../kit';
 import { useBoost } from './boost';
+import { CLASS_TONE, CLASSES } from '../shared';
 import { Editor, PLATFORMS, POST_TYPES } from './compose';
+import LiveFeed from './feed';
 import { NETWORKS } from './numbers';
 
 export const STATES: readonly Option[] = [['DRAFT', ['Draft', 'مسودة']], ['QUEUE', ['Scheduled', 'مجدول']], ['PUBLISHED', ['Published', 'منشور']], ['ERROR', ['Failed', 'فشل']]];
@@ -30,6 +32,31 @@ export function Metrics({ metric }: { metric: Row | null }) {
     if (!metric) return null;
     const shown = ([[tr('reach', 'وصول'), metric.reach], [tr('likes', 'إعجاب'), metric.likes], [tr('comments', 'تعليق'), metric.comments], [tr('shares', 'مشاركة'), metric.shares], [tr('clicks', 'نقرة'), metric.clicks]] as [string, number][]).filter(([, n]) => n > 0);
     return shown.length ? <span className="flex flex-wrap gap-x-3 text-xs text-carbon-600">{shown.map(([name, n]) => <span key={name}><b className="font-semibold tabular-nums text-carbon-900">{num(n)}</b> {name}</span>)}</span> : null;
+}
+
+const REACTIONS: readonly Option[] = [['like', ['Like', 'إعجاب']], ['love', ['Love', 'أحببته']], ['wow', ['Wow', 'واو']], ['haha', ['Haha', 'هاها']], ['sorry', ['Sad', 'أحزنني']], ['anger', ['Angry', 'أغضبني']]];
+
+/** Every number of one post, and how it did against the others of its account. */
+export function PostNumbers({ item }: { item: Row }) {
+    const { tr, num, label, moment } = useWords();
+    const { busy, run } = useRun();
+    const [m, setM] = useState<Row | null>(item.metric);
+    const refresh = () => void run('numbers', () => post(`/api/marketing/content/${item.id}/numbers`)).then((r) => r && setM(r.metric));
+    const rows: [string, number][] = m ? [[tr('Reach', 'الوصول'), m.reach], [tr('Views', 'المشاهدات'), m.impressions], [tr('Reactions', 'التفاعلات'), m.likes], [tr('Comments', 'التعليقات'), m.comments], [tr('Shares', 'المشاركات'), m.shares], [tr('Saves', 'مرات الحفظ'), m.saves], [tr('Clicks', 'النقرات'), m.clicks], [tr('Video views', 'مشاهدات الفيديو'), m.video_views]] : [];
+    const kinds = Object.entries((m?.reactions_breakdown ?? {}) as Record<string, number>).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+    return (
+        <div className="space-y-5">
+            <p dir="auto" className="line-clamp-3 whitespace-pre-line text-body-sm text-carbon-700">{item.content}</p>
+            {!m ? <p className="text-body-sm text-carbon-500">{tr('The network has not given any numbers yet. They are read every night.', 'لم ترسل الشبكة أي أرقام بعد. تُقرأ كل ليلة.')}</p> : (
+                <>
+                    {m.classification && <p className="flex flex-wrap items-center gap-2 text-body-sm"><Badge tone={CLASS_TONE[m.classification]}>{label(CLASSES, m.classification)}</Badge><span className="text-carbon-600">{tr(`Score ${num(m.score, 2)}. Reach ${num(m.reach_index, 2)} times and engagement ${num(m.engagement_index, 2)} times what is usual for this account.`, `الدرجة ${num(m.score, 2)}. الوصول ${num(m.reach_index, 2)} والتفاعل ${num(m.engagement_index, 2)} ضعف المعتاد لهذا الحساب.`)}</span></p>}
+                    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-carbon-200 bg-carbon-200 sm:grid-cols-4">{rows.map(([name, n]) => <div key={name} className="bg-card p-3"><dt className="text-xs text-carbon-500">{name}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{num(n)}</dd></div>)}</dl>
+                    {kinds.length > 0 && <Bars rows={kinds.map(([kind, n]) => ({ name: label(REACTIONS, kind), value: n, text: num(n) }))} empty="" />}
+                </>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-carbon-500">{m?.fetched_at ? tr(`Read ${moment(m.fetched_at)}`, `قُرئت ${moment(m.fetched_at)}`) : ''}</p><Button size="sm" variant="secondary" loading={busy === 'numbers'} onClick={refresh}><RefreshCw size={14} />{tr('Read them now', 'قراءتها الآن')}</Button></div>
+        </div>
+    );
 }
 
 /** "#content?state=ERROR" opens the list already narrowed. */
@@ -144,11 +171,12 @@ export function Content() {
                                     {p.campaign_id && <span>{campaigns.find((c) => c.id === p.campaign_id)?.name}</span>}
                                 </p>
                                 {p.hashtags?.length > 0 && <p dir="auto" className="line-clamp-1 text-xs text-carbon-500">{p.hashtags.map((t: string) => `#${t}`).join(' ')}</p>}
-                                <Metrics metric={p.metric} />
+                                <span className="flex flex-wrap items-center gap-2"><Metrics metric={p.metric} />{p.metric?.classification && <Badge tone={CLASS_TONE[p.metric.classification]}>{label(CLASSES, p.metric.classification)}</Badge>}</span>
                                 {p.state === 'ERROR' && p.error && <p dir="auto" className="line-clamp-2 text-xs text-error">{p.error}</p>}
                             </div>
                             <div className="flex shrink-0">
                                 {p.state !== 'PUBLISHED' && <Button variant="ghost" size="sm" className="px-2" aria-label={tr('Edit the post', 'تعديل المنشور')} onClick={() => dialogs.open(tr('Edit the post', 'تعديل المنشور'), <EditDialog item={p} onDone={() => { dialogs.close(); reload(); }} />, true)}><Pencil size={15} /></Button>}
+                                {p.state === 'PUBLISHED' && <Button variant="ghost" size="sm" className="px-2" aria-label={tr('Numbers of the post', 'أرقام المنشور')} onClick={() => dialogs.open(tr('Numbers of the post', 'أرقام المنشور'), <PostNumbers item={p} />, true)}><BarChart3 size={15} /></Button>}
                                 {p.release_url && <a href={p.release_url} target="_blank" rel="noreferrer" aria-label={tr('Open on the network', 'فتح على الشبكة')} className="flex size-8 items-center justify-center rounded-lg text-carbon-600 hover:bg-carbon-100"><ExternalLink size={15} /></a>}
                                 {p.state === 'PUBLISHED' && (p.integration?.identifier ?? p.platform) === 'facebook' && <Button variant="ghost" size="sm" className="px-2" aria-label={tr('Boost the post', 'ترويج المنشور')} onClick={() => boost(p)}><Rocket size={15} /></Button>}
                                 <Button variant="ghost" size="sm" className="px-2" aria-label={tr('Copy as a draft', 'نسخ كمسودة')} onClick={() => dialogs.open(tr('Copy as a draft', 'نسخ كمسودة'), <CopyDialog item={p} channels={channels} onDone={() => { dialogs.close(); reload(); }} />)}><Copy size={15} /></Button>
@@ -213,7 +241,23 @@ function Feed({ channel }: { channel: Row }) {
     );
 }
 
+/** The pages as they are now, or what went out from here with its numbers. */
 export function Timeline() {
+    const { tr } = useWords();
+    const [live, setLive] = useState(true);
+    return (
+        <div className="space-y-5">
+            <div role="group" aria-label={tr('What to show', 'ما يظهر')} className="inline-flex gap-0.5 rounded-lg bg-carbon-100 p-0.5 text-xs font-medium">
+                {([[true, tr('On the page now', 'على الصفحة الآن')], [false, tr('Sent from here', 'المنشور من هنا')]] as const).map(([v, text]) => (
+                    <button key={text} type="button" aria-pressed={live === v} onClick={() => setLive(v)} className={cn('rounded-md px-3 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30', live === v ? 'bg-card font-semibold text-carbon-900 shadow-sidebar-card' : 'text-carbon-600 hover:text-carbon-900')}>{text}</button>
+                ))}
+            </div>
+            {live ? <LiveFeed /> : <Sent />}
+        </div>
+    );
+}
+
+function Sent() {
     const { tr } = useWords();
     const { data, error, reload } = useApi<Row[]>('/api/integrations?organic=1');
     if (!data) return <Loading error={error} reload={reload} />;
