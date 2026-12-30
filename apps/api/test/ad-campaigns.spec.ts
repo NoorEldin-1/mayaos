@@ -214,7 +214,7 @@ describe("ad campaigns", () => {
     it("offers the best posts to boost, and boosts none", async () => {
       const { b, org } = await ready();
       const { calls } = network();
-      const post = await h.db.posts.create({ data: { organization_id: org.id, topic: "Star", state: "PUBLISHED", release_id: "5_1", platform: "facebook", metric: { create: { organization_id: org.id, classification: "leading", score: 2 } } } as never });
+      const post = await h.db.posts.create({ data: { organization_id: org.id, topic: "Star", state: "PUBLISHED", release_id: "5_1", platform: "facebook", metric: { create: { classification: "leading", score: 2 } } } });
       const made = await done(b, "build_campaign", { ...form, boost_leading_posts: true });
       expect(made.campaigns[0].boosted_posts).toEqual([{ post_id: post.id, topic: "Star", platform: "facebook", post_score: 2 }]);
       expect(calls.filter((c) => Object.keys(c.body).length)).toHaveLength(0);
