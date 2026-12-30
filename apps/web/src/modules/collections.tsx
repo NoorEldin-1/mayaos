@@ -55,7 +55,7 @@ function Case({ id, onBack }: { id: string; onBack: () => void }) {
     const act = (action: string, input: object = {}) => run(action, () => collect(action, { ...about, ...input })).then((r) => { if (r) done(r); return r; });
     const remind = () => dialogs.form(tr('Remind the customer', 'تذكير العميل'), {
         submit: tr('Write and send', 'اكتب وأرسل'), fields: [{ name: 'tone', label: ['Tone', 'النبرة'], type: 'select', options: TONES, half: true }, { name: 'channel', label: ['Through', 'عن طريق'], type: 'select', options: CHANNEL, half: true }, { name: 'force', label: ['Even if one went out today', 'حتى لو أُرسل تذكير اليوم'], type: 'switch' }],
-        save: (body) => collect('generate_reminder', { ...about, ...body }), onDone: (r: Row) => { notice(r.sent ? tr('The reminder was sent.', 'تم إرسال التذكير.') : heldBack(tr, r.reason)); reload(); },
+        save: (body) => collect('generate_reminder', { ...about, ...body }), onDone: (r: Row) => { notice(r.sent ? tr('The reminder was sent.', 'تم إرسال التذكير.') : heldBack(tr, r.reason), !!r.sent); reload(); },
     });
     const promise = () => dialogs.form(tr('Promise to pay', 'وعد بالسداد'), {
         initial: { promise_date: isoToday(7), promise_amount: c.outstanding }, fields: [{ name: 'promise_date', label: ['Pays on', 'يدفع يوم'], type: 'date', required: true, half: true }, { name: 'promise_amount', label: ['Amount', 'المبلغ'], type: 'number', required: true, half: true }, { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea', rows: 2 }],

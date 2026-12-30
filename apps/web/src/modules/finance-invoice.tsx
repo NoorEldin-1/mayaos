@@ -101,13 +101,13 @@ export function Invoice({ row: first, onBack }: { row: Row; onBack: () => void }
     const about = { invoice_id: row.id };
     const send = () => dialogs.form(tr('Send to the customer', 'إرسال إلى العميل'), {
         submit: tr('Send', 'إرسال'), fields: [{ name: 'channel', label: ['Through', 'عن طريق'], type: 'select', options: CHANNELS }], save: ({ channel }) => finance('send_invoice', { ...about, ...(channel ? { channels: [channel] } : {}) }),
-        onDone: (r: Row) => { notice(r.delivered ? tr('The invoice was sent.', 'تم إرسال الفاتورة.') : heldBack(tr, r.results.find((x: Row) => x.reason_code)?.reason_code)); void refresh(); },
+        onDone: (r: Row) => { notice(r.delivered ? tr('The invoice was sent.', 'تم إرسال الفاتورة.') : heldBack(tr, r.results.find((x: Row) => x.reason_code)?.reason_code), !!r.delivered); void refresh(); },
     });
     const remind = () => dialogs.form(tr('Remind the customer', 'تذكير العميل'), {
         submit: tr('Send', 'إرسال'),
         fields: [{ name: 'channel', label: ['Through', 'عن طريق'], type: 'select', options: CHANNELS, half: true }, { name: 'tone', label: ['Tone', 'النبرة'], type: 'select', options: TONES, half: true }, { name: 'force', label: ['Even if one went out in the last 3 days', 'حتى لو أُرسل تذكير خلال آخر 3 أيام'], type: 'switch' }],
         save: ({ channel, ...body }) => finance('send_reminder', { ...about, ...body, ...(channel ? { channels: [channel] } : {}) }),
-        onDone: (r: Row) => { notice(r.status === 'reminder_sent' ? tr('The reminder was sent.', 'تم إرسال التذكير.') : heldBack(tr, r.deferred_reason ?? r.results?.find((x: Row) => x.reason_code)?.reason_code)); void refresh(); },
+        onDone: (r: Row) => { notice(r.status === 'reminder_sent' ? tr('The reminder was sent.', 'تم إرسال التذكير.') : heldBack(tr, r.deferred_reason ?? r.results?.find((x: Row) => x.reason_code)?.reason_code), r.status === 'reminder_sent'); void refresh(); },
     });
     const plan = () => dialogs.form(tr('Split into parts', 'تقسيط الفاتورة'), { submit: tr('Make the plan', 'إنشاء الخطة'), initial: { count: 3, first_due_date: isoToday(7) }, fields: PLAN, save: (body) => finance('create_payment_plan', { ...about, ...body }), onDone: () => void refresh() });
     const back = Math.round((row.paid_amount - row.credited) * 100) / 100;

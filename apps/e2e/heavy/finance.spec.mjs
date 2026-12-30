@@ -27,7 +27,7 @@ test("expenses: add, refuse, edit, search, export, delete", async ({ open }) => 
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await search(page, "");
   await expect(page.locator("tbody tr")).toHaveCount(2);
-  expect(await csv(page)).toContain(`"Rent","3500","${day()}","Building","Went up"`);
+  expect(await csv(page)).toContain(`"Rent","3500","${day()}","Building","","","false","Went up"`);
 });
 
 test("invoices: totals with tax, refusals, view, print", async ({ open }) => {

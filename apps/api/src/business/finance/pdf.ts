@@ -68,6 +68,12 @@ export function visual(text: string, rtl: boolean): string[] {
   });
 }
 
+/** Words that people wrote keep the direction of their first letter, whatever language the paper is in. */
+export const startsRight = (text: string, usual: boolean): boolean => {
+  const first = /\p{L}/u.exec(text)?.[0];
+  return first ? RTL.test(first) : usual;
+};
+
 type Align = "start" | "end";
 interface Style { size?: number; bold?: boolean; color?: string; align?: Align; /** Numbers and codes read from the left in every language. */ ltr?: boolean }
 
@@ -116,7 +122,7 @@ export function invoicePdf(d: PaperData): Promise<Buffer> {
     const left = d.arabic ? WIDTH - EDGE - from - width : EDGE + from;
     const toRight = (align === "end") !== d.arabic;
     lines.forEach((line, n) => {
-      const pieces = visual(line, d.arabic && !ltr);
+      const pieces = visual(line, !ltr && startsRight(line, d.arabic));
       const widths = pieces.map((p) => doc.widthOfString(p));
       let x = toRight ? left + width - widths.reduce((a, b) => a + b, 0) : left;
       pieces.forEach((p, i) => {

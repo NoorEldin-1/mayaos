@@ -158,6 +158,7 @@ test("the money", async ({ open }) => {
   await expect(row(page, "شركة المقاولات")).toContainText("متأخرة");
   await api(page, "POST", "/api/app/finance/run", { action: "mark_overdue", input: {} });
   await go(page, "/finance#collections");
+  await expect(page.getByRole("heading", { name: "المالية" })).toBeVisible();
   await fits(page, "collections");
   await button(page, "شركة المقاولات والتجهيزات العامة المحدودة").click();
   await expect(button(page, "تسجيل وعد")).toBeVisible();

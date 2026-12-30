@@ -1,5 +1,5 @@
 import { schedule } from "../src/business/finance/finance.service";
-import { visual } from "../src/business/finance/pdf";
+import { startsRight, visual } from "../src/business/finance/pdf";
 import { RemindersService } from "../src/business/reminders.service";
 import { costOf } from "../src/shared/totals";
 import { chair, done as shop, openOrder, type Row, walk } from "./catalog-kit";
@@ -37,6 +37,7 @@ describe("What a bill comes to", () => {
   it("writes Arabic from the right, and numbers inside it from the left", () => {
     expect(visual("فاتورة 120", true)[0]).toContain("120");
     expect(visual("Invoice 120", false).join("")).toBe("Invoice 120");
+    expect([startsRight("12 Nile St, القاهرة", true), startsRight("تصميم Logo", false), startsRight("2027", true)]).toEqual([false, true, true]);
   });
 });
 
@@ -114,7 +115,7 @@ describe("Finance", () => {
       for (const bad of [undefined, [], [{ description: "", quantity: 0, unit_price: -5 }], [{ description: "x", quantity: 1 }]]) await refused(b, "create_invoice", { customer_name: "A", items: bad }, "invalid_line_items");
       await refused(b, "create_invoice", { customer_id: "nobody", items }, "customer_not_found");
       for (const role of ["USER", "MANAGER"]) {
-        const other = (await h.signedIn(`${role.toLowerCase()}@example.com`, role, org.id)).b;
+        const other = (await h.signedIn(`a-${role.toLowerCase()}@example.com`, role, org.id)).b;
         for (const action of ["create_invoice", "record_payment", "mark_overdue", "create_quick_invoice", "get_financial_kpis"]) await refused(other, action, { items, customer_name: "A", total: 5 }, "permission_denied");
       }
       expect(await h.db.finance_invoices.count()).toBe(0);
@@ -261,7 +262,7 @@ describe("Finance", () => {
     it("tells its order when all of the money went back", async () => {
       const { b } = await h.signedIn();
       const product = await chair(b);
-      const order = await openOrder(b, [{ productId: product.id, quantity: 1 }]);
+      const order = await openOrder(b, [{ refId: product.id, qty: 1 }]);
       await walk(b, order.id, "delivered");
       const made = await shop(b, "order.createInvoice", { id: order.id });
       const bill = await h.db.finance_invoices.findFirstOrThrow({ where: { order_id: order.id } });

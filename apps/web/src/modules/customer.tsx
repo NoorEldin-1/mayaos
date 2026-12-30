@@ -116,7 +116,12 @@ function Merge({ keep, onDone }: { keep: Row; onDone: () => void }) {
     const [words, setWords] = useState('');
     const [rows, setRows] = useState<Row[] | null>(null);
     const [picked, setPicked] = useState<Row | null>(null);
-    const search = (q: string) => run('search', () => sales('list_customers', { q, per_page: 20 })).then((r) => { if (r) { setRows(r.items.filter((c: Row) => c.id !== keep.id)); setPicked(null); } });
+    const search = (q: string) => run('search', () => sales('list_customers', { q, per_page: 20 })).then((r) => { if (!r) return;
+        const found: Row[] = r.items.filter((c: Row) => c.id !== keep.id);
+        setRows(found);
+        // An answer that arrives late does not undo a choice that is still in the list.
+        setPicked((p) => found.find((c) => c.id === p?.id) ?? null);
+    });
     // The first page is often enough: two names that are almost the same stand beside each other.
     useEffect(() => { void search(''); }, []); // eslint-disable-line react-hooks/exhaustive-deps
     const find = (e: FormEvent) => { e.preventDefault(); void search(words.trim()); };
