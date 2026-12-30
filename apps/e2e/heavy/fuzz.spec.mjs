@@ -228,18 +228,19 @@ test("actions: every button's request with wrong data", async ({ open }) => {
   }
   for (const id of ["x", "%00"]) for (const path of [`finance/invoices/${id}/status`, `finance/bank/${id}/match`, `finance/bank/${id}/unmatch`, `hr/leaves/${id}/decide`, `hr/candidates/${id}/hire`, `automations/${id}/run`, `automations/runs/${id}/retry`, `automations/${id}/active`, `support/tickets/${id}/reply`, `support/tickets/${id}/merge`, `support/tickets/${id}/ask-rating`, `time/projects/${id}/invoice`, `legal/documents/${id}/send`, `legal/documents/${id}/withdraw`, `legal/documents/${id}/renew`]) requests.push(["POST", `/api/${path}`, { status: "sent", active: true, body: "x" }]);
   const run = (action, input) => requests.push(["POST", "/api/app/orders/run", { action, input }]);
-  const line = { refType: "product", refId: product.id, qty: 1, unitPrice: 1, discount: 0, additions: [] };
-  const ORDER = { customer: { name: "x", phone: "1", email: "x@example.com", address: "x" }, lines: [line], taxRate: 14, paymentMethod: "cash", warehouseId: here.id, notes: "x" };
+  await api(page, "POST", "/api/stock/moves", { product_id: product.id, warehouse_id: here.id, quantity: 1e5, reason: "purchase" });
+  const item = { refType: "product", refId: product.id, qty: 1, unitPrice: 1, discount: 0, additions: [] };
+  const ORDER = { customer: { name: "x", phone: "1", email: "x@example.com", address: "x" }, lines: [item], taxRate: 14, paymentMethod: "cash", warehouseId: here.id, notes: "x" };
   const { order } = await api(page, "POST", "/api/app/orders/run", { action: "order.create", input: ORDER });
   const FLOOR = {
     "order.list": { q: "x", scope: "all", status: "new", paymentStatus: "paid", sort: "total", dir: "asc", page: 1, perPage: 10 }, "order.get": { id: order.id }, "order.labels": { id: order.id }, "order.update": { id: order.id, customer: ORDER.customer, taxRate: 1, notes: "x" },
-    "order.setLines": { id: order.id, lines: [line] }, "order.setPayment": { id: order.id, paymentStatus: "partial", amount: 1, method: "cash" }, "order.setParcels": { id: order.id, count: 1 }, "order.advance": { id: order.id, to: "packing", override: true }, "order.cancel": { id: "x", reason: "x" },
+    "order.setLines": { id: order.id, lines: [item] }, "order.setPayment": { id: order.id, paymentStatus: "partial", amount: 1, method: "cash" }, "order.setParcels": { id: order.id, count: 1 }, "order.advance": { id: order.id, to: "packing", override: true }, "order.cancel": { id: "x", reason: "x" },
     "order.createInvoice": { id: "x", send: false }, "procedure.claim": { id: order.id, stage: "picking" }, "procedure.release": { id: order.id, stage: "picking" }, "procedure.scan": { code: "x" }, "procedure.assign": { lineId: "x", assigneeId: null, scheduledAt: null, durationMin: 1 }, "procedure.advanceJob": { lineId: "x", to: "scheduled" }, "procedure.setGrants": { userId: "x", stages: ["picking"] },
   };
   for (const v of NASTY) {
     for (const key of [...Object.keys(ORDER), "customerId"]) run("order.create", { ...ORDER, [key]: v });
     for (const key of Object.keys(ORDER.customer)) run("order.create", { ...ORDER, customer: { ...ORDER.customer, [key]: v } });
-    for (const key of Object.keys(line)) run("order.create", { ...ORDER, lines: [{ ...line, [key]: v }] });
+    for (const key of Object.keys(item)) run("order.create", { ...ORDER, lines: [{ ...item, [key]: v }] });
     for (const [action, input] of Object.entries(FLOOR)) for (const key of Object.keys(input)) run(action, { ...input, [key]: v });
   }
   const { failures, seen } = await storm(page, requests);
