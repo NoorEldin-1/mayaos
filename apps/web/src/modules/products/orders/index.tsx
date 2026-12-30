@@ -2,6 +2,7 @@
 
 /** The orders of customers: what was promised, to whom, and who has to act next. */
 import { ArrowDownUp, Plus, Search } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
@@ -19,7 +20,9 @@ const SORTS: readonly Option[] = [['placedAt', ['Date', 'التاريخ']], ['or
 
 export function OrdersTab({ onStock }: { onStock: () => void }) {
     // Finance and Sales point here with ?order=…
-    const [open, setOpen] = useState(() => new URLSearchParams(window.location.search).get('order'));
+    // Read by the router: while a link is being followed, the window still shows the old address.
+    const search = useSearchParams();
+    const [open, setOpen] = useState(() => search.get('order'));
     const [turn, setTurn] = useState(0);
     const changed = () => { setTurn((n) => n + 1); onStock(); };
     return (

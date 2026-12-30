@@ -121,9 +121,11 @@ export function Section({ module, tabs = [], start, admin, actions, children }: 
     const [hash, setHash] = useState(() => start ?? window.location.hash.slice(1));
     useEffect(() => {
         const read = () => setHash(window.location.hash.slice(1));
+        // While a link is being followed, the first look still sees the old address.
+        if (!start) read();
         window.addEventListener('hashchange', read);
         return () => window.removeEventListener('hashchange', read);
-    }, []);
+    }, [start]);
     const active = shown.some((tab) => tab.key === hash) ? hash : (shown[0]?.key ?? '');
     const go = (key: string) => {
         history.replaceState(null, '', `#${key}`);

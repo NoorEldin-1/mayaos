@@ -1,6 +1,7 @@
 'use client';
 
 /** Products and services: what is sold, where it lies, who ordered it and who supplies it. */
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Loading, Row, Section, Tab, useApi, useWords } from '../kit';
 import { messageOf } from '../messages';
@@ -18,7 +19,9 @@ import { WarehousesTab } from './warehouses';
 export default function Products() {
     const { lang } = useWords();
     const { currency } = useSettings();
-    const [linked] = useState(() => new URLSearchParams(window.location.search).get('order'));
+    // Read by the router: while a link is being followed, the window still shows the old address.
+    const search = useSearchParams();
+    const [linked] = useState(() => search.get('order'));
     const { data, error, reload } = useApi<Row>('/api/stock');
     const { options, ready, error: failed, load } = useCatalog();
     // Another workspace, or a colleague, may have changed it since the last visit.

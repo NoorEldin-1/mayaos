@@ -228,10 +228,12 @@ export class OrdersService {
 
   async createInvoice(ctx: ActionContext, input: { id?: string | null; send?: boolean | null }) {
     const org = ctx.organizationId;
+    // Asked before the order is locked: inside, it would need a second connection while others wait for the first.
+    const books = await this.registry.enabled(org, "finance");
     const invoice = await this.db.$transaction(async (tx) => {
       const order = await orderOf(tx, org, input.id);
       if (order.status === CANCELLED) throw cancelled();
-      if (!(await this.registry.enabled(org, "finance"))) throw refuse("finance_disabled", "Invoicing needs the Finance section, which is off for this workspace. An admin can turn it on.");
+      if (!books) throw refuse("finance_disabled", "Invoicing needs the Finance section, which is off for this workspace. An admin can turn it on.");
       if (!(await tx.order_lines.count({ where: { order_id: order.id } }))) throw refuse("order_empty", "An order needs at least one item.");
       const bill = await liveInvoice(tx, order);
       if (bill) throw refuse("invoice_exists", `This order is already billed on #${bill.number}.`, about(bill));

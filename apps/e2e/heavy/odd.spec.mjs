@@ -91,7 +91,7 @@ test("strange words are shown as they are, everywhere, on a desktop and on a pho
   }
   const [product] = await records(page, "products", LONG);
   await api(page, "POST", "/api/stock/moves", { product_id: product.id, quantity: 1e6, reason: "purchase", note: LONG });
-  await act(page, "order.create", { customerId: contact.id, customer: { address: LONG }, lines: [{ refType: "product", refId: product.id, qty: 1 }], notes: LONG });
+  await act(page, "order.create", { customerId: contact.id, customer: { address: LONG }, lines: [{ refType: "product", refId: product.id, qty: 1, unitPrice: 5e10 }], notes: LONG });
   const [person] = await records(page, "employees", LONG);
   await api(page, "POST", "/api/hr/leaves", { employee_id: person.id, kind: "sick", from_date: day(1), to_date: day(2), reason: LONG });
   const job = await make(page, "jobs", { title: LONG, department: LONG, description: LONG });

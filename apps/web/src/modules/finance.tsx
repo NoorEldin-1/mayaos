@@ -2,6 +2,7 @@
 
 import { AlertTriangle, ArrowDownUp, Landmark, TrendingUp, Wallet } from 'lucide-react';
 import axios from 'axios';
+import { useSearchParams } from 'next/navigation';
 import { ChangeEvent, ReactNode, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
@@ -200,7 +201,9 @@ function Bank({ currency }: { currency: string }) {
 
 export default function Finance() {
     const { money, day } = useWords();
-    const [linked] = useState(() => new URLSearchParams(window.location.search).get('invoice'));
+    // Read by the router: while a link is being followed, the window still shows the old address.
+    const search = useSearchParams();
+    const [linked] = useState(() => search.get('invoice'));
     return (
         <Section admin module="finance" start={linked ? 'invoices' : undefined} tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'invoices', label: ['Invoices', 'الفواتير'] }, { key: 'expenses', label: ['Expenses', 'المصروفات'] }, { key: 'bank', label: ['Bank', 'البنك'] }, { key: 'recurring', label: ['Repeating', 'المتكررة'] }, { key: 'budgets', label: ['Budgets', 'الميزانيات'] }, { key: 'reports', label: ['Reports', 'التقارير'] }]}>
             {(tab, go) => <Body tab={tab} go={go} money={money} day={day} />}
