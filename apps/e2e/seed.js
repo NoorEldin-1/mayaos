@@ -34,9 +34,9 @@ async function main() {
 /** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
 async function heavy() {
   const password = hashSync("correct-horse", 6);
-  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "flows", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "hands", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books", "voice", "stuck", "safe", "hunt", "sheet", "depot", "till", "talk", "hub", "trade", "meet", "aid", "clock", "plan", "helm", "site", "law", "guard", "blank"]) {
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "flows", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "hands", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books", "voice", "stuck", "safe", "hunt", "sheet", "depot", "till", "talk", "hub", "trade", "meet", "aid", "clock", "plan", "helm", "site", "law", "guard", "blank", "trip"]) {
     const org = await db.organizations.create({ data: { name: `Studio ${key}`, ...(key === "law" ? { subscription_tier: "PRO" } : key === "guard" ? { subscription_tier: "ULTIMATE", industry: "Coffee" } : {}) } });
-    for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"], ...(key === "till" ? [["till-manager", "Manager till", "MANAGER"]] : []), ...(key === "hub" ? [["hub-manager", "Manager hub", "MANAGER"]] : [])]) {
+    for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"], ...(key === "till" ? [["till-manager", "Manager till", "MANAGER"]] : []), ...(key === "hub" || key === "trip" ? [[`${key}-manager`, `Manager ${key}`, "MANAGER"]] : [])]) {
       const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false, isSuperAdmin: email === "boss" } });
       await db.user_organizations.create({ data: { user_id: user.id, organization_id: org.id, role } });
     }
@@ -49,7 +49,7 @@ async function heavy() {
       }
       await db.posts.create({ data: { id: "cmarketfailed", organization_id: org.id, integration_id: page.id, state: "ERROR", content: "Never went out", error: "The page refused it" } });
     }
-    if (key === "plan") {
+    if (key === "plan" || key === "trip") {
       await db.workspace_prompts.create({
         data: {
           organization_id: org.id, version: 1, system_marketing: "You write for a coffee house.", brand_voice_block: "Warm and short.", cta_library: ["Visit us"], caption_templates: { instagram: { template: "Hook, story, invitation" } },
@@ -66,6 +66,14 @@ async function heavy() {
       },
     });
     if (key === "hub" || key === "helm") await approvals({ organization_id: org.id }, mona.id);
+    if (key === "trip") {
+      // Their keys are made up; fake-net.js leads what is sent with them to fake-ai.js.
+      const { encryptString } = require("/app/apps/api/dist/common/crypto");
+      const access_token = encryptString("test");
+      await db.integrations.update({ where: { id: page.id }, data: { access_token, additional_settings: { pages: [{ id: "trippage", name: "Page trip", access_token: "test" }], selected_page_id: "trippage" } } });
+      await db.integrations.update({ where: { id: whatsapp.id }, data: { access_token, provider_identifier: "tripline" } });
+      await db.account_averages.create({ data: { organization_id: org.id, account_key: "facebook:trippage", platform: "facebook", avg_reach: 100, avg_points: 10 } });
+    }
     if (key === "clock") await calendar({ organization_id: org.id });
   }
 }

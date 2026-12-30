@@ -75,7 +75,7 @@ export class ActionRegistry {
     // The owner of the platform looks after every section, so their agent reaches those that are off too.
     const everywhere = ctx.via === "agent" && ctx.me?.user.isSuperAdmin;
     if (!everywhere) {
-      if (!(await this.working(ctx.organizationId))) throw refuse("subscription_required", "An active subscription is required.");
+      if (LICENSING.enforced() && !(await this.working(ctx.organizationId))) throw refuse("subscription_required", "An active subscription is required.");
       const verdict = await this.licenses.verdict(ctx.organizationId, action.module);
       // What a smaller plan lost can still be looked at for a while.
       if (verdict !== "allowed" && !(verdict === "overflow_read_only" && action.reads === true)) throw closed(action.module, verdict);
@@ -96,9 +96,9 @@ export class ActionRegistry {
     return (await this.licenses.verdict(organizationId, module)) === "allowed" && this.working(organizationId);
   }
 
-  /** Nothing works by itself in a workspace whose time ran out. */
+  /** Nothing works by itself in a workspace that is suspended or whose time ran out. */
   async working(organizationId: string): Promise<boolean> {
-    return !LICENSING.enforced() || this.licenses.working(organizationId);
+    return this.licenses.working(organizationId);
   }
 }
 

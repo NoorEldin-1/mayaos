@@ -57,7 +57,7 @@ describe("running the platform", () => {
       await h.db.finance_invoices.create({ data: { organization_id, number: 1, customer_name: "Nile", items: [], subtotal: 50, total: 50, currency: "USD", status: "sent", issued_on: addDays(today(), -30), due_on: addDays(today(), -3) } });
       await h.db.marketing_strategies.create({ data: { organization_id, channels: ["x"], status: "active" } });
       await h.db.automations.create({ data: { organization_id, name: "Morning", trigger: "schedule", config: { hour: new Date().getUTCHours() }, steps: [{ type: "notify", text: "Hello" }], active: true } });
-      await h.db.support_tickets.create({ data: { organization_id, number: 1, subject: "Broken", priority: "urgent", created_at: new Date(Date.now() - 20 * 3_600_000) } });
+      await h.db.support_tickets.create({ data: { organization_id, number: 1, subject: "Broken", priority: "urgent", due_at: new Date(Date.now() - 3_600_000), created_at: new Date(Date.now() - 20 * 3_600_000) } });
       await h.db.operations_intake.create({ data: { organization_id, created_at: addDays(new Date(), -30) } });
       return org;
     }
@@ -210,6 +210,8 @@ describe("running the platform", () => {
     it("writes down each measure, for visitors and for people signed in, without the query", async () => {
       const written = lines();
       const { b, user, org } = await h.signedIn();
+      // The first page after signing in picks the workspace.
+      await b.get("/api/page-props").expect(200);
       await b.agent.post("/api/rum").send({ nav: "navigate", conn: "4g", metrics: [{ name: "LCP", value: 2410.5, rating: "good", path: "/sales?email=leak@example.com" }, { name: "CLS", value: 0.04216, path: "/sales" }] }).expect(204);
       expect(written()).toMatchObject([{ metric: "LCP", value: 2410.5, rating: "good", path: "/sales", navigation: "navigate", connection: "4g", user_id: user.id, organization_id: org.id }, { metric: "CLS", value: 0.042 }]);
       await send([{ name: "FCP", value: 900, path: "/reset-password/abcdefghijklmnopqrstuvwxyz0123456789" }]).expect(204);

@@ -396,6 +396,60 @@ test("actions: every button's request with wrong data", async ({ open }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
+test("every action of every section, each field with wrong values", async ({ open }) => {
+  test.setTimeout(420_000);
+  const page = await open("fuzz");
+  for (const s of [...REFUSALS, 402]) page.allowed.add(s);
+  await go(page, "/sales");
+  // The API describes itself, so a new action is in this list from its first day.
+  const { paths } = await api(page, "GET", "/api/v1/openapi.json");
+  const requests = [];
+  const seen = new Set();
+  let turn = 0;
+  for (const [path, { post }] of Object.entries(paths)) {
+    const [, engine] = /^\/api\/v1\/([^/]+)\/run$/.exec(path) ?? [];
+    for (const { properties } of (engine && post.requestBody.content["application/json"].schema.oneOf) || []) {
+      const [action, fields] = [properties.action.const, Object.keys(properties.input?.properties ?? {})];
+      seen.add(`${engine}:${action}`);
+      const to = (input) => requests.push(["POST", `/api/app/${engine}/run`, { action, input }]);
+      to({});
+      // Six of the wrong values for each field, other ones each time, and one request with all fields wrong.
+      for (const field of fields) for (let i = 0; i < 6; i++) to({ [field]: NASTY[turn++ % NASTY.length] });
+      to(Object.fromEntries(fields.map((f) => [f, NASTY[turn++ % NASTY.length]])));
+    }
+  }
+  expect(seen.size).toBeGreaterThan(250);
+  const { failures, seen: answers } = await storm(page, requests);
+  console.log(`${seen.size} actions, ${requests.length} requests`, answers);
+  expect(failures).toEqual([]);
+  for (const place of ["/operations-hub", "/products", "/warehouse", "/hr", "/legal-advisor", "/website", "/google-scoring", "/reputation-intelligence", "/smart-automations", "/finance", "/support", "/time", "/marketing", "/command-center"]) {
+    await go(page, place);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
+  }
+});
+
+test("the rooms of the platform and what needs no account, with wrong values", async ({ open }) => {
+  test.setTimeout(240_000);
+  const page = await open("boss");
+  for (const s of [...REFUSALS, 402]) page.allowed.add(s);
+  await go(page, "/admin");
+  const WRITES = [
+    ["POST", "/api/admin/tenants", { name: "x", owner_name: "x", owner_email: "x@example.com", plan: "FREE" }], ["PATCH", "/api/admin/tenants/x", { subscription_tier: "PRO", suspended: false, seat_limit: 5 }], ["POST", "/api/admin/plans", { key: "x", name: "x", price: 5, modules: [] }],
+    ["PUT", "/api/admin/plans/x", { name: "x", price: 5 }], ["PUT", "/api/admin/settings", { nothing: 1 }], ["PUT", "/api/admin/ai-routes/x", { model: "x" }], ["PATCH", "/api/admin/ai-providers/x", { active: false }], ["PATCH", "/api/admin/licenses/x", { seats: 5, modules: [], limits: {}, valid_until: day(9), notes: "x" }],
+    ["POST", "/api/admin/licenses/x/status", { status: "active", reason: "x" }], ["POST", "/api/admin/licenses/x/extend", { days: 5 }], ["POST", "/api/admin/licenses/x/bonus", { amount: 5 }], ["POST", "/api/admin/license-keys", { plan: "PRO", days: 5, count: 1 }], ["POST", "/api/admin/license-keys/x/status", { status: "active" }],
+    ["PATCH", "/api/admin/libraries/x", { system_sales: "x" }], ["POST", "/api/admin/libraries/x/restore", { version: 1 }], ["POST", "/api/admin/connections/x/revoke", { reason: "x" }], ["POST", "/api/v1/licensing/activate", { key: "x", domain: "x" }],
+    ["POST", "/api/public/evaluate", { answers: {}, problem: "x", language: "en" }], ["POST", "/api/rum", { nav: "x", conn: "x", metrics: [{ name: "LCP", value: 1, path: "/" }] }],
+  ];
+  const reads = ["activity", "tenants", "licenses", "license-keys", "connections", "libraries"].flatMap((room) => ["page=-1", "page=abc", "page[]=1", "q=%00", "q[a]=1", "from=abc", "status=%F0%9F", `q=${"x".repeat(3000)}`].map((q) => ["GET", `/api/admin/${room}?${q}`]));
+  const requests = [...reads, ...WRITES.flatMap(([method, path, body]) => [...["", "{", "null", "[]"].map((raw) => [method, path, raw]), ...Object.keys(body).flatMap((key) => NASTY.map((value) => [method, path, { ...body, [key]: value }]))])];
+  const { failures, seen } = await storm(page, requests);
+  console.log(`${requests.length} requests`, seen);
+  expect(failures).toEqual([]);
+  await go(page, "/admin");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
 test("public pages: wrong data from strangers", async ({ open }) => {
   const page = await open("fuzz");
   await go(page, "/support");

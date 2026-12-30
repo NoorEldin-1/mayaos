@@ -14,8 +14,9 @@ x-app: &app
     PASSWORD_BREACH_CHECK: "false"
     # Nobody measures by chance here; one test asks for it.
     RUM_SAMPLE_RATE: "0"
+    NODE_OPTIONS: --require /fake-net.js
   # The worker reads the files people give to the API.
-  volumes: [uploads:/data/uploads]
+  volumes: [uploads:/data/uploads, './fake-net.js:/fake-net.js:ro']
   depends_on:
     db: { condition: service_healthy }
     redis: { condition: service_healthy }

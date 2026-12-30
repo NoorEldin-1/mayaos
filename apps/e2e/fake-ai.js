@@ -129,7 +129,7 @@ const ANSWERS = [
   ["You write the summary of a marketing report", (d) => `You published ${d.totals.posts} posts and got ${d.totals.engagement} engagements.`],
   ["next reply of a team member", (d) => `Hello ${d.customer}, sorry about that. We are checking it now.`],
   ["help a team understand a conversation", (d) => ({ sentiment: /late/i.test(d.messages.at(-1).text) ? "negative" : "neutral", summary: `${d.customer} wrote ${d.messages.length} messages`, wants: "The delivery", next_step: "Call the driver", reply: "The driver is on the way.", labels: [] })],
-  ["You answer customers of a business in a chat", (d) => { const text = d.messages.at(-1).text; const buys = buyer(text, d); if (buys) return buys; const found = d.articles.find((a) => text.toLowerCase().includes(a.title.toLowerCase())); const known = found?.body ?? d.documents?.[0]; return known ? { reply: known, handover: false, reason: "" } : { reply: "", handover: true, reason: "Not in the articles" }; }],
+  ["You answer customers of a business in a chat", (d) => { const text = d.messages.at(-1).text; const buys = buyer(text, d) ?? wish(text, d); if (buys) return buys; const found = d.articles.find((a) => text.toLowerCase().includes(a.title.toLowerCase())); const known = found?.body ?? d.documents?.[0]; return known ? { reply: known, handover: false, reason: "" } : { reply: "", handover: true, reason: "Not in the articles" }; }],
   ["Classify the contact into ONE tag", (_d, raw) => ({ tag: /my order|late/i.test(raw) ? "existing_customer" : "new_lead", confidence: 0.8, reasoning: "Read from the message" })],
   ["You advise businesses that set up MayaOS", () => ({ suggested_goals: ["revenue", "efficiency"], suggested_kpis: ["response_time"], suggested_modules: ["marketing", "support"], suggested_brand_voice: "Friendly", suggested_target_market: "Offices that drink good coffee", tip: "Start small" })],
   ["You help people fill in one step of a setup", (_d, raw) => ({ hint: `Hint for ${/Step: (.+)/.exec(raw)[1]}`, examples: ["A first example"] })],
@@ -153,6 +153,22 @@ function buyer(text, d) {
   const version = /^yes, place it/i.test(text) && /version (\d+)/.exec(d.order_draft ?? "")?.[1];
   const action = wants ? { type: "order_upsert", parameters: { items: [{ name: wants[2], qty: Number(wants[1]) }], customer: { name: "Buyer Basma", address: "5 Nile St, Cairo" } } } : version ? { type: "order_confirm", parameters: { version: Number(version) } } : null;
   return action && { classification: "Order", criticality_score: 0.1, confidence: 0.95, reply: "One moment.", handover: false, reason: "", suggested_actions: [action] };
+}
+
+/** Somebody who may become a customer, which a person has to approve, and somebody who is very angry. */
+function wish(text, d) {
+  const say = (more) => ({ criticality_score: 0.2, confidence: 0.95, reply: "", handover: false, reason: "", ...more });
+  if (/^I am interested in/i.test(text)) return say({ classification: "Buying", tag: "new_lead", criticality_score: 0.85, reply: "A colleague calls you today.", suggested_actions: [{ type: "create_lead", parameters: { name: d.customer, notes: text } }] });
+  if (/ruined|furious/i.test(text)) return say({ classification: "Complaint", tag: "existing_customer", suggested_actions: [{ type: "route_to_support", parameters: { summary: text, category: "Delivery", intent: "complaint", sentiment: "angry", priority: "high" } }] });
+  return null;
+}
+
+/** Meta, for the page and the number of the workspace "trip": takes what is sent and has numbers for every post. */
+let given = 0;
+function graph(method, path) {
+  if (method === "POST") return path.endsWith("/messages") ? { messages: [{ id: `wamid.out${++given}` }] } : { id: `trippage_${++given}` };
+  if (path.endsWith("/insights")) return { data: [{ name: "post_total_media_view_unique", values: [{ value: 200 }] }, { name: "post_reactions_by_type_total", values: [{ value: { like: 20 } }] }] };
+  return /trippage_\d+$/.test(path) ? { id: "trippage_1", shares: { count: 2 }, comments: { summary: { total_count: 1 } }, likes: { summary: { total_count: 20 } } } : { data: [] };
 }
 
 function phone(d) {
@@ -185,6 +201,12 @@ function agent(messages) {
   if ((m = /how many (\w+)/i.exec(asked))) return first ? say(`You have ${first.total} ${m[1]}.`) : call("find_records", { resource: m[1] });
   if ((m = /remember that (.+)/i.exec(asked))) return last?.status ? say("I will keep that in mind.") : use("memory.remember", { fact: m[1] });
   if ((m = /add a lead named (\w+) and remind me to (.+)/i.exec(asked))) return last?.status ? say("Two steps, have a look.") : { role: "assistant", content: null, tool_calls: [use("sales.create_lead", { name: m[1], phone: "+201055500011" }), use("ops.create_task", { task_title: m[2] })].map((x, i) => ({ ...x.tool_calls[0], id: `call_${i}` })) };
+  if ((m = /start the week with (\w+)/i.exec(asked))) {
+    if (last?.status) return say("Three steps, have a look.");
+    const number = String([...m[1]].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 100_000, 7)).padStart(5, "0");
+    const steps = [use("sales.create_lead", { name: m[1], phone: `+2010666${number}` }), use("ops.create_task", { task_title: `Call ${m[1]}` }), use("support.create_ticket", { customer_name: m[1], subject: `Welcome ${m[1]}`, message: "A first look together" })];
+    return { role: "assistant", content: null, tool_calls: steps.map((x, i) => ({ ...x.tool_calls[0], id: `call_${i}` })) };
+  }
   if ((m = /delete the lead (\w+)/i.exec(asked))) return last?.status ? say("Shall I delete it?") : first ? use("sales.delete_lead", { lead_id: first.customers[0].customer_id }) : use("sales.find_customer", { q: m[1] });
   if (/which record is open/i.test(asked)) return say(`Open now: ${/"name":"([^"]+)"/.exec(/CURRENT PAGE.*/.exec(messages[0].content)?.[0] ?? "")?.[1] ?? "nothing"}`);
   if (/take me to finance/i.test(asked)) return last?.status ? say("Here it is.") : use("client.navigate", { path: "/finance" });
@@ -204,6 +226,7 @@ createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c)).on("end", () => {
     const send = (status, json) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(json));
+    if (req.url.startsWith("/graph/")) return send(200, graph(req.method, req.url.split("?")[0]));
     const { model, messages = [], tools, stream } = parse(body);
     // The word that makes the service fail, to see how the screens take it.
     if (body.includes("AI-BREAKS")) return send(500, { error: { message: "The model is overloaded" } });
