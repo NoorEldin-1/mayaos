@@ -111,7 +111,7 @@ export async function planFile(tx: Tx, org: string, entity: "product" | "service
 
   const tagged = (row: Cells): string[] | undefined => {
     // The first spelling is the one that is kept.
-    const names = new Map(listOf(cell(row, "tags"), options.list).reverse().map((n) => [cut(n, 100).toLowerCase(), cut(n, 100)] as const).reverse());
+    const names = new Map([...new Map(listOf(cell(row, "tags"), options.list).reverse().map((n) => [cut(n, 100).toLowerCase(), cut(n, 100)] as const))].reverse());
     if (!names.size) return undefined;
     if (names.size > LIMITS.recordTags) throw no("tag_unknown", `More than ${LIMITS.recordTags} tags on one row.`, String(names.size), String(LIMITS.recordTags), "too_many");
     return [...names].map(([key, name]) => {

@@ -95,7 +95,9 @@ function confirmed(columns: unknown): Column[] {
     const text = (name: string, max: number) => { const v = (c as Record<string, unknown>)[name]; return typeof v === "string" ? cut(v.trim(), max) : ""; };
     const header = text("header", 190);
     const key = cut(plain(header || text("key", 190)), 190);
-    if (key && typeof (c as { field?: unknown }).field === "string") out.set(key, { key, header: header || key, field: text("field", 64), guessed: text("guessed", 64), source: text("source", 16) });
+    // An empty field arrives as null, and means that somebody left the column out.
+    const { field } = c as { field?: unknown };
+    if (key && (typeof field === "string" || field === null)) out.set(key, { key, header: header || key, field: text("field", 64), guessed: text("guessed", 64), source: text("source", 16) });
   }
   return [...out.values()];
 }
