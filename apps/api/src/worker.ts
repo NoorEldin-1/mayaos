@@ -5,6 +5,7 @@ import { Worker } from "bullmq";
 import { AppModule } from "./app.module";
 import { whereIn } from "./common/http";
 import { Cache } from "./common/redis";
+import { reportError } from "./common/sentry";
 import { systemLog } from "./common/system-log";
 import { TIMETABLE, WORKER, workOf } from "./jobs";
 import { PublishQueue, QUEUE, SLOW_QUEUE } from "./posts/publish.queue";
@@ -29,7 +30,9 @@ async function main(): Promise<void> {
     worker.on("failed", (job, error) => {
       log.error(`${job?.name}: ${error.message}`);
       if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
-      systemLog.write({ type: "error", summary: `${job.name}: ${error.message}`, organization_id: (job.data as { organizationId?: string } | null)?.organizationId, meta: { job: job.name, ...whereIn(error) } });
+      const organizationId = (job.data as { organizationId?: string } | null)?.organizationId;
+      reportError(error, { job: job.name, organization: organizationId ? { id: organizationId } : null });
+      systemLog.write({ type: "error", summary: `${job.name}: ${error.message}`, organization_id: organizationId, meta: { job: job.name, ...whereIn(error) } });
       givenUp[job.name]?.(job, error.message).catch((e: Error) => log.error(`${job.name}: ${e.message}`));
     });
   }

@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import { Db } from "../common/db";
 import { cut } from "../common/http";
+import { aboutRequest, reportRequest } from "../common/sentry";
 import { CORRELATION, correlationOf, safePath, type SystemEvent, systemLog } from "../common/system-log";
 
 /** Beacons of visitors, files, and the log that reads itself. */
@@ -38,6 +39,7 @@ export class SystemLog implements OnModuleInit {
     res.setHeader(CORRELATION, id);
     const path = safePath(req.originalUrl);
     res.on("finish", () => {
+      reportRequest(started, res.statusCode, aboutRequest(req, path, id));
       const reading = ["GET", "HEAD", "OPTIONS"].includes(req.method);
       if ((reading && res.statusCode < 400) || SKIP.test(path)) return;
       const { user, organization, session } = req.ctx ?? {};

@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from "@n
 import { Prisma } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
+import { aboutRequest, reportError } from "./sentry";
 import { CORRELATION, safePath, systemLog } from "./system-log";
 
 /** Error with the same JSON body Laravel returned: `{ message, errors? }`. */
@@ -126,6 +127,7 @@ export class ErrorFilter implements ExceptionFilter {
     this.log.error(`${correlation_id ?? "-"} ${error instanceof Error ? error.stack : String(error)}`);
     const req = host.switchToHttp().getRequest<Request>();
     systemLog.write({ type: "error", correlation_id, summary: error instanceof Error ? `${error.name}: ${error.message}` : String(error), method: req.method, path: safePath(req.originalUrl), status: 500, user_id: req.ctx?.user?.id, organization_id: req.ctx?.organization?.id, meta: whereIn(error) });
+    reportError(error, aboutRequest(req, safePath(req.originalUrl), correlation_id));
     res.status(500).json({ message: "Server Error" });
   }
 }
