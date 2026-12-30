@@ -81,7 +81,7 @@ export class LeadsService {
         const byConversation = conversation && (await tx.crm_contacts.findFirst({ where: { ...own, OR: [{ conversation_id: conversation.id }, { merged_conversations: { array_contains: [conversation.id] } }] }, orderBy: order }));
         const bySource = !conversation && !party && hints.source && !hints.oneEach ? await tx.crm_contacts.findFirst({ where: { ...own, source: hints.source, lead_status: { not: null } }, orderBy: order }) : null;
         // Of the conversation we have the address or the number, and a Messenger id is neither.
-        const known = byConversation ?? party ?? bySource ?? (conversation && (await this.party.ofChannel(organizationId, conversation.contact_id, conversation.channel)));
+        const known = byConversation ?? party ?? bySource ?? (conversation && (await this.party.ofChannel(organizationId, conversation.contact_id, conversation.channel, tx)));
         if (known) {
           const lead = await this.open(tx, known, hints, false, known.conversation_id ? undefined : conversation?.id);
           return { lead, made: known.lead_status === null };
