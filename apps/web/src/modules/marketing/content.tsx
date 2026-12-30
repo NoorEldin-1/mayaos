@@ -1,12 +1,13 @@
 'use client';
 
 import axios from 'axios';
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, ImageIcon, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, ImageIcon, Pencil, RefreshCw, Rocket, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Badge, Empty, inputClass, Loading, Option, post, Row, Tone, useApi, useDialogs, useRun, useWords } from '../kit';
+import { useBoost } from './boost';
 import { Editor, PLATFORMS, POST_TYPES } from './compose';
 import { NETWORKS } from './numbers';
 
@@ -76,6 +77,7 @@ export function Content() {
     }, [typed, filter.q]);
     const { data, error, reload } = useApi<Row>(`/api/marketing/content?${new URLSearchParams({ ...Object.fromEntries(Object.entries(filter).filter(([, v]) => v)), page: String(page) })}`);
     const rows: Row[] = data?.data ?? [];
+    const boost = useBoost(reload);
     const flip = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
     const bulk = (body: object, done: string) => run('bulk', () => post('/api/marketing/content/bulk', { ids: picked, ...body }), done).then((r) => { if (r) { setPicked([]); reload(); } });
     const select = cn(inputClass, 'h-10 w-auto max-w-44');
@@ -148,6 +150,7 @@ export function Content() {
                             <div className="flex shrink-0">
                                 {p.state !== 'PUBLISHED' && <Button variant="ghost" size="sm" className="px-2" aria-label={tr('Edit the post', 'تعديل المنشور')} onClick={() => dialogs.open(tr('Edit the post', 'تعديل المنشور'), <EditDialog item={p} onDone={() => { dialogs.close(); reload(); }} />, true)}><Pencil size={15} /></Button>}
                                 {p.release_url && <a href={p.release_url} target="_blank" rel="noreferrer" aria-label={tr('Open on the network', 'فتح على الشبكة')} className="flex size-8 items-center justify-center rounded-lg text-carbon-600 hover:bg-carbon-100"><ExternalLink size={15} /></a>}
+                                {p.state === 'PUBLISHED' && (p.integration?.identifier ?? p.platform) === 'facebook' && <Button variant="ghost" size="sm" className="px-2" aria-label={tr('Boost the post', 'ترويج المنشور')} onClick={() => boost(p)}><Rocket size={15} /></Button>}
                                 <Button variant="ghost" size="sm" className="px-2" aria-label={tr('Copy as a draft', 'نسخ كمسودة')} onClick={() => dialogs.open(tr('Copy as a draft', 'نسخ كمسودة'), <CopyDialog item={p} channels={channels} onDone={() => { dialogs.close(); reload(); }} />)}><Copy size={15} /></Button>
                             </div>
                         </li>

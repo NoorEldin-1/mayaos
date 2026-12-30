@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Head, usePage } from '@/lib/inertia';
 import axios from 'axios';
 import {
-    BarChart3, Bell, FileText, Image as ImageIcon, LayoutDashboard, LayoutList, Mail, Megaphone, PenSquare,
+    BarChart3, Bell, FileText, Image as ImageIcon, LayoutDashboard, LayoutList, Mail, Megaphone, MousePointerClick, PenSquare,
     Plus, Rss, Target, TrendingUp, type LucideIcon,
 } from 'lucide-react';
 import AppLayout from '@components/Layout/AppLayout';
@@ -22,6 +22,7 @@ import NotificationsPanel from '@components/Notifications/NotificationsPanel';
 import { MetaIcon, TikTokIcon, LinkedInIcon, XIcon, GoogleIcon } from '@components/Layout/brandIcons';
 import { PageProps } from '@/Types';
 import { useTranslation } from '@hooks/useTranslation';
+import Ads from '@/modules/marketing/ads';
 import Campaigns from '@/modules/marketing/campaigns';
 import Compose from '@/modules/marketing/compose';
 import { Content, Timeline } from '@/modules/marketing/content';
@@ -37,6 +38,7 @@ type Tab =
     | 'timeline'
     | 'media'
     | 'campaigns'
+    | 'ads'
     | 'strategy'
     | 'meta-ads'
     | 'tiktok-ads'
@@ -58,6 +60,7 @@ const TABS: { key: Tab; labelKey: string; icon: IconComp }[] = [
     { key: 'timeline',      labelKey: 'mkt.tab.timeline',      icon: Rss },
     { key: 'media',         labelKey: 'app.media',             icon: ImageIcon },
     { key: 'campaigns',     labelKey: 'mkt.tab.campaigns',     icon: Megaphone },
+    { key: 'ads',           labelKey: 'mkt.tab.ads',           icon: MousePointerClick },
     { key: 'strategy',      labelKey: 'mkt.tab.planning',      icon: Target },
     { key: 'meta-ads',      labelKey: 'app.adsManager',        icon: MetaIcon },
     { key: 'tiktok-ads',    labelKey: 'app.tiktokAdsManager',  icon: TikTokIcon },
@@ -147,6 +150,7 @@ export default function Marketing() {
             {tab === 'content'       && <Content />}
             {tab === 'timeline'      && <Timeline />}
             {tab === 'campaigns'     && <Campaigns />}
+            {tab === 'ads'           && <Ads />}
             {tab === 'email'         && <Emails />}
             {tab === 'reports'       && <Reports />}
             {tab === 'compose'       && <Compose />}

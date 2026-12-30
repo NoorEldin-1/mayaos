@@ -674,8 +674,9 @@ model page_metrics {
 model ad_campaigns {
   id                    String    @id @default(uuid())
   organization_id       String
-  integration_id        String
-  ad_account_id         String
+  // A draft may be written before an ad account is connected.
+  integration_id        String?
+  ad_account_id         String?
   provider              String    @default("meta")
   name                  String
   objective             String
@@ -689,6 +690,36 @@ model ad_campaigns {
   remote_id             String?
   error                 String?
   campaign_id String?
+  // "wizard", "boost" and "meta" (read from there); null for the ones made in the ads manager.
+  source          String?
+  idempotency_key String?
+  goal            String?
+  platform        String?
+  priority        String?
+  description     String?
+  tags            Json?
+  audience        String?
+  // Who it is for, as chosen; the shape Meta wants is on the ad set.
+  narrowing       Json?
+  landing_url     String?
+  conversion_type String?
+  currency        String?
+  starts_on       DateTime? @db.Date
+  ends_on         DateTime? @db.Date
+  auto_optimize       Boolean   @default(false)
+  check_days          Int       @default(3)
+  shift_threshold     Float     @default(0.4)
+  boost_leading_posts Boolean   @default(false)
+  prompt_id        String?
+  prompt_version   Int?
+  metrics          Json?
+  metrics_at       DateTime?
+  launched_at      DateTime?
+  optimized_at     DateTime?
+  winning_patterns Json?
+  evolved_at       DateTime?
+  completed_at     DateTime?
+  archived_at      DateTime?
   created_at            DateTime? @default(now())
   updated_at            DateTime? @updatedAt
   deleted_at            DateTime?
@@ -696,6 +727,7 @@ model ad_campaigns {
 
   @@index([organization_id])
   @@index([remote_id])
+  @@unique([organization_id, idempotency_key])
 }
 
 model ad_sets {
@@ -738,12 +770,38 @@ model ads {
   status             String    @default("PAUSED")
   effective_status   String?
   error              String?
+  position         Int     @default(0)
+  headline         String?
+  primary_text     String?
+  description      String?
+  cta              String?
+  angle            String?
+  link_url         String?
+  image_url        String?
+  image_prompt     String?
+  metrics          Json?
+  score            Float?
+  classification   String?
+  winning_patterns Json?
   created_at         DateTime? @default(now())
   updated_at         DateTime? @updatedAt
   deleted_at         DateTime?
   ad_set             ad_sets   @relation(fields: [ad_set_id], references: [id], onDelete: Cascade)
 
   @@index([ad_set_id])
+}
+/// What the automatic care for a campaign did on one day.
+model ad_optimizations {
+  id              String   @id @default(uuid())
+  organization_id String
+  ad_campaign_id  String
+  ads_paused      Int      @default(0)
+  // Daily money that now goes to better ads, in the currency of the account.
+  moved           Decimal  @default(0) @db.Decimal(14, 2)
+  reason          String
+  created_at      DateTime @default(now())
+
+  @@index([ad_campaign_id, created_at])
 }
 
 model ad_form_drafts {

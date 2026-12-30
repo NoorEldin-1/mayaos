@@ -93,13 +93,13 @@ function Tags({ tags, onChange, id }: { tags: string[]; onChange: (t: string[]) 
     );
 }
 
-function Library({ onPick }: { onPick: (m: Row) => void }) {
+export function Library({ onPick, pictures }: { onPick: (m: Row) => void; /** Leaves videos out. */ pictures?: boolean }) {
     const { tr } = useWords();
     const [page, setPage] = useState(1);
     const [items, setItems] = useState<Row[]>([]);
     const { data, error, reload } = useApi<Row>(`/api/media?page=${page}`);
     useEffect(() => { if (data) setItems((old) => [...old.filter((o) => !data.data.some((d: Row) => d.id === o.id)), ...data.data]); }, [data]);
-    const fit = items.filter((m) => PICTURE.test(m.url) || VIDEO.test(m.url));
+    const fit = items.filter((m) => PICTURE.test(m.url) || (!pictures && VIDEO.test(m.url)));
     if (!data) return <Loading error={error} reload={reload} />;
     if (!fit.length) return <p className="py-8 text-center text-body-sm text-carbon-500">{tr('No pictures or videos yet. Upload one from the composer.', 'لا توجد صور أو فيديوهات بعد. ارفع ملفًا من شاشة الكتابة.')}</p>;
     return (

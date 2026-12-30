@@ -69,6 +69,25 @@ export class MetaAdsService {
     return { accountId, card, token };
   }
 
+  /** Every ad account the logins can reach, and the chosen one. Nothing when no login is connected. */
+  async reachable(organizationId: string): Promise<{ connected: boolean; accounts: AccountsView[]; selected: string | null }> {
+    const cards = await this.cards(organizationId);
+    return { connected: cards.length > 0, accounts: cards.length ? await this.accounts(cards) : [], selected: selected(cards) };
+  }
+
+  /** The Page that ads appear from: the one chosen for posts, else the first the ads login has. */
+  async pageId(organizationId: string, token: string): Promise<string | null> {
+    const cards = await this.db.integrations.findMany({ where: { organization_id: organizationId, identifier: "facebook", disabled: false }, orderBy: { created_at: "asc" } });
+    const chosen = cards.map((c) => (c.additional_settings as { selected_page_id?: string | number | null } | null)?.selected_page_id).find(Boolean);
+    return chosen ? String(chosen) : ((await this.network.pages(token).catch(() => []))[0]?.id ?? null);
+  }
+
+  /** The login that may change a campaign on Meta; null when it is gone. */
+  async tokenOf(campaign: Pick<Campaign, "organization_id" | "integration_id">): Promise<string | null> {
+    const card = await this.cardOf(campaign);
+    return card ? this.token(card) : null;
+  }
+
   async instagramAccounts(organizationId: string, requested?: string | null) {
     const cards = await this.connected(organizationId);
     const accountId = requested ?? selected(cards);
@@ -240,7 +259,7 @@ export class MetaAdsService {
   }
 
   /** The login that created the campaign, or the ads login when that one is gone. */
-  private async cardOf(campaign: Campaign): Promise<integrations | null> {
+  private async cardOf(campaign: Pick<Campaign, "organization_id" | "integration_id">): Promise<integrations | null> {
     const cards = await this.cards(campaign.organization_id);
     return cards.find((c) => c.id === campaign.integration_id) ?? cards.find((c) => c.identifier === "meta_ads") ?? null;
   }
@@ -259,7 +278,8 @@ export class MetaAdsService {
     ]);
   }
 
-  private async forget(id: string): Promise<void> {
+  /** Takes a campaign with all its parts out of our own lists. */
+  async forget(id: string): Promise<void> {
     const data = { deleted_at: new Date() };
     await this.db.$transaction([
       this.db.ads.updateMany({ where: { ad_set: { ad_campaign_id: id } }, data }),

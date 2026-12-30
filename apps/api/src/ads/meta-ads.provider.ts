@@ -35,6 +35,15 @@ export interface MetaCampaign {
   reservation: Reservation | null;
 }
 
+/** Meta said no. `reason` is the line a person can read; `missing` means the thing is no longer there. */
+export class MetaRefusal extends Error {
+  constructor(message: string, readonly reason: string, readonly missing: boolean) {
+    super(message);
+  }
+}
+
+export type AdPart = "campaigns" | "adsets" | "adcreatives" | "ads";
+
 /** The connection made for ads. Facebook, Instagram and Threads logins use the same calls with their own token. */
 export class MetaAdsProvider extends Provider {
   readonly identifier = "meta_ads";
@@ -100,6 +109,32 @@ export class MetaAdsProvider extends Provider {
 
   async insights(token: string, campaignId: string): Promise<Json> {
     return (await read(token, `${campaignId}/insights`, { fields: "impressions,reach,clicks,spend,cpc,ctr,cpm" })).data?.[0] ?? {};
+  }
+
+  /** The same numbers from the first day until now, with what people did after the click. */
+  async results(token: string, id: string): Promise<Json> {
+    return (await read(token, `${id}/insights`, { fields: "spend,clicks,impressions,reach,ctr,actions", date_preset: "maximum" })).data?.[0] ?? {};
+  }
+
+  /** What Meta knows about the ad account: where it is, its money, its clock and whether it may show ads. */
+  async accountFacts(token: string, accountId: string): Promise<{ country: string | null; currency: string | null; timezone: string | null; status: number | null }> {
+    const a = await read(token, account(accountId), { fields: "business_country_code,currency,timezone_name,account_status" });
+    return { country: a.business_country_code || null, currency: a.currency || null, timezone: a.timezone_name || null, status: a.account_status === undefined ? null : Number(a.account_status) };
+  }
+
+  /** Every ad of the account with its campaign, its ad set and what it shows. */
+  async adsOf(token: string, accountId: string): Promise<Json[]> {
+    const creative = "creative{id,title,body,thumbnail_url,image_url,object_story_spec{link_data{picture},video_data{image_url}},asset_feed_spec{images{url}}}";
+    return (await read(token, `${account(accountId)}/ads`, { fields: `id,name,status,campaign_id,adset{id,name,status,daily_budget},${creative}`, limit: 100 })).data ?? [];
+  }
+
+  /** One part of a campaign. Who asks keeps the id at once, so that another try goes on from there. */
+  build(token: string, accountId: string, part: AdPart, fields: Record<string, unknown>): Promise<string> {
+    return create(token, `${account(accountId)}/${part}`, fields);
+  }
+
+  async change(token: string, id: string, fields: Record<string, unknown>): Promise<void> {
+    await write(token, id, fields);
   }
 
   async pages(token: string): Promise<{ id: string; name: string }[]> {
@@ -208,7 +243,10 @@ const seconds = (date: Date): number => Math.floor(date.getTime() / 1000);
 function checked({ ok, status, json }: GraphResponse): Json {
   if (ok) return json;
   const { error = {} } = json;
-  throw new Error(`Meta Ads API error (${error.code ?? status}): ${error.error_user_msg ?? error.message ?? "Unknown Meta API error"}`);
+  const said = String(error.error_user_msg || error.message || "Unknown Meta API error").trim();
+  const title = String(error.error_user_title ?? "").trim();
+  const missing = Number(error.code) === 803 || /does not exist|cannot be loaded due to missing permission|unsupported post request/i.test(`${error.message ?? ""} ${said}`);
+  throw new MetaRefusal(`Meta Ads API error (${error.code ?? status}): ${said}`, title && !said.toLowerCase().includes(title.toLowerCase()) ? `${title}: ${said}` : said, missing);
 }
 
 async function read(token: string, path: string, params: Record<string, string | number>): Promise<Json> {

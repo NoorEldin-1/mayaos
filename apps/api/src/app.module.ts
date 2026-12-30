@@ -4,6 +4,10 @@ import { AdsManagerService } from "./ads/ads-manager.service";
 import { GoogleAdsController } from "./ads/google-ads.controller";
 import { LinkedInAdsController } from "./ads/linkedin-ads.controller";
 import { AdsController, MetaAdsManagerController } from "./ads/meta-ads.controller";
+import { AdCampaignActions, AdCampaignsController } from "./ads/campaigns/campaigns.actions";
+import { AdCampaigns } from "./ads/campaigns/campaigns.service";
+import { AdCare } from "./ads/campaigns/care.service";
+import { AdWriter } from "./ads/campaigns/writer.service";
 import { MetaAdsService } from "./ads/meta-ads.service";
 import { TikTokAdsController } from "./ads/tiktok-ads.controller";
 import { TwitterAdsController } from "./ads/x-ads.controller";
@@ -103,6 +107,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     PaymentWebhooksController,
     ...businessControllers,
     ...platformControllers,
+    AdCampaignsController,
   ],
   providers: [
     { provide: Db, useFactory: createDb },
@@ -141,6 +146,10 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     Publisher,
     ...businessProviders,
     ...platformProviders,
+    AdWriter,
+    AdCampaigns,
+    AdCare,
+    AdCampaignActions,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ErrorFilter },
   ],
