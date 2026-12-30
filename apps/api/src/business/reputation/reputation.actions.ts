@@ -108,9 +108,9 @@ export class ReputationActions implements OnModuleInit {
       }),
       defineAction({
         ...manage, name: "add_source",
-        input: z.object({ platform: z.string().max(40).nullish(), name: z.string().max(500).nullish(), keywords: z.array(z.string().max(100)).max(30).nullish(), config: z.record(z.string().max(60), z.union([z.string().max(1000), z.number(), z.boolean()])).nullish(), is_active: z.boolean().nullish() }),
+        input: z.object({ platform: z.string().max(40).nullish(), name: z.string().max(500).nullish(), keywords: z.array(z.string().max(100).nullable()).max(30).nullish(), config: z.record(z.string().max(60), z.union([z.string().max(1000), z.number(), z.boolean()])).nullish(), is_active: z.boolean().nullish() }),
         run: async (ctx, input) => {
-          const row = await this.sources.add(ctx.organizationId, { ...input, platform: input.platform ?? "", name: input.name ?? "" });
+          const row = await this.sources.add(ctx.organizationId, { ...input, platform: input.platform ?? "", name: input.name ?? "", keywords: input.keywords?.filter((k) => k !== null) });
           return { status: "ok", id: row.id, name: row.name, source_id: row.id, existing: row.existing };
         },
       }),

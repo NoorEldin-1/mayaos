@@ -391,8 +391,8 @@ export function windowsOf(text: string): string[] {
   for (let rest = text.trim(); rest; ) {
     let end = Math.min(rest.length, INGEST.window);
     if (rest.length > INGEST.window) {
-      const near = Math.max(rest.lastIndexOf("\n\n", end), rest.lastIndexOf("\n", end), rest.lastIndexOf(". ", end) + 1);
-      if (near > INGEST.window / 2) end = near;
+      // The end of a paragraph before the end of a line, and that before the end of a sentence: "Article 7. " is not a place to cut.
+      end = [rest.lastIndexOf("\n\n", end), rest.lastIndexOf("\n", end), rest.lastIndexOf(". ", end - 1) + 1].find((near) => near > INGEST.window / 2) ?? end;
     }
     parts.push(rest.slice(0, end).trim());
     rest = rest.slice(end).trim();

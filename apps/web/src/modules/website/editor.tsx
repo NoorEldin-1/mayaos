@@ -298,11 +298,11 @@ function Publish({ site, onDone }: { site: Row; onDone: (site: Row) => void }) {
         <form className="space-y-5" onSubmit={(e: FormEvent) => { e.preventDefault(); send('publish', { address: address.trim() === site.slug ? null : address.trim(), domain: domain || null }, tr('The site is published.', 'نُشر الموقع.')); }}>
             {live && <div className="space-y-2"><p className="text-body-sm text-carbon-600">{tr(`Visitors see the site as it was on ${moment(site.published_at)}. Publish again to show what you changed since.`, `يرى الزوار الموقع كما كان في ${moment(site.published_at)}. انشره مرة أخرى لإظهار ما غيّرته بعد ذلك.`)}</p><ShareLink path={`/w/${site.slug}`} /></div>}
             <label className="block space-y-1.5 text-sm font-medium">{tr('Address of the site', 'عنوان الموقع')}
-                <span dir="ltr" className="flex items-center gap-1 font-normal"><span className="shrink-0 text-body-sm text-carbon-500">/w/</span><input dir="ltr" required minLength={3} maxLength={40} value={address} onChange={(e) => setAddress(e.target.value)} className={cn(inputClass, 'h-10')} /></span>
+                <span dir="ltr" className="flex items-center gap-1 font-normal"><span className="shrink-0 text-body-sm text-carbon-500">/w/</span><input aria-label={tr('Address of the site', 'عنوان الموقع')} dir="ltr" required minLength={3} maxLength={40} value={address} onChange={(e) => setAddress(e.target.value)} className={cn(inputClass, 'h-10')} /></span>
                 {live && address.trim() !== site.slug && <span className="block text-xs font-normal text-error">{tr('The old address will stop working.', 'سيتوقف العنوان القديم عن العمل.')}</span>}
             </label>
             <label className="block space-y-1.5 text-sm font-medium">{tr('Your own domain', 'دومين خاص بك')}
-                <select value={domain} onChange={(e) => setDomain(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}><option value="">{tr('None', 'بدون')}</option>{domains.map((d) => <option key={d.id} value={d.domain}>{d.domain}</option>)}</select>
+                <select aria-label={tr('Your own domain', 'دومين خاص بك')} value={domain} onChange={(e) => setDomain(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}><option value="">{tr('None', 'بدون')}</option>{domains.map((d) => <option key={d.id} value={d.domain}>{d.domain}</option>)}</select>
                 {!domains.length && <span className="block text-xs font-normal text-carbon-500">{tr('Connect a domain in the Domains tab first.', 'اربط دومينًا من تبويب الدومينات أولًا.')}</span>}
             </label>
             <div className="flex flex-wrap justify-end gap-2">
