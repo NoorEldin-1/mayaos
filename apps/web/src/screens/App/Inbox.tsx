@@ -1059,6 +1059,7 @@ export default function Inbox() {
                                                     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
                                                 }}
                                                 placeholder={t('inbox.replyTo').replace(':name', selected.contact_name).replace(':channel', ch)}
+                                                aria-label={t('inbox.replyTo').replace(':name', selected.contact_name).replace(':channel', ch)}
                                                 className="block max-h-40 min-h-[64px] w-full resize-none border-0 bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted-foreground md:text-sm"
                                             />
                                         )}
