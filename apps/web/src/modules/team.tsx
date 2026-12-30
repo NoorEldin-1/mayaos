@@ -11,7 +11,7 @@ import { Badge, Empty, Form, inputClass, Loading, Option, patch, post, Row, Shar
 /** The stored names are older than the names people see. */
 export const ROLES: readonly Option[] = [['USER', ['Agent', 'موظف']], ['MANAGER', ['Manager', 'مدير']], ['ADMIN', ['Admin', 'مسؤول']], ['SUPERADMIN', ['Owner', 'المالك']]];
 const GIVEN = ROLES.slice(0, 3);
-const MEANING: Record<string, readonly [string, string]> = {
+export const MEANING: Record<string, readonly [string, string]> = {
     USER: ['Does the daily work: customers, orders, replies.', 'ينفذ العمل اليومي: العملاء والطلبات والردود.'],
     MANAGER: ['Also approves, and steps in for others.', 'يعتمد الطلبات أيضًا ويتدخل بدلًا من غيره.'],
     ADMIN: ['Also runs the team, the money and the settings.', 'يدير الفريق والماليات والإعدادات أيضًا.'],

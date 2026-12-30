@@ -7,9 +7,11 @@ import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { Board, CommentsButton, Projects, Timesheet } from './projects';
 import { Steps, stepsDone } from './steps';
-import { Badge, Bars, Empty, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
+import { GiveToSeveral, TaskPeople } from './task-people';
+import { team as hub } from './employees';
+import { Badge, Bars, Empty, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useIsAdmin, useIsManager, useRun, useWords } from './kit';
 
-const STATUS: readonly Option[] = [['todo', ['To do', 'لم تبدأ']], ['doing', ['In progress', 'قيد التنفيذ']], ['done', ['Done', 'منتهية']]];
+const STATUS: readonly Option[] = [['todo', ['To do', 'لم تبدأ']], ['doing', ['In progress', 'قيد التنفيذ']], ['done', ['Done', 'منتهية']], ['cancelled', ['Cancelled', 'ملغاة']]];
 const PRIORITY: readonly Option[] = [['normal', ['Normal', 'عادية']], ['urgent', ['Urgent', 'عاجلة']], ['high', ['High', 'مرتفعة']], ['low', ['Low', 'منخفضة']]];
 const REPEAT: readonly Option[] = [['', ['Never', 'بلا تكرار']], ['day', ['Every day', 'كل يوم']], ['week', ['Every week', 'كل أسبوع']], ['month', ['Every month', 'كل شهر']]];
 const TASK: Field[] = [
@@ -108,13 +110,17 @@ function Tasks() {
     const dialogs = useDialogs();
     const [board, setBoard] = useState(false);
     const people: Row[] = team?.members ?? [];
-    const late = (r: Row) => r.status !== 'done' && r.due_at && new Date(r.due_at) < new Date();
-    const TONE: Record<string, Tone> = { todo: 'neutral', doing: 'info', done: 'good' };
+    const manager = useIsManager();
+    const [staff, setStaff] = useState<Row[]>([]);
+    // Everybody may see who has a task, also somebody who cannot sign in. A workspace without the HR section has nobody to show.
+    useEffect(() => { hub('list_employees').then((r) => setStaff(r.employees.filter((e: Row) => e.status !== 'left')), () => undefined); }, []);
+    const late = (r: Row) => !['done', 'cancelled'].includes(r.status) && r.due_at && new Date(r.due_at) < new Date();
+    const TONE: Record<string, Tone> = { todo: 'neutral', doing: 'info', done: 'good', cancelled: 'neutral' };
     const choice = (
         <div role="group" aria-label={tr('View', 'العرض')} className="mb-4 flex w-fit rounded-lg border border-carbon-200 p-0.5">{([[false, tr('List', 'قائمة')], [true, tr('Board', 'لوحة')]] as const).map(([value, name]) => <button key={name} type="button" aria-pressed={board === value} onClick={() => setBoard(value)} className={cn('h-8 rounded-md px-3 text-sm font-medium', board === value ? 'bg-carbon-900 text-carbon-0' : 'text-carbon-600')}>{name}</button>)}</div>
     );
     const edit = (task: Row, reload: () => void) => dialogs.form(tr('Edit', 'تعديل'), { fields: TASK, initial: task, keepEmpty: true, save: (body) => patch(`/api/records/tasks/${task.id}`, { ...body, checklist: body.checklist ?? [] }), onDone: reload });
-    if (board) return <>{choice}<Board status={STATUS} people={people} onOpen={edit} /></>;
+    if (board) return <>{choice}<Board status={STATUS.slice(0, 3)} people={people} onOpen={edit} /></>;
     return (
         <>
         {choice}
@@ -123,13 +129,14 @@ function Tasks() {
             empty={['No tasks yet. Give one a deadline and its owner is reminded before it.', 'لا توجد مهام بعد. حدد موعدًا للمهمة وسيصل تذكير لصاحبها قبله.']}
             filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }, { name: 'assignee_id', label: ['Person', 'الشخص'], options: (team?.members ?? []).map((m: Row) => [m.user.id, [m.user.name, m.user.name]] as const) }]}
             columns={[
-                { key: 'title', label: ['Task', 'المهمة'], render: (r) => <span className={cn(r.status === 'done' && 'text-carbon-500 line-through')}>{r.title}{r.checklist.length > 0 && <span className="font-normal text-carbon-500"> · {stepsDone(r.checklist)}</span>}</span> },
-                { key: 'assignee_id', label: ['Person', 'الشخص'], render: (r) => <span dir="auto">{team?.members.find((m: Row) => m.user.id === r.assignee_id)?.user.name ?? '—'}</span> },
+                { key: 'title', label: ['Task', 'المهمة'], render: (r) => <span className={cn(['done', 'cancelled'].includes(r.status) && 'text-carbon-500 line-through')}>{r.title}{r.checklist.length > 0 && <span className="font-normal text-carbon-500"> · {stepsDone(r.checklist)}</span>}</span> },
+                { key: 'assignee_id', label: ['Person', 'الشخص'], render: (r) => <span dir="auto">{team?.members.find((m: Row) => m.user.id === r.assignee_id)?.user.name ?? staff.find((e) => e.employee_id === r.employee_id)?.name ?? '—'}</span> },
                 { key: 'due_at', label: ['Due', 'الموعد'], render: (r) => <span className="inline-flex flex-wrap items-center gap-2">{moment(r.due_at)}{late(r) && <Badge tone="bad">{tr('Late', 'متأخرة')}</Badge>}</span> },
                 { key: 'priority', label: ['Priority', 'الأولوية'], render: (r) => (r.priority === 'high' || r.priority === 'urgent' ? <Badge tone={r.priority === 'urgent' ? 'bad' : 'warn'}>{label(PRIORITY, r.priority)}</Badge> : label(PRIORITY, r.priority)) },
                 { key: 'status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={TONE[r.status]}>{label(STATUS, r.status)}</Badge> },
             ]}
-            actions={(r, reload) => <><CommentsButton task={r} people={people} />{r.status !== 'done' && <Button size="sm" variant="secondary" loading={busy === r.id} onClick={() => void run(r.id, () => patch(`/api/records/tasks/${r.id}`, { status: 'done' })).then(reload)}>{tr('Done', 'تمت')}</Button>}</>}
+            toolbar={(reload) => manager && <GiveToSeveral staff={staff} priorities={PRIORITY} onDone={reload} />}
+            actions={(r, reload) => <>{manager && <TaskPeople task={r} staff={staff} reload={reload} />}<CommentsButton task={r} people={people} />{!['done', 'cancelled'].includes(r.status) && <Button size="sm" variant="secondary" loading={busy === r.id} onClick={() => void run(r.id, () => patch(`/api/records/tasks/${r.id}`, { status: 'done' })).then(reload)}>{tr('Done', 'تمت')}</Button>}</>}
         />
         </>
     );

@@ -3,6 +3,7 @@ import type { operations_intake } from "@prisma/client";
 import { Db } from "../../common/db";
 import { ApiError, cut } from "../../common/http";
 import { Cache } from "../../common/redis";
+import { OPEN_TASK } from "../../shared/people";
 import { type ActionContext, refuse } from "../actions/registry";
 import type { Tx } from "../catalog/core";
 import { hasRole } from "../support";
@@ -144,7 +145,7 @@ export class HubDecisions {
         if (!rows.length) continue;
         const ids = rows.map((r) => r.id);
         const { count } = await this.db.operations_intake.updateMany({ where: { ...old, id: { in: ids } }, data: { intake_status: "expired" } });
-        await this.db.work_tasks.updateMany({ where: { organization_id, source: APPROVAL_SOURCE, intake_id: { in: ids }, status: { not: "done" } }, data: { status: "done", completed_at: new Date() } });
+        await this.db.work_tasks.updateMany({ where: { organization_id, source: APPROVAL_SOURCE, intake_id: { in: ids }, status: { in: OPEN_TASK } }, data: { status: "done", completed_at: new Date() } });
         if (count) await this.governance.log({ organizationId: organization_id }, "blocked", "intake_expired", { code: "INTAKE_EXPIRED", human: `${count} pending intake(s) expired.`, payload: { expired: count, pending_expiry_minutes: minutes } });
       } catch (e) {
         this.logger.error(`expire ${organization_id}: ${(e as Error).message}`);
@@ -154,7 +155,7 @@ export class HubDecisions {
 
   /** The task that said "somebody must decide" has done its work. */
   private async closeTask(tx: Tx, intakeId: string): Promise<void> {
-    await tx.work_tasks.updateMany({ where: { source: APPROVAL_SOURCE, intake_id: intakeId, status: { not: "done" } }, data: { status: "done", completed_at: new Date() } });
+    await tx.work_tasks.updateMany({ where: { source: APPROVAL_SOURCE, intake_id: intakeId, status: { in: OPEN_TASK } }, data: { status: "done", completed_at: new Date() } });
   }
 
   private async locked(tx: Tx, id: string): Promise<operations_intake> {

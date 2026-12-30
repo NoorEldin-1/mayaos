@@ -134,7 +134,7 @@ export function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
 
     return (
         <>
-            <div className="flex flex-wrap items-start justify-between gap-3"><Back onClick={onBack} /><IntelligenceButton ticket={id} start="suggest" /></div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><Back onClick={onBack} /><div className="mb-4"><IntelligenceButton ticket={id} start="suggest" /></div></div>
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                 <div className="min-w-0 space-y-5 lg:col-span-2">
                     <Panel title={<span dir="auto">#{ticket.number} {ticket.subject}</span>}>

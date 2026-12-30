@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Db } from "../common/db";
 import { found } from "../common/http";
+import { OPEN_TASK } from "../shared/people";
 import { PublishQueue } from "../posts/publish.queue";
 import { localMinutes } from "./appointments.service";
 import { BillingService } from "./billing.service";
@@ -98,7 +99,7 @@ export class OperationsService {
       of("channels_expired", "content", "/integrations", "high", "integrations", { OR: [{ disabled: true }, { token_expiration: { lt: now }, refresh_token: null }] }, (r) => `${r.name} · ${r.identifier}`, "token_expiration"),
       of("automations_failed", "automations", "/smart-automations#runs", "high", "automation_runs", { status: "failed", created_at: { gte: week } }, (r) => r.error ?? "-", "created_at"),
       of("tickets_late", "support", "/support", "high", "support_tickets", { status: { in: OPEN_TICKETS }, first_reply_at: null, due_at: { lt: now } }, (r) => `#${r.number} ${r.subject}`, "due_at"),
-      of("tasks_late", "time", "/time#tasks", "medium", "work_tasks", { status: { not: "done" }, due_at: { lt: now }, ...(admin ? {} : { OR: [{ assignee_id: me.user.id }, { assignee_id: null }] }) }, (r) => r.title, "due_at"),
+      of("tasks_late", "time", "/time#tasks", "medium", "work_tasks", { status: { in: OPEN_TASK }, due_at: { lt: now }, ...(admin ? {} : { OR: [{ assignee_id: me.user.id }, { assignee_id: null }] }) }, (r) => r.title, "due_at"),
       of("messages_unread", "inbox", "/inbox", "medium", "conversations", { unread_count: { gt: 0 } }, (r) => [r.contact_name, r.last_message_preview].filter(Boolean).join(": ") || r.channel, "last_message_at"),
       listed("stock_low", "products", "/products", "medium", () => this.lowStock(me.org.id)),
       of("invoices_late", "finance", "/finance#invoices", "high", "finance_invoices", { status: "sent", due_on: { lt: day } }, (r) => `#${r.number} ${r.customer_name}`, "due_on"),

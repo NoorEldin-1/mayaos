@@ -986,12 +986,15 @@ model work_tasks {
   /// The message or the alarm this task came from.
   intake_id String?
   meeting_id String?
+  /// Who does it, when that person has no login.
+  employee_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
   @@index([intake_id])
   @@index([meeting_id])
+  @@index([employee_id])
 }
 
 model time_entries {
@@ -1038,9 +1041,14 @@ model hr_employees {
   user_id String?
   leave_days Int @default(21)
   onboarding Json @default("[]")
+  /// What the job is: agent, lead, manager or admin. What the person may do here is the role of their login.
+  employee_role String @default("agent")
+  /// The number of this person in another system, so that a corrected list changes them instead of adding them again.
+  external_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
+  @@unique([organization_id, external_id])
   @@index([organization_id, created_at])
 }
 
@@ -1054,6 +1062,26 @@ model hr_leaves {
   reason String?
   status String @default("pending")
   decided_by String?
+  /// Fewer days than there are between the two dates, for half a day or a week with free days in it.
+  days Decimal? @db.Decimal(6, 1)
+  decided_at DateTime?
+  decision_note String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
+model company_referrals {
+  id String @id @default(uuid())
+  organization_id String
+  company String
+  contact String?
+  type String @default("customer")
+  status String @default("new")
+  referred_by String?
+  reward Int @default(0)
+  note String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -2329,7 +2357,7 @@ model hr_payslips {
   month String
   base Decimal @db.Decimal(14, 2)
   lines Json @default("[]")
-  unpaid_days Int @default(0)
+  unpaid_days Decimal @default(0) @db.Decimal(5, 1)
   unpaid Decimal @default(0) @db.Decimal(14, 2)
   net Decimal @db.Decimal(14, 2)
   status String @default("draft")

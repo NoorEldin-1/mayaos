@@ -91,7 +91,7 @@ export class RecordsService {
   async remove(name: string, id: string, me: Actor): Promise<void> {
     const r = this.open(name, me, "write", "delete");
     const row = await this.own(r, id, me);
-    await r.beforeDelete?.(row, this.db);
+    await r.beforeDelete?.(row, this.db, me);
     await this.db.$transaction(async (tx) => {
       if (r.retire) return r.retire(tx, row);
       await unlink(tx, r.links ?? [], me.org.id, id);

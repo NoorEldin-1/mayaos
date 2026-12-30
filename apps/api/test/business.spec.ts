@@ -130,8 +130,12 @@ describe("Business sections", () => {
     const employee = await add(b, "employees", { name: "Mona", user_id: user.id, salary: 1000, leave_days: 3 });
     // Dates of one year only, so the balance does not depend on when this runs.
     const year = new Date().getUTCFullYear();
-    await member.post("/api/hr/me/leaves", { kind: "annual", from_date: `${year}-06-01`, to_date: `${year}-06-04` }).expect(422);
+    // More than there is left is said, and left to whoever decides.
+    const long = (await member.post("/api/hr/me/leaves", { kind: "annual", from_date: `${year}-05-01`, to_date: `${year}-05-04` }).expect(201)).body;
+    expect(long).toMatchObject({ status: "pending", balance_warning: true });
+    await b.post(`/api/hr/leaves/${long.id}/decide`, { status: "rejected", note: "Too long" }).expect(200);
     const leave = (await member.post("/api/hr/me/leaves", { kind: "annual", from_date: `${year}-06-01`, to_date: `${year}-06-02` }).expect(201)).body;
+    expect(leave.balance_warning).toBe(false);
     await member.post(`/api/hr/leaves/${leave.id}/decide`, { status: "approved" }).expect(403);
     await b.post(`/api/hr/leaves/${leave.id}/decide`, { status: "approved" }).expect(200);
     await b.post(`/api/hr/leaves/${leave.id}/decide`, { status: "rejected" }).expect(422);

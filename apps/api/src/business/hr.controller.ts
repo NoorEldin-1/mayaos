@@ -1,25 +1,31 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
-import type { hr_employees, hr_leaves, Prisma } from "@prisma/client";
+import { Body, Controller, Delete, Get, HttpCode, Param, Post } from "@nestjs/common";
+import type { hr_employees } from "@prisma/client";
 import { z } from "zod";
 import { limitAi } from "../ai/ai.controller";
 import { AiService } from "../ai/ai.service";
 import { MinRole } from "../auth/context";
+import { strongPassword } from "../auth/password";
 import { Db } from "../common/db";
-import { ApiError, found, invalid, parse, pick } from "../common/http";
+import { ApiError, found, parse, pick } from "../common/http";
 import { Cache } from "../common/redis";
+import { accessFor, LEAVE_KINDS } from "../shared/people";
 import { Events } from "./events";
 import { monthRange, PeopleService } from "./hr-more.service";
+import { EmployeeAccess } from "./people/access.service";
+import { daysOf, LeaveService, usedDays } from "./people/leaves.service";
+import { TeamReporter } from "./people/reporter.service";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
-import { Actor, DAY, FACTS, LANGUAGE, MAX_MONEY, Me, parseDay, round2, settingsOf } from "./support";
+import { Actor, FACTS, hasRole, LANGUAGE, MAX_MONEY, Me, parseDay, round2, settingsOf, today } from "./support";
 
 const language = z.enum(["ar", "en"]).default("ar");
 const dayText = z.string().refine((v) => parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!);
-const leave = z.object({ kind: z.enum(["annual", "sick", "unpaid", "other"]), from_date: dayText, to_date: dayText, reason: z.string().max(1000).nullish() });
+const leave = z.object({ kind: z.enum(LEAVE_KINDS), from_date: dayText, to_date: dayText, days: z.coerce.number().min(0.5).max(366).multipleOf(0.5).nullish(), reason: z.string().max(1000).nullish() });
+const access = { access_role: z.string().max(20).nullish(), password: strongPassword.nullish() };
 
 @Controller("api/hr")
 export class HrController {
-  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly events: Events, private readonly ai: AiService, private readonly cache: Cache, private readonly people: PeopleService) {}
+  constructor(private readonly db: Db, private readonly records: RecordsService, private readonly events: Events, private readonly ai: AiService, private readonly cache: Cache, private readonly people: PeopleService, private readonly leaves: LeaveService, private readonly reporter: TeamReporter, private readonly access: EmployeeAccess) {}
 
   /** What every person may see: their own file, without anyone else's. */
   @Get("me")
@@ -33,51 +39,84 @@ export class HrController {
       this.db.hr_payslips.findMany({ where: { ...own, status: "paid" }, orderBy: { month: "desc" }, take: 24 }),
       this.db.hr_appraisals.findMany({ where: { ...own, shared: true }, orderBy: { created_at: "desc" }, take: 20 }),
     ]);
-    return { employee: pick(employee, ["id", "name", "job_title", "department", "start_date", "leave_days", "onboarding"]), leaves, used: usedDays(leaves), attendance, payslips, appraisals };
+    return { employee: pick(employee, ["id", "name", "job_title", "department", "start_date", "leave_days", "onboarding"]), leaves: leaves.map((l) => ({ ...l, days: daysOf(l) })), used: usedDays(leaves, today().getUTCFullYear()), attendance, payslips, appraisals };
   }
 
   @Post("me/leaves")
   async request(@Body() body: unknown, @Me() me: Actor) {
-    const employee = found(await this.db.hr_employees.findFirst({ where: { organization_id: me.org.id, user_id: me.user.id } }), "Your account is not linked to an employee yet. Ask an admin to link it.");
-    const row = await this.addLeave(employee, parse(leave, body), me, "pending");
-    await this.events.tellAdmins(me.org.id, "leave_requested", `${employee.name} asked for leave`, "/hr#leaves");
-    return row;
+    const employee = found(await this.leaves.mine(me.org.id, me.user.id), "Your account is not linked to an employee yet. Ask an admin to link it.");
+    const { row, balance_warning } = await this.leaves.ask(me.org.id, employee, parse(leave, body), { status: "pending", userId: null });
+    await this.leaves.announce(employee, row);
+    return { ...row, balance_warning };
   }
 
-  @MinRole("ADMIN")
+  @MinRole("MANAGER")
   @Get("leaves")
-  async leaves(@Me() me: Actor) {
-    const [rows, employees] = await Promise.all([
+  async everyLeave(@Me() me: Actor) {
+    const [rows, employees, balances] = await Promise.all([
       this.db.hr_leaves.findMany({ where: { organization_id: me.org.id }, orderBy: [{ from_date: "desc" }], take: 500 }),
-      this.db.hr_employees.findMany({ where: { organization_id: me.org.id }, orderBy: { name: "asc" } }),
+      this.db.hr_employees.findMany({ where: { organization_id: me.org.id }, select: { id: true, name: true } }),
+      this.leaves.balances(me.org.id),
     ]);
     return {
       leaves: rows.map((l) => ({ ...l, days: daysOf(l), employee_name: employees.find((e) => e.id === l.employee_id)?.name ?? null })),
-      balances: employees.filter((e) => e.status === "active").map((e) => ({ id: e.id, name: e.name, total: e.leave_days, used: usedDays(rows.filter((l) => l.employee_id === e.id)) })),
+      balances: balances.map((b) => ({ id: b.employee_id, name: b.name, total: b.entitlement, used: b.annual_used })),
     };
   }
 
-  /** An admin enters a leave for someone: it is approved at once. */
-  @MinRole("ADMIN")
+  /** Whoever runs the team enters a leave for someone: it is approved at once. */
+  @MinRole("MANAGER")
   @Post("leaves")
   async add(@Body() body: unknown, @Me() me: Actor) {
     const { employee_id } = parse(z.object({ employee_id: z.string() }), body);
-    return this.addLeave((await this.records.own(resource("employees"), employee_id, me)) as hr_employees, parse(leave, body), me, "approved");
+    const employee = (await this.records.own(resource("employees"), employee_id, me)) as hr_employees;
+    const { row, balance_warning } = await this.leaves.ask(me.org.id, employee, parse(leave, body), { status: "approved", userId: me.user.id });
+    return { ...row, balance_warning };
   }
 
-  @MinRole("ADMIN")
+  @MinRole("MANAGER")
   @Post("leaves/:id/decide")
   @HttpCode(200)
   async decide(@Param("id") id: string, @Body() body: unknown, @Me() me: Actor) {
-    const { status } = parse(z.object({ status: z.enum(["approved", "rejected"]) }), body);
-    const row = found(await this.db.hr_leaves.findFirst({ where: { id, organization_id: me.org.id } }));
-    const employee = found(await this.db.hr_employees.findFirst({ where: { id: row.employee_id, organization_id: me.org.id } }));
-    if (status === "approved") await this.checkBalance(this.db, employee, row);
-    const { count } = await this.db.hr_leaves.updateMany({ where: { id, status: "pending" }, data: { status, decided_by: me.user.id } });
-    if (!count) throw new ApiError(422, "This request was already decided.");
-    await this.events.record(me.org.id, me.user.id, `leave_${status}`, "leaves", id, employee.name);
-    if (employee.user_id) await this.events.tell(me.org.id, employee.user_id, "leave_decided", `Your leave request was ${status}.`, "/hr");
+    const { status, note } = parse(z.object({ status: z.enum(["approved", "rejected"]), note: z.string().max(1000).nullish() }), body);
+    await this.leaves.decide(me.org.id, me.user.id, id, status, note);
     return { status };
+  }
+
+  /** The numbers of the team, and what stands beside each name. */
+  @MinRole("MANAGER")
+  @Get("overview")
+  overview(@Me() me: Actor) {
+    return this.reporter.overview(me.org.id);
+  }
+
+  /** A new person, with a login when one is asked for. The file stays even when the login could not be given. */
+  @MinRole("MANAGER")
+  @Post("employees")
+  async addEmployee(@Body() body: unknown, @Me() me: Actor) {
+    const { grant_access, access_role, password } = parse(z.object({ grant_access: z.boolean().nullish(), ...access }), body);
+    if (grant_access && !hasRole(me.role, "ADMIN")) throw new ApiError(403, "Insufficient permissions.");
+    const employee = await this.records.create("employees", body, me);
+    if (!grant_access) return { employee, access: null };
+    const given = await this.access.grant(me, employee.id as string, access_role ?? accessFor(employee.employee_role as string), password).catch((e: unknown) => {
+      if (!(e instanceof ApiError)) throw e;
+      return { status: "error", ...(e.getResponse() as object) };
+    });
+    return { employee, access: given };
+  }
+
+  @MinRole("ADMIN")
+  @Post("employees/:id/access")
+  @HttpCode(200)
+  grant(@Param("id") id: string, @Body() body: unknown, @Me() me: Actor) {
+    const { access_role, password } = parse(z.object(access), body);
+    return this.access.grant(me, id, access_role ?? "agent", password);
+  }
+
+  @MinRole("ADMIN")
+  @Delete("employees/:id/access")
+  revoke(@Param("id") id: string, @Me() me: Actor) {
+    return this.access.revoke(me, id);
   }
 
   /** Puts the month's salaries in the expenses, once. */
@@ -153,29 +192,4 @@ export class HrController {
     }
     return { employee_id: employee.id as string };
   }
-
-  private async addLeave(employee: hr_employees, data: z.infer<typeof leave>, me: Actor, status: string): Promise<hr_leaves> {
-    if (data.to_date < data.from_date) throw invalid({ to_date: "The last day is before the first day." });
-    if (daysOf(data) > 366) throw invalid({ to_date: "A leave cannot be longer than a year." });
-    return this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM hr_employees WHERE id = ${employee.id} FOR UPDATE`;
-      const clash = await tx.hr_leaves.count({ where: { employee_id: employee.id, status: { not: "rejected" }, from_date: { lte: data.to_date }, to_date: { gte: data.from_date } } });
-      if (clash) throw invalid({ from_date: "There is already a leave in these days." });
-      await this.checkBalance(tx, employee, data);
-      return tx.hr_leaves.create({ data: { ...data, organization_id: me.org.id, employee_id: employee.id, status, decided_by: status === "approved" ? me.user.id : null } });
-    });
-  }
-
-  private async checkBalance(db: Prisma.TransactionClient, employee: hr_employees, wanted: { kind: string; from_date: Date; to_date: Date }): Promise<void> {
-    if (wanted.kind !== "annual") return;
-    const year = wanted.from_date.getUTCFullYear();
-    const left = employee.leave_days - usedDays(await db.hr_leaves.findMany({ where: { employee_id: employee.id } }), year);
-    if (daysOf(wanted) > left) throw new ApiError(422, `Only ${left} days of annual leave are left.`);
-  }
 }
-
-const daysOf = (l: { from_date: Date; to_date: Date }): number => Math.round((l.to_date.getTime() - l.from_date.getTime()) / DAY) + 1;
-
-/** Approved annual leave, counted in the year it starts in. */
-const usedDays = (rows: hr_leaves[], year = new Date().getUTCFullYear()): number =>
-  rows.filter((l) => l.kind === "annual" && l.status === "approved" && l.from_date.getUTCFullYear() === year).reduce((s, l) => s + daysOf(l), 0);

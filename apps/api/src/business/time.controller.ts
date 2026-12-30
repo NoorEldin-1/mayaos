@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Db } from "../common/db";
 import { ApiError, found, invalid, literal, parse } from "../common/http";
 import { Cache } from "../common/redis";
+import { ON_THE_TEAM } from "../shared/people";
 import { Actor, addDays, DAY, hasRole, Me, moment, parseDay } from "./support";
 
 const about = { description: z.string().max(500).nullish(), project: z.string().max(255).nullish(), billable: z.boolean().optional() };
@@ -87,7 +88,7 @@ export class TimeController {
     const [shifts, employees, leaves] = await Promise.all([
       // A day more on each side: the week starts at another hour in other time zones.
       this.db.time_shifts.findMany({ where: { ...own, starts_at: { lt: addDays(end, 1) }, ends_at: { gt: addDays(start, -1) } }, orderBy: { starts_at: "asc" } }),
-      this.db.hr_employees.findMany({ where: { ...own, status: "active" }, select: { id: true, name: true, job_title: true }, orderBy: { name: "asc" } }),
+      this.db.hr_employees.findMany({ where: { ...own, status: { in: ON_THE_TEAM } }, select: { id: true, name: true, job_title: true }, orderBy: { name: "asc" } }),
       this.db.hr_leaves.findMany({ where: { ...own, status: "approved", from_date: { lt: end }, to_date: { gte: start } }, select: { employee_id: true, from_date: true, to_date: true } }),
     ]);
     return { shifts, employees, leaves };

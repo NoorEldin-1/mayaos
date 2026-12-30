@@ -3,6 +3,8 @@ import type { hr_employees, hr_payslips, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { Db } from "../common/db";
 import { ApiError, found, invalid } from "../common/http";
+import { ON_THE_TEAM } from "../shared/people";
+import { daysWithin } from "./people/leaves.service";
 import { addDays, DAY, isoDay, MAX_MONEY, round2, settingsOf, today, zonedDay } from "./support";
 
 export const PAY_LINES = ["allowance", "bonus", "deduction", "advance"] as const;
@@ -55,9 +57,9 @@ export class PeopleService {
     const { timezone } = await settingsOf(this.db, organizationId);
     const [rows, employees, shifts, leaves] = await Promise.all([
       this.db.hr_attendance.findMany({ where: { ...own, day: { gte: from, lte: to } }, orderBy: [{ day: "desc" }, { in_at: "desc" }], take: 5000 }),
-      this.db.hr_employees.findMany({ where: { ...own, status: "active" }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      this.db.hr_employees.findMany({ where: { ...own, status: { in: ON_THE_TEAM } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
       this.db.time_shifts.findMany({ where: { ...own, ends_at: { gt: from, lt: new Date() }, starts_at: { lt: addDays(to, 2) } }, select: { employee_id: true, starts_at: true } }),
-      this.db.hr_leaves.findMany({ where: { ...own, status: "approved", from_date: { lte: to }, to_date: { gte: from } }, select: { employee_id: true, from_date: true, to_date: true } }),
+      this.db.hr_leaves.findMany({ where: { ...own, status: "approved", kind: { not: "remote" }, from_date: { lte: to }, to_date: { gte: from } }, select: { employee_id: true, from_date: true, to_date: true } }),
     ]);
     const people = employees.map((e) => {
       const mine = rows.filter((r) => r.employee_id === e.id);
@@ -75,9 +77,9 @@ export class PeopleService {
   async prepare(tx: Tx, organizationId: string, month: string): Promise<hr_payslips[]> {
     const { from, to } = monthRange(month);
     const own = { organization_id: organizationId };
-    const people = await tx.hr_employees.findMany({ where: { ...own, status: "active", salary: { gt: 0 }, OR: [{ start_date: null }, { start_date: { lte: to } }] } });
+    const people = await tx.hr_employees.findMany({ where: { ...own, status: { in: ON_THE_TEAM }, salary: { gt: 0 }, OR: [{ start_date: null }, { start_date: { lte: to } }] } });
     const leaves = await tx.hr_leaves.findMany({ where: { ...own, kind: "unpaid", status: "approved", from_date: { lte: to }, to_date: { gte: from } } });
-    const unpaidDays = (id: string) => leaves.filter((l) => l.employee_id === id).reduce((s, l) => s + Math.round((Math.min(+l.to_date, +to) - Math.max(+l.from_date, +from)) / DAY) + 1, 0);
+    const unpaidDays = (id: string) => leaves.filter((l) => l.employee_id === id).reduce((s, l) => s + daysWithin(l, from, to), 0);
     await tx.hr_payslips.createMany({ data: people.map((p) => ({ ...own, employee_id: p.id, month, base: p.salary!, net: p.salary! })), skipDuplicates: true });
     for (const slip of await tx.hr_payslips.findMany({ where: { ...own, month, status: "draft" } })) {
       const person = people.find((p) => p.id === slip.employee_id);
@@ -90,7 +92,7 @@ export class PeopleService {
 
   async change(organizationId: string, id: string, lines: PayLine[]): Promise<hr_payslips> {
     const slip = found(await this.db.hr_payslips.findFirst({ where: { id, organization_id: organizationId } }));
-    const { count } = await this.db.hr_payslips.updateMany({ where: { id, status: "draft" }, data: payOf(Number(slip.base), lines, slip.unpaid_days) });
+    const { count } = await this.db.hr_payslips.updateMany({ where: { id, status: "draft" }, data: payOf(Number(slip.base), lines, Number(slip.unpaid_days)) });
     if (!count) throw new ApiError(422, "This payslip was already paid, so it cannot change.");
     return this.db.hr_payslips.findUniqueOrThrow({ where: { id } });
   }

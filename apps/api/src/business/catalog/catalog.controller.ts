@@ -2,6 +2,7 @@ import { Controller, Get, Post, UploadedFile, UseInterceptors } from "@nestjs/co
 import { FileInterceptor } from "@nestjs/platform-express";
 import { Db } from "../../common/db";
 import { invalid } from "../../common/http";
+import { ON_THE_TEAM } from "../../shared/people";
 import { MediaService } from "../../media/media.service";
 import { ActionRegistry, refuse } from "../actions/registry";
 import { type Actor, Me, settingsOf } from "../support";
@@ -38,7 +39,7 @@ export class CatalogController {
     const [warehouses, bins, employees, invoicing, financeEnabled, warehouse, settings] = await Promise.all([
       this.db.warehouses.findMany({ where: own, orderBy: { name: "asc" }, select: { id: true, name: true, code: true, status: true } }),
       this.db.warehouse_bins.findMany({ where: own, orderBy: { code: "asc" }, take: BINS_MAX, select: { id: true, warehouse_id: true, code: true, capacity: true, current_count: true, status: true } }),
-      this.db.hr_employees.findMany({ where: { ...own, status: "active" }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+      this.db.hr_employees.findMany({ where: { ...own, status: { in: ON_THE_TEAM } }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
       invoicingOf(this.db, me.org.id), this.registry.enabled(me.org.id, "finance"), this.registry.enabled(me.org.id, "warehouse"), settingsOf(this.db, me.org.id),
     ]);
     const profile = await profileOf(this.db, me.org.id);

@@ -36,6 +36,7 @@ export function books(h: () => Harness) {
   const says = (content: unknown = "OK") =>
     fake(({ path }) => {
       if (path.includes("sendgrid")) return { status: 202, headers: { "X-Message-Id": "sg1" } };
+      if (path.includes("gmail")) return { id: "g1" };
       if (path.includes("facebook")) return { messages: [{ id: "wa1" }] };
       if (content === null) return { status: 500, error: { message: "down" } };
       return { model: "gpt-4o-mini", choices: [{ message: { content: typeof content === "string" ? content : JSON.stringify(content) } }], usage: { prompt_tokens: 20, completion_tokens: 10 } };

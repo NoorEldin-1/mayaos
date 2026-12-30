@@ -1,54 +1,27 @@
 'use client';
 
-import { Banknote, CalendarPlus, Sparkles, UserPlus } from 'lucide-react';
+import { CalendarPlus, Sparkles, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
-import { Back, Badge, Empty, Field, isoToday, Loading, Option, patch, post, Records, Row, Section, ShareLink, Tone, useApi, useDialogs, useRun, useWords } from './kit';
+import { Employees } from './employees';
+import { Back, Badge, Empty, Field, isoToday, Loading, Option, patch, post, Records, Row, Section, ShareLink, useApi, useDialogs, useRun, useWords } from './kit';
+import { KINDS, LEAVE, LEAVE_FIELDS, LEAVE_TONE, Leaves, useAsked } from './leaves';
 import { Appraisals, Attendance, MyWork, Papers, Payslips } from './people';
+import { Referrals } from './referrals';
 import { useSettings } from './shared';
-import { Steps, stepsDone } from './steps';
+import Team from './team';
 
-const KINDS: readonly Option[] = [['annual', ['Annual', 'سنوية']], ['sick', ['Sick', 'مرضية']], ['unpaid', ['Unpaid', 'بدون راتب']], ['other', ['Other', 'أخرى']]];
-const LEAVE: readonly Option[] = [['pending', ['Waiting', 'قيد الانتظار']], ['approved', ['Approved', 'معتمدة']], ['rejected', ['Rejected', 'مرفوضة']]];
-const LEAVE_TONE: Record<string, Tone> = { pending: 'warn', approved: 'good', rejected: 'bad' };
 const STAGES: readonly Option[] = [
     ['applied', ['Applied', 'تقدّم']], ['screening', ['Screening', 'فرز']], ['interview', ['Interview', 'مقابلة']], ['offer', ['Offer', 'عرض']], ['hired', ['Hired', 'تم التعيين']], ['rejected', ['Rejected', 'مرفوض']],
 ];
-const EMPLOYEE: Field[] = [
-    { name: 'name', label: ['Name', 'الاسم'], required: true, half: true },
-    { name: 'job_title', label: ['Job title', 'المسمى الوظيفي'], half: true },
-    { name: 'department', label: ['Department', 'القسم'], half: true },
-    { name: 'start_date', label: ['Start date', 'تاريخ البدء'], type: 'date', half: true },
-    { name: 'email', label: ['Email', 'البريد الإلكتروني'], type: 'email', half: true },
-    { name: 'phone', label: ['Phone', 'الهاتف'], type: 'tel', half: true },
-    { name: 'salary', label: ['Monthly salary', 'الراتب الشهري'], type: 'number', half: true },
-    { name: 'leave_days', label: ['Annual leave days', 'أيام الإجازة السنوية'], type: 'number', step: '1', half: true, required: true },
-    { name: 'user_id', label: ['MayaOS account', 'حساب MayaOS'], type: 'member', half: true, hint: ['Lets them ask for leave themselves.', 'يتيح له طلب الإجازة بنفسه.'] },
-    { name: 'status', label: ['Status', 'الحالة'], type: 'select', options: [['active', ['Active', 'نشط']], ['left', ['Left', 'ترك العمل']]], half: true },
-    { name: 'onboarding', label: ['First steps', 'خطوات البداية'], type: 'custom', render: (v, set) => <FirstSteps value={v} onChange={set} /> },
-];
-
-/** What a new person needs in the first days. The list can be kept for everyone who comes after. */
-function FirstSteps({ value, onChange }: { value: Row[] | ''; onChange: (steps: Row[]) => void }) {
-    const { tr } = useWords();
-    const { busy, run } = useRun();
-    const steps = (value || []).map((s) => s.title.trim()).filter(Boolean);
-    return <><Steps value={value} onChange={onChange} />{steps.length > 0 && <Button type="button" size="sm" variant="ghost" className="mt-2" loading={busy === 'keep'} onClick={() => void run('keep', () => post('/api/hr/onboarding/standard', { steps }), tr('New employees will start with this list.', 'سيبدأ الموظفون الجدد بهذه القائمة.'))}>{tr('Use this list for new employees', 'استخدام القائمة للموظفين الجدد')}</Button>}</>;
-}
-const LEAVE_FIELDS: Field[] = [
-    { name: 'kind', label: ['Type', 'النوع'], type: 'select', options: KINDS },
-    { name: 'from_date', label: ['First day', 'أول يوم'], type: 'date', required: true, half: true },
-    { name: 'to_date', label: ['Last day', 'آخر يوم'], type: 'date', required: true, half: true },
-    { name: 'reason', label: ['Reason', 'السبب'], type: 'textarea', rows: 2 },
-];
-
 function Mine() {
     const { currency } = useSettings();
     const { tr, day, label } = useWords();
     const { data, error, reload } = useApi<Row>('/api/hr/me');
     const dialogs = useDialogs();
+    const warn = useAsked();
     if (!data) return <Loading error={error} reload={reload} />;
     if (!data.employee) return <Empty text={tr('Your account is not linked to an employee file yet. An admin links it from Employees → MayaOS account.', 'حسابك غير مرتبط بملف موظف بعد. يربطه المدير من: الموظفون ← حساب MayaOS.')} />;
     const { employee, leaves, used } = data;
@@ -59,46 +32,14 @@ function Mine() {
                 <KpiCard accent="neutral" label={tr('Used this year', 'المستخدم هذا العام')} value={used} />
                 <KpiCard accent="neutral" label={tr('Waiting for an answer', 'بانتظار الرد')} value={leaves.filter((l: Row) => l.status === 'pending').length} />
             </div>
-            <Panel title={tr('My leaves', 'إجازاتي')} action={<Button size="sm" onClick={() => dialogs.form(tr('Ask for leave', 'طلب إجازة'), { fields: LEAVE_FIELDS, submit: tr('Send request', 'إرسال الطلب'), save: (body) => post('/api/hr/me/leaves', body), onDone: reload })}><CalendarPlus size={15} />{tr('Ask for leave', 'طلب إجازة')}</Button>}>
+            <Panel title={tr('My leaves', 'إجازاتي')} action={<Button size="sm" onClick={() => dialogs.form(tr('Ask for leave', 'طلب إجازة'), { fields: LEAVE_FIELDS, submit: tr('Send request', 'إرسال الطلب'), save: (body) => post('/api/hr/me/leaves', body), onDone: (r: Row) => { warn(r); reload(); } })}><CalendarPlus size={15} />{tr('Ask for leave', 'طلب إجازة')}</Button>}>
                 {!leaves.length ? <p className="text-body-sm text-carbon-500">{tr('No leaves yet.', 'لا توجد إجازات بعد.')}</p> : (
                     <ul className="divide-y divide-carbon-100 text-body-sm">
-                        {leaves.map((l: Row) => <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"><span>{label(KINDS, l.kind)} · {day(l.from_date)} – {day(l.to_date)}</span><Badge tone={LEAVE_TONE[l.status]}>{label(LEAVE, l.status)}</Badge></li>)}
+                        {leaves.map((l: Row) => <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"><span>{label(KINDS, l.kind)} · {day(l.from_date)} – {day(l.to_date)} · {tr(`${l.days} days`, `${l.days} يوم`)}{l.decision_note && <span dir="auto" className="block text-xs text-carbon-500">{l.decision_note}</span>}</span><Badge tone={LEAVE_TONE[l.status]}>{label(LEAVE, l.status)}</Badge></li>)}
                     </ul>
                 )}
             </Panel>
             <MyWork data={data} currency={currency} reload={reload} />
-        </div>
-    );
-}
-
-function Leaves() {
-    const { tr, day, label } = useWords();
-    const { data, error, reload } = useApi<Row>('/api/hr/leaves');
-    const { busy, run, notice } = useRun();
-    const dialogs = useDialogs();
-    if (!data) return <Loading error={error} reload={reload} />;
-    if (!data.balances.length) return <Empty text={tr('Add employees first; their leave balances appear here.', 'أضف الموظفين أولًا، وستظهر أرصدة إجازاتهم هنا.')} />;
-    const decide = (l: Row, status: string) => void run(l.id + status, () => post(`/api/hr/leaves/${l.id}/decide`, { status })).then(reload);
-    const add = () => dialogs.form(tr('Enter a leave', 'تسجيل إجازة'), { fields: [{ name: 'employee_id', label: ['Employee', 'الموظف'], type: 'ref', from: 'employees', required: true }, ...LEAVE_FIELDS], save: (body) => post('/api/hr/leaves', body), onDone: reload });
-    return (
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-            <Panel className="lg:col-span-2" title={tr('Requests', 'الطلبات')} action={<Button size="sm" onClick={add}><CalendarPlus size={15} />{tr('Enter a leave', 'تسجيل إجازة')}</Button>}>
-                {!data.leaves.length ? <p className="text-body-sm text-carbon-500">{tr('No leaves yet.', 'لا توجد إجازات بعد.')}</p> : (
-                    <ul className="divide-y divide-carbon-100 text-body-sm">
-                        {data.leaves.map((l: Row) => (
-                            <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                                <div className="min-w-0"><p dir="auto" className="font-medium">{l.employee_name}</p><p className="text-xs text-carbon-500">{label(KINDS, l.kind)} · {day(l.from_date)} – {day(l.to_date)} · {tr(`${l.days} days`, `${l.days} يوم`)}</p>{l.reason && <p dir="auto" className="mt-1 text-carbon-600">{l.reason}</p>}</div>
-                                {l.status === 'pending'
-                                    ? <span className="flex gap-1"><Button size="sm" loading={busy === `${l.id}approved`} onClick={() => decide(l, 'approved')}>{tr('Approve', 'اعتماد')}</Button><Button size="sm" variant="secondary" loading={busy === `${l.id}rejected`} onClick={() => decide(l, 'rejected')}>{tr('Reject', 'رفض')}</Button></span>
-                                    : <Badge tone={LEAVE_TONE[l.status]}>{label(LEAVE, l.status)}</Badge>}
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </Panel>
-            <Panel title={tr('Annual leave left', 'المتبقي من الإجازة السنوية')}>
-                <ul className="space-y-3 text-body-sm">{data.balances.map((b: Row) => <li key={b.id} className="flex justify-between gap-3"><span dir="auto" className="min-w-0 truncate">{b.name}</span><span className="shrink-0 tabular-nums"><b>{b.total - b.used}</b> / {b.total}</span></li>)}</ul>
-            </Panel>
         </div>
     );
 }
@@ -207,10 +148,10 @@ function Hiring() {
 }
 
 export default function Hr() {
-    const { tr, money, day } = useWords();
+    const { tr, money } = useWords();
     const { currency } = useSettings();
     const dialogs = useDialogs();
-    const { run, notice } = useRun();
+    const { notice } = useRun();
     const payroll = () =>
         dialogs.form(tr('Add salaries to the expenses', 'تسجيل الرواتب في المصروفات'), {
             fields: [{ name: 'month', label: ['Month', 'الشهر'], type: 'custom', render: (v, set) => <input type="month" required aria-label={tr('Month', 'الشهر')} value={v} onChange={(e) => set(e.target.value)} className="h-10 w-full rounded-lg border border-carbon-200 bg-card px-3 text-sm" /> }],
@@ -221,7 +162,7 @@ export default function Hr() {
     return (
         <Section
             module="hr"
-            tabs={[{ key: 'employees', label: ['Employees', 'الموظفون'], admin: true }, { key: 'attendance', label: ['Attendance', 'الحضور'], admin: true }, { key: 'payslips', label: ['Payslips', 'القسائم'], admin: true }, { key: 'leaves', label: ['Leaves', 'الإجازات'], admin: true }, { key: 'hiring', label: ['Hiring', 'التوظيف'], admin: true }, { key: 'papers', label: ['Papers', 'الوثائق'], admin: true }, { key: 'reviews', label: ['Reviews', 'التقييمات'], admin: true }, { key: 'me', label: ['My file', 'ملفي'] }]}
+            tabs={[{ key: 'employees', label: ['Employees', 'الموظفون'], manager: true }, { key: 'attendance', label: ['Attendance', 'الحضور'], admin: true }, { key: 'payslips', label: ['Payslips', 'القسائم'], admin: true }, { key: 'leaves', label: ['Leaves', 'الإجازات'], manager: true }, { key: 'hiring', label: ['Hiring', 'التوظيف'], admin: true }, { key: 'papers', label: ['Papers', 'الوثائق'], admin: true }, { key: 'reviews', label: ['Reviews', 'التقييمات'], admin: true }, { key: 'access', label: ['Team access', 'حسابات الفريق'], admin: true }, { key: 'companies', label: ['Company leads', 'شركات مرشّحة'] }, { key: 'me', label: ['My file', 'ملفي'] }]}
         >
             {(tab) => (
                 <>
@@ -232,22 +173,9 @@ export default function Hr() {
                     {tab === 'papers' && <Papers />}
                     {tab === 'reviews' && <Appraisals />}
                     {tab === 'hiring' && <Hiring />}
-                    {tab === 'employees' && (
-                        <Records
-                            resource="employees" fields={EMPLOYEE} defaults={{ leave_days: 21 }} add={['Add an employee', 'إضافة موظف']}
-                            empty={['No employees yet. Their leaves, shifts and salaries start from here.', 'لا يوجد موظفون بعد. من هنا تبدأ الإجازات والورديات والرواتب.']}
-                            filters={[{ name: 'status', label: ['Status', 'الحالة'], options: [['active', ['Active', 'نشط']], ['left', ['Left', 'ترك العمل']]] }]}
-                            toolbar={() => <Button variant="secondary" onClick={payroll}><Banknote size={16} />{tr('Salaries', 'الرواتب')}</Button>}
-                            columns={[
-                                { key: 'name', label: ['Name', 'الاسم'] },
-                                { key: 'job_title', label: ['Job title', 'المسمى'], render: (r) => <span dir="auto">{r.job_title ?? '—'}</span> },
-                                { key: 'department', label: ['Department', 'القسم'], render: (r) => <span dir="auto">{r.department ?? '—'}</span> },
-                                { key: 'start_date', label: ['Since', 'منذ'], render: (r) => <>{day(r.start_date)}{r.onboarding.some((s: Row) => !s.done) && <span className="block text-xs text-carbon-500">{tr('First steps', 'خطوات البداية')} {stepsDone(r.onboarding)}</span>}</> },
-                                { key: 'salary', label: ['Salary', 'الراتب'], end: true, render: (r) => (r.salary === null ? '—' : money(r.salary, currency)) },
-                                { key: 'status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={r.status === 'active' ? 'good' : 'neutral'}>{r.status === 'active' ? tr('Active', 'نشط') : tr('Left', 'ترك العمل')}</Badge> },
-                            ]}
-                        />
-                    )}
+                    {tab === 'employees' && <Employees currency={currency} payroll={payroll} />}
+                    {tab === 'companies' && <Referrals currency={currency} />}
+                    {tab === 'access' && <Team />}
                 </>
             )}
         </Section>

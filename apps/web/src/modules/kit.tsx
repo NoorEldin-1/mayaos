@@ -111,13 +111,16 @@ export interface Tab {
     count?: number;
     /** Only admins see it. */
     admin?: boolean;
+    /** Those who run a team see it, and admins. */
+    manager?: boolean;
 }
 
 /** One section: title, purpose, tabs kept in the address (#tasks), and the open tab. */
 export function Section({ module, tabs = [], start, admin, actions, children }: { module: string; tabs?: Tab[]; /** Opens here whatever the address says. */ start?: string; admin?: boolean; actions?: ReactNode; children: (tab: string, go: (tab: string) => void) => ReactNode }) {
     const { t, tr, say } = useWords();
     const isAdmin = useIsAdmin();
-    const shown = tabs.filter((tab) => !tab.admin || isAdmin);
+    const isManager = useIsManager();
+    const shown = tabs.filter((tab) => (!tab.admin || isAdmin) && (!tab.manager || isManager));
     const [hash, setHash] = useState(() => start ?? window.location.hash.slice(1));
     useEffect(() => {
         const read = () => setHash(window.location.hash.slice(1));

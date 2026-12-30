@@ -1,8 +1,9 @@
-import type { Prisma, support_tickets } from "@prisma/client";
+import type { hr_employees, Prisma, support_tickets, work_tasks } from "@prisma/client";
 import { z } from "zod";
 import type { Role } from "../auth/context";
 import { randomString } from "../common/crypto";
 import { ApiError, found, invalid, literal } from "../common/http";
+import { EMPLOYEE_ROLES, EMPLOYEE_STATUSES, REFERRAL_STATUSES, REFERRAL_TYPES, TASK_STATUSES } from "../shared/people";
 import { bandFor, isDone, SUPPORT_CHANNELS, TICKET_STATUSES } from "../shared/support";
 import { costOf } from "../shared/totals";
 import { refuse } from "./actions/registry";
@@ -16,6 +17,7 @@ import { goodsKey } from "./catalog/stock";
 import { refuseInUse } from "./catalog/usage";
 import { removeWarehouse } from "./catalog/warehouses";
 import type { Events } from "./events";
+import { assignment, refuseToLeave, takeLogin } from "./people/team";
 import { Actor, addDays, hasRole, isoDay, MAX_MONEY, moment, parseDay, round2, settingsOf, today } from "./support";
 
 /* Fields left out of a request stay as they are, so no field here has a default: the database has them. */
@@ -64,7 +66,7 @@ export interface Resource {
   closed?: ("create" | "update" | "delete")[];
   /** Changes or refuses a write; runs inside its transaction. */
   before?(tx: Tx, data: Row, old: Row | null, me: Actor): Promise<Row>;
-  beforeDelete?(row: Row, db: Pick<Tx, "orders" | "finance_invoices">): void | Promise<void>;
+  beforeDelete?(row: Row, db: Pick<Tx, "orders" | "finance_invoices" | "work_tasks" | "hr_employees" | "user_organizations">, me: Actor): void | Promise<void>;
   /** Takes the row away in its own way, instead of deleting it with its links. */
   retire?(tx: Tx, row: Row): Promise<void>;
   /** Runs after the write is saved. */
@@ -200,6 +202,15 @@ const checklist = z.array(z.object({ title: text(), done: z.boolean().default(fa
 export const LOST_REASONS = ["price", "competitor", "timing", "no_answer", "no_need", "other"] as const;
 const priority = z.enum(["low", "normal", "high", "urgent"]).optional();
 
+/** Finishing a task that repeats opens its next turn, once. */
+export async function openNextTurn(tx: Tx, t: work_tasks): Promise<void> {
+  if (!t.repeat || t.repeated) return;
+  const { count } = await tx.work_tasks.updateMany({ where: { id: t.id, repeated: false }, data: { repeated: true } });
+  if (!count) return;
+  const { organization_id, title, notes, assignee_id, employee_id, priority, project_id, repeat } = t;
+  await tx.work_tasks.create({ data: { organization_id, title, notes, assignee_id, employee_id, priority, project_id, repeat, due_at: nextTurn(t.due_at ?? new Date(), repeat), checklist: (t.checklist as Row[]).map((c) => ({ title: c.title, done: false })) } });
+}
+
 async function taskChange(data: Row, old: Row | null): Promise<Row> {
   return {
     ...data,
@@ -259,24 +270,18 @@ export const RESOURCES: Record<string, Resource> = {
     before: async (_tx, data, old, me) => (old ? data : { ...data, user_id: me.user.id }),
   },
   tasks: {
-    model: "work_tasks", label: "title", search: ["title", "notes"], filters: ["status", "assignee_id", "priority"], order: [{ due_at: { sort: "asc", nulls: "last" } }, { created_at: "desc" }], refs: { assignee_id: "member", project_id: "time_projects" },
+    model: "work_tasks", label: "title", search: ["title", "notes"], filters: ["status", "assignee_id", "employee_id", "priority"], order: [{ due_at: { sort: "asc", nulls: "last" } }, { created_at: "desc" }], refs: { assignee_id: "member", employee_id: "hr_employees", project_id: "time_projects" },
     schema: z.object({
-      title: text(), notes: maybe(5000), due_at: moment.nullish(), assignee_id: id.nullish(), status: z.enum(["todo", "doing", "done"]).optional(), priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
+      title: text(), notes: maybe(5000), due_at: moment.nullish(), assignee_id: id.nullish(), employee_id: id.nullish(), status: z.enum(TASK_STATUSES).optional(), priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
       project_id: id.nullish(), checklist: checklist.optional(), repeat: z.enum(REPEAT).nullish(),
     }),
     links: [["work_comments", "task_id", "delete"]],
     before: async (tx, data, old, me) => {
       const next = await taskChange(data, old);
-      const all: Row = { ...old, ...data };
-      // Finishing a task that repeats opens its next turn, once.
-      if (old && data.status === "done" && old.status !== "done" && all.repeat && !old.repeated) {
-        const { count } = await tx.work_tasks.updateMany({ where: { id: old.id, repeated: false }, data: { repeated: true } });
-        if (count) {
-          await tx.work_tasks.create({
-            data: { organization_id: me.org.id, title: all.title, notes: all.notes, assignee_id: all.assignee_id, priority: all.priority, project_id: all.project_id, repeat: all.repeat, due_at: nextTurn(all.due_at ?? new Date(), all.repeat), checklist: (all.checklist as Row[]).map((c) => ({ title: c.title, done: false })) },
-          });
-        }
-      }
+      if (data.employee_id !== undefined) Object.assign(next, await assignment(tx, me.org.id, { employee_id: data.employee_id }));
+      // A form that was only opened and saved sends "nobody" for somebody without a login.
+      else if (data.assignee_id !== undefined && (data.assignee_id ?? null) !== (old?.assignee_id ?? null)) Object.assign(next, await assignment(tx, me.org.id, { assignee_id: data.assignee_id }));
+      if (old && data.status === "done" && old.status !== "done") await openNextTurn(tx, { ...old, ...next } as work_tasks);
       return next;
     },
     after: async (events, row, old, me) => {
@@ -311,24 +316,41 @@ export const RESOURCES: Record<string, Resource> = {
       await tx.$queryRaw`SELECT id FROM hr_employees WHERE id = ${employee_id} FOR UPDATE`;
       const where = { organization_id: me.org.id, employee_id };
       if (await tx.time_shifts.count({ where: { ...where, id: { not: old?.id ?? "" }, starts_at: { lt: ends_at }, ends_at: { gt: starts_at } } })) throw invalid({ starts_at: "This person already has a shift at that time." });
-      const off = await tx.hr_leaves.count({ where: { ...where, status: "approved", from_date: { lte: ends_at }, to_date: { gte: new Date(`${isoDay(starts_at)}T00:00:00.000Z`) } } });
+      const off = await tx.hr_leaves.count({ where: { ...where, status: "approved", kind: { not: "remote" }, from_date: { lte: ends_at }, to_date: { gte: new Date(`${isoDay(starts_at)}T00:00:00.000Z`) } } });
       if (off) throw invalid({ starts_at: "This person is on approved leave at that time." });
       return data;
     },
   },
   employees: {
-    model: "hr_employees", label: "name", search: ["name", "email", "job_title", "department"], filters: ["status", "department"], read: "ADMIN", write: "ADMIN", order: [{ name: "asc" }], refs: { user_id: "member" },
+    model: "hr_employees", label: "name", search: ["name", "email", "job_title", "department"], filters: ["status", "department", "employee_role"], read: "MANAGER", write: "MANAGER", private: ["salary"], order: [{ name: "asc" }], refs: { user_id: "member" },
     schema: z.object({
       name: text(), email, phone: maybe(50), job_title: maybe(), department: maybe(), start_date: day.nullish(), salary: amount.nullish(),
-      status: z.enum(["active", "left"]).optional(), user_id: id.nullish(), leave_days: z.coerce.number().int().min(0).max(365).optional(), onboarding: checklist.optional(),
+      status: z.enum(EMPLOYEE_STATUSES).optional(), employee_role: z.enum(EMPLOYEE_ROLES).optional(), external_id: maybe(100), user_id: id.nullish(), leave_days: z.coerce.number().int().min(0).max(365).optional(), onboarding: checklist.optional(),
     }),
-    links: [["hr_attendance", "employee_id", "delete"], ["hr_payslips", "employee_id", "delete"], ["hr_papers", "employee_id", "delete"], ["hr_appraisals", "employee_id", "delete"], ["hr_leaves", "employee_id", "delete"], ["time_shifts", "employee_id", "delete"], ["hr_candidates", "employee_id", "clear"], ["products", "employee_id", "clear"], ["warehouses", "manager_id", "clear"]],
+    links: [["hr_attendance", "employee_id", "delete"], ["hr_payslips", "employee_id", "delete"], ["hr_papers", "employee_id", "delete"], ["hr_appraisals", "employee_id", "delete"], ["hr_leaves", "employee_id", "delete"], ["time_shifts", "employee_id", "delete"], ["hr_candidates", "employee_id", "clear"], ["work_tasks", "employee_id", "clear"], ["products", "employee_id", "clear"], ["warehouses", "manager_id", "clear"]],
     before: async (tx, data, old, me) => {
+      // Pay, logins and days off are not for whoever only runs a team.
+      if (!hasRole(me.role, "ADMIN") && ["salary", "user_id", "leave_days"].some((f) => data[f] !== undefined)) throw new ApiError(403, "Insufficient permissions.");
+      if (data.external_id && (await tx.hr_employees.count({ where: { organization_id: me.org.id, external_id: data.external_id, id: { not: old?.id ?? "" } } }))) throw invalid({ external_id: "This number already belongs to another employee." });
       if (data.user_id && (await tx.hr_employees.count({ where: { organization_id: me.org.id, user_id: data.user_id, id: { not: old?.id ?? "" } } }))) throw invalid({ user_id: "This account already belongs to another employee." });
       // New people start with the workspace's own list of first steps.
       if (!old && !data.onboarding) return { ...data, onboarding: (((await settingsOf(tx as never, me.org.id)).onboarding as string[] | null) ?? []).map((title) => ({ title, done: false })) };
       return data;
     },
+    beforeDelete: async (row, db, me) => {
+      if (!hasRole(me.role, "ADMIN")) throw new ApiError(403, "Insufficient permissions.");
+      await refuseToLeave(db, row as hr_employees, me);
+    },
+    // The login goes with the file, and what they did stays.
+    retire: async (tx, row) => {
+      await takeLogin(tx, row as hr_employees);
+      await unlink(tx, RESOURCES.employees.links ?? [], row.organization_id, row.id);
+      await tx.hr_employees.delete({ where: { id: row.id } });
+    },
+  },
+  referrals: {
+    model: "company_referrals", label: "company", search: ["company", "contact", "referred_by"], filters: ["type", "status"],
+    schema: z.object({ company: text(190), contact: maybe(190), type: z.enum(REFERRAL_TYPES).optional(), status: z.enum(REFERRAL_STATUSES).optional(), referred_by: maybe(190), reward: z.coerce.number().int().min(0).max(1e9).optional(), note: maybe(2000) }),
   },
   jobs: {
     model: "hr_jobs", label: "title", search: ["title", "department"], filters: ["status"], read: "ADMIN", write: "ADMIN",

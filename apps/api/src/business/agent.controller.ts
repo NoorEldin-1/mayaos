@@ -9,6 +9,7 @@ import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, cut, found, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
+import { OPEN_TASK } from "../shared/people";
 import { type ActionContext, ActionRegistry } from "./actions/registry";
 import { CallsController } from "./calls.controller";
 import { FinanceController } from "./finance.controller";
@@ -106,7 +107,7 @@ export class AgentController {
       const own = { organization_id: me.org.id };
       const [{ attention }, week, goals, tasks, appointments, settings] = await Promise.all([
         this.operations.overview(me), this.operations.week(me), this.operations.goals(me, monthOf(now)),
-        this.db.work_tasks.findMany({ where: { ...own, assignee_id: me.user.id, status: { not: "done" }, due_at: { lte: addDays(now, 1) } }, orderBy: { due_at: "asc" }, take: 10, select: { title: true, due_at: true } }),
+        this.db.work_tasks.findMany({ where: { ...own, assignee_id: me.user.id, status: { in: OPEN_TASK }, due_at: { lte: addDays(now, 1) } }, orderBy: { due_at: "asc" }, take: 10, select: { title: true, due_at: true } }),
         this.db.appointments.findMany({ where: { ...own, status: "booked", starts_at: { gte: now, lte: addDays(now, 1) } }, orderBy: { starts_at: "asc" }, take: 10, select: { name: true, topic: true, starts_at: true } }),
         settingsOf(this.db, me.org.id),
       ]);

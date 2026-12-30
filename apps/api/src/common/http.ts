@@ -33,7 +33,7 @@ export function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T
 }
 
 /** Without null characters and broken halves of emoji: the database refuses both. */
-const storable = (text: string): string => text.replace(/\0|\p{Surrogate}/gu, "");
+export const storable = (text: string): string => text.replace(/\0|\p{Surrogate}/gu, "");
 
 /** The first characters of a text, never half an emoji. */
 /** A key somebody typed: "constructor" is not one of ours, though every object has it. */

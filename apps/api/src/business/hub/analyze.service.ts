@@ -8,6 +8,7 @@ import { type AiCallMeta, aiError, AiSpine } from "../../ai/spine.service";
 import { Db } from "../../common/db";
 import { ApiError, cut } from "../../common/http";
 import { Cache } from "../../common/redis";
+import { ON_THE_TEAM } from "../../shared/people";
 import { ConversationFacts, CUSTOMER_RULES } from "../../messaging/facts.service";
 import { ChannelSender } from "../../messaging/sender.service";
 import { ChatContext } from "../chat/chat-context.service";
@@ -289,7 +290,7 @@ export class HubAnalyzer {
     if (!email && !phoneTail(contact)) return null;
     const same = (p: string | null) => p !== null && phoneMatches(p, contact);
     if (email ? (await this.admins(org)).some((u) => emailKey(u.email) === email) : (await this.ownerPhones(org)).some(same)) return "owner";
-    const staff = await this.db.hr_employees.findMany({ where: { organization_id: org, status: "active" }, select: { email: true, phone: true } });
+    const staff = await this.db.hr_employees.findMany({ where: { organization_id: org, status: { in: ON_THE_TEAM } }, select: { email: true, phone: true } });
     if (staff.some((e) => (email ? emailKey(e.email) === email : same(e.phone)))) return "employee";
     return (await contactOf(this.db, org, contact))?.lifecycle === "customer" ? "existing_customer" : null;
   }

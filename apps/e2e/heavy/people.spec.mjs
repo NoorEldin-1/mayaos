@@ -1,4 +1,4 @@
-import { button, day, dialog, expect, field, go, kpi, needs, panel, remove, row, search, submit, test, toast } from "./kit.mjs";
+import { button, day, dialog, expect, field, go, kpi, needs, panel, PHONE, remove, row, search, submit, test, toast } from "./kit.mjs";
 
 test("employees: add, refuse, link an account, edit, filter, delete", async ({ open }) => {
   const page = await open("people");
@@ -55,31 +55,44 @@ test("leaves: the person asks, the admin decides, the balance follows", async ({
     await submit(staff, values, options);
   };
   await ask({ "First day": day(2), "Last day": day(1) }, { error: "The last day is before the first day." });
-  await submit(staff, { "First day": day(), "Last day": day(9) }, { error: "Only 5 days of annual leave are left." });
-  await submit(staff, { "Last day": day(1), Reason: "Family trip" });
+  await submit(staff, { "First day": day(), "Last day": day(1), Reason: "Family trip" });
   await expect(kpi(staff, "Waiting for an answer")).toContainText("1");
   await ask({ "First day": day(1), "Last day": day(3) }, { error: "There is already a leave in these days." });
   await submit(staff, { Type: "Sick", "First day": day(20), "Last day": day(20) });
+  // More than the days left is said, and goes to whoever decides.
+  await ask({ "First day": day(40), "Last day": day(49), Reason: "Long trip" });
+  await toast(staff, "This is more than the annual leave that is left.");
 
   const page = await open("people");
   await go(page, "/operations-hub");
-  await expect(page.getByRole("link", { name: /Leave requests to decide/ })).toContainText("2");
+  await expect(page.getByRole("link", { name: /Leave requests to decide/ })).toContainText("3");
   await go(page, "/hr#leaves");
+  const asked = (text) => panel(page, "Requests").locator("li").filter({ hasText: text });
   const trip = row(page, "Family trip");
   await expect(trip).toContainText("2 days");
   await button(trip, "Approve").click();
   await expect(trip).toContainText("Approved");
-  await button(row(page, "Sick"), "Reject").click();
-  await expect(row(page, "Sick")).toContainText("Rejected");
+  await button(asked("Sick"), "Reject").click();
+  await submit(page, { Why: "Inventory week" });
+  await expect(asked("Sick")).toContainText("Rejected");
+  await expect(asked("Long trip")).toContainText("More than the days left");
+  await button(asked("Long trip"), "Reject").click();
+  await submit(page);
+  await expect(kpi(page, "To decide")).toContainText("0");
+  await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Approved" });
+  await expect(asked("Sick")).toHaveCount(0);
+  await expect(trip).toBeVisible();
+  await page.getByRole("combobox", { name: "Status" }).selectOption("");
   await expect(panel(page, "Annual leave left")).toContainText("3 / 5");
   await button(page, "Enter a leave").click();
   await submit(page, { Employee: "منى السيد", Type: "Unpaid", "First day": day(3), "Last day": day(3) });
-  await expect(row(page, "Unpaid")).toContainText("Approved");
+  await expect(asked("Unpaid")).toContainText("Approved");
 
   await staff.reload();
   await expect(kpi(staff, "Annual leave left")).toContainText("3");
   await expect(kpi(staff, "Used this year")).toContainText("2");
   await expect(row(staff, "Sick")).toContainText("Rejected");
+  await expect(row(staff, "Sick")).toContainText("Inventory week");
 });
 
 test("hiring: job, AI description, candidates, comparison, hire", async ({ open }) => {
@@ -221,4 +234,125 @@ test("shifts: plan, clash, leave, move, another week, delete", async ({ open }) 
   await go(staff, "/time#shifts");
   await expect(row(staff, "Laila Samir")).toBeVisible();
   await expect(button(staff, "Add a shift")).toHaveCount(0);
+});
+
+test("a login is given, used, and taken away", async ({ open }) => {
+  const page = await open("hands");
+  await go(page, "/hr");
+  await button(page, "Add an employee").first().click();
+  await submit(page, { Name: "Dina Login", Email: "dina-login@example.com", "Annual leave days": "21", "Give them a login": true, "What they may do": "Manager" });
+  const shown = dialog(page).filter({ hasText: "The login is ready" });
+  await expect(shown).toContainText("dina-login@example.com");
+  const password = await shown.locator("dd.font-mono").innerText();
+  expect(password.length).toBeGreaterThanOrEqual(14);
+  await page.keyboard.press("Escape");
+
+  const dina = await open(null);
+  await go(dina, "/login");
+  await dina.fill('input[name="email"]', "dina-login@example.com");
+  await dina.fill('input[name="password"]', password);
+  await dina.click('button[type="submit"]');
+  await dina.waitForURL("**/dashboard");
+  await go(dina, "/hr");
+  // A manager runs the team, and sees no salaries.
+  await expect(dina.getByRole("tab", { name: "Leaves" })).toBeVisible();
+  await expect(dina.getByRole("tab", { name: "Payslips" })).toHaveCount(0);
+  await expect(row(dina, "Dina Login")).toBeVisible();
+  await expect(dina.getByRole("columnheader", { name: "Salary" })).toHaveCount(0);
+  await button(dina, "Add an employee").first().click();
+  await expect(field(dialog(dina), "Monthly salary")).toHaveCount(0);
+  await expect(field(dialog(dina), "Give them a login")).toHaveCount(0);
+  await submit(dina, { Name: "Added by Dina" });
+  await expect(row(dina, "Added by Dina")).toBeVisible();
+
+  await page.reload();
+  await button(page, "Login of Dina Login").click();
+  await button(dialog(page), "Take the login away").click();
+  await button(dialog(page), "Take away").click();
+  await expect(button(page, "Give Dina Login a login")).toBeVisible();
+  for (const s of [401, 403, 409, 419, 422]) dina.allowed.add(s);
+  await dina.goto("/hr");
+  await expect(row(dina, "Dina Login")).toHaveCount(0);
+});
+
+test("several people at once, open work that stays, and advice about it", async ({ open }) => {
+  const page = await open("hands");
+  await go(page, "/hr");
+  page.allowed.add(422);
+  await button(page, "Add several").click();
+  await dialog(page).getByLabel("People", { exact: true }).fill("Name\tEmail\tRole\tID\nHoda List\thoda@example.com\tTeam lead\tH1\nTwin List\tHODA@example.com\tagent\tH2");
+  await button(dialog(page), "Add 2 people").click();
+  await expect(dialog(page)).toContainText("This email is twice in the list");
+  await dialog(page).getByLabel("People", { exact: true }).fill("Name\tEmail\tRole\tID\nHoda List\thoda@example.com\tTeam lead\tH1\nTwin List\ttwin@example.com\tagent\tH2");
+  await button(dialog(page), "Add 2 people").click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(row(page, "Hoda List")).toContainText("Team lead");
+
+  await go(page, "/time#tasks");
+  await button(page, "Give to several").click();
+  await dialog(page).getByRole("checkbox", { name: "Hoda List" }).check();
+  await dialog(page).getByRole("checkbox", { name: "Twin List" }).check();
+  await submit(page, { Task: "Check the fridge" });
+  await expect(row(page, "Check the fridge")).toHaveCount(2);
+  await expect(row(page, "Check the fridge").filter({ hasText: "Hoda List" })).toBeVisible();
+  await button(row(page, "Check the fridge").filter({ hasText: "Hoda List" }), "Email about Check the fridge").click();
+  await expect(field(dialog(page), "To")).toHaveValue("hoda@example.com");
+  await expect(field(dialog(page), "Message")).toHaveValue(/Hi Hoda List/);
+  await page.keyboard.press("Escape");
+  await button(page, "Add a task").click();
+  await submit(page, { Task: "Nobody has this" });
+
+  await go(page, "/hr");
+  await button(page, "Team Intelligence").click();
+  const window = dialog(page);
+  await button(window, "Run").click();
+  await expect(window).toContainText("The team is steady.");
+  await page.screenshot({ path: "screens/team_intelligence.png" });
+  await button(window, "Workload").click();
+  await button(window, "Run").click();
+  await expect(window).toContainText("Hoda List");
+  await button(window, "Share out tasks").click();
+  await button(window, "Run").click();
+  await button(window, "Give it").first().click();
+  await expect(window).toContainText("Given");
+  await button(window, "Sum up a talk").click();
+  await window.getByLabel("Discussion").fill("We agreed that the shop opens at nine.");
+  await button(window, "Run").click();
+  await expect(window).toContainText("The shop opens at nine.");
+  await button(window, "Close").click();
+  if (await button(window, "Discard").isVisible()) await button(window, "Discard").click();
+  await expect(window).toBeHidden();
+
+  await button(page, "Delete Hoda List").click();
+  await expect(dialog(page)).toContainText("open tasks belong to this person");
+  await submit(page, { "Who takes the open tasks": "Twin List" });
+  await expect(row(page, "Hoda List")).toHaveCount(0);
+  await page.screenshot({ path: "screens/team_employees.png", fullPage: true });
+});
+
+test("companies that people recommend", async ({ open }) => {
+  const staff = await open("hands-staff");
+  await go(staff, "/hr#companies");
+  await button(staff, "Add a company").first().click();
+  await submit(staff, { Company: "Delta Foods", "Recommended by": "Hoda", Reward: "500" });
+  await expect(kpi(staff, "Rewards earned")).toContainText("0");
+  await button(row(staff, "Delta Foods"), "Mark as won").click();
+  await expect(row(staff, "Delta Foods")).toContainText("Won");
+  await expect(kpi(staff, "Success rate")).toContainText("100%");
+  await expect(kpi(staff, "Rewards earned")).toContainText("500");
+  await expect(panel(staff, "Who recommends most")).toContainText("Hoda");
+  const page = await open("hands");
+  await go(page, "/hr#access");
+  await expect(page.getByText("hands-staff@example.com")).toBeVisible();
+});
+
+test("the team on a phone, in Arabic", async ({ open }) => {
+  const page = await open("people", { ...PHONE, lang: "ar" });
+  for (const tab of ["employees", "leaves", "companies", "access"]) {
+    await go(page, `/hr#${tab}`);
+    await expect(page.locator("main h1, main h2").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), tab).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: `screens/team_phone_${tab}.png`, fullPage: true });
+  }
 });

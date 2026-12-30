@@ -6,6 +6,10 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
+  ["Given the numbers of the team", (d) => ({ summary: "The team is steady.", insights: [`${d.headcount} people work here`], recommendations: ["Plan the shifts"] })],
+  ["Given the active tasks of each employee", () => ({ assessment: "The work is shared well.", overloaded: [], underloaded: [], recommendations: ["Keep it so"] })],
+  ["Suggest which tasks to give to whom", (d) => ({ suggestions: d.unassigned.map((t) => ({ task: t.title, from: "", to: d.workload.employees.at(-1)?.name ?? "", reason: "Has the least to do" })) })],
+  ["Summarize this discussion or review", () => ({ summary: "The shop opens at nine.", key_points: ["Nine o'clock"], action_items: ["Tell the team"], sentiment: "positive" })],
   ["Extract action items and decisions", () => ({ summary: "They agreed on a day.", tasks: [{ title: "Book the courier", priority: "high" }], decisions: ["Deliver on Sunday"] })],
   ["Extract the actionable tasks", () => ({ tasks: [{ title: "Book the courier", priority: "high" }] })],
   ["Write a SHORT summary of the meeting", () => "They deliver on Sunday."],

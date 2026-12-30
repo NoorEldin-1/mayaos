@@ -4,6 +4,7 @@ import { z } from "zod";
 import { MinRole } from "../auth/context";
 import { Db } from "../common/db";
 import { ApiError, found, parse } from "../common/http";
+import { ON_THE_TEAM } from "../shared/people";
 import { BillingService } from "./billing.service";
 import { Events } from "./events";
 import { Actor, addDays, DAY, isoDay, Me, moment, round2, settingsOf } from "./support";
@@ -72,7 +73,7 @@ export class ProjectsController {
         tx.time_shifts.findMany({ where: { ...own, starts_at: { gte: addDays(from, -7), lt: from } } }),
         tx.time_shifts.findMany({ where: { ...own, starts_at: { lt: addDays(end, 1) }, ends_at: { gt: from } } }),
         tx.hr_leaves.findMany({ where: { ...own, status: "approved", from_date: { lte: end }, to_date: { gte: addDays(from, -1) } } }),
-        tx.hr_employees.findMany({ where: { ...own, status: "active" }, select: { id: true } }),
+        tx.hr_employees.findMany({ where: { ...own, status: { in: ON_THE_TEAM } }, select: { id: true } }),
       ]);
       const moved = last.map((s) => ({ ...own, employee_id: s.employee_id, note: s.note, starts_at: addDays(s.starts_at, 7), ends_at: addDays(s.ends_at, 7) }));
       const free = moved.filter((s) =>

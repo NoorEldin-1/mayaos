@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Db } from "../common/db";
+import { OPEN_TASK } from "../shared/people";
 import { BillingService } from "./billing.service";
 import { CallsService } from "./calls.service";
 import { Events } from "./events";
@@ -26,7 +27,7 @@ export class RemindersService {
   }
 
   private async tasks(): Promise<void> {
-    const rows = await this.db.work_tasks.findMany({ where: { status: { not: "done" }, reminded_at: null, due_at: { lte: addDays(new Date(), 1) } }, take: 500 });
+    const rows = await this.db.work_tasks.findMany({ where: { status: { in: OPEN_TASK }, reminded_at: null, due_at: { lte: addDays(new Date(), 1) } }, take: 500 });
     for (const t of rows) {
       await this.db.work_tasks.update({ where: { id: t.id }, data: { reminded_at: new Date() } });
       const text = `${t.due_at! < new Date() ? "Overdue" : "Due within a day"}: ${t.title}`;

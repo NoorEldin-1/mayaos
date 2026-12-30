@@ -71,6 +71,14 @@ import { OnboardingService } from "./onboarding/onboarding.service";
 import { WorkspacePrompts } from "./onboarding/prompts.service";
 import { OperationsController } from "./operations.controller";
 import { OperationsService } from "./operations.service";
+import { EmployeeAccess } from "./people/access.service";
+import { HrActions } from "./people/hr.actions";
+import { TeamInsights } from "./people/insights.service";
+import { LeaveService } from "./people/leaves.service";
+import { ReferralsService } from "./people/referrals.service";
+import { TeamReporter } from "./people/reporter.service";
+import { RosterService } from "./people/roster.service";
+import { TeamTasks } from "./people/tasks.service";
 import { PeopleController } from "./people.controller";
 import { ProjectsController } from "./projects.controller";
 import { PublicController } from "./public.controller";
@@ -109,5 +117,6 @@ export const businessProviders = [
   SupportDesk, TicketTriage, SupportAssist, SupportSpine, CsatSurvey, SupportWork, SupportActions,
   CatalogGrounding, ChatOrders, ChatPhotos, ChatContext,
   OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions, MeetingsService, MeetingActions, GoogleMeet,
+  EmployeeAccess, RosterService, TeamTasks, LeaveService, TeamReporter, TeamInsights, ReferralsService, HrActions,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

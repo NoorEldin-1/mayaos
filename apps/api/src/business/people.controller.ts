@@ -4,6 +4,7 @@ import { z } from "zod";
 import { MinRole } from "../auth/context";
 import { Db } from "../common/db";
 import { ApiError, found, parse } from "../common/http";
+import { ON_THE_TEAM } from "../shared/people";
 import { Events } from "./events";
 import { payLine, PeopleService, thisMonth } from "./hr-more.service";
 import { RecordsService } from "./records.service";
@@ -89,6 +90,6 @@ export class PeopleController {
   }
 
   private async mine(me: Actor): Promise<hr_employees> {
-    return found(await this.db.hr_employees.findFirst({ where: { organization_id: me.org.id, user_id: me.user.id, status: "active" } }), "Your account is not linked to an employee yet. Ask an admin to link it.");
+    return found(await this.db.hr_employees.findFirst({ where: { organization_id: me.org.id, user_id: me.user.id, status: { in: ON_THE_TEAM } } }), "Your account is not linked to an employee yet. Ask an admin to link it.");
   }
 }

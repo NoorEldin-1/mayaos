@@ -7,6 +7,7 @@ import { Db } from "../common/db";
 import { AiService } from "../ai/ai.service";
 import { ApiError, cut, found, parse } from "../common/http";
 import { Cache } from "../common/redis";
+import { OPEN_TASK } from "../shared/people";
 import { Events } from "./events";
 import { MonitorService } from "./monitor.service";
 import { RecordsService } from "./records.service";
@@ -106,7 +107,7 @@ export class WebsiteController {
     const { items } = parse(z.object({ items: z.array(z.object({ key: z.string().regex(/^[a-z0-9_]{1,40}$/), title: z.string().min(1).max(255) })).min(1).max(40) }), body);
     const created = await this.db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`google-tasks:${me.org.id}`}))`;
-      const open = await tx.work_tasks.findMany({ where: { organization_id: me.org.id, status: { not: "done" }, source: { in: items.map((i) => `google:${i.key}`) } }, select: { source: true } });
+      const open = await tx.work_tasks.findMany({ where: { organization_id: me.org.id, status: { in: OPEN_TASK }, source: { in: items.map((i) => `google:${i.key}`) } }, select: { source: true } });
       const fresh = [...new Map(items.map((i) => [i.key, i])).values()].filter((i) => !open.some((t) => t.source === `google:${i.key}`));
       return (await tx.work_tasks.createMany({ data: fresh.map((i, n) => ({ organization_id: me.org.id, title: i.title, source: `google:${i.key}`, due_at: addDays(new Date(), 7 + n) })) })).count;
     });
