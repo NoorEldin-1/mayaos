@@ -282,7 +282,7 @@ export const inputClass = 'w-full min-w-0 rounded-lg border border-carbon-200 bg
 export interface Field {
     name: string;
     label: Words;
-    type?: 'text' | 'textarea' | 'number' | 'date' | 'moment' | 'select' | 'switch' | 'email' | 'password' | 'tel' | 'url' | 'ref' | 'member' | 'custom';
+    type?: 'text' | 'textarea' | 'number' | 'date' | 'time' | 'moment' | 'select' | 'switch' | 'email' | 'password' | 'tel' | 'url' | 'ref' | 'member' | 'custom';
     options?: readonly Option[];
     /** Section whose rows are offered. */
     from?: string;

@@ -48,6 +48,10 @@ import { OmniActions } from "./hub/omni.actions";
 import { OmniService } from "./hub/omni.service";
 import { HubReports } from "./hub/reports.service";
 import { HubSettingsService } from "./hub/settings.service";
+import { GoogleMeet } from "./meetings/google-meet.service";
+import { MeetingActions } from "./meetings/meeting.actions";
+import { MeetingsController } from "./meetings/meetings.controller";
+import { MeetingsService } from "./meetings/meetings.service";
 import { PeopleService } from "./hr-more.service";
 import { AgentGrounding } from "./knowledge/grounding";
 import { KnowledgeController } from "./knowledge/knowledge.controller";
@@ -88,7 +92,7 @@ import { WebsiteController } from "./website.controller";
 export const businessControllers = [
   RunController,
   RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
-  WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController, KnowledgeController, OnboardingController,
+  WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
 ];
 export const businessProviders = [
   ActionRegistry,
@@ -96,6 +100,6 @@ export const businessProviders = [
   InvoiceDelivery, InvoicePaper, OverdueService, FinanceService, FinanceAi, FinanceActions, CollectionsService, CollectionsActions,
   WarehouseAutopilot, PurchasingService, ShipmentsService, WarehouseAi, WarehouseActions,
   CatalogGrounding, ChatOrders, ChatPhotos, ChatContext,
-  OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions,
+  OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions, MeetingsService, MeetingActions, GoogleMeet,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

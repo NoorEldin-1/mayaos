@@ -23,6 +23,8 @@ import { hubOf, type HubSettings } from "./settings";
 export const TAGS = ["new_lead", "existing_customer", "employee", "owner"] as const;
 /** What a conversation as a whole may lead to: tasks and leads, never a message to the customer. */
 const CUSTOMER_FACING = [...REPLIES, PHOTO, ...ORDER_STEPS];
+/** These networks number their people themselves: such a number says nothing about a phone. */
+const OWN_NUMBERS = ["messenger", "instagram", "telegram", "x", "tiktok"];
 const CHUNK_ROUTING: Record<string, { task_enabled: boolean; auto_create_lead: boolean }> = {
   new_lead: { task_enabled: true, auto_create_lead: true }, existing_customer: { task_enabled: true, auto_create_lead: false }, employee: { task_enabled: true, auto_create_lead: false }, owner: { task_enabled: false, auto_create_lead: false },
 };
@@ -191,7 +193,7 @@ export class HubAnalyzer {
     const org = input.organizationId;
     const facts = conversation ? { ...(await this.facts.about(conversation, s, { take: 6, length: 600, documents: 3 })), ...(await this.context.facts(conversation)) } : { ...(await this.facts.business(org, s, input.content ?? "", 3)), channel: input.channel ?? undefined, messages: [{ from: "customer", text: input.content ?? "" }] };
     const system = [
-      `You answer customers of a business in a chat. ${CUSTOMER_RULES}`, await this.prompts.systemFor("operations", org), this.prompts.customerAgentRules(), await this.grounding.customer(org, conversation?.contact_id ?? input.contactId), TRIAGE, await this.context.rules(org),
+      `You answer customers of a business in a chat. ${CUSTOMER_RULES}`, await this.prompts.systemFor("operations", org), this.prompts.customerAgentRules(), await this.grounding.customer(org, OWN_NUMBERS.includes(conversation?.channel ?? "") ? null : (conversation?.contact_id ?? input.contactId)), TRIAGE, await this.context.rules(org),
     ].filter(Boolean).join("\n\n");
     return this.ai.json(meta, system, JSON.stringify(facts), triage, { temperature: 0.3, maxTokens: 1000 });
   }

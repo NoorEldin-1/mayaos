@@ -5,19 +5,28 @@ import type { Connection } from "../../integrations/provider";
 import { type Delivery, type Driver, failed, missing, refusal, withLinks } from "./driver";
 
 const MINUTE = 60_000;
-export const GOOGLE = { url: "https://oauth2.googleapis.com/token", id: "GOOGLE_CLIENT_ID", secret: "GOOGLE_CLIENT_SECRET" };
-export const MICROSOFT = { url: "https://login.microsoftonline.com/common/oauth2/v2.0/token", id: "MICROSOFT_CLIENT_ID", secret: "MICROSOFT_CLIENT_SECRET" };
+interface TokenSource {
+  url: string;
+  id: string;
+  secret: string;
+  /** Wants the keys of the app in the header. */
+  basic?: boolean;
+}
+export const GOOGLE: TokenSource = { url: "https://oauth2.googleapis.com/token", id: "GOOGLE_CLIENT_ID", secret: "GOOGLE_CLIENT_SECRET" };
+export const MICROSOFT: TokenSource = { url: "https://login.microsoftonline.com/common/oauth2/v2.0/token", id: "MICROSOFT_CLIENT_ID", secret: "MICROSOFT_CLIENT_SECRET" };
+export const ZOOM: TokenSource = { url: "https://zoom.us/oauth/token", id: "ZOOM_CLIENT_ID", secret: "ZOOM_CLIENT_SECRET", basic: true };
 
 /** These tokens live for an hour, so one that is about to end is renewed first. */
-export async function freshToken(store: IntegrationsService, card: Connection, from: typeof GOOGLE): Promise<string | null> {
+export async function freshToken(store: IntegrationsService, card: Connection, from: TokenSource): Promise<string | null> {
   const ends = card.token_expiration?.getTime();
   if (!card.refresh_token || (card.access_token && ends && ends > Date.now() + MINUTE)) return card.access_token;
-  const body = new URLSearchParams({ grant_type: "refresh_token", refresh_token: card.refresh_token, client_id: env(from.id), client_secret: env(from.secret) });
-  const res = await call(from.url, { method: "POST", body }, 30_000);
+  const body = new URLSearchParams({ grant_type: "refresh_token", refresh_token: card.refresh_token, ...(from.basic ? {} : { client_id: env(from.id), client_secret: env(from.secret) }) });
+  const headers = from.basic ? { Authorization: `Basic ${Buffer.from(`${env(from.id)}:${env(from.secret)}`).toString("base64")}` } : undefined;
+  const res = await call(from.url, { method: "POST", body, headers }, 30_000);
   if (!res.ok || !res.json.access_token) return null;
   const saved = await store.save(card.id, {
     access_token: res.json.access_token, token_expiration: new Date(Date.now() + Number(res.json.expires_in ?? 3600) * 1000),
-    // Microsoft gives a new one each time.
+    // Microsoft and Zoom give a new one each time.
     ...(res.json.refresh_token ? { refresh_token: res.json.refresh_token } : {}),
   });
   return saved.access_token;

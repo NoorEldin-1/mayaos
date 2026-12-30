@@ -985,11 +985,13 @@ model work_tasks {
   repeated Boolean @default(false)
   /// The message or the alarm this task came from.
   intake_id String?
+  meeting_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
   @@index([intake_id])
+  @@index([meeting_id])
 }
 
 model time_entries {
@@ -3236,4 +3238,39 @@ model chat_order_drafts {
   @@unique([conversation_id, live])
   @@index([organization_id, created_at])
   @@index([order_id])
+}
+
+/// A meeting that was recorded here, written down, planned, or brought by Zoom or Google.
+model meetings {
+  id String @id @default(uuid())
+  organization_id String
+  /// manual, zoom or google
+  provider String @default("manual")
+  /// The name the provider has for it. Ours begin with mic-, recorded-, upload-, notes- or scheduled-.
+  external_id String
+  title String?
+  host String?
+  /// scheduled, pending, fetching, analyzing, analyzed or failed
+  status String @default("pending")
+  started_at DateTime?
+  ended_at DateTime?
+  timezone String?
+  /// Where the provider keeps the recording, encrypted.
+  recording_url String?
+  /// Our own copy, until its words are written down.
+  audio_path String?
+  transcript String?
+  summary String?
+  /// Written once the tasks were taken out: tasks_created and decisions.
+  intake_result Json?
+  /// What the AI wrote about it, by kind, so that it is paid for once.
+  outputs Json @default("{}")
+  last_error String?
+  created_by String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, external_id])
+  @@index([organization_id, started_at])
+  @@index([status, updated_at])
 }

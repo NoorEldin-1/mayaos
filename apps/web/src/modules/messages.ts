@@ -3,6 +3,18 @@ import type { Language } from '@stores/useThemeStore';
 
 /** The API answers in English; these are the answers people meet in the business sections. */
 const AR: Record<string, string> = {
+    'There is nothing to read. Paste the notes or the transcript of the meeting.': 'لا يوجد ما يُقرأ. الصق ملاحظات الاجتماع أو نصه.',
+    'This meeting has no transcript to work with.': 'لا يوجد نص لهذا الاجتماع.',
+    'Choose one of the listed actions.': 'اختر إجراءً من القائمة.',
+    'This meeting is being read right now. Try again in a moment.': 'جارٍ قراءة هذا الاجتماع الآن. حاول مرة أخرى بعد قليل.',
+    'This meeting cannot be read again. Record it, or add notes.': 'لا يمكن قراءة هذا الاجتماع مرة أخرى. سجّله أو أضف ملاحظات.',
+    'The recording could not be written down. Try again in a moment.': 'تعذرت كتابة ما في التسجيل. حاول مرة أخرى بعد قليل.',
+    'Choose a recording.': 'اختر تسجيلًا.',
+    'This is not a recording we can read. Use MP3, M4A, WAV, OGG, WebM or MP4.': 'لا يمكن قراءة هذا الملف. استخدم MP3 أو M4A أو WAV أو OGG أو WebM أو MP4.',
+    'Write a little more, at least 12 characters.': 'اكتب أكثر قليلًا، 12 حرفًا على الأقل.',
+    'Choose a day.': 'اختر يومًا.',
+    'Choose a time zone.': 'اختر منطقة زمنية.',
+    'The meeting must end after it starts.': 'يجب أن ينتهي الاجتماع بعد بدايته.',
     'Contact name is required.': 'اكتب اسم الشخص.',
     'Message content is required.': 'اكتب الرسالة.',
     'Message body is required.': 'اكتب نص الرسالة.',
@@ -465,6 +477,8 @@ const AR: Record<string, string> = {
     'The AI service did not answer.': 'لم تستجب خدمة الذكاء الاصطناعي.',
 };
 const PATTERNS: [RegExp, string][] = [
+    [/^New task from a meeting: ([\s\S]+)$/, 'مهمة جديدة من اجتماع: $1'],
+    [/^New task: ([\s\S]+)$/, 'مهمة جديدة: $1'],
     [/^Approval needed: ([\s\S]+)$/, 'مطلوب موافقة: $1'],
     [/^Choose a number from (\S+) to (\S+)\.$/, 'اختر رقمًا من $1 إلى $2.'],
     [/^Choose a time in the last (\d+) days\.$/, 'اختر وقتًا خلال آخر $1 يومًا.'],

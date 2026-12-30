@@ -103,7 +103,8 @@ export class AiSpine {
     return { provider, model: provider === "openai" ? env("AI_EMBEDDING_MODEL") || "text-embedding-3-small" : env("AI_EMBEDDING_CF_MODEL") || "@cf/baai/bge-base-en-v1.5" };
   }
 
-  transcribe(meta: AiCallMeta, audio: Buffer, filename: string): Promise<string | null> {
+  /** `cost`, in dollars, for who knows how long the sound is. */
+  transcribe(meta: AiCallMeta, audio: Buffer, filename: string, cost?: number): Promise<string | null> {
     return this.quiet(meta, async () => {
       await this.quota.assertCanSpend(meta);
       const provider = await this.either();
@@ -124,7 +125,7 @@ export class AiSpine {
         text = ((await res.json()) as Json).result?.text;
       }
       // Paid by the minute, and the length is not known here: a careful flat price keeps the limits honest.
-      await this.record(meta, { provider, model, input: 0, output: 0 }, { cost: flat("AI_WHISPER_FLAT_COST", 0.05) });
+      await this.record(meta, { provider, model, input: 0, output: 0 }, { cost: Math.max(cost ?? 0, flat("AI_WHISPER_FLAT_COST", 0.05)) });
       return String(text ?? "").trim() || null;
     });
   }

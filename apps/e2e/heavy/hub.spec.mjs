@@ -113,8 +113,7 @@ test("a customer orders in the chat, and the order leads back to the conversatio
   await page.getByText("The hub is on").click();
   await page.getByText("Take orders in the chat").click();
   await button(page, "Save").click();
-  await toast(page, "Saved.");
-  expect((await hub(page)).settings).toMatchObject({ is_enabled: true, chat_orders_enabled: true });
+  await expect.poll(async () => (await hub(page)).settings).toMatchObject({ is_enabled: true, chat_orders_enabled: true });
   await api(page, "POST", "/api/app/catalog/run", { action: "product.create", input: { input: { kind: "physical", name: "Nile mug", sku: "MUG-1", price: 40, balance: 5 } } });
 
   let n = 0;

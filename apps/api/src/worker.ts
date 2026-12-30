@@ -7,6 +7,8 @@ import { AppModule } from "./app.module";
 import { AutomationsService } from "./business/automations.service";
 import { HubDecisions } from "./business/hub/decisions.service";
 import { OmniService } from "./business/hub/omni.service";
+import { GoogleMeet } from "./business/meetings/google-meet.service";
+import { MeetingsService } from "./business/meetings/meetings.service";
 import { KnowledgeService } from "./business/knowledge/knowledge.service";
 import { PromptLibrary } from "./business/onboarding/library.service";
 import { RemindersService } from "./business/reminders.service";
@@ -59,6 +61,9 @@ async function main(): Promise<void> {
     "gmail-watch": () => app.get(Mailboxes).watch(),
     "email-tick": () => app.get(Cache).withLock("email-tick", 600, () => app.get(EmailCampaigns).tick()),
     "status-check": () => app.get(StatusService).check(),
+    "meeting-read": (job) => app.get(MeetingsService).read(job.data.id),
+    "meeting-sweep": () => app.get(Cache).withLock("meeting-sweep", 1800, () => app.get(MeetingsService).sweep()),
+    "google-meet": (job) => app.get(GoogleMeet).sync(job.data?.organizationId),
     "knowledge-index": (job) => app.get(KnowledgeService).index(job.data.type, job.data.id),
     "prompt-part": (job) => app.get(PromptLibrary).runPart(job.data.jobId, job.data.part),
     "prompt-assemble": (job) => app.get(PromptLibrary).assemble(job.data.jobId),
@@ -94,6 +99,8 @@ async function main(): Promise<void> {
     "intakes-expire": "10,40 * * * *",
     "gmail-watch": "30 3 * * *",
     "inbox-prune": "45 3 * * *",
+    "meeting-sweep": "*/5 * * * *",
+    "google-meet": "5 * * * *",
   };
 
   // Off unless switched on: two servers sharing the same data must not both publish it.

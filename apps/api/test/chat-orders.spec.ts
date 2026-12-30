@@ -5,6 +5,7 @@ import { ChatOrders } from "../src/business/chat/chat-orders.service";
 import { Shelf } from "../src/business/chat/shelf";
 import { HubAnalyzer } from "../src/business/hub/analyze.service";
 import { OrdersService } from "../src/business/orders/orders.service";
+import { noCard } from "../src/messaging/messaging";
 import { type Browser, chair, done, field, type Row } from "./catalog-kit";
 import { books, environment } from "./finance-kit";
 import { fake, type Harness, startApp } from "./harness";
@@ -678,7 +679,7 @@ describe("ordering in a conversation", () => {
       await done(s.b, "order.create", { customer: { name: "Mona", phone: "+201055500011" }, lines: [{ refType: "product", refId: desk.id, qty: 1 }] });
       expect((await s.facts()).customer_orders).toContain("Walnut Desk");
       const other = await h.signedIn("other@example.com");
-      const c = await h.db.conversations.create({ data: { organization_id: other.org.id, channel: "whatsapp", contact_id: "201055500011" } as Prisma.conversationsUncheckedCreateInput });
+      const c = await h.db.conversations.create({ data: { organization_id: other.org.id, integration_id: noCard(other.org.id, "whatsapp"), channel: "whatsapp", contact_id: "201055500011" } });
       expect((await h.app.get(ChatContext).facts(c)).customer_orders).toBeUndefined();
     });
   });

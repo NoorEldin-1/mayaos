@@ -32,6 +32,22 @@ export const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
 export const monthOf = (date: Date): string => date.toISOString().slice(0, 7);
 /** The calendar day in the workspace's own time zone, kept as midnight UTC like every other day here. */
 export const zonedDay = (at: Date, timezone: string): Date => new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at)}T00:00:00.000Z`);
+/** The moment when the clocks there show this day ("2026-01-31") and time ("14:30"). */
+export function momentIn(day: string, time: string, timezone: string): Date {
+  const wanted = Date.parse(`${day}T${time}:00Z`);
+  const shownAt = (at: number): number => Date.parse(`${new Intl.DateTimeFormat("sv-SE", { timeZone: timezone, dateStyle: "short", timeStyle: "medium" }).format(at).replace(" ", "T")}Z`);
+  // Twice, because the clocks may change between the guess and the answer.
+  let at = wanted;
+  for (let i = 0; i < 2; i++) at += wanted - shownAt(at);
+  return new Date(at);
+}
+export const isTimezone = (name: string): boolean => {
+  try {
+    return Boolean(new Intl.DateTimeFormat("en", { timeZone: name }));
+  } catch {
+    return false;
+  }
+};
 export const today = (): Date => new Date(`${isoDay(new Date())}T00:00:00.000Z`);
 export const addDays = (date: Date, days: number): Date => new Date(date.getTime() + days * DAY);
 

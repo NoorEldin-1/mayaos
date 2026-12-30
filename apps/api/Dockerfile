@@ -8,7 +8,8 @@ COPY apps/api apps/api
 RUN pnpm --filter api build
 
 FROM node:22-slim
-RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+# ffmpeg cuts long recordings of meetings into parts the AI can take.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app /app
 WORKDIR /app/apps/api

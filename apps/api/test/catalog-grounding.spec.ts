@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { ActionRegistry } from "../src/business/actions/registry";
 import { CatalogGrounding, termsOf } from "../src/business/knowledge/catalog-grounding";
+import { noCard } from "../src/messaging/messaging";
 import { books, environment } from "./finance-kit";
 import { type Harness, startApp } from "./harness";
 
@@ -117,7 +118,7 @@ describe("what the AI knows about the catalog", () => {
       const text = await block("lemon cake?");
       expect(text).toContain("Enough for: 10 to 12 people");
       expect(text).toContain("Finish: Matte");
-      for (const secret of ["Ahmed", "supplier", "zzz-archived"]) expect(text).not.toContain(secret);
+      for (const secret of ["Ahmed", "reorder", "zzz-archived"]) expect(text).not.toContain(secret);
       expect(await block("ما هي لمسة الكيك؟")).toContain("اللمسة: مطفي");
     });
 
@@ -192,7 +193,7 @@ describe("what the AI knows about the catalog", () => {
       expect(text).toContain("• Walnut Desk");
       expect(text).toContain("NOT the full catalog");
       expect(text).not.toContain("Bulk Chair");
-      const c = await h.db.conversations.create({ data: { organization_id: org, channel: "whatsapp", contact_id: "20111" } as Prisma.conversationsUncheckedCreateInput });
+      const c = await h.db.conversations.create({ data: { organization_id: org, integration_id: noCard(org, "whatsapp"), channel: "whatsapp", contact_id: "20111" } });
       await h.db.messages.create({ data: { organization_id: org, conversation_id: c.id, direction: "in", type: "text", body: "how much is the walnut desk?" } });
       expect(await block("and how much is it?", c.id)).toContain("• Walnut Desk");
     });

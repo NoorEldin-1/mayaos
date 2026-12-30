@@ -6,6 +6,9 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
+  ["Extract action items and decisions", () => ({ summary: "They agreed on a day.", tasks: [{ title: "Book the courier", priority: "high" }], decisions: ["Deliver on Sunday"] })],
+  ["Extract the actionable tasks", () => ({ tasks: [{ title: "Book the courier", priority: "high" }] })],
+  ["Write a SHORT summary of the meeting", () => "They deliver on Sunday."],
   ["You analyse the money of this business", (d) => ({ insights: [`${d.late.length} invoices are late`], recommendations: ["Call the late ones"], revenue_forecast: "Steady", kpis: {} })],
   ["Draft an invoice from the brief", (_d, raw) => ({ invoice_text: "For the work below", line_items: [{ description: /Brief: (.*)/.exec(raw)?.[1], quantity: 2, unit_price: 150 }], smart_notes: "Thank you" })],
   ["Write a concise summary of the finances", (d) => `The customers still owe ${d.kpis.outstanding}.`],
