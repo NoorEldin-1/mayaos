@@ -58,7 +58,7 @@ export default function Tabs<K extends string>({ tabs, active, onChange, classNa
         };
     }, [measure, tabs.length, isRtl]);
 
-    useEffect(() => { activeRef.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }, [active]);
+    useEffect(() => { activeRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [active]);
 
     // dir: -1 toward the start, 1 toward the end (physical direction flips in RTL).
     const nudge = (dir: -1 | 1) => scrollRef.current?.scrollBy({ left: dir * (isRtl ? -220 : 220), behavior: 'smooth' });

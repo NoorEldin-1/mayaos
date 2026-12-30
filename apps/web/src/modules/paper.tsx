@@ -25,7 +25,7 @@ export function Paper({ title, business, row, facts }: { title: string; business
                         <tr className="tabular-nums"><td colSpan={3} className="e pt-4 text-end text-carbon-500">{tr('Subtotal', 'المجموع')}</td><td className="e whitespace-nowrap pt-4 text-end">{cash(row.subtotal)}</td></tr>
                         {row.discount > 0 && <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Discount', 'خصم')}</td><td className="e whitespace-nowrap text-end">{cash(-row.discount)}</td></tr>}
                         <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{row.tax_inclusive ? tr('Tax inside the prices', 'ضريبة داخل الأسعار') : tr('Tax', 'الضريبة')} {num(row.tax_rate, 2)}%</td><td className="e whitespace-nowrap text-end">{cash(row.tax)}</td></tr>
-                        <tr className="text-body font-bold tabular-nums"><td colSpan={3} className="e py-2 text-end">{tr('Total', 'الإجمالي')}</td><td className="e whitespace-nowrap py-2 text-end"><b>{cash(row.total)}</b></td></tr>
+                        <tr className="text-body font-bold tabular-nums"><td colSpan={3} className="e py-2 pe-2 text-end">{tr('Total', 'الإجمالي')}</td><td className="e whitespace-nowrap py-2 text-end"><b>{cash(row.total)}</b></td></tr>
                         {row.paid_amount > 0 && row.paid_amount < row.total && (
                             <>
                                 <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Paid', 'المدفوع')}</td><td className="e whitespace-nowrap text-end">{cash(row.paid_amount)}</td></tr>

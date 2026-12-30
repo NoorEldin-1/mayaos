@@ -79,7 +79,7 @@ export default function Admin() {
     // "#tenants/<id>" opens one workspace.
     const read = (): [string, string | undefined] => {
         const [key, id] = window.location.hash.slice(1).split('/');
-        return ROOMS.some(r => r.key === key) ? [key, id] : ['overview', undefined];
+        return ROOMS.some(r => r.key === key) ? [key, id] : [window.location.pathname.endsWith('/users') ? 'users' : 'overview', undefined];
     };
     const [[room, id], setRoom] = useState(read);
     useEffect(() => {

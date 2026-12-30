@@ -6,6 +6,7 @@ import axios from 'axios';
 import AppLayout from '@components/Layout/AppLayout';
 import { Plus } from 'lucide-react';
 import { useTranslation } from '@hooks/useTranslation';
+import { useWords } from '@/modules/kit';
 import { useToastStore } from '@stores/useToastStore';
 import type { AdCampaign, MetaAdsStatus } from '@/Types';
 
@@ -146,6 +147,7 @@ function formFromPayload(prev: AdsForm, d: Record<string, unknown> | null): AdsF
 
 export default function Ads() {
     const { t } = useTranslation();
+    const { tr } = useWords();
     const showToast = useToastStore((s) => s.show);
 
     const [loading, setLoading]     = useState(true);
@@ -339,7 +341,7 @@ export default function Ads() {
     if (loading) {
         return (
             <AppLayout>
-                <Head title="Paid Ads" />
+                <Head title={tr('Paid ads', 'الإعلانات المدفوعة')} />
                 <div className="flex flex-col gap-4"><div className="h-20 w-2/3 animate-pulse rounded-2xl bg-carbon-100" /><div className="h-40 animate-pulse rounded-2xl bg-carbon-100" /></div>
             </AppLayout>
         );
@@ -350,18 +352,18 @@ export default function Ads() {
 
     return (
         <AppLayout>
-            <Head title="Paid Ads" />
+            <Head title={tr('Paid ads', 'الإعلانات المدفوعة')} />
             <div className="flex flex-col gap-4">
                 <div className="mb-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="min-w-0">
                         <div className="mb-1.5 font-mono text-xs uppercase tracking-[1.5px] text-carbon-500">{t('page.eyebrow.ads')}</div>
-                        <h1 className="font-display text-2xl font-bold tracking-[-0.6px] text-carbon-900 sm:text-3xl">Paid Ads — Meta</h1>
+                        <h1 className="font-display text-2xl font-bold tracking-[-0.6px] text-carbon-900 sm:text-3xl">{tr('Paid ads on Meta', 'الإعلانات المدفوعة على ميتا')}</h1>
                         <p dir="auto" className="mt-1.5 max-w-2xl text-body-sm text-carbon-500">
-                            Create Facebook, Instagram &amp; Threads ad campaigns. Auction campaigns are created <b>paused</b> (they only spend after you launch). Reservation campaigns are <b>booked &amp; scheduled</b> on create and deliver on their start date.
+                            {tr('Create campaigns for Facebook, Instagram and Threads. Auction campaigns are created paused and spend only after you launch them. Reservation campaigns are booked at once and run from their start date.', 'أنشئ حملات على فيسبوك وإنستجرام وثريدز. حملات المزاد تُنشأ متوقفة ولا تصرف إلا بعد إطلاقها. وحملات الحجز تُحجز فورًا وتعمل من تاريخ بدايتها.')}
                         </p>
                     </div>
                     {status?.connected && !creating && hasUsableAccount && (
-                        <button className={btn} onClick={() => { setCreating(true); setError(null); }}><Plus size={14} /> New campaign</button>
+                        <button className={btn} onClick={() => { setCreating(true); setError(null); }}><Plus size={14} /> {tr('New campaign', 'حملة جديدة')}</button>
                     )}
                 </div>
 

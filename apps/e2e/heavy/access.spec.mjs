@@ -1,5 +1,5 @@
 // For whoever uses the keyboard or has the screen read to them.
-import { api, button, dialog, expect, go, row, test } from "./kit.mjs";
+import { PHONE, api, button, dialog, expect, go, row, test } from "./kit.mjs";
 
 const PAGES = ["dashboard", "command-center", "calendar", "inbox", "marketing", "strategy", "analytics", "media", "ads-manager", "tiktok-ads-manager", "linkedin-ads-manager", "twitter-ads-manager", "google-ads-manager", "sales", "products", "warehouse", "finance", "support", "call-center", "hr", "time", "legal-advisor", "website", "reputation-intelligence", "google-scoring", "operations-hub", "smart-automations", "ai-agent", "brand-voice", "knowledge-base", "usage", "integrations", "profile", "billing", "settings"];
 
@@ -84,4 +84,19 @@ test("what went wrong stays on the screen until it is closed, and what worked go
   const done = page.getByRole("status").filter({ hasText: "is now a deal." });
   await expect(done).toBeVisible();
   await expect(done).toHaveCount(0, { timeout: 8_000 });
+});
+
+test("on a phone the open tab is in full view, also when a link leads to it", async ({ open }) => {
+  const page = await open("boss", PHONE);
+  for (const [address, name] of [["/operations-hub#week", "Week"], ["/admin#keys", "License keys"], ["/admin/users", "Users"]]) {
+    await go(page, address);
+    const tab = page.getByRole("tab", { name, exact: true });
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    // The arrows lie over the first and last 28 points of the strip.
+    await expect.poll(() => tab.evaluate((el) => {
+      const [me, strip] = [el.getBoundingClientRect(), el.parentElement.getBoundingClientRect()];
+      const at = document.elementFromPoint(me.left + me.width / 2, me.top + me.height / 2);
+      return me.left >= strip.left - 1 && me.right <= strip.right + 1 && el.contains(at);
+    }), address).toBe(true);
+  }
 });
