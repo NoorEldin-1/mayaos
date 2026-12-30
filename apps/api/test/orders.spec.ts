@@ -506,8 +506,8 @@ describe("Orders", () => {
     const [goods, work] = [await chair(b), await service(b)];
     const sara = await h.db.crm_contacts.create({ data: { organization_id: org.id, name: "Sara", phone: "+201001112233" } });
     const item = (id: string, name: string, quantity: number, price: number) => ({ product_id: id, name, quantity, price });
-    const bill = await h.db.finance_invoices.create({ data: { organization_id: org.id, number: 9, customer_name: "Sara", contact_id: sara.id, items: [], subtotal: 500, total: 500, paid_amount: 200, status: "sent", issued_on: new Date() } });
-    await h.db.finance_payments.create({ data: { organization_id: org.id, invoice_id: bill.id, amount: 200, paid_on: new Date() } });
+    const bill = await h.db.finance_invoices.create({ data: { organization_id: org.id, number: 9, customer_name: "Sara", contact_id: sara.id, items: [], subtotal: 500, total: 500, paid_amount: 200, currency: "EGP", status: "sent", issued_on: new Date(), due_on: new Date() } });
+    await h.db.finance_payments.create({ data: { organization_id: org.id, invoice_id: bill.id, amount: 200, currency: "EGP", paid_on: new Date() } });
     const rows: [string, object[], object][] = [
       ["draft", [item(goods.id, "Oak Chair", 2, 250)], { contact_id: sara.id }], ["confirmed", [item(goods.id, "Old name", 1, 200), item(work.id, "Assembly", 1, 100)], { invoice_id: bill.id, total: 500 }],
       ["fulfilled", [item(work.id, "Assembly", 1, 100)], {}], ["cancelled", [item("gone", "Forgotten", 3, 10)], {}], ["draft", [item(work.id, "Assembly", 1, 100)], {}], ["confirmed", [item(work.id, "Assembly", 1, 100)], {}], ["fulfilled", [], {}],
