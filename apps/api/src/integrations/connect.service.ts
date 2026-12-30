@@ -5,6 +5,9 @@ import { decryptString, encryptString } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError } from "../common/http";
 import { Cache } from "../common/redis";
+import { PublishQueue } from "../posts/publish.queue";
+import { CONNECTED, SERVED } from "../shared/connectors";
+import { askTelegram } from "./channel-calls";
 import { ADS, IntegrationsService, publicIntegration } from "./integrations.service";
 import { META_CARDS, MetaGrantCheck } from "./meta/grant-check";
 import { FacebookPage, mergePages, pagePicture } from "./meta/facebook.provider";
@@ -25,7 +28,7 @@ export type Outcome = { success?: string; error?: string; warning?: string };
 export class ConnectService {
   private readonly log = new Logger("connect");
 
-  constructor(private readonly db: Db, private readonly cache: Cache, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly grants: MetaGrantCheck) {}
+  constructor(private readonly db: Db, private readonly cache: Cache, private readonly registry: Registry, private readonly store: IntegrationsService, private readonly grants: MetaGrantCheck, private readonly queue: PublishQueue) {}
 
   async complete(organizationId: string, userId: string, identifier: string, params: Record<string, string>): Promise<Outcome> {
     const provider = this.registry.get(identifier);
@@ -36,6 +39,7 @@ export class ConnectService {
       await this.syncFacebookSiblings(organizationId, identifier, data);
       outcome = await this.facebookPages(organizationId, identifier, data);
     } else outcome = await this.upsert(organizationId, identifier, accounts ?? [data]);
+    if (provider.service) await this.settleIn(organizationId, identifier, data.provider_identifier);
     if (!META_CARDS.includes(identifier)) return outcome;
     // Only advice: it must never make a good connection look failed.
     const broken = await this.grants.run(organizationId).catch(() => []);
@@ -45,6 +49,22 @@ export class ConnectService {
       `This Meta login removed access for: ${names}. Their cards are marked "Needs reconnect". ` +
       'Connect any Meta card again and tick those Pages and Instagram accounts too, or choose "All current and future" Pages and Instagram accounts.';
     return { ...outcome, warning };
+  }
+
+  /** What an app is connected for starts now, not at the next round. */
+  private async settleIn(organizationId: string, identifier: string, account: string): Promise<void> {
+    // A workspace has one account in each of these. Several mailboxes are fine.
+    if (identifier === "zoom" || identifier === "zoho" || CONNECTED.includes(identifier)) {
+      const others = await this.db.integrations.findMany({ where: { organization_id: organizationId, identifier, provider_identifier: { not: account } } });
+      for (const other of others) await this.remove(other);
+    }
+    const start = (name: string, data: object) => this.queue.queue.add(name, data, { attempts: 3, backoff: { type: "exponential", delay: 10_000 } });
+    if (identifier === "google" || identifier === "outlook") {
+      const mailbox = await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier: identifier === "google" ? "gmail" : "outlook", provider_identifier: account, disabled: false } });
+      if (mailbox) await start("mail-read", { cardId: mailbox.id });
+    }
+    if (identifier === "google") await start("google-meet", { organizationId });
+    if (identifier === "zoho") await start("zoho-pull", { organizationId });
   }
 
   async pending(organizationId: string, userId: string) {
@@ -86,12 +106,18 @@ export class ConnectService {
     const key = provider?.insightsAccountKey(row);
     // The card goes away even when the network does not answer.
     if (provider) await (async () => provider.disconnect(this.store.open(row)))().catch((e: Error) => this.log.warn(`${row.identifier} disconnect failed: ${e.message}`));
+    if (row.identifier === "telegram" && row.access_token) await askTelegram(this.store.open(row).access_token!, "deleteWebhook").catch((e: Error) => this.log.warn(`telegram ${row.id}: ${e.message}`));
     await this.db.integrations.update({
       where: { id: row.id },
       // The settings hold Page tokens too, so they go with the rest.
       data: { deleted_at: new Date(), access_token: null, refresh_token: null, token_expiration: null, refresh_token_expiration: null, additional_settings: {} },
     });
-    if (!key) return;
+    if (row.identifier === "google") {
+      // The mailbox came with this sign-in, so it goes with it.
+      const mailbox = await this.db.integrations.findFirst({ where: { organization_id: row.organization_id, identifier: "gmail", provider_identifier: row.provider_identifier, additional_settings: { path: ["from"], equals: "google" } } });
+      if (mailbox) await this.remove(mailbox);
+    }
+    if (!key || SERVED.includes(row.identifier)) return;
     const others = await this.db.integrations.findMany({ where: { id: { not: row.id } } });
     const reported = others.some((o) => this.registry.has(o.identifier) && this.registry.get(o.identifier).insightsAccountKey(o) === key);
     if (!reported) await this.db.page_metrics.deleteMany({ where: { account_key: key } });
@@ -112,7 +138,8 @@ export class ConnectService {
     const card = existing
       ? await this.store.save(existing.id, { ...account, disabled: false, deleted_at: null })
       : await this.store.create(organizationId, identifier, account);
-    await this.registry.get(identifier).afterConnect(account, card);
+    // A bot, a number or an email service is no provider of ours.
+    if (this.registry.has(identifier)) await this.registry.get(identifier).afterConnect(account, card);
     return { ...card, reconnected: !!existing };
   }
 
@@ -218,5 +245,5 @@ const displayName = (a: AccountData): string => (a.username && !/^\d+$/.test(a.u
 /** Kinds of Meta access a card lost ("page", "instagram", "token"), or null when it is fine. */
 export function cardPayload(row: integrations) {
   const lost = (row.additional_settings as { meta_access_lost?: { missing?: string[] } } | null)?.meta_access_lost?.missing;
-  return { ...publicIntegration(row), needs_reconnect: lost?.length ? lost : null };
+  return { ...publicIntegration(row), needs_reconnect: lost?.length ? lost : row.status === "expired" ? ["token"] : null };
 }

@@ -103,6 +103,9 @@ export abstract class Provider {
     return null;
   }
 
+  /** Not a network to post on: it is connected under "Apps". */
+  readonly service: boolean = false;
+
   /** Whether account insights work with the permissions this connection asks for. */
   readonly supportsPageInsights: boolean = false;
   /** Shown as is when they do not. */

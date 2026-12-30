@@ -221,6 +221,11 @@ model integrations {
   refresh_token_expiration DateTime?
   additional_settings      Json?
   posting_times            Json?
+  /// "connected", or "expired" when only signing in again helps. A passing problem leaves it alone and only fills the two below.
+  status                   String    @default("connected")
+  error_code               String?
+  last_error               String?
+  checked_at               DateTime?
   disabled                 Boolean   @default(false)
   inBetweenSteps           Boolean   @default(false)
   created_at               DateTime? @default(now())
@@ -989,6 +994,8 @@ model crm_contacts {
   avg_days_to_pay Decimal? @db.Decimal(8, 2)
   collections_risk_score Int?
   zoho_id String?
+  /// Zoho keeps leads and customers in two lists: "Leads" or "Contacts".
+  zoho_module String?
   zoho_synced_at DateTime?
   lead_number Int?
   /// Null for somebody who was never a lead, such as a walk-in.
@@ -4567,4 +4574,15 @@ model rim_learning_metrics {
   updated_at DateTime @updatedAt
 
   @@index([organization_id, skill_name, created_at])
+}
+
+/// What Meta asked us to delete, because somebody removed the app from their account.
+model meta_deletion_requests {
+  id String @id @default(uuid())
+  meta_user_id String
+  confirmation_code String @unique
+  status String
+  detail Json?
+  completed_at DateTime?
+  created_at DateTime @default(now())
 }

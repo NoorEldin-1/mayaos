@@ -26,6 +26,8 @@ import { CalendarReview } from "./business/time/review.service";
 import { CalendarSync } from "./business/time/sync.service";
 import { PageInsightsService } from "./insights/page-insights.service";
 import { UpkeepService } from "./insights/upkeep.service";
+import { ConnectionHealth } from "./integrations/health.service";
+import { ZohoSync } from "./business/crm/zoho.service";
 import { MetaGrantCheck } from "./integrations/meta/grant-check";
 import { SiteBuilder } from "./business/website/builder.service";
 import { ContentJobs } from "./marketing/content/jobs.service";
@@ -55,6 +57,10 @@ async function main(): Promise<void> {
     "prune-sessions": () => app.get(Db).sessions.deleteMany({ where: { expires_at: { lt: new Date() } } }),
     "refresh-insights": (job) => app.get(PageInsightsService).backgroundRefresh(job.data.integrationId, job.data.days),
     "refresh-tokens": () => app.get(UpkeepService).refreshTokens(),
+    "refresh-apps": () => app.get(Cache).withLock("refresh-apps", 1800, () => app.get(ConnectionHealth).renew()),
+    "check-connections": () => app.get(Cache).withLock("check-connections", 3600, () => app.get(ConnectionHealth).sweep()),
+    "zoho-pull": (job) => app.get(ZohoSync).pullAll(job.data?.organizationId),
+    "zoho-push": () => app.get(ZohoSync).pushAll(),
     "post-metrics": () => app.get(UpkeepService).postMetrics(),
     "page-metrics": () => app.get(UpkeepService).pageMetrics(),
     "meta-webhook": (job) => app.get(InboundService).process(job.data),
@@ -131,6 +137,10 @@ async function main(): Promise<void> {
   };
   const timetable: Record<string, string> = {
     "refresh-tokens": "0 0 * * *",
+    "refresh-apps": "10 * * * *",
+    "check-connections": "20 */6 * * *",
+    "zoho-pull": "25 * * * *",
+    "zoho-push": "*/2 * * * *",
     "post-metrics": "15 0 * * *",
     "legal-retry": "0 3 * * *",
     "prune-sessions": "0 3 * * *",

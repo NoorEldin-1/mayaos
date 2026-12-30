@@ -230,6 +230,10 @@ test("apps are connected with a key that is never shown again", async ({ open })
   const page = await open("flows");
   const app = (name) => page.locator("main li").filter({ has: page.getByRole("heading", { name, exact: true }) });
   await go(page, "/integrations#apps");
+  // Every kind of app has its place, and what only the platform can switch on says so.
+  for (const name of ["Email and meetings", "Messages to customers", "Customers and sales", "Team chat"]) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(app("Zoho CRM")).toContainText("Setup needed");
+  await expect(app("Zoho CRM").getByRole("button")).toHaveCount(0);
   await button(page, "Connect Slack").click();
   page.allowed.add(422);
   await submit(page, { "Webhook address": "http://hooks.slack.com/services/T/B/secret1" }, { error: "The address has to start with https://." });
@@ -242,6 +246,8 @@ test("apps are connected with a key that is never shown again", async ({ open })
   await go(page, "/integrations#apps");
   await expect(app("Slack")).toContainText("Connected");
   expect(JSON.stringify(await api(page, "GET", "/api/connectors"))).not.toMatch(/secret[12]/);
+  await button(page, "Test Slack").click();
+  await expect(page.getByRole("status").filter({ hasText: "Slack has no way to check this" })).toBeVisible();
   await button(page, "Switch off Slack").click();
   await expect(app("Slack")).toContainText("Off");
   await button(page, "Switch on Slack").click();
@@ -249,6 +255,11 @@ test("apps are connected with a key that is never shown again", async ({ open })
   await button(page, "Disconnect Stripe").click();
   await button(dialog(page), "Disconnect").click();
   await expect(button(page, "Connect Stripe")).toBeVisible();
+  // The key goes in as a secret, and what is not one can be read while it is typed.
+  await button(page, "Connect Twilio SMS").click();
+  await expect(dialog(page).getByLabel("Account SID")).toHaveAttribute("type", "text");
+  await expect(dialog(page).getByLabel("Auth token")).toHaveAttribute("type", "password");
+  await page.keyboard.press("Escape");
   // They are not channels to publish on.
   await page.getByRole("button", { name: /^Connected/ }).or(page.getByRole("tab", { name: /^Connected/ })).first().click();
   await expect(page.locator("main")).not.toContainText("Slack");
@@ -306,4 +317,8 @@ test("on a phone in Arabic it is built from a list", async ({ open }) => {
   await go(page, "/integrations#apps");
   await expect(page.getByRole("heading", { name: "Slack", exact: true })).toBeVisible();
   await fits("apps");
+  await page.getByRole("tab").nth(1).click();
+  await fits("networks");
+  await page.getByRole("tab").first().click();
+  await fits("connected");
 });

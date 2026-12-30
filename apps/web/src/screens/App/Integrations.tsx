@@ -6,10 +6,13 @@ import axios from 'axios';
 import AppLayout from '@components/Layout/AppLayout';
 import Tabs from '@components/UI/Tabs';
 import PageHeader from '@components/UI/PageHeader';
-import { Plug, Plus } from 'lucide-react';
+import { Boxes, CheckCircle2, LayoutGrid, Plug, Plus } from 'lucide-react';
+import KpiCard from '@components/UI/KpiCard';
 import { useTranslation } from '@hooks/useTranslation';
 import ConnectedApps from '@/modules/connectors';
-import { useWords } from '@/modules/kit';
+import { HealthLine, whyOf } from '@/modules/connection-health';
+import { localize } from '@/modules/messages';
+import { post, type Row, useApi, useIsAdmin, useRun, useWords } from '@/modules/kit';
 import { PageProps } from '@/Types';
 
 interface Integration {
@@ -22,11 +25,15 @@ interface Integration {
     created_at?: string | null;
     /** Set when the shared Meta grant no longer covers this card: 'page' | 'instagram' | 'token'. */
     needs_reconnect?: string[] | null;
+    status?: string;
+    error_code?: string | null;
 }
 
 interface Provider {
     identifier: string;
     name: string;
+    /** False until the administrator of the platform has set this network up. */
+    ready?: boolean;
 }
 
 const PROVIDER_COLORS: Record<string, string> = {
@@ -62,7 +69,9 @@ const DISABLED_PROVIDERS = ['pinterest', 'reddit'];
 // The Add tab groups providers by what the connection is actually used for, so a
 // card is never ambiguous: posting channels, ad accounts, and the inbox channels.
 const ADS_IDENTIFIERS       = ['meta_ads', 'tiktok_ads', 'linkedin_ads', 'google_ads', 'twitter_ads'];
-const MESSAGING_IDENTIFIERS = ['messenger', 'instagram_dm', 'whatsapp'];
+const MESSAGING_IDENTIFIERS = ['messenger', 'instagram_dm', 'whatsapp', 'telegram', 'twilio_sms', 'twilio_voice', 'gmail', 'outlook', 'sendgrid', 'x_dm'];
+/** Connected with a key, which is typed on the tab of the apps. */
+const BY_KEY = ['telegram', 'twilio_sms', 'sendgrid'];
 const INSIGHTS_IDENTIFIERS  = [
     'facebook_page_insights', 'instagram_page_insights', 'threads_page_insights',
     'youtube_page_insights', 'linkedin_page_insights', 'tiktok_page_insights',
@@ -96,7 +105,11 @@ interface FBSdk {
 
 export default function Integrations() {
     const { t } = useTranslation();
-    const { tr } = useWords();
+    const { tr, say, lang } = useWords();
+    const admin = useIsAdmin();
+    const { busy, run, notice: toast } = useRun();
+    const overview = useApi('/api/integrations/overview');
+    const health = useApi<Record<string, Row>>(admin ? '/api/integrations/health' : null);
     const { flash } = usePage<PageProps>().props;
     const [integrations, setIntegrations] = useState<Integration[]>([]);
     const [providers, setProviders]       = useState<Provider[]>([]);
@@ -113,6 +126,7 @@ export default function Integrations() {
     // Accounts from the last Instagram (Unified) login that have no card yet:
     // Meta keeps every account ever shared, so the user picks which to add.
     const loadPending = () => {
+        if (!admin) return;
         axios.get('/api/integrations/pending')
             .then(r => setPending(r.data && r.data.accounts?.length ? r.data : null))
             .catch(() => setPending(null));
@@ -129,6 +143,16 @@ export default function Integrations() {
             setProviders(provRes.data);
         }).finally(() => setLoading(false));
     };
+    const recount = () => { overview.reload(); health.reload(); };
+    const refresh = () => { loadIntegrations(); recount(); };
+
+    const test = async (int: Integration) => {
+        const answer = await run(`test-${int.id}`, () => post(`/api/integrations/${int.id}/test`));
+        refresh();
+        if (!answer) return;
+        if (answer.status !== 'ok') toast(say(whyOf(answer.reason_code)), false);
+        else toast(answer.reason_code === 'unchecked' ? tr('This network has no way to check a connection. Nothing is known to be wrong.', 'لا تتيح هذه الشبكة فحص الربط، ولا توجد مشكلة معروفة.') : tr('This connection works.', 'هذا الربط يعمل.'), true);
+    };
 
     useEffect(loadIntegrations, []);
     useEffect(() => { if (window.location.hash === '#apps') setTab('apps'); }, []);
@@ -137,12 +161,14 @@ export default function Integrations() {
         const endpoint = disabled ? 'enable' : 'disable';
         const res = await axios.patch(`/api/integrations/${id}/${endpoint}`);
         setIntegrations(prev => prev.map(i => i.id === id ? res.data : i));
+        recount();
     };
 
     const remove = async (id: string) => {
         if (! confirm(t('integrations.removeConfirm'))) return;
         await axios.delete(`/api/integrations/${id}`);
         setIntegrations(prev => prev.filter(i => i.id !== id));
+        recount();
     };
 
     const connect = (identifier: string) => {
@@ -157,6 +183,15 @@ export default function Integrations() {
         // Bluesky has no sign-in page to send people to.
         if (identifier === 'bluesky') {
             setBlueskyOpen(true);
+            return;
+        }
+        if (BY_KEY.includes(identifier)) {
+            setTab('apps');
+            return;
+        }
+        // Numbers for calls are set up beside the calls.
+        if (identifier === 'twilio_voice') {
+            window.location.href = '/call-center';
             return;
         }
         // These all sign in to the same Meta app, so they share one grant per
@@ -225,7 +260,7 @@ export default function Integrations() {
                     waba_id: session.waba_id ?? null,
                     phone_number_id: session.phone_number_id ?? null,
                 })
-                    .then(() => { loadIntegrations(); setTab('connected'); })
+                    .then(() => { refresh(); setTab('connected'); })
                     .catch(e => setPageError(
                         axios.isAxiosError<{ message?: string }>(e)
                             ? e.response?.data?.message ?? t('integrations.whatsapp.failed')
@@ -255,7 +290,7 @@ export default function Integrations() {
                     eyebrow={t('page.eyebrow.workspace')}
                     title={t('integrations.title')}
                     subtitle={t('integrations.sub')}
-                    actions={tab === 'connected' && (
+                    actions={admin && tab === 'connected' && (
                         <button onClick={() => setTab('add')} className="inline-flex h-10 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold bg-carbon-900 text-carbon-0 hover:bg-carbon-800">
                             <Plus size={16} /> {t('integrations.tab.add')}
                         </button>
@@ -264,17 +299,17 @@ export default function Integrations() {
 
                 {flash?.error && (
                     <div dir="auto" className="mb-[16px] rounded-xl border border-error-border bg-error-bg px-4 py-3 text-[13px] text-error break-words [overflow-wrap:anywhere]">
-                        {flash.error}
+                        {localize(flash.error, lang)}
                     </div>
                 )}
                 {flash?.warning && (
                     <div dir="auto" className="mb-[16px] rounded-xl border border-warning-border bg-warning-bg px-4 py-3 text-[13px] text-warning break-words [overflow-wrap:anywhere]">
-                        {flash.warning}
+                        {localize(flash.warning, lang)}
                     </div>
                 )}
                 {flash?.success && (
                     <div dir="auto" className="mb-[16px] rounded-xl border border-success-border bg-success-bg px-4 py-3 text-[13px] text-success break-words [overflow-wrap:anywhere]">
-                        {flash.success}
+                        {localize(flash.success, lang)}
                     </div>
                 )}
                 {notice && (
@@ -288,6 +323,13 @@ export default function Integrations() {
                     </div>
                 )}
 
+                <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <KpiCard label={tr('Connected', 'مربوط')} value={overview.data?.connected} icon={CheckCircle2} />
+                    <KpiCard label={tr('Ready to connect', 'متاح للربط')} value={overview.data?.available} icon={Plug} />
+                    <KpiCard label={tr('All apps', 'كل التطبيقات')} value={overview.data?.catalogue} icon={LayoutGrid} />
+                    <KpiCard label={tr('Kinds', 'الأنواع')} value={overview.data?.categories} icon={Boxes} />
+                </div>
+
                 {/* Tabs */}
                 <Tabs
                     tabs={[
@@ -299,16 +341,16 @@ export default function Integrations() {
                     onChange={setTab}
                 />
 
-                {tab === 'apps' ? <ConnectedApps /> : loading ? (
+                {tab === 'apps' ? <ConnectedApps onChange={overview.reload} /> : loading ? (
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className="h-[150px] animate-pulse rounded-2xl bg-carbon-100" />)}</div>
                 ) : tab === 'connected' ? (
                     integrations.length === 0 ? (
                         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-carbon-200 bg-card py-16 text-center">
                             <span className="grid size-12 place-items-center rounded-2xl bg-carbon-100 text-carbon-400"><Plug size={20} /></span>
                             <p className="text-sm text-carbon-500">{t('integrations.empty')}</p>
-                            <button onClick={() => setTab('add')} className="h-10 px-5 rounded-lg text-sm font-semibold bg-carbon-900 text-carbon-0 hover:bg-carbon-800">
+                            {admin && <button onClick={() => setTab('add')} className="h-10 px-5 rounded-lg text-sm font-semibold bg-carbon-900 text-carbon-0 hover:bg-carbon-800">
                                 {t('integrations.empty.cta')}
-                            </button>
+                            </button>}
                         </div>
                     ) : (
                         // Grouped by connection type, mirroring the Add Channel
@@ -359,19 +401,20 @@ export default function Integrations() {
                                             <p className="text-[12px] font-semibold text-warning">{t('integrations.needsReconnect.title')}</p>
                                             <p className="text-[12px] text-carbon-700">
                                                 {int.needs_reconnect.includes('token')
-                                                    ? t('integrations.needsReconnect.token')
+                                                    ? (int.status === 'expired' ? say(whyOf(int.error_code)) : t('integrations.needsReconnect.token'))
                                                     : int.needs_reconnect.includes('instagram')
                                                         ? t('integrations.needsReconnect.instagram')
                                                         : t('integrations.needsReconnect.page')}
                                             </p>
-                                            <button
+                                            {admin && <button
                                                 onClick={() => connect(int.identifier)}
                                                 className="h-8 rounded-lg text-[12px] font-semibold bg-warning text-white transition hover:opacity-90"
                                             >
                                                 {t('integrations.needsReconnect.action')}
-                                            </button>
+                                            </button>}
                                         </div>
                                     )}
+                                    {!int.disabled && !int.needs_reconnect?.length && <HealthLine health={health.data?.[int.id]} />}
                                     {int.identifier === 'whatsapp' && (
                                         <button
                                             onClick={() => setTemplatesOpen(true)}
@@ -380,7 +423,17 @@ export default function Integrations() {
                                             {t('integrations.whatsapp.templates')}
                                         </button>
                                     )}
-                                    <div className="flex gap-[8px]">
+                                    {admin && <div className="flex gap-[8px]">
+                                        {!int.disabled && (
+                                            <button
+                                                onClick={() => void test(int)}
+                                                disabled={busy === `test-${int.id}`}
+                                                aria-label={tr(`Test ${int.name}`, `فحص ${int.name}`)}
+                                                className="h-9 px-3 rounded-lg text-[13px] font-medium border border-carbon-200 text-carbon-700 transition-colors hover:bg-carbon-50 hover:text-carbon-900 disabled:opacity-40"
+                                            >
+                                                {busy === `test-${int.id}` ? '…' : tr('Test', 'فحص')}
+                                            </button>
+                                        )}
                                         <button
                                             onClick={() => toggle(int.id, int.disabled)}
                                             className={`flex-1 h-9 rounded-lg text-[13px] font-medium border transition-colors ${int.disabled ? 'border-success-border bg-success-bg text-success hover:opacity-90' : 'border-carbon-200 text-carbon-700 hover:bg-carbon-50 hover:text-carbon-900'}`}
@@ -393,7 +446,7 @@ export default function Integrations() {
                                         >
                                             {t('integrations.remove')}
                                         </button>
-                                    </div>
+                                    </div>}
                                 </div>
                             ))}
                         </div>
@@ -415,6 +468,7 @@ export default function Integrations() {
                                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                                         {sectionProviders.map(p => {
                                             const isDisabled = DISABLED_PROVIDERS.includes(p.identifier)
+                                                || p.ready === false || !admin
                                                 || (p.identifier === 'whatsapp' && waConnecting);
                                             return (
                                                 <button
@@ -432,7 +486,7 @@ export default function Integrations() {
                                                     <span className="text-[12px] font-medium text-carbon-500 transition-colors group-hover:text-pulse-600">
                                                         {p.identifier === 'whatsapp' && waConnecting
                                                             ? t('integrations.whatsapp.connecting')
-                                                            : t('integrations.connect')}
+                                                            : p.ready === false ? tr('Setup needed', 'يحتاج إلى إعداد') : t('integrations.connect')}
                                                     </span>
                                                 </button>
                                             );
@@ -452,7 +506,7 @@ export default function Integrations() {
                     onDone={message => {
                         setPending(null);
                         if (message) setNotice(message);
-                        loadIntegrations();
+                        refresh();
                     }}
                 />
             )}
@@ -461,7 +515,7 @@ export default function Integrations() {
                     onCancel={() => setBlueskyOpen(false)}
                     onDone={() => {
                         setBlueskyOpen(false);
-                        loadIntegrations();
+                        refresh();
                         setTab('connected');
                     }}
                 />

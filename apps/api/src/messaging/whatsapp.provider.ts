@@ -63,6 +63,7 @@ export class WhatsAppProvider extends Provider implements Messaging {
 
     const subscribed = await postJson(token, `${facebookGraph()}/${waba}/subscribed_apps`, {}).catch(() => null);
     if (!subscribed?.ok) this.log.error(`Account ${waba} receives no messages: ${subscribed?.json.error?.message ?? "no answer"}`);
+    const person = (await debugToken(app, token).catch(() => null))?.user_id;
     // Fails harmlessly when the number is registered already. The PIN protects the number, so it is kept.
     const pin = String(randomInt(0, 1_000_000)).padStart(6, "0");
     const registered = await postJson(token, `${facebookGraph()}/${id}/register`, { messaging_product: "whatsapp", pin }).catch(() => null);
@@ -76,7 +77,7 @@ export class WhatsAppProvider extends Provider implements Messaging {
       token_expiration: null,
       additional_settings: {
         waba_id: String(waba), display_phone_number: number.display_phone_number ?? null, verified_name: number.verified_name ?? null,
-        ...(registered?.ok ? { pin } : {}),
+        ...(registered?.ok ? { pin } : {}), ...(person ? { meta_user_id: String(person) } : {}),
       },
     };
   }

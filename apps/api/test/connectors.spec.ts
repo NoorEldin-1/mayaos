@@ -4,7 +4,7 @@ import { FlowRuns } from "../src/business/automations/runs.service";
 import { ActionRegistry } from "../src/business/actions/registry";
 import { Cache } from "../src/common/redis";
 import { IntegrationsService } from "../src/integrations/integrations.service";
-import { CONNECTORS, HIDDEN } from "../src/shared/connectors";
+import { CONNECTORS, HIDDEN, SERVICES } from "../src/shared/connectors";
 import type { Browser, Row } from "./catalog-kit";
 import { books, environment } from "./finance-kit";
 import { fake, type Harness, startApp } from "./harness";
@@ -58,7 +58,7 @@ describe("apps of other companies", () => {
       expect(JSON.stringify(row)).not.toContain("ghp_secret");
       expect(JSON.parse(h.app.get(IntegrationsService).open(row).access_token!)).toEqual({ api_token: "ghp_secret" });
       const list = (await b.get("/api/connectors").expect(200)).body as Row[];
-      expect(list.map((r) => r.app)).toEqual(Object.keys(CONNECTORS));
+      expect(list.map((r) => r.app)).toEqual([...Object.keys(SERVICES), ...Object.keys(CONNECTORS)]);
       expect(list.find((r) => r.app === "github")!.connection).toMatchObject({ account: "noor", checked: true, disabled: false });
       expect(JSON.stringify(list)).not.toContain("ghp_secret");
       // It is not a channel to post on.

@@ -5,9 +5,10 @@ import { AnyFilesInterceptor } from "@nestjs/platform-express";
 import type { integrations } from "@prisma/client";
 import type { Request } from "express";
 import { Machine, Public } from "../auth/context";
-import { hmac, safeEqual } from "../common/crypto";
+import { safeEqual } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, cut } from "../common/http";
+import { telegramSecret } from "../integrations/channel-calls";
 import { IntegrationsService } from "../integrations/integrations.service";
 import { env, type Json } from "../integrations/meta/graph";
 import { appUrl } from "../mail/mail.service";
@@ -17,9 +18,6 @@ import { keepFile, kindOf, type StoredFile } from "./files";
 import { InboundService, withFiles } from "./inbound.service";
 import { postedMail } from "./mail-parser";
 import { Mailboxes } from "./mailbox.service";
-
-/** What Telegram must repeat with each call. It is given to Telegram when the bot is connected. */
-export const telegramSecret = (cardId: string): string => hmac(`inbound:${cardId}`);
 
 const signed = (secret: string, text: Buffer | string, algorithm = "sha256") => createHmac(algorithm, secret).update(text);
 const denied = () => new ApiError(401, "Invalid signature.");

@@ -52,7 +52,7 @@ export class MetaGrantCheck {
       const grant = await grants.get(key)!;
       if (!grant) continue;
       const missing = missingKinds(plan, grant);
-      await this.flag(plan.card, missing);
+      await this.flag(plan.card, missing, grant.data.user_id);
       if (missing.length) broken.push(plan.card);
     }
     return broken;
@@ -91,10 +91,13 @@ export class MetaGrantCheck {
     return grant;
   }
 
-  private async flag(card: Connection, missing: string[]): Promise<void> {
+  private async flag(card: Connection, missing: string[], person: unknown): Promise<void> {
     const { meta_access_lost: lost, ...settings } = (card.additional_settings ?? {}) as Prisma.JsonObject;
     const had = (lost as { missing?: string[] } | undefined)?.missing ?? [];
-    if (had.join() === missing.join()) return;
+    // Meta names only the person when it asks us to delete what they connected.
+    const known = !person || settings.meta_user_id === String(person);
+    if (known && had.join() === missing.join()) return;
+    if (!known) settings.meta_user_id = String(person);
     const next = missing.length ? { ...settings, meta_access_lost: { missing, at: new Date().toISOString() } } : settings;
     await this.store.save(card.id, { additional_settings: next as Prisma.InputJsonObject });
   }

@@ -42,6 +42,9 @@ import { AnalyticsController } from "./posts/analytics.controller";
 import { ConnectService } from "./integrations/connect.service";
 import { ConnectorsController } from "./integrations/connectors.controller";
 import { Connectors } from "./integrations/connectors.service";
+import { ChannelKeys } from "./integrations/channel-keys.service";
+import { ConnectionHealth } from "./integrations/health.service";
+import { MetaDeletionController } from "./integrations/meta/deletion.controller";
 import { IntegrationsController } from "./integrations/integrations.controller";
 import { MetaGrantCheck } from "./integrations/meta/grant-check";
 import { createProviders } from "./integrations/providers";
@@ -98,6 +101,7 @@ import { PostStats } from "./marketing/engagement/stats.service";
     AnalyticsController,
     IntegrationsController,
     ConnectorsController,
+    MetaDeletionController,
     PageInsightsController,
     WhatsAppController,
     InboxController,
@@ -135,7 +139,9 @@ import { PostStats } from "./marketing/engagement/stats.service";
     Registry,
     MetaGrantCheck,
     ConnectService,
+    ChannelKeys,
     Connectors,
+    ConnectionHealth,
     AdsManagerService,
     MetaAdsService,
     PageInsightsService,

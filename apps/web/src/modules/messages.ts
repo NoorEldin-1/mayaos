@@ -3,6 +3,17 @@ import type { Language } from '@stores/useThemeStore';
 
 /** The API answers in English; these are the answers people meet in the business sections. */
 const AR: Record<string, string> = {
+    'Too many requests. Please slow down.': 'الطلبات كثيرة جدًا. تمهّل قليلًا.',
+    'Only admins of this workspace can connect accounts.': 'ربط الحسابات متاح لمديري مساحة العمل فقط.',
+    'Connection failed: you no longer have access to that workspace.': 'فشل الربط: لم يعد لديك وصول إلى مساحة العمل هذه.',
+    'Connection failed: this sign-in link has expired. Please try connecting again.': 'فشل الربط: انتهت صلاحية رابط تسجيل الدخول. حاول الربط مرة أخرى.',
+    'Connection failed: missing authorization code.': 'فشل الربط: لم يصل رمز الموافقة.',
+    'Give a record, or at least a name or an email.': 'أدخل سجلًا، أو اسمًا أو بريدًا على الأقل.',
+    'Write a full email address.': 'اكتب عنوان بريد كاملًا.',
+    'The id of the account starts with AC.': 'يبدأ معرّف الحساب بـ AC.',
+    'Write the number with the code of its country.': 'اكتب الرقم مع رمز الدولة.',
+    'This is a number without spaces.': 'هذا رقم من دون مسافات.',
+    'This key is not accepted. Check it and paste it again.': 'هذا المفتاح مرفوض. راجعه ثم الصقه مرة أخرى.',
     'This assistant was not found.': 'لم يتم العثور على هذا المساعد.',
     'Give the assistant a name.': 'اكتب اسمًا للمساعد.',
     'Write the account id and the token of your Twilio account.': 'اكتب معرّف حسابك في تويليو ورمزه.',
@@ -780,6 +791,9 @@ const AR: Record<string, string> = {
     'One of the emails is not valid.': 'أحد عناوين البريد غير صحيح.',
 };
 const PATTERNS: [RegExp, string][] = [
+    [/^Connection failed: (.+)$/s, 'فشل الربط: $1'],
+    [/^Connection cancelled: (.+)$/s, 'أُلغي الربط: $1'],
+    [/^(.+) has to be connected again\.$/, 'يجب إعادة ربط $1.'],
     [/^Customers describe something else than you promise\. Gaps: (.+)$/, 'ما يصفه العملاء مختلف عما تعد به. الفجوات: $1'],
     [/^Recovery offer for a customer: (.+)$/, 'عرض لاستعادة عميل: $1'],
     [/^Recovery offer for (.+): (.+)$/, 'عرض لاستعادة $1: $2'],

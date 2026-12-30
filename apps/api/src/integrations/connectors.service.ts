@@ -3,7 +3,9 @@ import type { integrations, Prisma } from "@prisma/client";
 import { Db } from "../common/db";
 import { ApiError, cut } from "../common/http";
 import { safeFetch } from "../common/ssrf";
-import { type Connector, CONNECTORS } from "../shared/connectors";
+import { type Connector, CONNECTORS, SERVICES } from "../shared/connectors";
+import { AppProvider } from "./apps.providers";
+import { ChannelKeys } from "./channel-keys.service";
 import { IntegrationsService } from "./integrations.service";
 import type { Connection } from "./provider";
 import { Registry } from "./registry";
@@ -49,6 +51,8 @@ export const centreOf = (key: string): string | null => /-([a-z]{2,}\d+)$/i.exec
 const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}`, "User-Agent": "MayaOS-Automations", Accept: "application/json" } });
 const under = (json: unknown, ...path: string[]): unknown => path.reduce<unknown>((at, key) => (at && typeof at === "object" && Object.hasOwn(at, key) ? (at as Bag)[key] : null), json);
 
+const ALL: Record<string, Connector> = { ...SERVICES, ...CONNECTORS };
+
 /** The cheapest question that tells whether a key works, and whose it is. Without one here the key is kept unchecked. */
 const CHECKS: Record<string, { ask(v: Values): Promise<Answer>; name(json: unknown): unknown }> = {
   discord: { ask: (v) => reach(v.webhook_url), name: (j) => under(j, "name") },
@@ -67,29 +71,38 @@ const CHECKS: Record<string, { ask(v: Values): Promise<Answer>; name(json: unkno
 export class Connectors {
   private readonly log = new Logger("connectors");
 
-  constructor(private readonly db: Db, private readonly store: IntegrationsService, private readonly registry: Registry) {}
+  constructor(private readonly db: Db, private readonly store: IntegrationsService, private readonly registry: Registry, private readonly channels: ChannelKeys) {}
 
   async list(organizationId: string) {
-    const cards = await this.db.integrations.findMany({ where: { organization_id: organizationId, identifier: { in: Object.keys(CONNECTORS) } }, orderBy: { created_at: "desc" } });
-    return Object.keys(CONNECTORS).map((app) => {
+    const cards = await this.db.integrations.findMany({ where: { organization_id: organizationId, identifier: { in: Object.keys(ALL) } }, orderBy: { created_at: "desc" } });
+    return Object.keys(ALL).map((app) => {
       const card = cards.find((c) => c.identifier === app);
-      return { app, connection: card ? { id: card.id, account: card.username, disabled: card.disabled, connected_at: card.updated_at ?? card.created_at, checked: (card.additional_settings as Bag | null)?.checked ?? null } : null };
+      const provider = this.registry.has(app) ? this.registry.get(app) : null;
+      // Null: this app has no sign-in. False: the administrator of the platform still has to set it up.
+      const login = ALL[app].login && provider instanceof AppProvider ? provider.ready() : null;
+      return { app, login, connection: card ? { id: card.id, account: card.username, disabled: card.disabled, connected_at: (card.additional_settings as Bag | null)?.connected_at ?? card.created_at, by: (card.additional_settings as Bag | null)?.login === "oauth" ? "login" : "key", status: card.status, error_code: card.error_code, checked: (card.additional_settings as Bag | null)?.checked ?? null } : null };
     });
   }
 
   /** The key is kept even when the app does not know it: a key with few permissions may not answer who it belongs to. */
   async connect(organizationId: string, app: string, given: Bag) {
-    if (!Object.hasOwn(CONNECTORS, app)) throw new ApiError(404, "Not found.");
-    const values = this.values(CONNECTORS[app], given);
+    if (!Object.hasOwn(ALL, app) || !ALL[app].fields.length) throw new ApiError(404, "Not found.");
+    const values = this.values(ALL[app], given);
+    if (Object.hasOwn(SERVICES, app)) return this.channels.save(organizationId, app, values);
     const url = values.webhook_url;
     if (url !== undefined && !/^https:\/\//i.test(url)) throw new ApiError(422, "The address has to start with https://.", { errors: { webhook_url: ["The address has to start with https://."] } });
     if (app === "mailchimp" && !centreOf(values.api_key)) throw new ApiError(422, "The key has to end like -us21.", { errors: { api_key: ["The key has to end like -us21."] } });
     const { checked, account } = await this.check(app, values);
-    const data = { name: CONNECTORS[app].name, provider_identifier: app, username: account, access_token: JSON.stringify(values), refresh_token: null, token_expiration: null, additional_settings: { login: "key", checked } as Prisma.InputJsonObject };
+    const data = { name: CONNECTORS[app].name, provider_identifier: app, username: account, access_token: JSON.stringify(values), refresh_token: null, token_expiration: null, additional_settings: { login: "key", checked, connected_at: new Date().toISOString() } as Prisma.InputJsonObject };
     const old = await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier: app }, orderBy: { created_at: "desc" } });
     if (old) await this.store.save(old.id, { ...data, disabled: false });
     else await this.store.create(organizationId, app, data);
     return { status: "ok", checked, account };
+  }
+
+  /** Asks again whether a stored key works. Null: nobody can tell. */
+  async recheck(card: Connection): Promise<boolean | null> {
+    return (await this.check(card.identifier, JSON.parse(card.access_token ?? "{}") as Values)).checked;
   }
 
   /** What opens this app for the workspace, or null when nobody connected it. The first of several names counts. */

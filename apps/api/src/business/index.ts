@@ -31,6 +31,7 @@ import { OrderDealService } from "./crm/order-deal.service";
 import { PartyService } from "./crm/party.service";
 import { ProposalsService } from "./crm/proposals.service";
 import { SalesActions } from "./crm/sales.actions";
+import { ZohoSync } from "./crm/zoho.service";
 import { SalesAiService } from "./crm/sales-ai.service";
 import { ContractsController } from "./contracts.controller";
 import { ConnectorActions } from "./connectors/connector.actions";
@@ -189,6 +190,6 @@ export const businessProviders = [
   ReputationReporter, ReputationAlerts, ReputationSources, ReputationAdviser, ReputationActions, RimSettings, RimLearning, RimGovernance, RimMind, RimShield, RimSword, RimCompetitors, RimExecutor, RimDashboard, RimRounds, RimActions,
   GoogleScoring, GoogleScoringActions, Evaluation,
   SiteAccess, SiteBuilder, SitePublisher, SiteDomains, HostingerClient, WebsiteActions,
-  ConnectorActions, AgentMemory, AgentCatalog, AgentSteps,
+  ConnectorActions, ZohoSync, AgentMemory, AgentCatalog, AgentSteps,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, CallAnalysis, CallActions, PhoneCalls, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

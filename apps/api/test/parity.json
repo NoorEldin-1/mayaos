@@ -672,9 +672,7 @@
   "Onboarding:tenant",
   "Usage:by_function",
   "Usage:daily_trend",
-  "Usage:summary",
-  "Zoho:find_records",
-  "Zoho:upsert_record"
+  "Usage:summary"
  ],
  "skipped": {
   "Evaluation:mcq_response": "For visitors without a workspace: POST /api/public/evaluate, not the registry.",

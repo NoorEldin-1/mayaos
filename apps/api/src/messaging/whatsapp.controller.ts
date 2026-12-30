@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Query } from "@nestjs/common";
 import type { organizations } from "@prisma/client";
 import { z } from "zod";
-import { Org } from "../auth/context";
+import { MinRole, Org } from "../auth/context";
 import { Db } from "../common/db";
 import { ApiError, found, parse } from "../common/http";
 import { cardPayload, ConnectService } from "../integrations/connect.service";
@@ -26,6 +26,7 @@ export class WhatsAppController {
     return { app_id: this.provider().app().id, config_id: this.provider().configId(), graph_version: graphVersion() };
   }
 
+  @MinRole("ADMIN")
   @Post("integrations/whatsapp/finalize")
   async finalize(@Body() body: unknown, @Org() org: organizations) {
     const data = parse(z.object({ code: z.string().max(1024), waba_id: metaId, phone_number_id: metaId }), body);

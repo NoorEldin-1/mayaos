@@ -15,6 +15,7 @@ import { InstagramPageInsightsProvider, InstagramProvider } from "./meta/instagr
 import { InstagramDmProvider } from "../messaging/instagram-dm.provider";
 import { MessengerProvider } from "../messaging/messenger.provider";
 import { WhatsAppProvider } from "../messaging/whatsapp.provider";
+import { appProviders } from "./apps.providers";
 import type { Provider } from "./provider";
 import { ThreadsPageInsightsProvider, ThreadsProvider } from "./threads.provider";
 import { TikTokPageInsightsProvider, TikTokProvider } from "./tiktok.provider";
@@ -47,4 +48,5 @@ export const createProviders = (store: IntegrationsService, db: Db, cache: Cache
   new TikTokAdsProvider(cache),
   new LinkedInAdsProvider(store),
   new GoogleAdsProvider(store),
+  ...appProviders(store),
 ];

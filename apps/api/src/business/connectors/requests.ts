@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Cache } from "../../common/redis";
 import { cut } from "../../common/http";
 import { type Answer, type Connectors, reach } from "../../integrations/connectors.service";
-import { CONNECTORS, HIDDEN } from "../../shared/connectors";
+import { CONNECTORS, HIDDEN, ZOHO_API as ZOHO } from "../../shared/connectors";
 import { type ActionContext, refuse } from "../actions/registry";
 import { bag } from "../automations/graph/values";
 import { asJson, bearer, homeOf, need, notConnected, refused, text } from "./apps";
@@ -29,7 +29,6 @@ const APIS: Record<string, { name: string; cards: string[]; base: string }> = {
   instagram: { name: "Instagram", cards: ["instagram"], base: "https://graph.facebook.com" },
   whatsapp: { name: "WhatsApp", cards: ["whatsapp"], base: "https://graph.facebook.com" },
 };
-const ZOHO = /(^|\.)zohoapis\.(com|eu|in|jp|ca|sa|uk|com\.au|com\.cn)$/;
 
 export const requestInputs = {
   http_request: z.object({ method, url: text(4000), headers, body: anyBody }),
