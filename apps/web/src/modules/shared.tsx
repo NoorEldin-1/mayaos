@@ -62,7 +62,7 @@ export const CONTACT_FIELDS: Field[] = [
 
 /** Names of the sections, for the activity log. */
 export const ENTITIES: Record<string, Words> = {
-    reputation: ['the reputation section', 'قسم السمعة'], integrations: ['the connected apps', 'التطبيقات المربوطة'], team: ['', ''], 'operations-hub': ['', ''], support: ['', ''], marketing: ['marketing', 'التسويق'], hr: ['', ''], time: ['', ''],
+    reputation: ['the reputation section', 'قسم السمعة'], 'google-scoring': ['Google scoring', 'تقييم جوجل'], integrations: ['the connected apps', 'التطبيقات المربوطة'], team: ['', ''], 'operations-hub': ['', ''], support: ['', ''], marketing: ['marketing', 'التسويق'], hr: ['', ''], time: ['', ''],
     leads: ['lead', 'عميل محتمل'], proposals: ['proposal', 'عرض'], contacts: ['contact', 'عميل'], deals: ['deal', 'صفقة'], activities: ['activity', 'متابعة'], tasks: ['task', 'مهمة'], shifts: ['shift', 'وردية'],
     employees: ['employee', 'موظف'], leaves: ['leave', 'إجازة'], jobs: ['job', 'وظيفة'], referrals: ['company', 'شركة'], candidates: ['candidate', 'مرشح'], products: ['product', 'منتج'],
     warehouses: ['warehouse', 'مستودع'], warehouse: ['warehouse', 'المستودع'], orders: ['order', 'طلب'], invoices: ['invoice', 'فاتورة'], expenses: ['expense', 'مصروف'], finance: ['invoice', 'فاتورة'], collections: ['late invoice', 'فاتورة متأخرة'], tax_rates: ['tax of a place', 'ضريبة منطقة'], bank: ['bank line', 'حركة بنكية'],

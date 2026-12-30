@@ -2301,12 +2301,74 @@ model reputation_reports {
   @@index([organization_id, created_at])
 }
 
+/// What is known about the business on Google. One for each workspace.
+model google_profiles {
+  organization_id String @id
+  business_name String?
+  business_address String?
+  business_phone String?
+  business_category String?
+  google_place_id String?
+  /// The website that was measured last.
+  website_url String?
+  gbp_checklist Json @default("{}")
+  /// { target_keywords, citations_count }
+  local_seo_config Json @default("{}")
+  /// { reviews, website_seo, gbp, local_seo }
+  scoring_weights Json @default("{}")
+  auto_refresh_hours Int @default(24)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model google_tasks {
+  id String @id @default(uuid())
+  organization_id String
+  /// reviews, website_seo, gbp, local_seo or general
+  category String @default("general")
+  /// critical, high, medium or low
+  priority String @default("medium")
+  title String
+  description String?
+  impact_estimate String?
+  /// quick_win, moderate or significant
+  effort String?
+  /// open, in_progress, completed or dismissed
+  status String @default("open")
+  completed_at DateTime?
+  completed_by String?
+  ai_generated Boolean @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, status])
+}
+
+model google_audits {
+  id String @id @default(uuid())
+  organization_id String
+  audit_type String @default("full")
+  result Json
+  issues Json
+  created_at DateTime @default(now())
+
+  @@index([organization_id, created_at])
+}
+
 model google_scores {
   id String @id @default(uuid())
   organization_id String
-  url String
+  url String?
   total Int
   parts Json
+  /// Empty on the rows from before the four parts had these numbers.
+  overall_score Float?
+  reviews_score Float?
+  website_seo_score Float?
+  gbp_score Float?
+  local_seo_score Float?
+  breakdown Json?
+  delta Float @default(0)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 

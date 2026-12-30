@@ -314,7 +314,7 @@ describe("Business sections", () => {
     });
     await b.put("/api/google/checklist", { claimed: true, hours: true }).expect(200);
     const score = (await b.post("/api/google/score", { url: "example.com", language: "en" }).expect(200)).body;
-    expect(score.parts).toMatchObject({ reviews: { score: 0, average: null }, profile: { score: 22 } });
+    expect(score.parts).toMatchObject({ reviews: { score: 0, average: null }, profile: { score: 10 } });
     expect(score.parts.failed).toEqual(expect.arrayContaining(["sitemap", "alt", "map"]));
     expect(score.parts.failed).not.toEqual(expect.arrayContaining(["title"]));
     expect(score.parts.failed).not.toContain("description");

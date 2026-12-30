@@ -56,6 +56,8 @@ import { SupportDesk } from "./desk/desk.service";
 import { SupportSpine } from "./desk/spine.service";
 import { TicketTriage } from "./desk/triage.service";
 import { SupportWork } from "./desk/work.service";
+import { GoogleScoringActions } from "./google/google.actions";
+import { GoogleScoring } from "./google/scoring.service";
 import { HrController } from "./hr.controller";
 import { HubAnalyzer } from "./hub/analyze.service";
 import { HubDecisions } from "./hub/decisions.service";
@@ -180,6 +182,7 @@ export const businessProviders = [
   BusinessReporter, IntelActions, CommandCenter,
   LegalSettings, LegalRetriever, LegalAdvisor, LegalPapers, LegalLibrary, LegalActions,
   ReputationReporter, ReputationAlerts, ReputationSources, ReputationAdviser, ReputationActions, RimSettings, RimLearning, RimGovernance, RimMind, RimShield, RimSword, RimCompetitors, RimExecutor, RimDashboard, RimRounds, RimActions,
+  GoogleScoring, GoogleScoringActions,
   SiteAccess, SiteBuilder, SitePublisher, SiteDomains, HostingerClient, WebsiteActions,
   ConnectorActions, AgentMemory, AgentCatalog, AgentSteps,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,

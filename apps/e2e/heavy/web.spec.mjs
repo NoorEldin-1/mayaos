@@ -1,4 +1,4 @@
-import { button, expect, field, fill, go, panel, remove, row, submit, test, toast } from "./kit.mjs";
+import { button, expect, field, fill, go, panel, PHONE, remove, row, submit, test, toast } from "./kit.mjs";
 
 test("calls: turn on, greeting, a visitor asks and leaves a number, then a lead", async ({ open }) => {
   const page = await open("web");
@@ -165,14 +165,56 @@ test("google score: tick the profile, measure, and see the parts add up", async 
   await go(page, "/google-scoring");
   await page.getByLabel("Website address").fill("example.com");
   await button(page, "Measure").click();
-  // One review of 5 stars: 60 + 1/20 of 25 = 61. Two of nine ticks: 22.
+  // One review of 5 stars from today that nobody read or answered yet: 35 + 0.4 + 20. One of the ten counted ticks: 10.
   const part = (name) => page.locator("li").filter({ hasText: name });
-  await expect(part("Reviews ·")).toContainText("61", { timeout: 40_000 });
-  await expect(part("Business Profile ·")).toContainText("22");
+  await expect(part("Reviews ·")).toContainText("55", { timeout: 40_000 });
+  await expect(part("Business Profile ·")).toContainText("10");
   await expect(panel(page, "Fix next")).toContainText("Google profile: 10 photos or more");
   await expect(panel(page, "Fix next")).not.toContainText("Google profile: Phone number");
   await button(page, "Measure").click();
   await expect(page.getByText("Last time:")).toBeVisible({ timeout: 40_000 });
+
+  // The details move the local part, and a weight of zero takes a part out of the sum.
+  const details = panel(page, "Business details");
+  await button(details, "Edit details").click();
+  await submit(page, { "Full address": "12 Nile Street, Cairo", "Phone of the business": "+20 100", "Words people search for": "coffee cairo, beans", "Other sites that list the business": 5, "Weight of reviews": 50, "Weight of the website": 0 });
+  await toast(page, "Saved. Count the score again");
+  await expect(details).toContainText("12 Nile Street, Cairo");
+  await expect(details).toContainText("coffee cairo، beans");
+  await button(page, "Count again").click();
+  // 100 of 30% + 60 of 25% + 20 of 20% + 50 of 15% + 30 of 10%: 59.5, shown whole.
+  await expect(part("Local search ·")).toContainText("60");
+  await expect(part("Reviews ·")).toContainText("50%");
+
+  const gaps = panel(page, "Check for gaps");
+  await gaps.getByRole("combobox", { name: "What to check" }).selectOption({ label: "Reviews" });
+  await button(gaps, "Check now").click();
+  await expect(gaps).toContainText("Too few reviews");
+  await expect(gaps).not.toContainText("Not on your profile");
+  await gaps.getByRole("combobox", { name: "What to check" }).selectOption({ label: "Everything" });
+  await button(gaps, "Check now").click();
+  await expect(gaps).toContainText("Not on your profile: 10 photos or more");
+  await expect(gaps).not.toContainText("Name, address or phone is missing");
+
+  const boost = panel(page, "Boost your score");
+  await button(boost, "Suggest tasks").click();
+  await toast(page, "2 suggestions added.");
+  await expect(boost).toContainText("The reviews part is at 55.4.");
+  await button(boost, "Start: Ask ten customers for a review").click();
+  await expect(boost).toContainText("Started");
+  await button(boost, "Done: Ask ten customers for a review").click();
+  await expect(boost).not.toContainText("Ask ten customers for a review");
+  await boost.getByRole("combobox", { name: "Show" }).selectOption({ label: "Done" });
+  await expect(boost).toContainText("Ask ten customers for a review");
+  await expect(panel(page, "Google reviews")).toContainText("5 stars from 1 reviews");
+  await page.screenshot({ path: "screens/google_score.png", fullPage: true });
+
+  const phone = await open("web", { lang: "ar", ...PHONE });
+  await go(phone, "/google-scoring");
+  await expect(panel(phone, "ارفع درجتك")).toContainText("Add photos of the shop");
+  await phone.screenshot({ path: "screens/google_score_phone.png", fullPage: true });
+  const wide = await phone.evaluate(() => [document.documentElement, ...document.querySelectorAll("main")].map((e) => e.scrollWidth - e.clientWidth));
+  expect(Math.max(...wide), "the screen is wider than the phone").toBeLessThanOrEqual(1);
 });
 
 test("an ordinary member can look but not publish", async ({ open }) => {

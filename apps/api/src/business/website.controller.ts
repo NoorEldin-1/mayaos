@@ -9,21 +9,20 @@ import { ApiError, cut, found, parse } from "../common/http";
 import { Cache } from "../common/redis";
 import { OPEN_TASK } from "../shared/people";
 import { Events } from "./events";
+import { GBP_EXTRAS, GBP_ITEMS, ticksOf, weightsOf } from "./google/scoring";
+import { GoogleScoring, taskRow } from "./google/scoring.service";
 import { MonitorService } from "./monitor.service";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
 import { SiteService } from "./site.service";
-import { Actor, addDays, FACTS, isoDay, LANGUAGE, Me, round2, settingsOf, today } from "./support";
+import { Actor, addDays, FACTS, isoDay, LANGUAGE, Me, settingsOf, today } from "./support";
 
 const language = z.enum(["ar", "en"]).default("ar");
 const address = z.string().min(4, "Write the website address.").max(2048);
 
-/** What a Google business profile should have. The owner ticks these: Google shows them only to the owner. */
-export const PROFILE = ["claimed", "category", "hours", "phone", "website", "photos", "description", "services", "posts"] as const;
-
 @Controller("api")
 export class WebsiteController {
-  constructor(private readonly db: Db, private readonly site: SiteService, private readonly cache: Cache, private readonly events: Events, private readonly monitor: MonitorService, private readonly records: RecordsService, private readonly ai: AiService) {}
+  constructor(private readonly db: Db, private readonly site: SiteService, private readonly cache: Cache, private readonly events: Events, private readonly monitor: MonitorService, private readonly records: RecordsService, private readonly ai: AiService, private readonly scoring: GoogleScoring) {}
 
   @Get("website/audits")
   async audits(@Me() me: Actor) {
@@ -145,46 +144,28 @@ export class WebsiteController {
 
   @Get("google/score")
   async score(@Me() me: Actor) {
-    const [history, settings] = await Promise.all([
-      this.db.google_scores.findMany({ where: { organization_id: me.org.id }, orderBy: { created_at: "desc" }, take: 12 }),
-      settingsOf(this.db, me.org.id),
+    const org = me.org.id;
+    const [history, profile, tasks, stars, audit] = await Promise.all([
+      this.db.google_scores.findMany({ where: { organization_id: org }, orderBy: { created_at: "desc" }, take: 30 }), this.scoring.profile(org), this.scoring.tasks(org, { limit: 100 }), this.scoring.stars(org),
+      this.db.google_audits.findFirst({ where: { organization_id: org }, orderBy: { created_at: "desc" } }),
     ]);
-    return { history, checklist: settings.google_checklist ?? {}, items: PROFILE, website: me.org.website };
+    const { gbp_checklist, scoring_weights, ...about } = profile;
+    return { history, checklist: ticksOf(gbp_checklist), items: GBP_ITEMS, extras: GBP_EXTRAS, website: profile.website_url ?? me.org.website, profile: { ...about, scoring_weights: weightsOf(scoring_weights) }, tasks: tasks.map(taskRow), stars, audit };
   }
 
-  @MinRole("ADMIN")
+  @MinRole("MANAGER")
   @Put("google/checklist")
   async checklist(@Body() body: unknown, @Me() me: Actor) {
-    const data = parse(z.object(Object.fromEntries(PROFILE.map((k) => [k, z.boolean().optional()]))), body) as Record<string, boolean>;
-    await settingsOf(this.db, me.org.id);
-    await this.db.business_settings.update({ where: { organization_id: me.org.id }, data: { google_checklist: data } });
-    return { checklist: data };
+    return { checklist: await this.scoring.tick(me.org.id, { checklist: parse(z.record(z.string().max(40), z.boolean()), body) }) };
   }
 
-  /** One number from four parts. Each part says where it came from, and an empty part counts as zero. */
+  /** Reads the website, then counts the score. */
   @Post("google/score")
   @HttpCode(200)
   async measure(@Body() body: unknown, @Me() me: Actor) {
     const data = parse(z.object({ url: address, language }), body);
     await limitAi(this.cache, me.user.id);
-    const audit = await this.run(data.url, data.language, me);
-    const [settings, reviews] = await Promise.all([
-      settingsOf(this.db, me.org.id),
-      this.db.reputation_items.findMany({ where: { organization_id: me.org.id, source: "google", rating: { not: null } }, select: { rating: true, replied: true } }),
-    ]);
-    const ticked = (settings.google_checklist ?? {}) as Record<string, boolean>;
-    const average = reviews.length ? reviews.reduce((s, r) => s + r.rating!, 0) / reviews.length : null;
-    const answered = reviews.length ? reviews.filter((r) => r.replied).length / reviews.length : 0;
-    const parts = {
-      // Rating counts most, then how many there are (20 is enough), then how many got a reply.
-      reviews: { weight: 35, score: average === null ? 0 : Math.round(((average - 1) / 4) * 60 + Math.min(reviews.length / 20, 1) * 25 + answered * 15), average: average && round2(average), count: reviews.length, replied: Math.round(answered * 100) },
-      seo: { weight: 25, score: audit.seo_score },
-      profile: { weight: 25, score: Math.round((PROFILE.filter((k) => ticked[k]).length / PROFILE.length) * 100), missing: PROFILE.filter((k) => !ticked[k]) },
-      local: { weight: 15, score: audit.local_score },
-    };
-    const total = Math.round(Object.values(parts).reduce((s, p) => s + (p.score * p.weight) / 100, 0));
-    const row = await this.db.google_scores.create({ data: { organization_id: me.org.id, url: audit.url, total, parts: { ...parts, failed: (audit.checks as { key: string; ok: boolean }[]).filter((c) => !c.ok).map((c) => c.key) } } });
-    return row;
+    return this.scoring.measure(me.org.id, await this.run(data.url, data.language, me));
   }
 
   private async run(url: string, lang: string, me: Actor) {

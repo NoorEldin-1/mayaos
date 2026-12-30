@@ -1,28 +1,24 @@
 'use client';
 
 import axios from 'axios';
-import { ListChecks, Search } from 'lucide-react';
+import { ListChecks, RefreshCw, Search } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { useOrganization } from '@hooks/useOrganization';
 import { Link } from '@/lib/inertia';
 import { BusinessData, Competitors, GooglePosts } from './places';
-import { Columns, Empty, Loading, post, Row, Section, useApi, useIsAdmin, useRun, useWords, Words } from './kit';
+import { Boost, Details, Gaps, google, PROFILE, Stars } from './google/parts';
+import { Columns, Empty, Loading, post, Row, Section, useApi, useIsManager, useRun, useWords, Words } from './kit';
 import { CHECKS, UrlForm } from './website';
 
-const PROFILE: Record<string, Words> = {
-    claimed: ['I own the profile on Google', 'الملف التجاري مُثبت باسمي'], category: ['The right main category', 'الفئة الرئيسية صحيحة'], hours: ['Opening hours are correct', 'مواعيد العمل صحيحة'],
-    phone: ['Phone number', 'رقم الهاتف'], website: ['Website link', 'رابط الموقع'], photos: ['10 photos or more', '10 صور أو أكثر'], description: ['Business description', 'وصف النشاط'],
-    services: ['Products or services are listed', 'المنتجات أو الخدمات مضافة'], posts: ['A post in the last month', 'منشور خلال آخر شهر'],
-};
 const PARTS: [string, Words, string][] = [
     ['reviews', ['Reviews', 'التقييمات'], '/reputation-intelligence#reviews'], ['seo', ['Search (SEO)', 'محركات البحث'], '/website'], ['profile', ['Business Profile', 'الملف التجاري'], ''], ['local', ['Local search', 'البحث المحلي'], '/website'],
 ];
 
 export default function Google() {
     const { tr, say, day, num, lang } = useWords();
-    const admin = useIsAdmin();
+    const manager = useIsManager();
     const { data, error, reload } = useApi<Row>('/api/google/score');
     const { busy, run, notice } = useRun();
     const org = useOrganization();
@@ -42,8 +38,8 @@ export default function Google() {
         <Section module="google-scoring" tabs={[{ key: 'score', label: ['Score', 'الدرجة'] }, { key: 'tools', label: ['Posts and data', 'منشورات وبيانات'] }, { key: 'competitors', label: ['Competitors', 'المنافسون'] }]}>
             {(tab) => (tab === 'tools' ? <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2"><GooglePosts /><BusinessData name={org?.name ?? ''} /></div> : tab === 'competitors' ? <Competitors mine={last} /> : !data ? <Loading error={error} reload={reload} /> : (
                 <div className="space-y-5">
-                    <Panel title={tr('Measure now', 'قِس الآن')} sub={tr('Reviews 35%, search 25%, profile 25%, local 15%. A part without data counts as zero.', 'التقييمات 35%، محركات البحث 25%، الملف التجاري 25%، البحث المحلي 15%. والجزء الذي بلا بيانات يُحسب صفرًا.')}>
-                        <UrlForm initial={last?.url ?? data.website ?? ''} submit={tr('Measure', 'قِس')} busy={busy === 'score'} onSubmit={(url) => void run('score', () => post('/api/google/score', { url, language: lang })).then(reload)} />
+                    <Panel title={tr('Measure now', 'قِس الآن')} sub={tr('Four parts, each with the weight you give it. A part without data counts as zero.', 'أربعة أجزاء، لكل جزء الوزن الذي تحدده. والجزء الذي بلا بيانات يُحسب صفرًا.')} action={<Button size="sm" variant="secondary" loading={busy === 'again'} disabled={busy !== null} onClick={() => void run('again', () => google('calculate_score')).then(reload)}><RefreshCw size={14} />{tr('Count again', 'احسب من جديد')}</Button>}>
+                        <UrlForm initial={data.website ?? ''} submit={tr('Measure', 'قِس')} busy={busy === 'score'} onSubmit={(url) => void run('score', () => post('/api/google/score', { url, language: lang })).then(reload)} />
                     </Panel>
                     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                         <div className="space-y-5 lg:col-span-2">
@@ -52,7 +48,7 @@ export default function Google() {
                                     <Panel>
                                         <div className="flex flex-wrap items-end justify-between gap-3">
                                             <p className="font-display text-5xl font-bold tabular-nums">{last.total}<span className="text-body-lg font-medium text-carbon-500"> / 100</span></p>
-                                            {data.history[1] && <p className="text-body-sm text-carbon-600">{tr('Last time', 'المرة السابقة')}: <b className="tabular-nums">{data.history[1].total}</b> · {day(data.history[1].created_at)}</p>}
+                                            {data.history[1] && <p className="text-body-sm text-carbon-600">{tr('Last time', 'المرة السابقة')}: <b className="tabular-nums">{data.history[1].total}</b> · {day(data.history[1].created_at)}{last.delta !== 0 && <> · <bdi dir="ltr" className={last.delta > 0 ? 'text-success' : 'text-error'}>{last.delta > 0 ? '+' : ''}{num(last.delta, 1)}</bdi></>}</p>}
                                         </div>
                                         <ul className="mt-6 space-y-4">
                                             {PARTS.map(([key, name, href]) => {
@@ -67,7 +63,7 @@ export default function Google() {
                                             })}
                                         </ul>
                                     </Panel>
-                                    {data.history.length > 1 && <Panel title={tr('Score over time', 'الدرجة عبر الوقت')}><Columns title={tr('Score over time', 'الدرجة عبر الوقت')} series={[tr('Score', 'الدرجة')]} rows={[...data.history].reverse().map((h: Row) => ({ name: day(h.created_at), values: [h.total] }))} format={(n) => num(n)} /></Panel>}
+                                    {data.history.length > 1 && <Panel title={tr('Score over time', 'الدرجة عبر الوقت')}><Columns title={tr('Score over time', 'الدرجة عبر الوقت')} series={[tr('Score', 'الدرجة')]} rows={data.history.slice(0, 12).reverse().map((h: Row) => ({ name: day(h.created_at), values: [h.total] }))} format={(n) => num(n)} />{data.history.slice(0, 12).some((h: Row) => h.overall_score === null) && <p className="mt-3 text-xs text-carbon-500">{tr('The way of counting changed since the oldest of these scores.', 'تغيرت طريقة الحساب بعد أقدم هذه الدرجات.')}</p>}</Panel>}
                                     <Panel title={tr('Fix next', 'ما يجب إصلاحه')} action={(last.parts.profile.missing.length > 0 || last.parts.failed.length > 0) && <Button size="sm" variant="secondary" loading={busy === 'plan'} onClick={plan}><ListChecks size={14} />{tr('Make them tasks', 'تحويلها إلى مهام')}</Button>}>
                                         <ul className="list-disc space-y-2 ps-5 text-body-sm text-carbon-700">
                                             {last.parts.profile.missing.map((k: string) => <li key={k}>{tr('Google profile', 'الملف التجاري')}: {say(PROFILE[k])}</li>)}
@@ -77,12 +73,18 @@ export default function Google() {
                                     </Panel>
                                 </>
                             )}
+                            <Boost tasks={data.tasks} reload={reload} />
                         </div>
+                        <div className="space-y-5">
                         <Panel title={tr('Your Google profile', 'ملفك على جوجل')} sub={tr('Tick what is true. Google shows this only to the owner, so it cannot be read for you.', 'علّم على ما هو صحيح. جوجل يعرض هذا للمالك فقط، فلا يمكن قراءته نيابة عنك.')}>
                             <ul className="space-y-3">
-                                {data.items.map((k: string) => <li key={k}><label className="flex items-start gap-2.5 text-body-sm"><input type="checkbox" disabled={!admin || busy === 'tick'} checked={Boolean(ticks[k] ?? data.checklist[k])} onChange={(e) => tick(k, e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-pulse-600" />{say(PROFILE[k])}</label></li>)}
+                                {[...data.items, ...data.extras].map((k: string) => <li key={k}><label className="flex items-start gap-2.5 text-body-sm"><input type="checkbox" disabled={!manager || busy === 'tick'} checked={Boolean(ticks[k] ?? data.checklist[k])} onChange={(e) => tick(k, e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-pulse-600" /><span>{say(PROFILE[k])}{data.extras.includes(k) && <span className="text-carbon-500"> · {tr('not counted', 'لا يُحسب')}</span>}</span></label></li>)}
                             </ul>
                         </Panel>
+                        {manager && <Details profile={data.profile} reload={reload} />}
+                        <Gaps audit={data.audit} reload={reload} />
+                        <Stars stars={data.stars} />
+                        </div>
                     </div>
                 </div>
             ))}
