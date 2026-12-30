@@ -456,7 +456,8 @@ describe("connections", () => {
       expect(removed.map((r) => r.access_token)).toEqual([null, null]);
       const status = await request(h.app.getHttpServer()).get(`/api/webhooks/meta-data-deletion?id=${body.confirmation_code}`).expect(200);
       expect(status.text).toContain("completed");
-      expect(status.text).not.toContain("P1");
+      // The code is random and may hold any two letters.
+      expect(status.text.replaceAll(body.confirmation_code, "")).not.toContain("P1");
       await request(h.app.getHttpServer()).get("/api/webhooks/meta-data-deletion?id=<b>x</b>").expect(404);
     });
 
