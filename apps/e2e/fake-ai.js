@@ -6,6 +6,15 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
+  ["Rank the free slots for this work", () => ({ ranked: [{ index: 1, focus_score: 0.9, matches_pattern: true, reasoning: "Quiet and early" }, { index: 0, focus_score: 0.6, matches_pattern: false, reasoning: "Also free" }] })],
+  ["For each planned block write one sentence", (d) => ({ reasonings: Object.fromEntries(d.blocks.map((b) => [b.temp_id, "Keeps the week balanced"])) })],
+  ["For each issue propose ONE concrete change", () => ({ proposals: [] })],
+  ["Write a look back of 100 to 150 words", () => ({ qualitative_summary: "Most of the week went to meetings.", recommendations: ["Keep a morning free", "Shorten the calls", "Take a break at noon"] })],
+  ["explain why these are the next best tasks", () => "The most urgent one comes first."],
+  ["Build a realistic plan with times for a workday", (d) => ({ blocks: d.slice(0, 2).map((t, i) => ({ task: t.title, hours: 1.5, start: `${String(9 + 2 * i).padStart(2, "0")}:00` })), total_hours: 3, notes: "Leave an hour for surprises" })],
+  ["Break this project into 3 to 10 smaller tasks", () => ({ subtasks: [{ title: "Choose the furniture", estimate_hours: 4, notes: "Two suppliers" }, { title: "Paint the walls", estimate_hours: 8, notes: "" }, { title: "Hang the sign", estimate_hours: 2, notes: "" }], total_estimate_hours: 14 })],
+  ["You help with time and planning", (_d, raw) => `Start small. You asked: ${raw}`],
+  ["Given the hours each person wrote down against their capacity", (d) => ({ assessment: `${d.employees.length} people wrote hours down.`, over_utilized: [], under_utilized: d.employees.map((e) => e.employee), recommendations: ["Give them the next job"] })],
   ["Given the numbers of the team", (d) => ({ summary: "The team is steady.", insights: [`${d.headcount} people work here`], recommendations: ["Plan the shifts"] })],
   ["Given the active tasks of each employee", () => ({ assessment: "The work is shared well.", overloaded: [], underloaded: [], recommendations: ["Keep it so"] })],
   ["Suggest which tasks to give to whom", (d) => ({ suggestions: d.unassigned.map((t) => ({ task: t.title, from: "", to: d.workload.employees.at(-1)?.name ?? "", reason: "Has the least to do" })) })],

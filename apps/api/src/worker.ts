@@ -17,6 +17,9 @@ import { WarehouseAi } from "./business/warehouse/warehouse-ai.service";
 import { WarehouseAutopilot } from "./business/warehouse/autopilot.service";
 import { Db } from "./common/db";
 import { Cache } from "./common/redis";
+import { CalendarReminders } from "./business/time/reminders.service";
+import { CalendarReview } from "./business/time/review.service";
+import { CalendarSync } from "./business/time/sync.service";
 import { PageInsightsService } from "./insights/page-insights.service";
 import { UpkeepService } from "./insights/upkeep.service";
 import { MetaGrantCheck } from "./integrations/meta/grant-check";
@@ -76,6 +79,10 @@ async function main(): Promise<void> {
       await app.get(WarehouseAutopilot).tick();
       await app.get(WarehouseAi).tick();
     }),
+    "calendar-sync": (job) => app.get(CalendarSync).sync(job.data.id, job.data.initial),
+    "calendar-sweep": () => app.get(Cache).withLock("calendar-sweep", 1800, () => app.get(CalendarSync).sweep()),
+    "time-reminders": () => app.get(Cache).withLock("time-reminders", 600, () => app.get(CalendarReminders).tick()),
+    "calendar-weekly": () => app.get(Cache).withLock("calendar-weekly", 3600, () => app.get(CalendarReview).weekly()),
     reminders: () => app.get(RemindersService).run(),
   };
   /** Runs once a job has used up its attempts. */
@@ -107,6 +114,9 @@ async function main(): Promise<void> {
     "google-meet": "5 * * * *",
     "support-sla": "*/15 * * * *",
     "support-close": "25 * * * *",
+    "calendar-sweep": "*/15 * * * *",
+    "time-reminders": "*/5 * * * *",
+    "calendar-weekly": "5 * * * *",
   };
 
   // Off unless switched on: two servers sharing the same data must not both publish it.

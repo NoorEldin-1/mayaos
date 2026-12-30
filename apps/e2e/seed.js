@@ -34,7 +34,7 @@ async function main() {
 /** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
 async function heavy() {
   const password = hashSync("correct-horse", 6);
-  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "hands", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books", "voice", "stuck", "safe", "hunt", "sheet", "depot", "till", "talk", "hub", "trade", "meet", "aid"]) {
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "hands", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books", "voice", "stuck", "safe", "hunt", "sheet", "depot", "till", "talk", "hub", "trade", "meet", "aid", "clock"]) {
     const org = await db.organizations.create({ data: { name: `Studio ${key}` } });
     for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"], ...(key === "till" ? [["till-manager", "Manager till", "MANAGER"]] : []), ...(key === "hub" ? [["hub-manager", "Manager hub", "MANAGER"]] : [])]) {
       const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false, isSuperAdmin: email === "boss" } });
@@ -57,6 +57,7 @@ async function heavy() {
       },
     });
     if (key === "hub") await approvals({ organization_id: org.id }, mona.id);
+    if (key === "clock") await calendar({ organization_id: org.id });
   }
 }
 
@@ -70,6 +71,26 @@ async function approvals(own, conversation_id) {
   await intake({ criticality_score: 0.8, pending_reason: "criticality", channel: "billing", subject: "Invoice #7 of Acme is 31 days late", link: "/finance", ai_suggested_actions: [{ type: "notify", parameters: { content: "Invoice #7 of Acme is 31 days late" } }] });
   await intake({ intake_status: "auto_executed", criticality_score: 0.1, subject: "Asks for the price list", ai_suggested_actions: [task("Send the price list")], executed_actions: [task("Send the price list", { status: "failed", detail: "x", last_error_class: "transient" })] });
   await db.governance_logs.createMany({ data: ["HUB_DISABLED", "HUB_DISABLED", "DUPLICATE_MESSAGE"].map((reason_code) => ({ ...own, action: "blocked", decision: "blocked", reason_code })) });
+}
+
+/** A Google calendar that lost its keys, with what was read from it before. */
+async function calendar(own) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
+  const at = (day, hour, minute = 0) => new Date(Date.parse(`${today}T00:00:00Z`) + day * 86_400_000 + (hour * 60 + minute) * 60_000);
+  const admin = await db.users.findFirst({ where: { email: "clock@example.com" } });
+  const connection = await db.calendar_connections.create({ data: { ...own, provider: "google", external_calendar_id: "primary", calendar_name: "Studio", primary_email: "studio@example.com", connected_by: admin.id, connected_at: hours(-48), last_synced_at: hours(-2), sync_status: "auth_failed", last_sync_error: "The connection was taken back." } });
+  const event = (external_id, title, event_type, start_at, end_at, more = {}) => db.time_events.create({ data: { ...own, connection_id: connection.id, provider: "google", external_id, title, event_type, start_at, end_at, timezone: "Africa/Cairo", ...more } });
+  const team = await event("ev-team", "Meet the team", "meeting", at(0, 9), at(0, 10), { location: "Main room" });
+  const menu = await event("ev-menu", "Design the new menu", "deep_work", at(0, 9, 30), at(0, 11));
+  await event("ev-last", "Call the landlord", "meeting", at(-7, 9), at(-7, 11));
+  await event("ev-tea", "مراجعة المبيعات", "admin", at(1, 9), at(1, 10), { recurrence_rule: "FREQ=WEEKLY" });
+  await db.reschedule_proposals.create({ data: { ...own, run_id: "seed", week_start: at(0, 0), issue_type: "hard_conflict", severity: "high", affected_event_ids: [team.id, menu.id], reasoning: "These overlap. Move one of them by hand.", confidence: 0.6, expires_at: hours(72), recommendation: { action: "move", target_event_id: team.id, proposed_start_at: null, proposed_end_at: null } } });
+  const ali = await db.hr_employees.create({ data: { ...own, name: "Ali Hassan", department: "Shop" } });
+  await db.work_tasks.create({ data: { ...own, title: "Order the cups", priority: "urgent", due_at: at(0, 12), employee_id: ali.id } });
+  await db.work_tasks.create({ data: { ...own, title: "Count the chairs", due_at: at(0, 13), assignee_id: admin.id } });
+  await db.meetings.create({ data: { ...own, external_id: "scheduled-clock", title: "Talk to the supplier", status: "scheduled", started_at: at(0, 14), ended_at: at(0, 15) } });
+  const lease = await db.legal_documents.create({ data: { ...own, title: "Lease", content: "The lease of the studio" } });
+  await db.legal_obligations.create({ data: { ...own, document_id: lease.id, title: "Renew the licence", due_on: at(0, 0) } });
 }
 
 /** A little of everything, so that no section is shown empty. */

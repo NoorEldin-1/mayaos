@@ -122,6 +122,11 @@ export class MailService {
     await this.transport.sendMail(letter({ name: from, address }, to, subject, html, rest));
   }
 
+  /** A few plain lines to somebody of the workspace itself. */
+  async note(to: string, subject: string, organization: string, body: string): Promise<void> {
+    await this.send(to, subject, plainHtml(organization, body));
+  }
+
   /** Sends without making the caller wait; a failure is only logged. */
   later(work: Promise<void>): void {
     work.catch((e: Error) => this.log.error(`Email failed: ${e.message}`));

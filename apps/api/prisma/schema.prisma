@@ -1008,6 +1008,11 @@ model time_entries {
   ended_at DateTime?
   project_id String?
   invoice_id String?
+  /// Whose hours these are, when that is not who wrote them down.
+  employee_id String?
+  task_id String?
+  /// billable, internal, meeting or break. Empty for the timer, where `billable` says it.
+  category String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -3428,4 +3433,205 @@ model meetings {
   @@unique([organization_id, external_id])
   @@index([organization_id, started_at])
   @@index([status, updated_at])
+}
+
+/// A Google or Outlook calendar of the workspace. One of each may be in use.
+model calendar_connections {
+  id String @id @default(uuid())
+  organization_id String
+  /// google or outlook
+  provider String
+  external_calendar_id String?
+  calendar_name String?
+  primary_email String?
+  timezone String?
+  /// Encrypted, like the one below.
+  access_token String?
+  refresh_token String?
+  access_token_expires_at DateTime?
+  /// Where Google goes on from.
+  sync_token String?
+  /// Where Outlook goes on from.
+  delta_link String?
+  /// ok, syncing, auth_failed, rate_limited or error
+  sync_status String @default("ok")
+  last_synced_at DateTime?
+  sync_duration_ms Int?
+  last_sync_error String?
+  is_active Boolean @default(true)
+  connected_by String?
+  connected_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, is_active])
+}
+
+/// The events of the connected calendars, as we last saw them. One that repeats is a single row.
+model time_events {
+  id String @id @default(uuid())
+  organization_id String
+  connection_id String?
+  external_id String?
+  provider String
+  title String?
+  description String?
+  start_at DateTime
+  end_at DateTime
+  timezone String?
+  all_day Boolean @default(false)
+  location String?
+  attendees Json @default("[]")
+  /// False for a birthday and the like: it takes no time from the day.
+  busy Boolean @default(true)
+  /// The event this one is a changed turn of.
+  recurring_master_id String?
+  is_exception Boolean @default(false)
+  /// When that turn would have been.
+  original_start DateTime?
+  recurrence_rule String?
+  recurrence_end DateTime?
+  /// confirmed, tentative or cancelled
+  status String @default("confirmed")
+  visibility String @default("default")
+  /// meeting, deep_work, admin, break, personal or other
+  event_type String @default("other")
+  /// owner, ai_proposal or external_sync
+  created_by_source String @default("external_sync")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, provider, external_id])
+  @@index([organization_id, start_at])
+  @@index([recurring_master_id])
+}
+
+/// How the owner works: hours, breaks, reminders. One row for a workspace.
+model time_settings {
+  id String @id @default(uuid())
+  organization_id String
+  working_hours Json
+  avoid_days Json @default("[]")
+  default_provider String?
+  focus_windows Json @default("[]")
+  min_deep_work_block_min Int @default(60)
+  max_deep_work_block_min Int @default(180)
+  preferred_break_length_min Int @default(15)
+  buffer_minutes_default Int @default(15)
+  reminder_channels_enabled Json
+  default_reminder_offsets_min Json
+  target_ratios Json
+  notify_attendees_on_change Boolean @default(true)
+  /// WhatsApp reminders go here.
+  owner_phone String?
+  /// The AI may write reminders, the review and the report by itself.
+  ai_auto Boolean @default(false)
+  last_report_generated_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id])
+}
+
+model time_reminders {
+  id String @id @default(uuid())
+  organization_id String
+  event_id String
+  /// The start of the turn it is about.
+  occurrence_at DateTime
+  minutes_before Int
+  channels Json
+  scheduled_for DateTime
+  delivered Boolean @default(false)
+  delivered_at DateTime?
+  cancelled Boolean @default(false)
+  cancelled_at DateTime?
+  delivery_attempts Int @default(0)
+  all_channels_failed Boolean @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([event_id, occurrence_at, minutes_before])
+  @@index([delivered, cancelled, scheduled_for])
+  @@index([organization_id])
+}
+
+/// One line for each channel, so that nobody is reminded twice.
+model time_reminder_deliveries {
+  id String @id @default(uuid())
+  organization_id String
+  reminder_id String
+  event_id String
+  channel String
+  /// sending, sent, failed or skipped
+  status String
+  provider_message_id String?
+  error String?
+  sent_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([reminder_id, channel])
+  @@index([organization_id])
+}
+
+/// A change to the week that waits for a yes.
+model reschedule_proposals {
+  id String @id @default(uuid())
+  organization_id String
+  run_id String
+  week_start DateTime @db.Date
+  issue_type String
+  severity String @default("medium")
+  affected_event_ids Json @default("[]")
+  recommendation Json?
+  reasoning String?
+  confidence Decimal? @db.Decimal(4, 3)
+  /// pending_approval, approved, rejected, expired or apply_failed
+  status String @default("pending_approval")
+  expires_at DateTime
+  applied_at DateTime?
+  rejected_at DateTime?
+  rejection_reason String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, week_start])
+  @@index([organization_id, status])
+}
+
+/// A planned week that waits for a yes.
+model time_block_proposals {
+  id String @id @default(uuid())
+  organization_id String
+  provider String?
+  week_start DateTime @db.Date
+  week_end DateTime @db.Date
+  target_ratios Json
+  proposed_ratios Json
+  blocks Json
+  status String @default("pending_approval")
+  applied_block_ids Json @default("[]")
+  expires_at DateTime
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, status])
+}
+
+model time_reports {
+  id String @id @default(uuid())
+  organization_id String
+  week_start DateTime @db.Date
+  week_end DateTime @db.Date
+  totals Json
+  ratios Json
+  patterns Json
+  qualitative_summary String?
+  recommendations Json @default("[]")
+  channels_delivered Json @default("{}")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, week_start])
 }

@@ -95,6 +95,16 @@ import { SiteService } from "./site.service";
 import { StockController } from "./stock.controller";
 import { SupportController } from "./support.controller";
 import { SupportService } from "./support.service";
+import { CalendarController } from "./time/calendar.controller";
+import { CalendarDashboard } from "./time/dashboard.service";
+import { CalendarEvents } from "./time/events.service";
+import { TimePlanner } from "./time/planner.service";
+import { CalendarReminders } from "./time/reminders.service";
+import { CalendarReview } from "./time/review.service";
+import { TimeSettingsStore } from "./time/settings.service";
+import { CalendarSync } from "./time/sync.service";
+import { TimeActions } from "./time/time.actions";
+import { TimeTracking } from "./time/tracking.service";
 import { TimeController } from "./time.controller";
 import { UsageMeter } from "./usage.service";
 import { WarehouseAutopilot } from "./warehouse/autopilot.service";
@@ -106,7 +116,7 @@ import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
   RunController,
-  RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
+  RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, CalendarController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
   WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
 ];
 export const businessProviders = [
@@ -118,5 +128,6 @@ export const businessProviders = [
   CatalogGrounding, ChatOrders, ChatPhotos, ChatContext,
   OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions, MeetingsService, MeetingActions, GoogleMeet,
   EmployeeAccess, RosterService, TeamTasks, LeaveService, TeamReporter, TeamInsights, ReferralsService, HrActions,
+  TimeSettingsStore, CalendarEvents, CalendarSync, TimePlanner, CalendarReview, CalendarReminders, CalendarDashboard, TimeTracking, TimeActions,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

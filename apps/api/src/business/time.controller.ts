@@ -46,18 +46,21 @@ export class TimeController {
     const end = addDays(parseDay(to) ?? new Date(), 1);
     const start = parseDay(from) ?? addDays(end, -8);
     const rows = await this.db.time_entries.findMany({
-      where: { organization_id: me.org.id, started_at: { gte: start, lt: end }, ...(hasRole(me.role, "ADMIN") ? {} : { user_id: me.user.id }) },
+      where: { organization_id: me.org.id, started_at: { gte: start, lt: end }, ...(hasRole(me.role, "ADMIN") ? {} : { user_id: me.user.id, employee_id: null }) },
       orderBy: { started_at: "desc" }, take: 1000,
     });
     const names = new Map((await this.db.users.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.user_id))] }, deleted_at: undefined }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
+    // Hours somebody else wrote down for a person who has no login.
+    const staff = new Map((await this.db.hr_employees.findMany({ where: { organization_id: me.org.id, id: { in: rows.flatMap((r) => r.employee_id ?? []) } }, select: { id: true, name: true } })).map((e) => [e.id, e.name]));
+    const who = (r: (typeof rows)[number]): string | null => (r.employee_id ? staff.get(r.employee_id) : names.get(r.user_id)) ?? null;
     const sum = (key: (r: (typeof rows)[number]) => string) => {
       const totals = new Map<string, number>();
       for (const r of rows) if (r.ended_at) totals.set(key(r), (totals.get(key(r)) ?? 0) + minutes(r.started_at, r.ended_at));
       return [...totals].map(([name, value]) => ({ name, minutes: value })).sort((a, b) => b.minutes - a.minutes);
     };
     return {
-      entries: rows.map((r) => ({ ...r, user_name: names.get(r.user_id) ?? null, minutes: r.ended_at ? minutes(r.started_at, r.ended_at) : null })),
-      by_person: sum((r) => names.get(r.user_id) ?? "-"),
+      entries: rows.map((r) => ({ ...r, user_name: who(r), minutes: r.ended_at ? minutes(r.started_at, r.ended_at) : null })),
+      by_person: sum((r) => who(r) ?? "-"),
       by_project: sum((r) => r.project ?? "-"),
       billable_minutes: rows.filter((r) => r.billable && r.ended_at).reduce((s, r) => s + minutes(r.started_at, r.ended_at!), 0),
     };

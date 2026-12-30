@@ -7,6 +7,9 @@ import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { Board, CommentsButton, Projects, Timesheet } from './projects';
 import { Steps, stepsDone } from './steps';
+import { Planner, time as engine } from './planner';
+import { TimeCalendar } from './time-calendar';
+import { CATEGORY, LoadButton, TimeHelp } from './time-help';
 import { GiveToSeveral, TaskPeople } from './task-people';
 import { team as hub } from './employees';
 import { Badge, Bars, Empty, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useIsAdmin, useIsManager, useRun, useWords } from './kit';
@@ -39,6 +42,7 @@ function Clock({ since }: { since: string }) {
 function Timer() {
     const { tr, clock, day, hours, num } = useWords();
     const admin = useIsAdmin();
+    const manager = useIsManager();
     const dialogs = useDialogs();
     const { busy, run } = useRun();
     const [from, setFrom] = useState(() => isoToday(-6));
@@ -57,6 +61,16 @@ function Timer() {
                 { name: 'billable', label: ['Charged to a client', 'محسوب على عميل'], type: 'switch' },
             ],
             save: (body) => post('/api/time/entries', body), onDone: changed,
+        });
+    const length = () =>
+        dialogs.form(tr('Log time by its length', 'تسجيل وقت بالمدة'), {
+            fields: [
+                { name: 'hours', label: ['Hours', 'عدد الساعات'], type: 'number', required: true, half: true, step: '0.25' }, { name: 'entry_date', label: ['Day', 'اليوم'], type: 'date', required: true, half: true },
+                { name: 'category', label: ['Kind', 'النوع'], type: 'select', options: CATEGORY, half: true },
+                ...(manager ? [{ name: 'employee_id', label: ['Whose hours, if not yours', 'لمن الساعات إن لم تكن لك'], type: 'ref', from: 'employees', half: true } as Field] : []),
+                { name: 'note', label: ['What did you work on?', 'على ماذا عملت؟'] },
+            ],
+            initial: { entry_date: isoToday() }, save: (body) => engine('log_time', body), onDone: changed,
         });
     const span = (e: Row) => `${clock(e.started_at)}${e.ended_at ? ` – ${clock(e.ended_at)}` : ''}`;
     return (
@@ -79,7 +93,7 @@ function Timer() {
             <div className="flex flex-wrap items-center gap-2 text-body-sm text-carbon-600">
                 <label className="flex items-center gap-2">{tr('From', 'من')}<input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} /></label>
                 <label className="flex items-center gap-2">{tr('To', 'إلى')}<input type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} /></label>
-                <Button variant="secondary" className="ms-auto" onClick={add}><Plus size={16} />{tr('Add by hand', 'إضافة يدوية')}</Button>
+                <span className="flex flex-wrap gap-2 sm:ms-auto">{manager && <LoadButton />}<Button variant="secondary" onClick={length}>{tr('Log hours', 'تسجيل ساعات')}</Button><Button variant="secondary" onClick={add}><Plus size={16} />{tr('Add by hand', 'إضافة يدوية')}</Button></span>
             </div>
             {!list.data ? <Loading error={list.error} reload={list.reload} /> : !list.data.entries.length ? <Empty text={tr('No time in these days. Start the timer when you begin working.', 'لا يوجد وقت مسجل في هذه الأيام. شغّل المؤقت عند بدء العمل.')} /> : (
                 <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
@@ -135,7 +149,7 @@ function Tasks() {
                 { key: 'priority', label: ['Priority', 'الأولوية'], render: (r) => (r.priority === 'high' || r.priority === 'urgent' ? <Badge tone={r.priority === 'urgent' ? 'bad' : 'warn'}>{label(PRIORITY, r.priority)}</Badge> : label(PRIORITY, r.priority)) },
                 { key: 'status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={TONE[r.status]}>{label(STATUS, r.status)}</Badge> },
             ]}
-            toolbar={(reload) => manager && <GiveToSeveral staff={staff} priorities={PRIORITY} onDone={reload} />}
+            toolbar={(reload) => <><TimeHelp onAdded={reload} />{manager && <GiveToSeveral staff={staff} priorities={PRIORITY} onDone={reload} />}</>}
             actions={(r, reload) => <>{manager && <TaskPeople task={r} staff={staff} reload={reload} />}<CommentsButton task={r} people={people} />{!['done', 'cancelled'].includes(r.status) && <Button size="sm" variant="secondary" loading={busy === r.id} onClick={() => void run(r.id, () => patch(`/api/records/tasks/${r.id}`, { status: 'done' })).then(reload)}>{tr('Done', 'تمت')}</Button>}</>}
         />
         </>
@@ -206,8 +220,8 @@ function Shifts() {
 
 export default function Time() {
     return (
-        <Section module="time" tabs={[{ key: 'timer', label: ['Timer', 'المؤقت'] }, { key: 'tasks', label: ['Tasks', 'المهام'] }, { key: 'shifts', label: ['Shifts', 'الورديات'] }, { key: 'projects', label: ['Projects', 'المشاريع'] }, { key: 'timesheet', label: ['Week sheet', 'كشف الأسبوع'] }]}>
-            {(tab) => <>{tab === 'timer' && <Timer />}{tab === 'tasks' && <Tasks />}{tab === 'shifts' && <Shifts />}{tab === 'projects' && <Projects />}{tab === 'timesheet' && <Timesheet />}</>}
+        <Section module="time" tabs={[{ key: 'timer', label: ['Timer', 'المؤقت'] }, { key: 'tasks', label: ['Tasks', 'المهام'] }, { key: 'calendar', label: ['Calendar', 'التقويم'] }, { key: 'planner', label: ['Planner', 'المخطط'], admin: true }, { key: 'shifts', label: ['Shifts', 'الورديات'] }, { key: 'projects', label: ['Projects', 'المشاريع'] }, { key: 'timesheet', label: ['Week sheet', 'كشف الأسبوع'] }]}>
+            {(tab) => <>{tab === 'timer' && <Timer />}{tab === 'tasks' && <Tasks />}{tab === 'calendar' && <TimeCalendar priorities={PRIORITY} statuses={STATUS} />}{tab === 'planner' && <Planner />}{tab === 'shifts' && <Shifts />}{tab === 'projects' && <Projects />}{tab === 'timesheet' && <Timesheet />}</>}
         </Section>
     );
 }

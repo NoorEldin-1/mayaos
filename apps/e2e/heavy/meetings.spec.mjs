@@ -1,4 +1,5 @@
 // Meetings of the operations hub: notes, plans, a real recording in the browser and a long file.
+import { writeFileSync } from "node:fs";
 import { api, button, dialog, expect, field, go, needs, panel, PHONE, remove, submit, test, toast } from "./kit.mjs";
 
 const HEARD = "We agreed to deliver the order on Sunday.";
@@ -105,7 +106,7 @@ test("record in the browser while working on another page", async ({ open }) => 
   await expect(said(page)).toContainText("Deliver on Sunday");
 });
 
-test("a long file is cut into parts", async ({ open }) => {
+test("a long file is cut into parts", async ({ open }, info) => {
   const page = await open("meet");
   await go(page, "/operations-hub#meetings");
   await page.getByRole("button", { name: /^Upload a recording/ }).click();
@@ -113,7 +114,10 @@ test("a long file is cut into parts", async ({ open }) => {
   page.allowed.add(422);
   await input.setInputFiles({ name: "notes.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("not a recording") });
   await submit(page, {}, { error: "This is not a recording we can read" });
-  await input.setInputFiles({ name: "board.wav", mimeType: "audio/wav", buffer: longFile() });
+  // From the disk: twenty-seven megabytes sent through the test itself are too slow on a busy machine.
+  const file = info.outputPath("board.wav");
+  writeFileSync(file, longFile());
+  await input.setInputFiles(file);
   await submit(page, { "Name of the meeting": "Board meeting" });
   await toast(page, "Uploaded. The AI is reading it now.");
   await expect.poll(async () => (await api(page, "GET", "/api/operations/meetings")).meetings.find((m) => m.title === "Board meeting").transcript?.split(HEARD).length, { timeout: 60_000 }).toBe(4);
