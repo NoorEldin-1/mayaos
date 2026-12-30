@@ -25,6 +25,22 @@ test("every public link leads to a page", async ({ open }) => {
   expect((await page.goto("/docs/security-sso")).status()).toBe(404);
 });
 
+test("the home page says what it is and what it does with Google data", async ({ open }) => {
+  const page = await open(null);
+  await page.goto("/");
+  const google = page.locator("#google-integration");
+  await expect(google).toContainText("https://www.googleapis.com/auth/gmail.readonly");
+  // Google's own sentence, open on the page and word for word.
+  await expect(google).toContainText("use and transfer of information received from Google APIs to any other app will adhere to the Google API Services User Data Policy, including the Limited Use requirements.");
+  await expect(page.locator("#what-it-does")).toContainText("a web-based platform for running a business");
+  const arabic = await open(null, { lang: "ar", ...PHONE });
+  for (const path of ["/", "/privacy-policy"]) {
+    await arabic.goto(path);
+    await expect(arabic.locator("#google-integration")).toContainText("الاستخدام المحدود");
+    expect(await arabic.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
 test("guides are found by group and by words, in both languages", async ({ open }) => {
   const page = await open(null, PHONE);
   await page.goto("/docs");

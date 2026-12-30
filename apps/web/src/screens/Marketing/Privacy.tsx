@@ -2,6 +2,7 @@
 
 import MarketingLayout, { MarketingHero } from '@components/Landing/MarketingLayout';
 import { DocCard, DocSection } from '@components/Landing/ui';
+import { GoogleData } from '@components/Kha/GoogleData';
 import { useTranslation } from '@hooks/useTranslation';
 // s13 (connected social account data) is shown third.
 const SECTION_IDS = [1, 2, 13, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -23,6 +24,7 @@ export default function Privacy() {
                     </DocSection>
                 ))}
             </DocCard>
+            <GoogleData />
         </MarketingLayout>
     );
 }

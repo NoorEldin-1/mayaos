@@ -5,6 +5,7 @@ import HeroSplit, { ProductMockup } from '@components/Kha/HeroSplit';
 import ChannelStrip    from '@components/Kha/ChannelStrip';
 import HowItWorks      from '@components/Kha/HowItWorks';
 import FeatureShowcase from '@components/Kha/FeatureShowcase';
+import { GoogleData, WhatItDoes } from '@components/Kha/GoogleData';
 import UseCases        from '@components/Kha/UseCases';
 import FaqSplit        from '@components/Kha/FaqSplit';
 import CtaBand         from '@components/Kha/CtaBand';
@@ -18,9 +19,11 @@ export default function Landing() {
             <HeroSplit />
             <ChannelStrip />
             <ProductMockup />
+            <WhatItDoes />
             <HowItWorks />
             <FeatureShowcase />
             <UseCases />
+            <GoogleData />
             <FaqSplit />
             <CtaBand />
         </MarketingLayout>
