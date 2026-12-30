@@ -19,10 +19,11 @@ export function doorsOf(h: Harness): Door[] {
     for (const { metatype } of module.controllers.values()) {
       if (typeof metatype !== "function") continue;
       // The managers of the ad networks share their doors through a parent class.
-      const names = new Set<string>();
-      for (let p = metatype.prototype as object; p && p !== Object.prototype; p = Object.getPrototypeOf(p) as object) Object.getOwnPropertyNames(p).forEach((n) => names.add(n));
-      for (const name of names) {
-        const handler = (metatype.prototype as Record<string, unknown>)[name];
+      const handlers = new Map<string, unknown>();
+      for (let p = metatype.prototype as object; p && p !== Object.prototype; p = Object.getPrototypeOf(p) as object) {
+        for (const [name, own] of Object.entries(Object.getOwnPropertyDescriptors(p))) if (!handlers.has(name)) handlers.set(name, own.value);
+      }
+      for (const [name, handler] of handlers) {
         if (name === "constructor" || typeof handler !== "function" || !Reflect.hasMetadata("method", handler)) continue;
         const meta = <T>(key: string): T | undefined => (Reflect.getMetadata(key, handler) ?? Reflect.getMetadata(key, metatype)) as T | undefined;
         const method = ({ [RequestMethod.GET]: "get", [RequestMethod.POST]: "post", [RequestMethod.PUT]: "put", [RequestMethod.PATCH]: "patch", [RequestMethod.DELETE]: "del" } as Record<number, Door["method"]>)[Reflect.getMetadata("method", handler) as number];
