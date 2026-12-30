@@ -27,7 +27,7 @@ export function withHashtags(content: string | null, hashtags: unknown, limit = 
   let first = true;
   for (const tag of cleanHashtags(hashtags).map((t) => `#${t.replace(/\s+/g, "_")}`)) {
     if (said.has(tag.toLowerCase())) continue;
-    const next = `${out}${first ? (out ? "\n\n" : "") : " "}${tag}`;
+    const next: string = `${out}${first ? (out ? "\n\n" : "") : " "}${tag}`;
     if (next.length > limit) continue;
     [out, first] = [next, false];
   }
