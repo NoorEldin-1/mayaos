@@ -21,6 +21,8 @@ import { templatePayload, WhatsAppProvider } from "../../messaging/whatsapp.prov
 import { type ActionContext, refuse } from "../actions/registry";
 import { phoneKey } from "../crm/contact-key";
 import { DAY } from "../support";
+import { Governance } from "./governance";
+import { agentMode } from "./settings";
 
 export const BY_HAND = ["whatsapp", "email", "web", "instagram", "sms"] as const;
 export const DIRECT = ["sms", "telegram", "instagram", "messenger"] as const;
@@ -40,7 +42,7 @@ const wrong = (message: string): Error => refuse("VALIDATION", message);
 export class OmniService {
   constructor(
     private readonly db: Db, private readonly cache: Cache, private readonly store: IntegrationsService, private readonly registry: Registry, private readonly sender: ChannelSender, private readonly outbound: OutboundService,
-    private readonly inbox: InboxAi, private readonly ai: AiSpine,
+    private readonly inbox: InboxAi, private readonly ai: AiSpine, private readonly governance: Governance,
   ) {}
 
   /** Somebody who came another way, written down by hand. Nothing is sent. */
@@ -161,12 +163,8 @@ export class OmniService {
   /** The agent of the whole workspace. Off and on again, it goes on the way it was set. */
   async agentEverywhere(ctx: ActionContext, on: boolean) {
     const own = { organization_id: ctx.organizationId };
-    const agent = await this.inbox.agent(ctx.organizationId);
-    const running = Boolean(agent && agent.mode !== "off");
-    const mode = !on ? "off" : running ? agent!.mode : (agent?.last_mode ?? "auto");
-    const values = { mode, ...(running && !on ? { last_mode: agent!.mode } : {}) };
-    await this.db.inbox_agents.upsert({ where: own, create: { ...own, ...values }, update: values });
-    return { auto_reply_enabled: on, mode };
+    const s = await this.db.operations_hub_settings.upsert({ where: own, create: { ...own, is_enabled: on }, update: { is_enabled: on } });
+    return { auto_reply_enabled: on, mode: agentMode(s) };
   }
 
   /**
@@ -192,6 +190,7 @@ export class OmniService {
       this.db.$executeRaw`UPDATE operations_intake SET deleted_at = now() WHERE organization_id = ${org} AND deleted_at IS NULL`,
       this.db.$executeRaw`UPDATE conversations SET deleted_at = now(), contact_id = 'deleted:' || id || ':' || contact_id WHERE organization_id = ${org} AND deleted_at IS NULL`,
     ]);
+    await this.governance.log({ organizationId: org }, "allowed", "destructive_admin_action", { payload: { what: "reset_omni_conversations", conversations, messages, intake, actor: user } });
     return { status: "reset_complete", mode: "soft", deleted: { messages, intake, conversations }, recoverable_until: new Date(Date.now() + KEPT_DAYS * DAY) };
   }
 

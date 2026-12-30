@@ -758,6 +758,9 @@ model conversations {
   /// igsid can receive messages, comment cannot.
   contact_id_source String?
   merged_into_id String?
+  /// new_lead, existing_customer, employee or owner; the source says whether a rule or the AI decided.
+  contact_tag String?
+  tag_source String?
   deleted_at DateTime?
   created_at           DateTime?  @default(now())
   updated_at           DateTime?  @updatedAt
@@ -980,10 +983,13 @@ model work_tasks {
   checklist Json @default("[]")
   repeat String?
   repeated Boolean @default(false)
+  /// The message or the alarm this task came from.
+  intake_id String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@index([intake_id])
 }
 
 model time_entries {
@@ -2504,6 +2510,7 @@ model comment_records {
   @@unique([organization_id, platform, comment_id])
 }
 
+/// Before the operations hub. Its rows were copied to operations_hub_settings; nothing reads them any more.
 model inbox_agents {
   organization_id String @id
   mode String @default("off")
@@ -3139,5 +3146,68 @@ model operations_intake {
 
   @@unique([organization_id, chunk_key])
   @@index([organization_id, intake_status, created_at])
+  @@index([organization_id, message_id])
   @@index([conversation_id])
+}
+
+/// What the AI may do by itself in a workspace. Without a row the hub is off.
+model operations_hub_settings {
+  organization_id String @id
+  is_enabled Boolean @default(false)
+  auto_execute Boolean @default(true)
+  auto_reply_enabled Boolean @default(true)
+  chat_orders_enabled Boolean @default(false)
+  enabled_channels Json?
+  routing_config Json?
+  confidence_threshold Float @default(0.7)
+  ops_mode String @default("balanced")
+  reply_debounce_seconds Int @default(3)
+  anti_loop_window_seconds Int @default(600)
+  anti_loop_max_intakes Int @default(60)
+  pending_expiry_minutes Int @default(4320)
+  rate_limit_max_replies Int @default(10)
+  rate_limit_window_seconds Int @default(60)
+  max_reply_chars Int @default(4000)
+  blocked_reply_patterns Json?
+  omni_support_mode String?
+  ai_instructions Json?
+  hours String @default("always")
+  tone String?
+  instructions String?
+  handoff_message String?
+  max_replies Int @default(8)
+  open_ticket Boolean @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+/// Why something was allowed or stopped. Written for every decision of the hub.
+model governance_logs {
+  id String @id @default(uuid())
+  organization_id String
+  engine String @default("operations-hub")
+  action String
+  decision String
+  reason_code String?
+  correlation_id String?
+  payload Json?
+  created_at DateTime @default(now())
+
+  @@index([organization_id, created_at])
+}
+
+/// What a person decided. The token makes a repeated request answer the same without doing it twice.
+model intake_decisions {
+  id String @id @default(uuid())
+  organization_id String
+  intake_id String
+  decision_token String?
+  decision String
+  decided_by String?
+  note String?
+  response Json?
+  created_at DateTime @default(now())
+
+  @@unique([intake_id, decision_token])
+  @@index([organization_id, created_at])
 }

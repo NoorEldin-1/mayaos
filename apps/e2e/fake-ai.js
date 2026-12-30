@@ -51,6 +51,7 @@ const ANSWERS = [
   ["next reply of a team member", (d) => `Hello ${d.customer}, sorry about that. We are checking it now.`],
   ["help a team understand a conversation", (d) => ({ sentiment: /late/i.test(d.messages.at(-1).text) ? "negative" : "neutral", summary: `${d.customer} wrote ${d.messages.length} messages`, wants: "The delivery", next_step: "Call the driver", reply: "The driver is on the way.", labels: [] })],
   ["You answer customers of a business in a chat", (d) => { const text = d.messages.at(-1).text; const found = d.articles.find((a) => text.toLowerCase().includes(a.title.toLowerCase())); const known = found?.body ?? d.documents?.[0]; return known ? { reply: known, handover: false, reason: "" } : { reply: "", handover: true, reason: "Not in the articles" }; }],
+  ["Classify the contact into ONE tag", (_d, raw) => ({ tag: /my order|late/i.test(raw) ? "existing_customer" : "new_lead", confidence: 0.8, reasoning: "Read from the message" })],
   ["You advise businesses that set up MayaOS", () => ({ suggested_goals: ["revenue", "efficiency"], suggested_kpis: ["response_time"], suggested_modules: ["marketing", "support"], suggested_brand_voice: "Friendly", suggested_target_market: "Offices that drink good coffee", tip: "Start small" })],
   ["You help people fill in one step of a setup", (_d, raw) => ({ hint: `Hint for ${/Step: (.+)/.exec(raw)[1]}`, examples: ["A first example"] })],
   ["You improve the text of one field in the setup", (_d, raw) => `Improved: ${/Current text: (.+)/.exec(raw)[1]}`],

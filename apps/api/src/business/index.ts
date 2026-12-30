@@ -35,8 +35,15 @@ import { OverdueService } from "./finance/overdue.service";
 import { InvoicePaper } from "./finance/paper.service";
 import { FinanceController } from "./finance.controller";
 import { HrController } from "./hr.controller";
+import { HubAnalyzer } from "./hub/analyze.service";
+import { HubDecisions } from "./hub/decisions.service";
+import { HubExecutor } from "./hub/executor.service";
+import { Governance } from "./hub/governance";
+import { HubActions } from "./hub/hub.actions";
 import { OmniActions } from "./hub/omni.actions";
 import { OmniService } from "./hub/omni.service";
+import { HubReports } from "./hub/reports.service";
+import { HubSettingsService } from "./hub/settings.service";
 import { PeopleService } from "./hr-more.service";
 import { AgentGrounding } from "./knowledge/grounding";
 import { KnowledgeController } from "./knowledge/knowledge.controller";
@@ -84,6 +91,6 @@ export const businessProviders = [
   PartyService, LifecycleService, CustomersService, CustomerActions, OrderDealService, LeadsService, SalesAiService, ProposalsService, SalesActions, CatalogActions, OrdersService, FulfilmentService, OrderActions,
   InvoiceDelivery, InvoicePaper, OverdueService, FinanceService, FinanceAi, FinanceActions, CollectionsService, CollectionsActions,
   WarehouseAutopilot, PurchasingService, ShipmentsService, WarehouseAi, WarehouseActions,
-  OmniService, OmniActions,
+  OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

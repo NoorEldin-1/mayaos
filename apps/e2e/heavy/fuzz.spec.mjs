@@ -289,11 +289,15 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     create_conversation: { contact_name: "x", channel: "web", content: "x" }, send_message: { ...about1, content: "x", attachments: [{ url: "https://example.com/a.png" }], template: "x" }, send_email: { to: "x", subject: "x", body: "x", content: "x" },
     send_whatsapp: { to: "1", contact_name: "x", template: "x", language: "en", body: "x", values: ["x"], account_id: "x" }, send_channel: { channel: "telegram", to: "x", body: "x" }, list_whatsapp_templates: { account_id: "x" }, draft_reply: { conversation_id: "x" },
     close_conversation: about1, reopen_conversation: about1, toggle_conversation_ai: { ...about1, ai_enabled: true }, set_ai_autoreply: { enabled: false }, reset_omni_conversations: { confirm: true, confirmation_token: "x" },
+    decide: { intake_id: "x", decision: "approve", decision_token: "x", note: "x" }, revert_decision: { intake_id: "x", note: "x" }, retry_action: { intake_id: "x", force: true, include_pending: true, action_indices: [0] }, get_dashboard: { as_of: day() }, get_analytics: { window: "7d", bucket: "day", series: ["intake"] },
+    analyze_chunk: { ...about1, channel: "x", content: "x", chunk_key: "x", last_user_input: "x", user_input_history: ["x"] }, save_settings: { settings: { ops_mode: "strict" }, i_understand_inbound_will_queue: true },
   };
   for (const v of NASTY) {
     for (const [action, input] of Object.entries(OMNI)) for (const key of Object.keys(input)) requests.push(["POST", "/api/app/operations-hub/run", { action, input: { ...input, [key]: v } }]);
     for (const key of ["url", "name", "mime", "type", "size"]) requests.push(["POST", "/api/app/operations-hub/run", { action: "send_message", input: { ...about1, content: "x", attachments: [{ url: "https://example.com/a.png", [key]: v }] } }]);
     for (const key of ["name", "language", "values", "components"]) requests.push(["POST", "/api/app/operations-hub/run", { action: "send_message", input: { ...about1, content: "x", template: { name: "x", [key]: v } } }]);
+    // Not the switch itself: with it on, the other requests would ask the AI.
+    for (const key of ["auto_execute", "confidence_threshold", "ops_mode", "enabled_channels", "routing_config", "blocked_reply_patterns", "ai_instructions", "omni_support_mode", "max_reply_chars", "pending_expiry_minutes", "nothing"]) requests.push(["POST", "/api/app/operations-hub/run", { action: "save_settings", input: { settings: { [key]: v } } }]);
     requests.push(["PATCH", `/api/inbox/conversations/${chat.id}/assign`, { user_id: v }], ["POST", "/api/inbox/repair", { dry_run: v }]);
     if (typeof v !== "string" || (v.isWellFormed() && v.length < 1000)) for (const key of ["account", "search", "status", "assignee", "sentiment", "channel", "labels[]"]) requests.push(["GET", `/api/inbox/conversations?${encodeURIComponent(key)}=${encodeURIComponent(String(v))}`]);
   }

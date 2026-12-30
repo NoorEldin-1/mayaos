@@ -4,41 +4,45 @@ import { z } from "zod";
 import { limitAi } from "../ai/ai.controller";
 import { AiService } from "../ai/ai.service";
 import { MinRole } from "../auth/context";
+import { HubAnalyzer } from "../business/hub/analyze.service";
+import { AGENT_CHANNELS, agentMode, hubOf, ofMode } from "../business/hub/settings";
 import { Actor, LANGUAGE, Me } from "../business/support";
 import { Db } from "../common/db";
 import { ApiError, found, parse } from "../common/http";
 import { Cache } from "../common/redis";
-import { AGENT_CHANNELS, InboxAi } from "./inbox-ai.service";
+import { InboxAi } from "./inbox-ai.service";
 
 const maybe = (max: number) => z.string().max(max).nullish();
 
 @Controller("api/inbox")
 export class InboxAiController {
-  constructor(private readonly db: Db, private readonly ai: AiService, private readonly inbox: InboxAi, private readonly cache: Cache) {}
+  constructor(private readonly db: Db, private readonly ai: AiService, private readonly inbox: InboxAi, private readonly hub: HubAnalyzer, private readonly cache: Cache) {}
 
   @Get("agent")
   async agent(@Me() me: Actor) {
     const own = { organization_id: me.org.id };
     const since = new Date(Date.now() - 30 * 86_400_000);
-    const [agent, articles, answered, waiting] = await Promise.all([
-      this.inbox.agent(me.org.id), this.db.support_articles.count({ where: { ...own, published: true } }),
+    const [s, articles, answered, waiting] = await Promise.all([
+      hubOf(this.db, me.org.id), this.db.support_articles.count({ where: { ...own, published: true } }),
       this.db.messages.count({ where: { ...own, by_ai: true, status: { not: "failed" }, created_at: { gte: since } } }), this.db.conversations.count({ where: { ...own, ai_handover: { not: null } } }),
     ]);
-    return { mode: "off", channels: null, hours: "always", tone: null, instructions: null, handoff_message: null, max_replies: 8, open_ticket: false, ...agent, articles, answered, waiting, ai: this.ai.isEnabled() };
+    const { hours, tone, instructions, handoff_message, max_replies, open_ticket } = s;
+    return { mode: agentMode(s), channels: s.enabled_channels, hours, tone, instructions, handoff_message, max_replies, open_ticket, articles, answered, waiting, ai: this.ai.isEnabled() };
   }
 
+  /** The part of the hub that belongs to the inbox. The rest is in the operations hub. */
   @MinRole("ADMIN")
   @Put("agent")
   async save(@Body() body: unknown, @Me() me: Actor) {
-    const { channels, ...data } = parse(
+    const { mode, channels, ...data } = parse(
       z.object({
         mode: z.enum(["off", "draft", "auto"]), hours: z.enum(["always", "closed"]), channels: z.array(z.enum(AGENT_CHANNELS as [string, ...string[]])).max(AGENT_CHANNELS.length).nullish(),
         tone: maybe(200), instructions: maybe(3000), handoff_message: maybe(1000), max_replies: z.coerce.number().int().min(1).max(50), open_ticket: z.boolean(),
       }).partial(),
       body,
     );
-    const values = { ...data, ...(channels === undefined ? {} : { channels: channels?.length ? channels : Prisma.DbNull }) };
-    await this.db.inbox_agents.upsert({ where: { organization_id: me.org.id }, create: { organization_id: me.org.id, ...values }, update: values });
+    const values = { ...data, ...(mode ? ofMode(mode) : {}), ...(channels === undefined ? {} : { enabled_channels: channels?.length ? channels : Prisma.DbNull }) } as Prisma.operations_hub_settingsUncheckedUpdateInput;
+    await this.db.operations_hub_settings.upsert({ where: { organization_id: me.org.id }, create: { ...(values as Prisma.operations_hub_settingsUncheckedCreateInput), organization_id: me.org.id }, update: values });
     return this.agent(me);
   }
 
@@ -49,7 +53,7 @@ export class InboxAiController {
   async try(@Body() body: unknown, @Me() me: Actor) {
     const { text } = parse(z.object({ text: z.string("Write a message.").min(1, "Write a message.").max(1000) }), body);
     await limitAi(this.cache, me.user.id);
-    return this.inbox.try(me.org.id, text);
+    return this.hub.look(me.org.id, me.user.id, text);
   }
 
   @Post("conversations/:id/suggest")

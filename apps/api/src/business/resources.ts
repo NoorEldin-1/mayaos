@@ -237,7 +237,7 @@ export const RESOURCES: Record<string, Resource> = {
   tasks: {
     model: "work_tasks", label: "title", search: ["title", "notes"], filters: ["status", "assignee_id", "priority"], order: [{ due_at: { sort: "asc", nulls: "last" } }, { created_at: "desc" }], refs: { assignee_id: "member", project_id: "time_projects" },
     schema: z.object({
-      title: text(), notes: maybe(5000), due_at: moment.nullish(), assignee_id: id.nullish(), status: z.enum(["todo", "doing", "done"]).optional(), priority: z.enum(["low", "normal", "high"]).optional(),
+      title: text(), notes: maybe(5000), due_at: moment.nullish(), assignee_id: id.nullish(), status: z.enum(["todo", "doing", "done"]).optional(), priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
       project_id: id.nullish(), checklist: checklist.optional(), repeat: z.enum(REPEAT).nullish(),
     }),
     links: [["work_comments", "task_id", "delete"]],

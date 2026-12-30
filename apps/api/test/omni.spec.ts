@@ -201,7 +201,7 @@ describe("the inbox at work", () => {
       expect(await done(b, "set_ai_autoreply", { enabled: true })).toMatchObject({ mode: "draft" });
       const member = await h.signedIn("member@example.com", "USER", org.id);
       await refused(member.b, "set_ai_autoreply", { enabled: false }, "permission_denied");
-      expect((await h.db.inbox_agents.findFirstOrThrow()).mode).toBe("draft");
+      expect(await h.db.operations_hub_settings.findFirstOrThrow()).toMatchObject({ is_enabled: true, auto_reply_enabled: false });
     });
 
     it("drafts an answer from what is known, without sending", async () => {

@@ -57,8 +57,17 @@ export class Events {
     if (member) await this.notifications.notify(member.user, organizationId, type, text, url);
   }
 
-  async tellAdmins(organizationId: string, type: string, text: string, url: string): Promise<void> {
-    const rows = await this.db.user_organizations.findMany({ where: { organization_id: organizationId, disabled: false, role: { in: ["ADMIN", "SUPERADMIN"] }, user: { deleted_at: null } }, include: { user: true } });
+  tellAdmins(organizationId: string, type: string, text: string, url: string): Promise<void> {
+    return this.tellRoles(["ADMIN", "SUPERADMIN"], organizationId, type, text, url);
+  }
+
+  /** Those who may decide about what the AI suggests. */
+  tellManagers(organizationId: string, type: string, text: string, url: string): Promise<void> {
+    return this.tellRoles(["MANAGER", "ADMIN", "SUPERADMIN"], organizationId, type, text, url);
+  }
+
+  private async tellRoles(roles: string[], organizationId: string, type: string, text: string, url: string): Promise<void> {
+    const rows = await this.db.user_organizations.findMany({ where: { organization_id: organizationId, disabled: false, role: { in: roles }, user: { deleted_at: null } }, include: { user: true } });
     for (const { user } of rows) await this.notifications.notify(user, organizationId, type, text, url);
   }
 }

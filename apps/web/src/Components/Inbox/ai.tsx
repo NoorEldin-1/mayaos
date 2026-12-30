@@ -23,7 +23,7 @@ const FIELDS: Field[] = [
     { name: 'channels', label: ['Channels', 'القنوات'], type: 'custom', when: (v) => v.mode !== 'off', render: (value, onChange) => <ChannelBoxes value={value} onChange={onChange} /> },
     { name: 'tone', label: ['Tone', 'الأسلوب'], hint: ['For example: friendly, Egyptian Arabic, no emojis.', 'مثال: ودود، بالعامية المصرية، بلا رموز تعبيرية.'], when: (v) => v.mode !== 'off' },
     { name: 'instructions', label: ['What it should know', 'ما يجب أن يعرفه'], type: 'textarea', rows: 5, when: (v) => v.mode !== 'off', hint: ['It also reads the published help articles, the products and the opening hours. It never makes up prices or promises.', 'يقرأ أيضًا مقالات المساعدة المنشورة والمنتجات وساعات العمل، ولا يخترع أسعارًا أو وعودًا.'] },
-    { name: 'handoff_message', label: ['Message when a person must take over', 'رسالة عند التحويل إلى موظف'], type: 'textarea', rows: 2, when: (v) => v.mode === 'auto', hint: ['Empty sends nothing.', 'إذا تركتها فارغة لا يُرسل شيء.'] },
+    { name: 'handoff_message', label: ['Message when a person must take over', 'رسالة عند التحويل إلى موظف'], type: 'textarea', rows: 2, when: (v) => v.mode === 'auto', hint: ['Empty sends a short standard message in the language of the customer.', 'إذا تركتها فارغة تُرسل رسالة قصيرة جاهزة بلغة العميل.'] },
     { name: 'open_ticket', label: ['Also open a support ticket', 'فتح تذكرة دعم أيضًا'], type: 'switch', when: (v) => v.mode === 'auto' },
 ];
 
@@ -64,6 +64,7 @@ function AgentSettings() {
             <dl className="grid grid-cols-3 gap-2 text-center">
                 {([[tr('Answered in 30 days', 'ردود خلال 30 يومًا'), data.answered], [tr('Waiting for a person', 'تنتظر موظفًا'), data.waiting], [tr('Help articles', 'مقالات المساعدة'), data.articles]] as [string, number][]).map(([name, n]) => <div key={name} className="flex flex-col-reverse rounded-xl bg-carbon-50 px-2 py-3"><dt className="text-xs text-carbon-500">{name}</dt><dd className="text-lg font-semibold tabular-nums">{num(n)}</dd></div>)}
             </dl>
+            <p className="text-body-sm"><Link href="/operations-hub#hub" className="font-medium text-carbon-600 underline underline-offset-2 hover:text-carbon-900">{tr('What it may do alone, and its limits', 'ما يفعله وحده وحدوده')}</Link></p>
             {!data.ai && <p role="note" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm">{tr('AI is switched off on this platform, so the agent cannot answer yet.', 'الذكاء الاصطناعي متوقف على المنصة، لذلك لا يستطيع الوكيل الرد بعد.')}</p>}
             {data.articles === 0 && <p role="note" className="rounded-lg bg-carbon-50 px-3 py-2 text-body-sm text-carbon-700">{tr('It has no help articles to read yet, so it will pass most questions to a person.', 'لا توجد مقالات مساعدة ليقرأها بعد، لذلك سيحول أغلب الأسئلة إلى موظف.')} <Link href="/support#articles" className="font-medium underline underline-offset-2">{tr('Write articles', 'كتابة مقالات')}</Link></p>}
             {admin ? (

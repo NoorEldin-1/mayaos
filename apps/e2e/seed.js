@@ -34,9 +34,9 @@ async function main() {
 /** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
 async function heavy() {
   const password = hashSync("correct-horse", 6);
-  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books", "voice", "stuck", "safe", "hunt", "sheet", "depot", "till", "talk"]) {
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books", "voice", "stuck", "safe", "hunt", "sheet", "depot", "till", "talk", "hub"]) {
     const org = await db.organizations.create({ data: { name: `Studio ${key}` } });
-    for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"], ...(key === "till" ? [["till-manager", "Manager till", "MANAGER"]] : [])]) {
+    for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"], ...(key === "till" ? [["till-manager", "Manager till", "MANAGER"]] : []), ...(key === "hub" ? [["hub-manager", "Manager hub", "MANAGER"]] : [])]) {
       const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false, isSuperAdmin: email === "boss" } });
       await db.user_organizations.create({ data: { user_id: user.id, organization_id: org.id, role } });
     }
@@ -50,13 +50,26 @@ async function heavy() {
       await db.posts.create({ data: { id: "cmarketfailed", organization_id: org.id, integration_id: page.id, state: "ERROR", content: "Never went out", error: "The page refused it" } });
     }
     const whatsapp = await card("whatsapp", `wa-${key}`);
-    await db.conversations.create({
+    const mona = await db.conversations.create({
       data: {
         organization_id: org.id, integration_id: whatsapp.id, channel: "whatsapp", contact_id: "201055500011", contact_name: "Mona Adel", last_message_at: hours(-1), last_message_preview: "The delivery was late again", window_expires_at: hours(20),
         messages: { create: { organization_id: org.id, direction: "in", type: "text", body: "The delivery was late again, please help", status: "received", sent_at: hours(-1) } },
       },
     });
+    if (key === "hub") await approvals({ organization_id: org.id }, mona.id);
   }
+}
+
+/** What the AI suggested and may not do alone, and one step that failed. */
+async function approvals(own, conversation_id) {
+  const { id: message_id } = await db.messages.findFirst({ where: { conversation_id } });
+  const intake = (data) => db.operations_intake.create({ data: { ...own, intake_status: "pending_approval", channel: "whatsapp", source_type: "per_message", confidence_score: 0.9, ...data } });
+  const task = (title, more = {}) => ({ type: "create_task", parameters: { title }, ...more });
+  await intake({ conversation_id, message_id, criticality_score: 0.9, pending_reason: "criticality", tag: "existing_customer", ai_suggested_actions: [task("Call Mona about the late delivery"), { type: "notify", parameters: { message: "A customer is upset" } }] });
+  await intake({ conversation_id, criticality_score: 0.3, confidence_score: 0.4, pending_reason: "low_confidence", ai_suggested_actions: [task("Offer a discount")] });
+  await intake({ criticality_score: 0.8, pending_reason: "criticality", channel: "billing", subject: "Invoice #7 of Acme is 31 days late", link: "/finance", ai_suggested_actions: [{ type: "notify", parameters: { content: "Invoice #7 of Acme is 31 days late" } }] });
+  await intake({ intake_status: "auto_executed", criticality_score: 0.1, subject: "Asks for the price list", ai_suggested_actions: [task("Send the price list")], executed_actions: [task("Send the price list", { status: "failed", detail: "x", last_error_class: "transient" })] });
+  await db.governance_logs.createMany({ data: ["HUB_DISABLED", "HUB_DISABLED", "DUPLICATE_MESSAGE"].map((reason_code) => ({ ...own, action: "blocked", decision: "blocked", reason_code })) });
 }
 
 /** A little of everything, so that no section is shown empty. */
@@ -167,9 +180,12 @@ async function marketing(own, user, day) {
   const email = await db.email_campaigns.create({ data: { ...own, name: "Weekend offer", subject: "For {{name}}", body: "Hello {{name}}", status: "sent", campaign_id: campaign.id, finished_at: hours(-3) } });
   await db.email_sends.create({ data: { ...own, email_id: email.id, email: "sara@example.com", token: "smokeemail", status: "sent", clicks: 1 } });
   await db.email_campaigns.create({ data: { ...own, name: "رسالة العيد", subject: "كل سنة وأنت طيب", body: "أهلًا {{name}}", language: "ar" } });
-  await db.inbox_agents.create({ data: { ...own, mode: "draft" } });
+  await db.operations_hub_settings.create({ data: { ...own, is_enabled: true, auto_reply_enabled: false } });
   const chat = await db.conversations.findFirst({ where: own });
   await db.conversations.update({ where: { id: chat.id }, data: { ai_draft: "Yes, it is available.", insights: { sentiment: "neutral", summary: "Asks about a product.", wants: "To buy", next_step: "Send the price", reply: "It costs 650.", labels: [], at: new Date().toISOString(), last_message_id: null } } });
+  await approvals(own, chat.id);
+  const decided = await db.operations_intake.create({ data: { ...own, intake_status: "executed", channel: "whatsapp", subject: "طلب استرداد مبلغ", decided_by: user.id, decided_at: hours(-1) } });
+  await db.intake_decisions.create({ data: { ...own, intake_id: decided.id, decision_token: "seed", decision: "approve", decided_by: user.id, note: "العميل على حق" } });
   await db.status_days.createMany({ data: ["site", "api", "database", "queue"].flatMap((part) => [3, 2, 1].map((n) => ({ part, day: day(-n), checks: 288, failures: part === "queue" && n === 2 ? 4 : 0 }))) });
   await db.status_incidents.create({ data: { title: "Posts went out late", title_ar: "تأخر نشر المنشورات", body: "Fixed after an hour.", state: "resolved", started_at: hours(-50), resolved_at: hours(-49) } });
   await db.customer_stories.create({ data: { company: "Nile Studio", person: "Sara", role: "Owner", quote: "We answer everybody the same day now.", quote_ar: "أصبحنا نرد على الجميع في نفس اليوم.", consent: true, published: true } });

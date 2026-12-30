@@ -20,12 +20,22 @@ export class OutboundService {
 
   /** `userId` is null when no person wrote it. A failure is kept on the message, not thrown. `apart`: a new email, not an answer in the last thread. */
   async deliver(conversation: conversations, message: Outgoing, userId: string | null, byAi = false, apart = false): Promise<messages> {
+    return (await this.put(conversation, message, userId, byAi, apart))!;
+  }
+
+  /** What the AI writes by itself. The same key goes out once: null means the customer already has it. */
+  once(conversation: conversations, message: Outgoing, key: string): Promise<messages | null> {
+    return this.put(conversation, message, null, true, false, key);
+  }
+
+  private async put(conversation: conversations, message: Outgoing, userId: string | null, byAi: boolean, apart: boolean, key?: string): Promise<messages | null> {
     const id = randomUUID();
     const comment = await this.commentToAnswer(conversation);
     const whole: Outgoing = { ...(apart ? {} : await this.sender.threading(conversation)), ...message, ...(comment ? { comment_id: comment } : {}) };
     const outcome: Outcome = comment === null
       ? { sent: false, id: null, recipient: null, reason: "ig_not_messageable", error: explain("ig_not_messageable") }
-      : await this.sender.send(conversation.organization_id, conversation.channel, conversation.contact_id, whole, { reply: true, byPerson: userId !== null, conversation, messageId: id });
+      : await this.sender.send(conversation.organization_id, conversation.channel, conversation.contact_id, whole, { reply: true, byPerson: userId !== null, conversation, messageId: id, key });
+    if (outcome.reason === "duplicate") return null;
     const now = new Date();
     const files = message.attachments?.length ? message.attachments : null;
     const row = await this.db.messages.create({

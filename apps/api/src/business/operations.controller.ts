@@ -3,6 +3,7 @@ import { z } from "zod";
 import { MinRole } from "../auth/context";
 import { Db } from "../common/db";
 import { parse } from "../common/http";
+import { HubReports } from "./hub/reports.service";
 import { OperationsService } from "./operations.service";
 import { METRICS } from "./measures";
 import { Actor, addDays, DAY, isoDay, MAX_MONEY, Me, monthOf, settingsOf, today } from "./support";
@@ -10,7 +11,7 @@ import { monthStart } from "./usage.service";
 
 @Controller("api")
 export class OperationsController {
-  constructor(private readonly db: Db, private readonly operations: OperationsService) {}
+  constructor(private readonly db: Db, private readonly operations: OperationsService, private readonly hub: HubReports) {}
 
   @Get("operations")
   async overview(@Me() me: Actor) {
@@ -21,6 +22,12 @@ export class OperationsController {
   @Get("operations/waiting/:key")
   async waiting(@Param("key") key: string, @Me() me: Actor) {
     return { rows: await this.operations.waiting(me, key) };
+  }
+
+  /** What the AI wants to do, what was decided, and the settings of the hub. */
+  @Get("operations/hub")
+  hubPage(@Me() me: Actor) {
+    return this.hub.page(me);
   }
 
   @Get("operations/week")

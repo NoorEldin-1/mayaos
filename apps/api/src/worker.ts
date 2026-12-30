@@ -5,6 +5,7 @@ import { Job, Worker } from "bullmq";
 import { StrategyService } from "./ai/strategy.service";
 import { AppModule } from "./app.module";
 import { AutomationsService } from "./business/automations.service";
+import { HubDecisions } from "./business/hub/decisions.service";
 import { OmniService } from "./business/hub/omni.service";
 import { KnowledgeService } from "./business/knowledge/knowledge.service";
 import { PromptLibrary } from "./business/onboarding/library.service";
@@ -52,6 +53,7 @@ async function main(): Promise<void> {
     "inbox-agent": (job) => app.get(InboxAi).answer(job.data.conversationId, job.data.messageId),
     "inbox-files": (job) => app.get(InboundService).keepFiles(job.data.messageId),
     "inbox-prune": () => app.get(OmniService).prune(),
+    "intakes-expire": () => app.get(HubDecisions).expire(),
     "mail-poll": () => app.get(Mailboxes).poll(),
     "mail-read": (job) => app.get(Mailboxes).read(job.data.cardId),
     "gmail-watch": () => app.get(Mailboxes).watch(),
@@ -89,6 +91,7 @@ async function main(): Promise<void> {
     "email-tick": "* * * * *",
     "status-check": "*/5 * * * *",
     "mail-poll": "*/2 * * * *",
+    "intakes-expire": "10,40 * * * *",
     "gmail-watch": "30 3 * * *",
     "inbox-prune": "45 3 * * *",
   };

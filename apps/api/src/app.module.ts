@@ -51,6 +51,7 @@ import { InboxRepair } from "./messaging/identity.service";
 import { InboundService } from "./messaging/inbound.service";
 import { InboxController } from "./messaging/inbox.controller";
 import { Mailboxes } from "./messaging/mailbox.service";
+import { ConversationFacts } from "./messaging/facts.service";
 import { OutboundService } from "./messaging/outbound.service";
 import { MetaWebhookController } from "./messaging/meta-webhook.controller";
 import { WhatsAppController } from "./messaging/whatsapp.controller";
@@ -130,6 +131,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     Mailboxes,
     InboxRepair,
     OutboundService,
+    ConversationFacts,
     AiService,
     AiRegistry,
     QuotaService,

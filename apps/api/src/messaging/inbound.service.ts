@@ -19,8 +19,6 @@ import { WhatsAppProvider } from "./whatsapp.provider";
 const DAY = 86_400_000;
 const PULL_SECONDS = 15;
 const PULL_PAUSE_SECONDS = 300;
-/** People write in several short messages: the agent waits for the last one. */
-const AGENT_WAITS_MS = 6000;
 /** A receipt only moves a message forward. */
 const BEFORE: Record<string, string[]> = { delivered: ["sent"], read: ["sent", "delivered"], failed: ["sent"] };
 const NOBODY: ContactProfile = { name: null, avatar: null, username: null };
@@ -251,8 +249,9 @@ export class InboundService {
     // A message found long after it was written gets no automatic answer, and a comment is public.
     if (!quiet && !comment && Date.now() - at.getTime() < DAY / 24) {
       await this.events.emit(conversation.organization_id, "message.received", { conversation_id: conversation.id, name: conversation.contact_name, text: content.body, channel: conversation.channel });
-      const agent = await this.db.inbox_agents.findUnique({ where: { organization_id: conversation.organization_id }, select: { mode: true } });
-      if (agent && agent.mode !== "off") await this.queue.queue.add("inbox-agent", { conversationId: conversation.id, messageId: message.id }, { attempts: 1, delay: AGENT_WAITS_MS });
+      // A workspace that never set the agent up costs nothing at all. One that switched it off gets a line in its log.
+      const hub = await this.db.operations_hub_settings.findUnique({ where: { organization_id: conversation.organization_id }, select: { reply_debounce_seconds: true } });
+      if (hub) await this.queue.queue.add("inbox-agent", { conversationId: conversation.id, messageId: message.id }, { attempts: 1, delay: hub.reply_debounce_seconds * 1000 });
     }
     return message;
   }

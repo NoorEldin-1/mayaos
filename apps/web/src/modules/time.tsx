@@ -10,7 +10,7 @@ import { Steps, stepsDone } from './steps';
 import { Badge, Bars, Empty, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
 
 const STATUS: readonly Option[] = [['todo', ['To do', 'لم تبدأ']], ['doing', ['In progress', 'قيد التنفيذ']], ['done', ['Done', 'منتهية']]];
-const PRIORITY: readonly Option[] = [['normal', ['Normal', 'عادية']], ['high', ['High', 'مرتفعة']], ['low', ['Low', 'منخفضة']]];
+const PRIORITY: readonly Option[] = [['normal', ['Normal', 'عادية']], ['urgent', ['Urgent', 'عاجلة']], ['high', ['High', 'مرتفعة']], ['low', ['Low', 'منخفضة']]];
 const REPEAT: readonly Option[] = [['', ['Never', 'بلا تكرار']], ['day', ['Every day', 'كل يوم']], ['week', ['Every week', 'كل أسبوع']], ['month', ['Every month', 'كل شهر']]];
 const TASK: Field[] = [
     { name: 'title', label: ['Task', 'المهمة'], required: true },
@@ -126,7 +126,7 @@ function Tasks() {
                 { key: 'title', label: ['Task', 'المهمة'], render: (r) => <span className={cn(r.status === 'done' && 'text-carbon-500 line-through')}>{r.title}{r.checklist.length > 0 && <span className="font-normal text-carbon-500"> · {stepsDone(r.checklist)}</span>}</span> },
                 { key: 'assignee_id', label: ['Person', 'الشخص'], render: (r) => <span dir="auto">{team?.members.find((m: Row) => m.user.id === r.assignee_id)?.user.name ?? '—'}</span> },
                 { key: 'due_at', label: ['Due', 'الموعد'], render: (r) => <span className="inline-flex flex-wrap items-center gap-2">{moment(r.due_at)}{late(r) && <Badge tone="bad">{tr('Late', 'متأخرة')}</Badge>}</span> },
-                { key: 'priority', label: ['Priority', 'الأولوية'], render: (r) => (r.priority === 'high' ? <Badge tone="warn">{label(PRIORITY, r.priority)}</Badge> : label(PRIORITY, r.priority)) },
+                { key: 'priority', label: ['Priority', 'الأولوية'], render: (r) => (r.priority === 'high' || r.priority === 'urgent' ? <Badge tone={r.priority === 'urgent' ? 'bad' : 'warn'}>{label(PRIORITY, r.priority)}</Badge> : label(PRIORITY, r.priority)) },
                 { key: 'status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={TONE[r.status]}>{label(STATUS, r.status)}</Badge> },
             ]}
             actions={(r, reload) => <><CommentsButton task={r} people={people} />{r.status !== 'done' && <Button size="sm" variant="secondary" loading={busy === r.id} onClick={() => void run(r.id, () => patch(`/api/records/tasks/${r.id}`, { status: 'done' })).then(reload)}>{tr('Done', 'تمت')}</Button>}</>}
