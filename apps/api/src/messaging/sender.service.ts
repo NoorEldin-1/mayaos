@@ -80,10 +80,12 @@ export class ChannelSender {
     return (await this.mail.ready(organizationId)) || (await this.emailChannel(organizationId)) !== "email";
   }
 
-  /** The connected mailbox of the business reaches the inbox more often than a shared server. */
-  async emailChannel(organizationId: string): Promise<"gmail" | "outlook" | "email"> {
-    const card = await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier: { in: ["gmail", "outlook"] }, disabled: false }, orderBy: { identifier: "asc" }, select: { identifier: true } });
-    return (card?.identifier as "gmail" | "outlook" | undefined) ?? "email";
+  /** What the business connected itself goes before the server of the platform: its mailbox, its mail server, then its SendGrid. */
+  async emailChannel(organizationId: string): Promise<"gmail" | "outlook" | "sendgrid" | "email"> {
+    // "gmail" < "outlook" < "sendgrid" is also the order that we want.
+    const card = await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier: { in: ["gmail", "outlook", "sendgrid"] }, disabled: false }, orderBy: { identifier: "asc" }, select: { identifier: true } });
+    const found = card?.identifier as "gmail" | "outlook" | "sendgrid" | undefined;
+    return found && !(found === "sendgrid" && (await this.mail.own(organizationId))) ? found : "email";
   }
 
   /** The order of the checks is fixed. A refusal is an answer, never an exception. */

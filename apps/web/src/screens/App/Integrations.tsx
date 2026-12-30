@@ -8,6 +8,8 @@ import Tabs from '@components/UI/Tabs';
 import PageHeader from '@components/UI/PageHeader';
 import { Plug, Plus } from 'lucide-react';
 import { useTranslation } from '@hooks/useTranslation';
+import ConnectedApps from '@/modules/connectors';
+import { useWords } from '@/modules/kit';
 import { PageProps } from '@/Types';
 
 interface Integration {
@@ -94,11 +96,12 @@ interface FBSdk {
 
 export default function Integrations() {
     const { t } = useTranslation();
+    const { tr } = useWords();
     const { flash } = usePage<PageProps>().props;
     const [integrations, setIntegrations] = useState<Integration[]>([]);
     const [providers, setProviders]       = useState<Provider[]>([]);
     const [loading, setLoading]           = useState(true);
-    const [tab, setTab]                   = useState<'connected' | 'add'>('connected');
+    const [tab, setTab]                   = useState<'connected' | 'add' | 'apps'>('connected');
     const [pageError, setPageError]       = useState<string | null>(null);
     const [templatesOpen, setTemplatesOpen] = useState(false);
     const [waConnecting, setWaConnecting] = useState(false);
@@ -128,6 +131,7 @@ export default function Integrations() {
     };
 
     useEffect(loadIntegrations, []);
+    useEffect(() => { if (window.location.hash === '#apps') setTab('apps'); }, []);
 
     const toggle = async (id: string, disabled: boolean) => {
         const endpoint = disabled ? 'enable' : 'disable';
@@ -289,12 +293,13 @@ export default function Integrations() {
                     tabs={[
                         { key: 'connected' as const, label: t('integrations.tab.connected'), count: integrations.length },
                         { key: 'add' as const,       label: t('integrations.tab.add') },
+                        { key: 'apps' as const,      label: tr('Apps', 'التطبيقات') },
                     ]}
                     active={tab}
                     onChange={setTab}
                 />
 
-                {loading ? (
+                {tab === 'apps' ? <ConnectedApps /> : loading ? (
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className="h-[150px] animate-pulse rounded-2xl bg-carbon-100" />)}</div>
                 ) : tab === 'connected' ? (
                     integrations.length === 0 ? (

@@ -65,7 +65,7 @@ function Tools({ label, place, children }: { label: string; place: RefObject<Pla
         return () => { place.current = null; };
     }, [place, rf]);
     const button = 'flex size-8 items-center justify-center rounded-lg text-carbon-600 hover:bg-carbon-100 hover:text-carbon-900';
-    const all: [string, LucideIcon, () => unknown][] = [[tr('Show all', 'عرض الكل'), Maximize2, () => rf.fitView({ padding: 0.25 })], [tr('Zoom in', 'تكبير'), Plus, () => rf.zoomIn()], [tr('Zoom out', 'تصغير'), Minus, () => rf.zoomOut()]];
+    const all: [string, LucideIcon, () => unknown][] = [[tr('Show all', 'عرض الكل'), Maximize2, () => rf.fitView(FIT)], [tr('Zoom in', 'تكبير'), Plus, () => rf.zoomIn()], [tr('Zoom out', 'تصغير'), Minus, () => rf.zoomOut()]];
     return (
         <div role="toolbar" aria-label={label} className="absolute left-3 top-3 z-10 flex flex-col gap-0.5 rounded-xl border border-carbon-200 bg-card p-1 shadow-card">
             {all.map(([name, Icon, go]) => <button key={name} type="button" title={name} aria-label={name} className={button} onClick={() => void go()}><Icon size={15} /></button>)}
@@ -73,6 +73,9 @@ function Tools({ label, place, children }: { label: string; place: RefObject<Pla
         </div>
     );
 }
+
+/** The tools lie over the left side, so no step is put under them. */
+const FIT = { padding: { left: '64px', right: '24px', top: '24px', bottom: '24px' }, maxZoom: 1 } as const;
 
 export type BoardProps = {
     nodes: StepNode[]; edges: StepEdge[]; selected: string | null; line: string | null; onSelect: (key: string | null, line: string | null) => void;
@@ -87,7 +90,7 @@ function Drawing({ nodes, edges, selected, line, onSelect, onNodesChange, onEdge
     const rf = useReactFlow();
     useEffect(() => {
         if (!turn) return;
-        const wait = setTimeout(() => void rf.fitView({ padding: 0.25 }), 80);
+        const wait = setTimeout(() => void rf.fitView(FIT), 80);
         return () => clearTimeout(wait);
     }, [turn, rf]);
     const shown = useMemo(() => edges.map((e): StepEdge => {
@@ -109,7 +112,7 @@ function Drawing({ nodes, edges, selected, line, onSelect, onNodesChange, onEdge
         <>
             <ReactFlow<StepNode, StepEdge>
                 nodes={picked} edges={shown} nodeTypes={nodeTypes} onNodesChange={moved} onEdgesChange={rewired} onConnect={onConnect} isValidConnection={(c) => !circles(c.source, c.target, edges)}
-                onNodeClick={(_, n) => onSelect(n.id, null)} onEdgeClick={(_, e) => onSelect(null, e.id)} onPaneClick={() => onSelect(null, null)} fitView fitViewOptions={{ padding: 0.25, maxZoom: 1 }} minZoom={0.2} maxZoom={1.75} preventScrolling={false} zoomOnScroll={false} proOptions={{ hideAttribution: true }}
+                onNodeClick={(_, n) => onSelect(n.id, null)} onEdgeClick={(_, e) => onSelect(null, e.id)} onPaneClick={() => onSelect(null, null)} fitView fitViewOptions={FIT} minZoom={0.2} maxZoom={1.75} preventScrolling={false} zoomOnScroll={false} proOptions={{ hideAttribution: true }}
             >
                 <Background gap={18} size={1} color="rgb(var(--carbon-300))" />
             </ReactFlow>

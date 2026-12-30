@@ -226,6 +226,48 @@ test("simple rules: the usual five, a new one, a trial and one that works by its
   await page.screenshot({ path: "screens/rules.png", fullPage: true });
 });
 
+test("apps are connected with a key that is never shown again", async ({ open }) => {
+  const page = await open("flows");
+  const app = (name) => page.locator("main li").filter({ has: page.getByRole("heading", { name, exact: true }) });
+  await go(page, "/integrations#apps");
+  await button(page, "Connect Slack").click();
+  page.allowed.add(422);
+  await submit(page, { "Webhook address": "http://hooks.slack.com/services/T/B/secret1" }, { error: "The address has to start with https://." });
+  await submit(page, { "Webhook address": "https://hooks.slack.com/services/T/B/secret1" });
+  await expect(app("Slack")).toContainText("Connected");
+  await button(page, "Connect Stripe").click();
+  await submit(page, { "Secret key (a restricted key is best)": "rk_test_secret2" });
+  await expect(app("Stripe")).toContainText("Connected");
+  await page.screenshot({ path: "screens/connectors.png", fullPage: true });
+  await go(page, "/integrations#apps");
+  await expect(app("Slack")).toContainText("Connected");
+  expect(JSON.stringify(await api(page, "GET", "/api/connectors"))).not.toMatch(/secret[12]/);
+  await button(page, "Switch off Slack").click();
+  await expect(app("Slack")).toContainText("Off");
+  await button(page, "Switch on Slack").click();
+  await expect(app("Slack")).toContainText("Connected");
+  await button(page, "Disconnect Stripe").click();
+  await button(dialog(page), "Disconnect").click();
+  await expect(button(page, "Connect Stripe")).toBeVisible();
+  // They are not channels to publish on.
+  await page.getByRole("button", { name: /^Connected/ }).or(page.getByRole("tab", { name: /^Connected/ })).first().click();
+  await expect(page.locator("main")).not.toContainText("Slack");
+});
+
+test("a request of a flow never reaches our own network, and the step says so", async ({ open }) => {
+  const page = await open("flows");
+  await draw(page, "Ask another system");
+  await add(page, "Action");
+  await fill(side(page), { Section: "Connected apps", Action: "HTTP request (call an API / webhook)", "Address (link)": "http://127.0.0.1:3000/api/health" });
+  await field(page, "Test mode").uncheck();
+  await button(page, "Run once").click();
+  await expect(outcome(page)).toContainText("Failed");
+  await node(page, "n1").click();
+  await expect(side(page).getByRole("region", { name: "Last run of this step" })).toContainText("not allowed");
+  await button(page, "Back").click();
+  await remove(page, "Delete: Ask another system");
+});
+
 test("a member sees them and changes nothing", async ({ open }) => {
   const page = await open("flows-staff");
   await go(page, "/smart-automations");
@@ -261,4 +303,7 @@ test("on a phone in Arabic it is built from a list", async ({ open }) => {
   await go(page, "/smart-automations#rules");
   await expect(row(page, "Negative review alert")).toBeVisible();
   await fits("rules");
+  await go(page, "/integrations#apps");
+  await expect(page.getByRole("heading", { name: "Slack", exact: true })).toBeVisible();
+  await fits("apps");
 });

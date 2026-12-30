@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { integrations } from "@prisma/client";
 import { cuid, decryptString, encryptString } from "../common/crypto";
 import { Db } from "../common/db";
+import { CONNECTED } from "../shared/connectors";
 import type { AccountData, Connection } from "./provider";
 
 export const ADS = ["meta_ads", "tiktok_ads", "linkedin_ads", "google_ads", "twitter_ads"];
@@ -10,7 +11,7 @@ export const INSIGHTS = [
   "facebook_page_insights", "instagram_page_insights", "threads_page_insights", "youtube_page_insights",
   "linkedin_page_insights", "tiktok_page_insights", "twitter_page_insights",
 ];
-export const NON_ORGANIC = [...ADS, ...MESSAGING, ...INSIGHTS];
+export const NON_ORGANIC = [...ADS, ...MESSAGING, ...INSIGHTS, ...CONNECTED];
 
 /** What the browser may see: no tokens and no provider settings (they hold page tokens). */
 export function publicIntegration<T extends integrations>(row: T): Omit<T, "access_token" | "refresh_token" | "additional_settings"> {

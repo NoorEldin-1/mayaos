@@ -202,7 +202,7 @@ export class AutomationRules {
             return done(`task ${task.id} created`);
           }
           case "route_to_support": {
-            const answer = bag(await this.registry.run({ organizationId: rule.organization_id, me: null, via: "job" }, "Support", "process_message", { message_content: event.content || render(rule, event), channel: event.channel || "web", contact_name: event.contact_name, contact_phone: event.recipient, conversation_id: event.conversation_id }));
+            const answer = bag(await this.registry.run({ organizationId: rule.organization_id, me: null, via: "job" }, "SupportEngine", "process_message", { message_content: event.content || render(rule, event), channel: event.channel || "web", contact_name: event.contact_name, contact_phone: event.recipient, conversation_id: event.conversation_id }));
             return done(`routed to support: ${said(answer.routing ?? answer.status ?? "ok")}`);
           }
           default:

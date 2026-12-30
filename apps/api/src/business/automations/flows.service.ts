@@ -9,9 +9,10 @@ import { type ActionContext, refuse } from "../actions/registry";
 import type { Step } from "../automations.service";
 import { TRIGGERS } from "../events";
 import { hasRole, settingsOf } from "../support";
+import { hidden, hiddenIn, sealed } from "../tools/secrets";
 import { Toolbox } from "../tools/tools.service";
 import { cleanSchedule } from "./graph/schedule";
-import { checkGraph, fromSteps } from "./graph/shape";
+import { checkGraph, fromSteps, type Snapshot, snapshot } from "./graph/shape";
 import { bag, isBag, said } from "./graph/values";
 import { drawn } from "./legacy";
 import { FlowRuns, noRun } from "./runs.service";
@@ -76,7 +77,7 @@ export class Flows {
     if (input.name?.trim()) data.name = cut(input.name.trim(), 200);
     if (input.description !== undefined) data.description = input.description === null ? null : cut(input.description, 500);
     // A list that is changed on the canvas is a drawing from then on.
-    if (redraws || (listed && (restarts || input.is_test_mode !== undefined))) Object.assign(data, this.drawing(redraws ? input : { graph: this.graphOf(flow) }), { kind: "graph", created_by: ctx.me?.user.id ?? flow.created_by });
+    if (redraws || (listed && (restarts || input.is_test_mode !== undefined))) Object.assign(data, this.drawing(redraws ? input : { graph: this.graphOf(flow) }, this.graphOf(flow)), { kind: "graph", created_by: ctx.me?.user.id ?? flow.created_by });
     let { trigger } = flow;
     if (restarts || (listed && data.kind)) {
       const start = await this.start(ctx.organizationId, restarts ? input : { trigger_type: typeOf(flow.trigger), trigger_config: this.configOf(flow) }, typeOf(flow.trigger));
@@ -136,14 +137,15 @@ export class Flows {
     return run;
   }
 
-  private drawing(input: FlowInput): { graph: Prisma.InputJsonObject | typeof Prisma.DbNull; steps: Prisma.InputJsonArray } {
+  private drawing(input: FlowInput, before: FlowGraph | null = null): { graph: Prisma.InputJsonObject | typeof Prisma.DbNull; steps: Prisma.InputJsonArray } {
     const listed = (Array.isArray(input.steps) ? input.steps : []).filter(isBag).map((s) => ({ key: said(s.key), tool: said(s.tool), inputs: bag(s.inputs) }));
     // Unknown steps go first, so that the line between the others stays whole.
     const wanted = input.graph ?? (listed.length ? fromSteps(listed.filter((s) => this.tools.isStep(s.tool))) : null);
     if (wanted === null) return { graph: Prisma.DbNull, steps: [] };
     const checked = checkGraph(wanted, this.tools.isStep);
     if ("reason_code" in checked) throw refuse(checked.reason_code, WHY[checked.reason_code]);
-    return { graph: checked.graph as unknown as Prisma.InputJsonObject, steps: checked.steps as unknown as Prisma.InputJsonArray };
+    const graph = sealed(checked.graph, before);
+    return { graph: graph as unknown as Prisma.InputJsonObject, steps: snapshot(graph) as unknown as Prisma.InputJsonArray };
   }
 
   private async start(org: string, input: FlowInput, usual: TriggerType): Promise<{ trigger: string; config: Prisma.InputJsonObject }> {
@@ -183,7 +185,7 @@ export class Flows {
 
   private async detail(flow: automations, ctx: ActionContext) {
     const recent = await this.db.automation_runs.findMany({ where: { automation_id: flow.id }, orderBy: [{ created_at: "desc" }, { id: "desc" }], take: 10 });
-    return { ...this.summary(flow, ctx), graph: this.graphOf(flow), steps: flow.steps, recent_runs: recent.map((r) => this.shownRun(r)) };
+    return { ...this.summary(flow, ctx), graph: hiddenIn(this.graphOf(flow)), steps: (flow.steps as unknown as Snapshot).map((s) => (s.inputs ? { ...s, inputs: hidden(s.tool, s.inputs) } : s)), recent_runs: recent.map((r) => this.shownRun(r)) };
   }
 
   private shownRun(r: automation_runs) {

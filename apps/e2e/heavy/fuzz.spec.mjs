@@ -194,6 +194,8 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     ["POST", "/api/automations", { name: "x", trigger: "lead.created", config: { conditions: [{ field: "name", op: "filled" }] }, steps: [step], active: false }],
     ["POST", "/api/automations/preview", { config: {}, steps: [step], sample: { name: "x", amount: 1 } }],
     ["PUT", "/api/operations/goals", { month: "2026-12", metric: "calls", target: 1 }],
+    ["POST", "/api/connectors/slack", { webhook_url: "https://hooks.slack.com/services/x" }],
+    ["POST", "/api/connectors/stripe", { secret_key: "x" }],
     ["POST", "/api/agent/memos", { kind: "note", text: "x", shared: false }],
     ["PUT", "/api/business-settings", { ai_monthly_budget: 100, ai_person_limit: 1000, digest_enabled: true }],
     ["PUT", "/api/google/checklist", { claimed: true, phone: true }],

@@ -40,6 +40,8 @@ import { MediaController } from "./media/media.controller";
 import { MediaService } from "./media/media.service";
 import { AnalyticsController } from "./posts/analytics.controller";
 import { ConnectService } from "./integrations/connect.service";
+import { ConnectorsController } from "./integrations/connectors.controller";
+import { Connectors } from "./integrations/connectors.service";
 import { IntegrationsController } from "./integrations/integrations.controller";
 import { MetaGrantCheck } from "./integrations/meta/grant-check";
 import { createProviders } from "./integrations/providers";
@@ -95,6 +97,7 @@ import { PostStats } from "./marketing/engagement/stats.service";
     PostsController,
     AnalyticsController,
     IntegrationsController,
+    ConnectorsController,
     PageInsightsController,
     WhatsAppController,
     InboxController,
@@ -132,6 +135,7 @@ import { PostStats } from "./marketing/engagement/stats.service";
     Registry,
     MetaGrantCheck,
     ConnectService,
+    Connectors,
     AdsManagerService,
     MetaAdsService,
     PageInsightsService,

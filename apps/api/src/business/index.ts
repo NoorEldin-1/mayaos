@@ -26,6 +26,7 @@ import { ProposalsService } from "./crm/proposals.service";
 import { SalesActions } from "./crm/sales.actions";
 import { SalesAiService } from "./crm/sales-ai.service";
 import { ContractsController } from "./contracts.controller";
+import { ConnectorActions } from "./connectors/connector.actions";
 import { ContractsService } from "./contracts.service";
 import { Events } from "./events";
 import { FulfilmentService } from "./orders/fulfilment.service";
@@ -136,5 +137,6 @@ export const businessProviders = [
   OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions, MeetingsService, MeetingActions, GoogleMeet,
   EmployeeAccess, RosterService, TeamTasks, LeaveService, TeamReporter, TeamInsights, ReferralsService, HrActions,
   TimeSettingsStore, CalendarEvents, CalendarSync, TimePlanner, CalendarReview, CalendarReminders, CalendarDashboard, TimeTracking, TimeActions,
+  ConnectorActions,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

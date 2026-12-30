@@ -7,6 +7,7 @@ import { SessionService } from "../auth/session.service";
 import { randomString, safeEqual } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, found, parse } from "../common/http";
+import { CONNECTED } from "../shared/connectors";
 import { cardPayload, ConnectService } from "./connect.service";
 import { IntegrationsService, NON_ORGANIC } from "./integrations.service";
 import { Registry } from "./registry";
@@ -36,7 +37,7 @@ export class IntegrationsController {
   @Ability("integrations:read")
   @Get(["api/integrations", "api/v1/integrations"])
   async index(@Org() org: organizations, @Query("organic") organic?: string) {
-    const only = ["1", "true"].includes(organic ?? "") ? { identifier: { notIn: NON_ORGANIC } } : {};
+    const only = ["1", "true"].includes(organic ?? "") ? { identifier: { notIn: NON_ORGANIC } } : { identifier: { notIn: [...CONNECTED] } };
     const rows = await this.db.integrations.findMany({ where: { organization_id: org.id, ...only }, orderBy: { created_at: "asc" } });
     return rows.map(cardPayload);
   }

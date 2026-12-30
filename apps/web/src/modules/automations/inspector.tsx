@@ -96,7 +96,7 @@ function Input({ field, tool, value, tokens, onChange }: { field: FlowTool['fiel
         </select>
     );
     return (
-        <Labelled label={name} needed={field.needed} action={insert} hint={field.type === 'list' ? tr('Separate them with commas.', 'افصل بينها بفاصلة.') : undefined}>
+        <Labelled label={name} needed={field.needed} action={insert} hint={field.type === 'list' ? tr('Separate them with commas.', 'افصل بينها بفاصلة.') : field.type === 'secret' ? tr('Leave empty to use the connected app. Kept encrypted.', 'اتركه فارغًا لاستخدام التطبيق المربوط. يُحفظ مشفّرًا.') : field.type === 'object' ? tr('As JSON, for example {"Name": "{{trigger.name}}"}', 'بصيغة JSON، مثل {"Name": "{{trigger.name}}"}') : undefined}>
             {(id) => {
                 if (taken) return <div className="flex gap-1"><input id={id} readOnly dir="ltr" value={tokens.find((t) => t.token === text.trim())?.label ?? text} title={text} className={cn(small, 'bg-carbon-50')} /><Button type="button" size="sm" variant="ghost" className="h-9 px-2" aria-label={`${tr('Clear', 'مسح')}: ${name}`} onClick={() => onChange('')}><Trash2 size={14} /></Button></div>;
                 if (tool === 'step.task' && field.name === 'assignee_id') return <Picker id={id} from="member" value={text} onChange={(v) => onChange(v)} />;
@@ -104,6 +104,7 @@ function Input({ field, tool, value, tokens, onChange }: { field: FlowTool['fiel
                 if (field.options) return <select id={id} value={text} onChange={(e) => onChange(e.target.value)} className={small}><option value="">{tr('Not set', 'غير محدد')}</option>{field.options.map((o) => <option key={o} value={o}>{o}</option>)}</select>;
                 if (field.type === 'flag') return <select id={id} value={text} onChange={(e) => onChange(e.target.value === '' ? '' : e.target.value === 'true')} className={small}><option value="">{tr('Not set', 'غير محدد')}</option><option value="true">{tr('Yes', 'نعم')}</option><option value="false">{tr('No', 'لا')}</option></select>;
                 if (field.type === 'long' || field.type === 'object') return <textarea id={id} dir="auto" rows={3} value={text} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'px-2.5 py-2 text-[13px] leading-relaxed')} />;
+                if (field.type === 'secret') return <input id={id} dir="ltr" type="password" autoComplete="new-password" value={text} onChange={(e) => onChange(e.target.value)} className={small} />;
                 return <input id={id} dir="auto" inputMode={field.type === 'number' ? 'decimal' : undefined} value={text} onChange={(e) => onChange(e.target.value)} className={small} />;
             }}
         </Labelled>

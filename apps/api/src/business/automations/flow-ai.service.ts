@@ -14,7 +14,8 @@ const AGAIN = "\n\nReply with ONLY the JSON object described above: no prose, no
 const SHOWN_FIELDS = 12;
 
 const signature = (tool: ShownTool): string => {
-  const fields = [...tool.fields].sort((a, b) => Number(b.needed) - Number(a.needed)).slice(0, SHOWN_FIELDS);
+  // A key is for a person to paste, not for the AI to make up.
+  const fields = tool.fields.filter((f) => f.type !== "secret").sort((a, b) => Number(b.needed) - Number(a.needed)).slice(0, SHOWN_FIELDS);
   return fields.map((f) => `${f.name}${f.needed ? "*" : ""}${f.options ? ` (${f.options.slice(0, 8).join("|")})` : ""}`).join(", ") || "none";
 };
 
@@ -47,7 +48,7 @@ export class FlowAi {
       `You configure ONE step of an automation. Return STRICT JSON ONLY: {"inputs":{<exact parameter name>:<value>}}\n\nThe step runs "${tool.id}" (${tool.label[0]}).\nIts parameters (use these EXACT names; include only those you can fill from the description):\n  ${signature(tool)}\n\nA value may be one of these tokens, to take it from an earlier step:\n  ${tokens.join(", ") || "(none)"}\n\nDo NOT invent parameter names.`,
       hint, 400,
     );
-    const known = new Set(tool.fields.map((f) => f.name));
+    const known = new Set(tool.fields.filter((f) => f.type !== "secret").map((f) => f.name));
     return { status: "ok", inputs: Object.fromEntries(Object.entries(bag(answer.inputs)).filter(([k, v]) => known.has(k) && v !== null && typeof v !== "object" && said(v) !== "").map(([k, v]) => [k, said(v)])) };
   }
 

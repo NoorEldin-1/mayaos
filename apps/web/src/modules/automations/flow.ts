@@ -7,7 +7,7 @@ import { localize } from '../messages';
 
 export const automations = <T = Row,>(action: string, input: object = {}) => post<T>('/api/app/smart-automations/run', { action, input });
 
-export type FlowTool = { id: string; label: [string, string]; module: string; risk: string; reads: boolean; gives: string[]; fields: { name: string; type: 'text' | 'long' | 'number' | 'flag' | 'list' | 'object'; options?: string[]; needed: boolean }[] };
+export type FlowTool = { id: string; label: [string, string]; module: string; risk: string; reads: boolean; gives: string[]; fields: { name: string; type: 'text' | 'long' | 'number' | 'flag' | 'list' | 'object' | 'secret'; options?: string[]; needed: boolean }[] };
 export type FlowEvent = { key: string; label: [string, string]; module: string; fields: string[] };
 export type Board = { tools: FlowTool[]; events: FlowEvent[]; templates: Row[]; frequencies: string[]; timezone: string };
 export type Token = { token: string; label: string };

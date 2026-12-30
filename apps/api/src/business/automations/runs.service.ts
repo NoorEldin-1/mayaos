@@ -10,6 +10,7 @@ import { ActionRegistry, refuse } from "../actions/registry";
 import { AutomationsService, type Step, stepInput } from "../automations.service";
 import { type EventData, Events, flowScope, type StartedBy } from "../events";
 import { type Actor, hasRole, settingsOf } from "../support";
+import { opened } from "../tools/secrets";
 import { type ReadyTool, type ToolField, Toolbox } from "../tools/tools.service";
 import { begin, carryOn, type Done, type Hands, type State, WAIT } from "./graph/executor";
 import { isDue } from "./graph/schedule";
@@ -102,7 +103,7 @@ export class FlowRuns {
     const tool = this.tools.get(node.tool ?? "");
     if (!tool) return { status: "failed", reason: "unknown_tool", detail: "This step is not available any more." };
     if (!hasRole(me.role, tool.role)) return { status: "refused", reason: "permission_denied", detail: `${me.user.name} may not do this any more.` };
-    const inputs = { ...shaped(tool.fields, given), ...tool.force };
+    const inputs = { ...shaped(tool.fields, opened(tool.id, given)), ...tool.force };
     const reads = this.reads(tool, inputs);
     const [summary] = tool.label;
     // Looking changes nothing, so a trial shows real data as far as it can.

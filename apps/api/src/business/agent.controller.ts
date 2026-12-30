@@ -9,6 +9,7 @@ import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, cut, found, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
+import { CONNECTED } from "../shared/connectors";
 import { OPEN_TASK } from "../shared/people";
 import { type ActionContext, ActionRegistry } from "./actions/registry";
 import { CallsController } from "./calls.controller";
@@ -242,7 +243,7 @@ export class AgentController {
       const rows = await this.db.user_organizations.findMany({ where: { organization_id: me.org.id, disabled: false, user: { deleted_at: null } }, include: { user: { select: { id: true, name: true } } } });
       return rows.map((r) => r.user);
     }
-    if (name === "list_channels") return this.db.integrations.findMany({ where: { organization_id: me.org.id, disabled: false }, select: { id: true, name: true, identifier: true } });
+    if (name === "list_channels") return this.db.integrations.findMany({ where: { organization_id: me.org.id, disabled: false, identifier: { notIn: [...CONNECTED] } }, select: { id: true, name: true, identifier: true } });
     if (name === "propose_action" || name === "remember") {
       const p = parse(action, name === "remember" ? { action: "remember", data: { text: args.text } } : args);
       if (pending.length >= 10) throw new Error("Too many changes at once.");

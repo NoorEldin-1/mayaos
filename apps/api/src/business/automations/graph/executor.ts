@@ -254,7 +254,7 @@ function csv(rows: unknown[]): string {
   return [line(names), ...rows.map((r) => line(names.map((name) => said(dig(r, name)))))].join("\n");
 }
 
-const SECRET = /authorization|token|secret|password|passwd|api[_-]?key|access[_-]?key|bearer/i;
+const SECRET = /authorization|token|secret|password|passwd|api[_-]?key|access[_-]?key|webhook[_-]?url|bearer/i;
 const MOST_KEYS = 40;
 const MOST_LETTERS = 600;
 const DEEPEST = 3;

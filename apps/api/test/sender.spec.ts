@@ -367,5 +367,10 @@ describe("sending to customers", () => {
     expect([await sender.emailReady(org.id), await sender.emailChannel(org.id)]).toEqual([true, "gmail"]);
     await store.save(card.id, { disabled: true });
     expect(await sender.emailChannel(org.id)).toBe("email");
+    // Without a mailbox, the SendGrid that it connected; its own mail server goes before that.
+    await connect(org.id, "sendgrid");
+    expect([await sender.emailReady(org.id), await sender.emailChannel(org.id)]).toEqual([true, "sendgrid"]);
+    await h.db.mail_settings.create({ data: { organization_id: org.id, host: "mail.example.com", port: 587, from_address: "shop@example.com", is_active: true } });
+    expect(await sender.emailChannel(org.id)).toBe("email");
   });
 });

@@ -28,15 +28,24 @@ export async function assertSafeUrl(url: string): Promise<void> {
   try {
     parsed = new URL(url);
   } catch {
-    throw new ApiError(422, "Invalid URL.");
+    throw new ApiError(422, "Invalid URL.", { reason_code: "VALIDATION" });
   }
-  if (!["http:", "https:"].includes(parsed.protocol)) throw new ApiError(422, "Only http/https URLs are allowed.");
+  if (!["http:", "https:"].includes(parsed.protocol)) throw new ApiError(422, "Only http/https URLs are allowed.", { reason_code: "VALIDATION" });
   const host = parsed.hostname.replace(/^\[|\]$/g, "");
   const addresses = await lookup(host, { all: true }).catch(() => []);
-  if (addresses.length === 0) throw new ApiError(422, `Cannot resolve host: ${host}`);
+  if (addresses.length === 0) throw new ApiError(422, `Cannot resolve host: ${host}`, { reason_code: "HOST_NOT_ALLOWED" });
   if (addresses.some((a) => isPrivateAddress(a.address))) {
-    throw new ApiError(422, "Access to private/reserved IP addresses is not allowed.");
+    throw new ApiError(422, "Access to private/reserved IP addresses is not allowed.", { reason_code: "HOST_NOT_ALLOWED" });
   }
+}
+
+/** What goes along to the next address: a key only to the server it was meant for, and the content only where it was asked to be sent again. */
+function follow(init: RequestInit, status: number, same: boolean): RequestInit {
+  const headers = new Headers(init.headers);
+  if (!same) for (const name of ["authorization", "cookie", "proxy-authorization"]) headers.delete(name);
+  if (status !== 303 && !((status === 301 || status === 302) && init.method === "POST")) return { ...init, headers };
+  for (const name of ["content-type", "content-length"]) headers.delete(name);
+  return { ...init, headers, method: init.method === "HEAD" ? "HEAD" : "GET", body: undefined };
 }
 
 /** fetch() that re-checks every redirect hop and stops reading past `maxBytes`. */
@@ -45,15 +54,16 @@ export async function safeFetch(url: string, init: RequestInit = {}, maxBytes = 
   const res = await fetch(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(30_000) });
   const location = res.headers.get("location");
   if (res.status >= 300 && res.status < 400 && location) {
-    if (hops <= 0) throw new ApiError(422, "Too many redirects.");
-    return safeFetch(new URL(location, url).toString(), init, maxBytes, hops - 1);
+    if (hops <= 0) throw new ApiError(422, "Too many redirects.", { reason_code: "REQUEST_FAILED" });
+    const next = new URL(location, url);
+    return safeFetch(next.toString(), follow(init, res.status, next.origin === new URL(url).origin), maxBytes, hops - 1);
   }
   const chunks: Buffer[] = [];
   let size = 0;
   if (res.body) {
     for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
       size += chunk.length;
-      if (size > maxBytes) throw new ApiError(422, `Remote file exceeds the ${Math.round(maxBytes / 1048576)} MB size limit.`);
+      if (size > maxBytes) throw new ApiError(422, `Remote file exceeds the ${Math.round(maxBytes / 1048576)} MB size limit.`, { reason_code: "REQUEST_FAILED" });
       chunks.push(Buffer.from(chunk));
     }
   }

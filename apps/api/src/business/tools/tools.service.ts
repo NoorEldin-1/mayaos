@@ -6,8 +6,9 @@ import { LABELS } from "../../messaging/messaging";
 import { STEP_TOOLS, type Tool, TOOLS } from "../../shared/tools";
 import { type Action, ActionRegistry, forFlow } from "../actions/registry";
 import { hasRole } from "../support";
+import { isSecret } from "./secrets";
 
-export type ToolField = { name: string; type: "text" | "long" | "number" | "flag" | "list" | "object"; options?: string[]; needed: boolean };
+export type ToolField = { name: string; type: "text" | "long" | "number" | "flag" | "list" | "object" | "secret"; options?: string[]; needed: boolean };
 export interface ReadyTool extends Tool {
   id: string;
   module: string;
@@ -64,7 +65,7 @@ export class Toolbox {
     const tool = TOOLS[id];
     const action = this.action(tool);
     if (!action || !action.via.some((v) => v === "agent" || v === "flow")) return null;
-    return { ...tool, id, module: action.module, role: action.role, risk: action.risk, reads: action.reads, fields: fieldsOf(action.input).filter((f) => !Object.hasOwn(tool.force ?? {}, f.name)).map((f) => ({ ...f, needed: f.needed || Boolean(tool.needs?.includes(f.name)) })) };
+    return { ...tool, id, module: action.module, role: action.role, risk: action.risk, reads: action.reads, fields: fieldsOf(action.input).filter((f) => !Object.hasOwn(tool.force ?? {}, f.name)).map((f) => ({ ...f, ...(isSecret(id, f.name) ? { type: "secret" as const } : {}), needed: f.needed || Boolean(tool.needs?.includes(f.name)) })) };
   }
 }
 

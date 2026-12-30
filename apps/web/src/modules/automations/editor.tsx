@@ -64,7 +64,7 @@ export default function FlowEditor({ flow: given, onDone }: { flow: Row; onDone:
     const now = JSON.stringify(body());
     const changed = now !== saved;
     const save = async (): Promise<string | null> => {
-        const done = await run('save', () => automations(flow.id ? 'update_flow' : 'create_flow', { ...body(), ...(flow.id ? { flow_id: flow.id } : {}) }), flow.id && !changed ? undefined : tr('Saved.', 'حُفظ.'));
+        const done = await run('save', () => automations(flow.id ? 'update_flow' : 'create_flow', { ...body(), ...(flow.id ? { flow_id: flow.id } : {}) }), tr('Saved.', 'حُفظ.'));
         if (!done || !live.current) return null;
         setFlow(done.flow);
         setSaved(now);

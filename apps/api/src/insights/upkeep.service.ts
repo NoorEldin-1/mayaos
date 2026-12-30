@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Db } from "../common/db";
 import { ADS, INSIGHTS, IntegrationsService, MESSAGING } from "../integrations/integrations.service";
+import { CONNECTED } from "../shared/connectors";
 import { Registry } from "../integrations/registry";
 import type { Score } from "../marketing/engagement/rules";
 import { PostScores } from "../marketing/engagement/scores.service";
@@ -48,7 +49,7 @@ export class UpkeepService {
 
   /** One read per platform account, through the analytics card when there is one. */
   async pageMetrics(): Promise<void> {
-    const rows = await this.db.integrations.findMany({ where: { identifier: { notIn: [...ADS, ...MESSAGING] }, disabled: false } });
+    const rows = await this.db.integrations.findMany({ where: { identifier: { notIn: [...ADS, ...MESSAGING, ...CONNECTED] }, disabled: false } });
     rows.sort((a, b) => Number(INSIGHTS.includes(b.identifier)) - Number(INSIGHTS.includes(a.identifier)));
     const seen = new Set<string>();
     for (const row of rows) {
