@@ -3,12 +3,15 @@ import type { conversations, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { AiService } from "../ai/ai.service";
 import { isOpen } from "../business/appointments.service";
+import { CsatSurvey } from "../business/desk/csat.service";
 import { Events } from "../business/events";
+import { Governance } from "../business/hub/governance";
 import { HubAnalyzer } from "../business/hub/analyze.service";
 import { agentMode, channelOn, hubOf, type HubSettings } from "../business/hub/settings";
 import { WorkspacePrompts } from "../business/onboarding/prompts.service";
 import { settingsOf } from "../business/support";
 import { SupportService } from "../business/support.service";
+import { OPEN_TICKETS } from "../shared/support";
 import { Db } from "../common/db";
 import { cut } from "../common/http";
 import { ConversationFacts, CUSTOMER_RULES } from "./facts.service";
@@ -31,7 +34,7 @@ const insights = z.object({
 export class InboxAi {
   private readonly log = new Logger("inbox-agent");
 
-  constructor(private readonly db: Db, private readonly ai: AiService, private readonly outbound: OutboundService, private readonly support: SupportService, private readonly events: Events, private readonly facts: ConversationFacts, private readonly prompts: WorkspacePrompts, private readonly hub: HubAnalyzer) {}
+  constructor(private readonly db: Db, private readonly ai: AiService, private readonly outbound: OutboundService, private readonly support: SupportService, private readonly events: Events, private readonly facts: ConversationFacts, private readonly prompts: WorkspacePrompts, private readonly hub: HubAnalyzer, private readonly csat: CsatSurvey, private readonly governance: Governance) {}
 
   async suggest(conversation: conversations): Promise<string> {
     const { system, user } = await this.toSuggest(conversation);
@@ -61,7 +64,9 @@ export class InboxAi {
   /** Runs some seconds after a customer wrote. The hub decides what may happen; here is when the agent stays out of the way, and when a person takes over. */
   async answer(conversationId: string, messageId: string): Promise<void> {
     const conversation = await this.db.conversations.findUnique({ where: { id: conversationId } });
-    if (!conversation || !this.listens(conversation)) return;
+    if (!conversation) return;
+    if (await this.rated(conversation, messageId)) return;
+    if (!this.listens(conversation)) return;
     const org = conversation.organization_id;
     const s = await hubOf(this.db, org);
     const message = { organizationId: org, conversationId, messageId, channel: conversation.channel };
@@ -90,6 +95,19 @@ export class InboxAi {
     if (result.undelivered) await this.handOver(now, s, "The answer of the agent could not be delivered.", true);
   }
 
+  /** A digit after our question is a score, also while a person looks after the conversation. The hub shows that it was dealt with. */
+  private async rated(c: conversations, messageId: string): Promise<boolean> {
+    const message = await this.db.messages.findFirst({ where: { id: messageId, conversation_id: c.id, direction: "in" } });
+    if (!message) return false;
+    const s = await hubOf(this.db, c.organization_id);
+    const result = await this.csat.intercept(c, message.body, s.is_enabled && s.auto_reply_enabled && !c.ai_paused);
+    if (!result) return false;
+    const action = { type: "csat_recorded", parameters: { score: result.score }, status: "executed", detail: `rated ${result.score} of 5 — ${result.outcome}` };
+    const intake = await this.db.operations_intake.create({ data: { organization_id: c.organization_id, conversation_id: c.id, message_id: messageId, channel: c.channel, source_type: "message", intake_status: "auto_executed", executed_actions: [action] } });
+    await this.governance.log({ organizationId: c.organization_id, channel: c.channel }, "allowed", "csat_recorded", { intakeId: intake.id, engine: "support" });
+    return true;
+  }
+
   /** A person answered: the agent steps back for a while. */
   async personReplied(conversationId: string): Promise<void> {
     await this.db.conversations.update({ where: { id: conversationId }, data: { ai_draft: null, ai_handover: null, ai_quiet_until: new Date(Date.now() + QUIET_HOURS * 3_600_000) } });
@@ -108,7 +126,7 @@ export class InboxAi {
     if (s.handoff_message && !silent) await this.outbound.deliver(c, { body: s.handoff_message }, null, true);
     const name = c.contact_name ?? c.contact_id;
     await this.events.tellAdmins(c.organization_id, "inbox_handover", `${name} is waiting for a person: ${cut(reason, 200)}`, "/inbox");
-    if (!s.open_ticket || (await this.db.support_tickets.count({ where: { organization_id: c.organization_id, conversation_id: c.id, status: { in: ["open", "pending"] } } }))) return;
+    if (!s.open_ticket || (await this.db.support_tickets.count({ where: { organization_id: c.organization_id, conversation_id: c.id, status: { in: OPEN_TICKETS } } }))) return;
     const last = await this.facts.last(c.id);
     await this.support.open({ id: c.organization_id }, { subject: cut(last?.body || `Message from ${name}`, 200), body: last?.body ?? "", channel: c.channel, contact_name: name, conversation_id: c.id }, null, { quiet: true });
   }

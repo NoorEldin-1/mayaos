@@ -23,18 +23,18 @@ export class OutboundService {
     return (await this.put(conversation, message, userId, byAi, apart))!;
   }
 
-  /** What the AI writes by itself. The same key goes out once: null means the customer already has it. */
-  once(conversation: conversations, message: Outgoing, key: string): Promise<messages | null> {
-    return this.put(conversation, message, null, true, false, key);
+  /** What the AI writes by itself. The same key goes out once: null means the customer already has it. `asked`: we write first, so the night counts. */
+  once(conversation: conversations, message: Outgoing, key: string, asked = false): Promise<messages | null> {
+    return this.put(conversation, message, null, true, false, key, asked);
   }
 
-  private async put(conversation: conversations, message: Outgoing, userId: string | null, byAi: boolean, apart: boolean, key?: string): Promise<messages | null> {
+  private async put(conversation: conversations, message: Outgoing, userId: string | null, byAi: boolean, apart: boolean, key?: string, asked = false): Promise<messages | null> {
     const id = randomUUID();
     const comment = await this.commentToAnswer(conversation);
     const whole: Outgoing = { ...(apart ? {} : await this.sender.threading(conversation)), ...message, ...(comment ? { comment_id: comment } : {}) };
     const outcome: Outcome = comment === null
       ? { sent: false, id: null, recipient: null, reason: "ig_not_messageable", error: explain("ig_not_messageable") }
-      : await this.sender.send(conversation.organization_id, conversation.channel, conversation.contact_id, whole, { reply: true, byPerson: userId !== null, conversation, messageId: id, key });
+      : await this.sender.send(conversation.organization_id, conversation.channel, conversation.contact_id, whole, { reply: !asked, ignoreThrottle: asked, byPerson: userId !== null, conversation, messageId: id, key });
     if (outcome.reason === "duplicate") return null;
     const now = new Date();
     const files = message.attachments?.length ? message.attachments : null;

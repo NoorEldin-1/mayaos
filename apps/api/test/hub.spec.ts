@@ -346,8 +346,8 @@ describe("the operations hub", () => {
       const calls = thinks(broken);
       expect((await hub.run(s.incoming())).actions).toMatchObject([{ type: "reply_message", status: "skipped" }, { type: "route_to_support", status: "executed" }]);
       const ticket = await h.db.support_tickets.findFirstOrThrow();
-      expect(ticket).toMatchObject({ subject: "الجهاز وصل مكسورًا", priority: "urgent", conversation_id: s.c.id, channel: "whatsapp" });
-      expect(sent(calls)).toEqual([`نأسف لذلك.\n\nسجّلنا طلبك برقم #${ticket.number}، وسيتابعه فريقنا معك هنا.`]);
+      expect(ticket).toMatchObject({ subject: "الجهاز وصل مكسورًا", summary: "الجهاز وصل مكسورًا", priority: "urgent", status: "escalated", category: "Delivery", conversation_id: s.c.id, channel: "whatsapp", contact_phone: "201055500011" });
+      expect(sent(calls)).toEqual([`شكراً لتواصلك 🙏 فتحنا لك تذكرة دعم رقم #${ticket.number}، وفريقنا هيرد عليك في أقرب وقت.`]);
       thinks(broken);
       await hub.run(s.incoming({ messageId: (await s.wrote("لسه مستني")).id }));
       expect(await h.db.support_tickets.count()).toBe(1);

@@ -27,6 +27,8 @@ export async function fold(tx: Prisma.TransactionClient, from: conversations, in
   const busy = await tx.chat_order_drafts.count({ where: { conversation_id: into.id, live: 1 } });
   if (busy) await tx.chat_order_drafts.updateMany({ where: { conversation_id: from.id, live: 1 }, data: { status: "cancelled", live: null } });
   await tx.chat_order_drafts.updateMany({ where: { conversation_id: from.id }, data: { conversation_id: into.id } });
+  await tx.support_tickets.updateMany({ where: { conversation_id: from.id }, data: { conversation_id: into.id } });
+  await tx.support_sessions.updateMany({ where: { conversation_id: from.id }, data: { conversation_id: into.id } });
   await tx.conversations.update({ where: { id: from.id }, data: { status: "merged", merged_into_id: into.id, unread_count: 0 } });
   const newer = from.last_message_at && (!into.last_message_at || from.last_message_at > into.last_message_at);
   return tx.conversations.update({

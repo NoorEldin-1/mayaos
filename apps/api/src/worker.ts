@@ -5,6 +5,7 @@ import { Job, Worker } from "bullmq";
 import { StrategyService } from "./ai/strategy.service";
 import { AppModule } from "./app.module";
 import { AutomationsService } from "./business/automations.service";
+import { TicketTriage } from "./business/desk/triage.service";
 import { HubDecisions } from "./business/hub/decisions.service";
 import { OmniService } from "./business/hub/omni.service";
 import { GoogleMeet } from "./business/meetings/google-meet.service";
@@ -64,6 +65,9 @@ async function main(): Promise<void> {
     "meeting-read": (job) => app.get(MeetingsService).read(job.data.id),
     "meeting-sweep": () => app.get(Cache).withLock("meeting-sweep", 1800, () => app.get(MeetingsService).sweep()),
     "google-meet": (job) => app.get(GoogleMeet).sync(job.data?.organizationId),
+    "ticket-assigned": (job) => app.get(TicketTriage).reachAssignee(job.data.id),
+    "support-sla": () => app.get(Cache).withLock("support-sla", 900, () => app.get(TicketTriage).watch()),
+    "support-close": () => app.get(Cache).withLock("support-close", 1800, () => app.get(TicketTriage).closeSolved()),
     "knowledge-index": (job) => app.get(KnowledgeService).index(job.data.type, job.data.id),
     "prompt-part": (job) => app.get(PromptLibrary).runPart(job.data.jobId, job.data.part),
     "prompt-assemble": (job) => app.get(PromptLibrary).assemble(job.data.jobId),
@@ -101,6 +105,8 @@ async function main(): Promise<void> {
     "inbox-prune": "45 3 * * *",
     "meeting-sweep": "*/5 * * * *",
     "google-meet": "5 * * * *",
+    "support-sla": "*/15 * * * *",
+    "support-close": "25 * * * *",
   };
 
   // Off unless switched on: two servers sharing the same data must not both publish it.

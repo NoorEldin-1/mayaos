@@ -3,6 +3,7 @@ import type { operations_intake, Prisma } from "@prisma/client";
 import { Db } from "../../common/db";
 import { Cache } from "../../common/redis";
 import { ActionRegistry, refuse } from "../actions/registry";
+import { OPEN_TICKETS } from "../../shared/support";
 import { type Actor, addDays, DAY, hasRole, settingsOf } from "../support";
 import { executedOf, suggestedOf } from "./executor.service";
 import { channelsOf, hubOf } from "./settings";
@@ -38,7 +39,7 @@ export class HubReports {
       const tasks = { ...own, status: { in: OPEN_TASK } };
       const late = { ...tasks, due_at: { lt: at } };
       const support = await this.registry.enabled(org, "support");
-      const tickets: Prisma.support_ticketsWhereInput = { ...own, status: { in: ["open", "pending"] } };
+      const tickets: Prisma.support_ticketsWhereInput = { ...own, status: { in: OPEN_TICKETS } };
       const breaching = { ...tickets, first_reply_at: null, due_at: { lt: at } };
       const [intake_pending, intake_pending_approval, intake_failed, tasks_open, tasks_overdue, tickets_open, tickets_breaching_sla, approvals, overdue, breaches] = await Promise.all([
         this.db.operations_intake.count({ where: { ...own, intake_status: { notIn: DONE_WITH } } }), this.db.operations_intake.count({ where: { ...own, intake_status: "pending_approval" } }), this.db.operations_intake.count({ where: { ...own, intake_status: "error" } }),

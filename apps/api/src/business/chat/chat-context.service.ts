@@ -5,6 +5,7 @@ import { cut } from "../../common/http";
 import { ActionRegistry } from "../actions/registry";
 import { PartyService } from "../crm/party.service";
 import { summary } from "../orders/present";
+import { isDone } from "../../shared/support";
 import { isoDay } from "../support";
 import { buyerIn, ChatOrders, choices, linesIn } from "./chat-orders.service";
 import { ChatPhotos } from "./photos.service";
@@ -19,7 +20,7 @@ const ORDER_STATUS: Record<string, string> = {
   requested: "received", scheduled: "scheduled", in_progress: "in progress", completed: "completed", cancelled: "cancelled",
 };
 const PAYMENT: Record<string, string> = { unpaid: "unpaid", link_sent: "payment link sent", partial: "partly paid", paid: "paid", refunded: "refunded" };
-const TICKET_STATUS: Record<string, string> = { open: "received — with our team", pending: "waiting for your reply", solved: "resolved", closed: "closed" };
+const TICKET_STATUS: Record<string, string> = { open: "received — with our team", in_progress: "in progress", pending: "waiting for your reply", escalated: "with a senior member of our team", solved: "resolved", ai_solved: "resolved", closed: "closed" };
 
 const ORDERS =
   "ORDERS: this business takes orders in this chat. Buying something, or changing the ORDER DRAFT, is no reason for a handover. When the customer wants to buy, include " +
@@ -129,7 +130,7 @@ export class ChatContext {
       const own = said.filter((m) => m.ticket_id === t.id);
       const about = own.find((m) => m.author === "customer")?.body.replace(/\s+/g, " ").trim() ?? "";
       const last = own.at(-1);
-      return `• ${[`#${t.number}`, `opened ${day(t.created_at)}`, t.subject, about && about !== t.subject ? `about: ${about.length > 140 ? `${cut(about, 140)}…` : about}` : "", `status: ${TICKET_STATUS[t.status] ?? "with our team"}${t.solved_at && ["solved", "closed"].includes(t.status) ? ` on ${day(t.solved_at)}` : ""}`, last ? `last message ${day(last.created_at)}` : ""].filter(Boolean).join(" — ")}`;
+      return `• ${[`#${t.number}`, `opened ${day(t.created_at)}`, t.subject, about && about !== t.subject ? `about: ${about.length > 140 ? `${cut(about, 140)}…` : about}` : "", `status: ${TICKET_STATUS[t.status] ?? "with our team"}${t.solved_at && isDone(t.status) ? ` on ${day(t.solved_at)}` : ""}`, last ? `last message ${day(last.created_at)}` : ""].filter(Boolean).join(" — ")}`;
     });
     return [
       "CUSTOMER TICKETS — the real, current state of THIS customer's recent support tickets. Answer only from this list, in their language. For a ticket that is NOT listed, also when they typed its number, say you will check with the team. Never mention who works on it or internal steps.", ...shown,

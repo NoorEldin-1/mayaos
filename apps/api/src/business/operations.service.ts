@@ -7,6 +7,7 @@ import { BillingService } from "./billing.service";
 import { Events } from "./events";
 import { ADMIN_METRICS, MEASURES, METRICS, Metric } from "./measures";
 import { ReputationService } from "./reputation.service";
+import { OPEN_TICKETS } from "../shared/support";
 import { Actor, addDays, hasRole, isoDay, todayAt, zonedDay } from "./support";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -96,7 +97,7 @@ export class OperationsService {
       of("posts_failed", "content", "/calendar", "high", "posts", { state: "ERROR", updated_at: { gte: week } }, (r) => r.content || r.error || "-", "updated_at"),
       of("channels_expired", "content", "/integrations", "high", "integrations", { OR: [{ disabled: true }, { token_expiration: { lt: now }, refresh_token: null }] }, (r) => `${r.name} · ${r.identifier}`, "token_expiration"),
       of("automations_failed", "automations", "/smart-automations#runs", "high", "automation_runs", { status: "failed", created_at: { gte: week } }, (r) => r.error ?? "-", "created_at"),
-      of("tickets_late", "support", "/support", "high", "support_tickets", { status: { in: ["open", "pending"] }, first_reply_at: null, due_at: { lt: now } }, (r) => `#${r.number} ${r.subject}`, "due_at"),
+      of("tickets_late", "support", "/support", "high", "support_tickets", { status: { in: OPEN_TICKETS }, first_reply_at: null, due_at: { lt: now } }, (r) => `#${r.number} ${r.subject}`, "due_at"),
       of("tasks_late", "time", "/time#tasks", "medium", "work_tasks", { status: { not: "done" }, due_at: { lt: now }, ...(admin ? {} : { OR: [{ assignee_id: me.user.id }, { assignee_id: null }] }) }, (r) => r.title, "due_at"),
       of("messages_unread", "inbox", "/inbox", "medium", "conversations", { unread_count: { gt: 0 } }, (r) => [r.contact_name, r.last_message_preview].filter(Boolean).join(": ") || r.channel, "last_message_at"),
       listed("stock_low", "products", "/products", "medium", () => this.lowStock(me.org.id)),

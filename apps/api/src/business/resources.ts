@@ -1,12 +1,14 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, support_tickets } from "@prisma/client";
 import { z } from "zod";
 import type { Role } from "../auth/context";
 import { randomString } from "../common/crypto";
 import { ApiError, found, invalid, literal } from "../common/http";
+import { bandFor, isDone, SUPPORT_CHANNELS, TICKET_STATUSES } from "../shared/support";
 import { costOf } from "../shared/totals";
 import { refuse } from "./actions/registry";
 import { bookedEvent, claim } from "./appointments.service";
 import { PIPELINE, STAGES, stageChange, tellDeal } from "./crm/deal-rules";
+import { advice, factorsOf } from "./desk/rules";
 import { labelOf } from "./catalog/present";
 import { retire } from "./catalog/products";
 import { productRow, warehouseRow } from "./catalog/rows";
@@ -154,6 +156,28 @@ export const slaFrom = (priority: string | undefined, own: unknown, start = new 
   const hours = { ...SLA_HOURS, ...(own as Record<string, number> | null) };
   return new Date(start.getTime() + (hours[priority ?? "normal"] ?? 24) * 3_600_000);
 };
+
+/** The bell at once; an email and a WhatsApp message follow by the queue. Nobody is told about what they did themselves. */
+export async function tellAssignee(events: Events, ticket: { id: string; organization_id: string; number: number; subject: string; assignee_id: string | null }, actorId: string | null): Promise<void> {
+  if (!ticket.assignee_id || ticket.assignee_id === actorId) return;
+  await events.tell(ticket.organization_id, ticket.assignee_id, "ticket_assigned", `Ticket #${ticket.number}: ${ticket.subject}`, `/support?ticket=${ticket.id}`);
+  await events.later("ticket-assigned", { id: ticket.id });
+}
+
+/** Somebody chose another priority: the deadlines and the place in the queue follow. */
+export async function reweighed(tx: Tx, priority: string, old: support_tickets): Promise<Row> {
+  const org = old.organization_id;
+  const policy = await tx.support_sla_policies.findUnique({ where: { organization_id_priority: { organization_id: org, priority } } });
+  const within = (minutes: number) => new Date(old.created_at.getTime() + minutes * 60_000);
+  const weight = (p: string) => factorsOf(null, p, 0).priority;
+  const triage_score = Math.min(100, Math.max(0, (old.triage_score ?? 10 + weight(old.priority)) - weight(old.priority) + weight(priority)));
+  const triage_band = bandFor(triage_score, priority);
+  return {
+    triage_score, triage_band, triage_recommendation: advice(triage_band, old.sentiment, priority),
+    ...(old.first_reply_at ? {} : { due_at: policy ? within(policy.first_response_minutes) : slaFrom(priority, (await settingsOf(tx as never, org)).sla_hours, old.created_at) }),
+    ...(policy ? { resolution_due_at: within(policy.resolution_minutes) } : {}),
+  };
+}
 
 const REPEAT = ["day", "week", "month"] as const;
 /** The next turn of a task, never in the past. */
@@ -531,15 +555,15 @@ export const RESOURCES: Record<string, Resource> = {
   },
   tickets: {
     model: "support_tickets", label: "subject", search: ["subject", "contact_name", "contact_email"], filters: ["status", "priority", "assignee_id"], refs: { assignee_id: "member" }, closed: ["create"],
-    schema: z.object({ subject: text().optional(), status: z.enum(["open", "pending", "solved", "closed"]).optional(), priority, assignee_id: id.nullish(), tags: z.array(z.string().trim().min(1).max(40)).max(10).transform((t) => [...new Set(t)]).optional() }),
-    links: [["support_messages", "ticket_id", "delete"], ["calls", "ticket_id", "clear"]],
-    before: async (tx, data, old, me) => ({
+    schema: z.object({ subject: text().optional(), status: z.enum(TICKET_STATUSES).optional(), category: text(100).nullish(), channel: z.enum([...SUPPORT_CHANNELS, "phone"] as [string, ...string[]]).optional(), priority, assignee_id: id.nullish(), tags: z.array(z.string().trim().min(1).max(40)).max(10).transform((t) => [...new Set(t)]).optional() }),
+    links: [["support_messages", "ticket_id", "delete"], ["calls", "ticket_id", "clear"], ["support_action_log", "ticket_id", "clear"]],
+    before: async (tx, data, old) => ({
       ...data,
-      ...(data.status && data.status !== old?.status ? { solved_at: ["solved", "closed"].includes(data.status) ? (old?.solved_at ?? new Date()) : null } : {}),
-      ...(data.priority && old && !old.first_reply_at ? { due_at: slaFrom(data.priority, (await settingsOf(tx as never, me.org.id)).sla_hours, old.created_at) } : {}),
+      ...(data.status && data.status !== old?.status ? { solved_at: isDone(data.status) ? (old?.solved_at ?? new Date()) : null } : {}),
+      ...(data.priority && old && data.priority !== old.priority ? await reweighed(tx, data.priority, old as support_tickets) : {}),
     }),
     after: async (events, row, old, me) => {
-      if (row.assignee_id && row.assignee_id !== old?.assignee_id && row.assignee_id !== me.user.id) await events.tell(me.org.id, row.assignee_id, "ticket_assigned", `Ticket #${row.number}: ${row.subject}`, "/support");
+      if (row.assignee_id !== old?.assignee_id) await tellAssignee(events, row as support_tickets, me.user.id);
       if (old && row.solved_at && !old.solved_at) await events.emit(me.org.id, "ticket.solved", { ticket_id: row.id, conversation_id: row.conversation_id, contact_id: row.contact_id, name: row.contact_name, title: row.subject, email: row.contact_email });
     },
   },

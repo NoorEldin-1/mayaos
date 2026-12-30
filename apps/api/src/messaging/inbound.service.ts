@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { type conversations, type integrations, type messages, Prisma } from "@prisma/client";
+import { scoreIn } from "../business/desk/rules";
 import { Events } from "../business/events";
 import { Db } from "../common/db";
 import { cut } from "../common/http";
@@ -251,7 +252,8 @@ export class InboundService {
       await this.events.emit(conversation.organization_id, "message.received", { conversation_id: conversation.id, name: conversation.contact_name, text: content.body, channel: conversation.channel });
       // A workspace that never set the agent up costs nothing at all. One that switched it off gets a line in its log.
       const hub = await this.db.operations_hub_settings.findUnique({ where: { organization_id: conversation.organization_id }, select: { reply_debounce_seconds: true } });
-      if (hub) await this.queue.queue.add("inbox-agent", { conversationId: conversation.id, messageId: message.id }, { attempts: 1, delay: hub.reply_debounce_seconds * 1000 });
+      // A digit may answer the question of support, which asks also where the agent is off.
+      if (hub || scoreIn(content.body) !== null) await this.queue.queue.add("inbox-agent", { conversationId: conversation.id, messageId: message.id }, { attempts: 1, delay: (hub?.reply_debounce_seconds ?? 0) * 1000 });
     }
     return message;
   }

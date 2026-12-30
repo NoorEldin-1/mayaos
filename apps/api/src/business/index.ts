@@ -38,6 +38,13 @@ import { FinanceService } from "./finance/finance.service";
 import { OverdueService } from "./finance/overdue.service";
 import { InvoicePaper } from "./finance/paper.service";
 import { FinanceController } from "./finance.controller";
+import { SupportAssist } from "./desk/assist.service";
+import { CsatSurvey } from "./desk/csat.service";
+import { SupportActions } from "./desk/desk.actions";
+import { SupportDesk } from "./desk/desk.service";
+import { SupportSpine } from "./desk/spine.service";
+import { TicketTriage } from "./desk/triage.service";
+import { SupportWork } from "./desk/work.service";
 import { HrController } from "./hr.controller";
 import { HubAnalyzer } from "./hub/analyze.service";
 import { HubDecisions } from "./hub/decisions.service";
@@ -99,6 +106,7 @@ export const businessProviders = [
   PartyService, LifecycleService, CustomersService, CustomerActions, OrderDealService, LeadsService, SalesAiService, ProposalsService, SalesActions, CatalogActions, OrdersService, FulfilmentService, OrderActions,
   InvoiceDelivery, InvoicePaper, OverdueService, FinanceService, FinanceAi, FinanceActions, CollectionsService, CollectionsActions,
   WarehouseAutopilot, PurchasingService, ShipmentsService, WarehouseAi, WarehouseActions,
+  SupportDesk, TicketTriage, SupportAssist, SupportSpine, CsatSurvey, SupportWork, SupportActions,
   CatalogGrounding, ChatOrders, ChatPhotos, ChatContext,
   OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions, MeetingsService, MeetingActions, GoogleMeet,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,

@@ -2,14 +2,13 @@ import { Injectable } from "@nestjs/common";
 import type { conversations, operations_intake, Prisma } from "@prisma/client";
 import { Db } from "../../common/db";
 import { cut } from "../../common/http";
-import { ConversationFacts } from "../../messaging/facts.service";
 import { OutboundService } from "../../messaging/outbound.service";
 import { ActionRegistry } from "../actions/registry";
 import { leadCode } from "../crm/customers.service";
 import { LeadsService } from "../crm/leads.service";
 import { Events } from "../events";
-import { SupportService } from "../support.service";
-import { ChatContext } from "../chat/chat-context.service";
+import { type Reading, priorityIn } from "../desk/rules";
+import { SupportSpine } from "../desk/spine.service";
 import { ChatOrders, ORDER_STEPS } from "../chat/chat-orders.service";
 import { type Outcome, said, Unavailable } from "../chat/outcome";
 import { ChatPhotos } from "../chat/photos.service";
@@ -45,6 +44,8 @@ export const LEADS = ["create_lead", "route_to_sales"];
 /** Tasks of the AI are joined for one conversation; the note that something waits for approval is not one of them. */
 const TASK_SOURCE = "analyze_message";
 export const APPROVAL_SOURCE = "ops_approval";
+/** The hub has other words for how somebody feels. */
+const MOOD: Record<string, Reading["sentiment"]> = { neutral: "neutral", frustrated: "negative", angry: "angry", happy: "positive", negative: "negative", positive: "positive" };
 const RANK = ["low", "normal", "high", "urgent"];
 
 export const PHOTO = "send_product_image";
@@ -68,8 +69,8 @@ export function readAction(raw: unknown): Suggested | null {
 @Injectable()
 export class HubExecutor {
   constructor(
-    private readonly db: Db, private readonly governance: Governance, private readonly registry: ActionRegistry, private readonly outbound: OutboundService, private readonly facts: ConversationFacts, private readonly support: SupportService,
-    private readonly leads: LeadsService, private readonly events: Events, private readonly orders: ChatOrders, private readonly photos: ChatPhotos, private readonly context: ChatContext,
+    private readonly db: Db, private readonly governance: Governance, private readonly registry: ActionRegistry, private readonly outbound: OutboundService, private readonly support: SupportSpine,
+    private readonly leads: LeadsService, private readonly events: Events, private readonly orders: ChatOrders, private readonly photos: ChatPhotos,
   ) {}
 
   async execute(actions: Suggested[], intake: operations_intake): Promise<Done[]> {
@@ -238,27 +239,20 @@ export class HubExecutor {
   private async ticket(p: Values, intake: operations_intake, conversation: conversations | null): Promise<string> {
     const org = intake.organization_id;
     if (!(await this.registry.enabled(org, "support"))) throw new Unavailable("engine not enabled for action [route_to_support]");
-    const words = conversation ? await this.lastWords(conversation.id, 5) : [];
-    const summary = said(p.summary) || said(p.content) || words[0] || "";
-    const bridge = said(p.bridge_reply);
-    // "ticket" is a number the AI read in the list of this customer. Only there it means something.
-    const own = conversation && p.new_ticket !== true ? (await this.context.trusted(conversation, 50)).filter((t) => t.status !== "closed") : [];
-    const open = own.find((t) => said(p.ticket).replace(/\D/g, "") === String(t.number)) ?? own.find((t) => t.conversation_id === conversation?.id && ["open", "pending"].includes(t.status));
-    if (open && conversation) {
-      await this.db.support_messages.create({ data: { organization_id: org, ticket_id: open.id, author: "customer", body: cut(words[0] || summary || "-", 5000) } });
-      const text = await this.facts.pick(conversation.id, `We added this to your request #${open.number}. Our team is following it.`, `أضفنا رسالتك إلى طلبك رقم #${open.number}، وفريقنا يتابعه.`);
-      const { detail } = await this.deliver([bridge, text].filter(Boolean).join("\n\n"), intake, conversation, "reply");
-      return `routed to support: added to #${open.number} — ${detail}`;
-    }
-    const about = [said(p.category), said(p.intent)].filter(Boolean).join(" · ");
-    const ticket = await this.support.open({ id: org }, {
-      subject: cut(summary || about || "Support request", 200), body: [about, summary, ...words.filter((w) => w !== summary).reverse()].filter(Boolean).join("\n\n"), priority: { critical: "urgent", urgent: "urgent", high: "high", low: "low" }[said(p.priority)] ?? "normal",
-      channel: intake.channel ?? conversation?.channel ?? "web", contact_name: conversation?.contact_name ?? null, conversation_id: conversation?.id ?? null,
-    }, null);
-    if (!conversation) return `routed to support: ticket #${ticket.number}`;
-    const text = await this.facts.pick(conversation.id, `Your request is registered as #${ticket.number}. Our team will follow up with you here.`, `سجّلنا طلبك برقم #${ticket.number}، وسيتابعه فريقنا معك هنا.`);
-    const { detail } = await this.deliver([bridge, text].filter(Boolean).join("\n\n"), intake, conversation, "reply");
-    return `routed to support: ticket #${ticket.number} — ${detail}`;
+    const recent = conversation ? await this.lastWords(conversation.id, 5) : [];
+    // The words of the customer, in their own language. What the AI wrote stands in only where there is no conversation.
+    const message = recent[0] || said(p.content) || said(p.summary);
+    const summary = said(p.summary);
+    const reading: Reading = {
+      intent: said(p.intent) || "support_request", category: said(p.category) || "Support", priority: priorityIn(p.priority) ?? "normal", sentiment: MOOD[said(p.sentiment)] ?? "neutral",
+      confidence: Math.max(0.8, Number(intake.confidence_score ?? 0.9)), requires_human: Number(intake.criticality_score ?? 0) >= 0.8, reply: summary, summary,
+    };
+    const r = await this.support.process({
+      organizationId: org, conversation, message, recent, channel: intake.channel, key: intake.id, bridge: reading, bridgeReply: said(p.bridge_reply), named: said(p.ticket), newTicket: p.new_ticket === true || said(p.new_ticket) === "true",
+    });
+    if (!r.success) throw new Unavailable(`engine not enabled for action [route_to_support]: ${r.reason_code}`);
+    const reached = r.sent || r.ack_sent;
+    return `routed to support: ${r.routing} — ticket #${r.ticket?.number}${conversation ? ` — ${reached ? "reply sent" : `reply blocked: ${r.ack ? r.ack_reason : r.reason}`}` : ""}`;
   }
 
   private async lastWords(conversationId: string, take: number): Promise<string[]> {

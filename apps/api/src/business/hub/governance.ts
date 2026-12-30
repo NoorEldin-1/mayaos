@@ -75,10 +75,10 @@ export class Governance {
   }
 
   /** Never throws: a full log must not stop the work. */
-  async log(input: Pick<Incoming, "organizationId" | "correlationId" | "channel">, decision: "allowed" | "blocked", action: string, about: { code?: string; human?: string; intakeId?: string; payload?: Record<string, unknown> } = {}): Promise<string | null> {
+  async log(input: Pick<Incoming, "organizationId" | "correlationId" | "channel">, decision: "allowed" | "blocked", action: string, about: { code?: string; human?: string; intakeId?: string; engine?: string; payload?: Record<string, unknown> } = {}): Promise<string | null> {
     const payload = Object.fromEntries(Object.entries({ reason_human: about.human, intake_id: about.intakeId, channel: input.channel, ...about.payload }).filter(([, v]) => v !== null && v !== undefined));
     try {
-      const row = await this.db.governance_logs.create({ data: { organization_id: input.organizationId, action, decision, reason_code: about.code, correlation_id: input.correlationId, payload: payload as Prisma.InputJsonObject } });
+      const row = await this.db.governance_logs.create({ data: { organization_id: input.organizationId, engine: about.engine, action, decision, reason_code: about.code, correlation_id: input.correlationId, payload: payload as Prisma.InputJsonObject } });
       return row.id;
     } catch (e) {
       this.logger.warn(`The log could not be written: ${(e as Error).message}`);

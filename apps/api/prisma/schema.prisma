@@ -1737,13 +1737,27 @@ model support_tickets {
   subject String
   contact_name String?
   contact_email String?
+  contact_phone String?
   contact_id String?
   conversation_id String?
+  session_id String?
   channel String @default("manual")
+  /// open, in_progress, pending (waits for the customer), escalated, solved, ai_solved, closed
   status String @default("open")
   priority String @default("normal")
+  intent String?
+  category String?
+  sentiment String?
+  ai_confidence Float?
+  ai_draft String?
+  summary String?
+  triage_score Int?
+  triage_band String?
+  triage_recommendation String?
   assignee_id String?
   due_at DateTime?
+  resolution_due_at DateTime?
+  sla_at_risk Boolean @default(false)
   first_reply_at DateTime?
   solved_at DateTime?
   tags Json @default("[]")
@@ -1756,17 +1770,130 @@ model support_tickets {
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@index([organization_id, status])
+  @@index([conversation_id])
+  @@index([session_id])
   @@unique([organization_id, number])
   @@unique([rate_slug])
+}
+
+/// One conversation about support, from the first message until it is solved.
+model support_sessions {
+  id String @id @default(uuid())
+  organization_id String
+  conversation_id String?
+  /// active, waiting_human, escalated, resolved, closed
+  status String @default("active")
+  /// auto, semi_auto, manual
+  mode String @default("auto")
+  auto_reply_count Int @default(0)
+  near_reply_limit Boolean @default(false)
+  score Int?
+  /// agent or customer
+  score_source String?
+  survey_sent_at DateTime?
+  survey_answered_at DateTime?
+  resolution_note String?
+  resolved_at DateTime?
+  resolved_by String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+  @@index([conversation_id])
+}
+
+/// How the AI and the team share the work of support.
+model support_settings {
+  organization_id String @id
+  is_enabled Boolean @default(true)
+  response_mode String @default("auto")
+  /// Null: every channel. On the others the AI leaves the answer to a person.
+  enabled_channels Json?
+  max_auto_replies_per_conversation Int @default(5)
+  kb_confidence_threshold Float @default(0.75)
+  confidence_auto Float @default(0.85)
+  confidence_min Float @default(0.65)
+  escalate_on_negative_sentiment Boolean @default(true)
+  escalate_on_critical_priority Boolean @default(true)
+  auto_close_resolved_hours Int @default(48)
+  csat_enabled Boolean @default(true)
+  csat_threshold Int @default(3)
+  max_clarify_attempts Int @default(1)
+  ai_instructions Json?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+/// Within how many minutes a ticket is answered, and solved.
+model support_sla_policies {
+  id String @id @default(uuid())
+  organization_id String
+  name String
+  priority String
+  first_response_minutes Int
+  resolution_minutes Int
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, priority])
+}
+
+/// What was decided about a ticket, step by step.
+model support_action_log {
+  id String @id @default(uuid())
+  organization_id String
+  ticket_id String?
+  session_id String?
+  action String
+  details Json @default("{}")
+  created_at DateTime @default(now())
+
+  @@index([organization_id, created_at])
+  @@index([ticket_id])
+}
+
+/// What a message or an article is about, in numbers. Asked for once, and again only when the words change.
+model support_vectors {
+  /// The id of the message or the article.
+  id String @id
+  organization_id String
+  hash String
+  embedding Float[]
+  created_at DateTime @default(now())
+
+  @@index([organization_id])
+}
+
+/// A question the AI could not answer. The same one asked again makes it bigger.
+model knowledge_gaps {
+  id String @id @default(uuid())
+  organization_id String
+  question String
+  embedding Float[]
+  category String?
+  size Int @default(1)
+  status String @default("pending_review")
+  article Json?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, status])
 }
 
 model support_messages {
   id String @id @default(uuid())
   organization_id String
   ticket_id String
+  /// customer, team, ai or note
   author String @default("customer")
   user_id String?
+  sender_name String?
   body String
+  attachments Json?
+  /// sent or failed; empty for what a customer wrote
+  delivery_status String?
+  delivery_error String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 

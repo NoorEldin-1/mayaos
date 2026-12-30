@@ -203,7 +203,7 @@ describe("Business sections", () => {
     const row = (await b.get("/api/records/tickets?q=1").expect(200)).body.data.find((t: { number: number }) => t.number === 1);
     // No mail server and no conversation: the answer is kept, and nobody claims it was sent.
     expect((await b.post(`/api/support/tickets/${row.id}/reply`, { body: "On its way" }).expect(200)).body.delivered).toBe("none");
-    expect((await b.get(`/api/support/tickets/${row.id}`).expect(200)).body).toMatchObject({ ticket: { status: "pending", first_reply_at: expect.any(String) }, messages: [{ author: "customer" }, { author: "team" }] });
+    expect((await b.get(`/api/support/tickets/${row.id}`).expect(200)).body).toMatchObject({ ticket: { status: "in_progress", first_reply_at: expect.any(String) }, messages: [{ author: "customer" }, { author: "team" }] });
     await b.patch(`/api/records/tickets/${row.id}`, { status: "solved" }).expect(200);
     expect((await b.get("/api/support/summary").expect(200)).body).toMatchObject({ open: 4, solved_30_days: 1 });
     await b.put("/api/business-settings", { help_enabled: false }).expect(200);

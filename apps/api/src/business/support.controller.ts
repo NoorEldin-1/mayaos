@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post } from "@nestjs/common";
+import type { support_tickets } from "@prisma/client";
 import { z } from "zod";
 import { limitAi } from "../ai/ai.controller";
 import { AiService } from "../ai/ai.service";
@@ -11,20 +12,22 @@ import { ticketHtml } from "../mail/mail.service";
 import { ChannelSender } from "../messaging/sender.service";
 import { OutboundService } from "../messaging/outbound.service";
 import { current } from "../messaging/threads";
+import { DONE_TICKETS } from "../shared/support";
+import { SupportAssist } from "./desk/assist.service";
+import { SupportWork } from "./desk/work.service";
 import { Events } from "./events";
-import { KnowledgeService } from "./knowledge/knowledge.service";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
 import { SupportService } from "./support.service";
-import { Actor, addDays, FACTS, LANGUAGE, Me, settingsOf } from "./support";
+import { Actor, addDays, FACTS, LANGUAGE, Me } from "./support";
 
-const DONE = ["solved", "closed"];
+const DONE = DONE_TICKETS;
 
 @Controller("api/support")
 export class SupportController {
   constructor(
     private readonly db: Db, private readonly records: RecordsService, private readonly support: SupportService, private readonly outbound: OutboundService,
-    private readonly sender: ChannelSender, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events, private readonly documents: KnowledgeService,
+    private readonly sender: ChannelSender, private readonly ai: AiService, private readonly cache: Cache, private readonly events: Events, private readonly work: SupportWork, private readonly assist: SupportAssist,
   ) {}
 
   @Get("summary")
@@ -40,6 +43,16 @@ export class SupportController {
     ]);
     const wait = answered.reduce((s, t) => s + (t.first_reply_at!.getTime() - t.created_at.getTime()), 0);
     return { open, late, unassigned, solved_30_days: solved, first_reply_minutes: answered.length ? Math.round(wait / answered.length / 60_000) : null, tags: [...new Set(tagged.flatMap((t) => t.tags as string[]))].sort() };
+  }
+
+  @Get("dashboard")
+  dashboard(@Me() me: Actor) {
+    return this.work.dashboard(me.org.id, 30);
+  }
+
+  @Get("settings")
+  settings(@Me() me: Actor) {
+    return this.work.settings(me.org.id);
   }
 
   @Post("tickets")
@@ -74,7 +87,7 @@ export class SupportController {
       this.db.support_messages.findMany({ where: { ticket_id: id, organization_id: me.org.id }, orderBy: { created_at: "asc" } }),
       ticket.conversation_id ? this.db.messages.findMany({ where: { conversation_id: ticket.conversation_id, organization_id: me.org.id }, orderBy: { created_at: "desc" }, take: 20, select: { id: true, direction: true, body: true, type: true, created_at: true } }) : [],
     ]);
-    return { ticket, messages, conversation: conversation.reverse(), email_ready: await this.sender.emailReady(me.org.id) };
+    return { ticket, messages, conversation: conversation.reverse(), email_ready: await this.sender.emailReady(me.org.id), ...(await this.work.beside(ticket as support_tickets)) };
   }
 
   /** Answers where the customer wrote: the inbox, else by email. `delivered` says what really happened. */
@@ -99,8 +112,8 @@ export class SupportController {
         delivered = "email";
       }
     }
-    const message = await this.db.support_messages.create({ data: { organization_id: me.org.id, ticket_id: id, author: data.note ? "note" : "team", user_id: me.user.id, body: data.body } });
-    if (!data.note) await this.db.support_tickets.update({ where: { id }, data: { first_reply_at: ticket.first_reply_at ?? new Date(), ...(ticket.status === "open" ? { status: "pending" } : {}) } });
+    const message = await this.db.support_messages.create({ data: { organization_id: me.org.id, ticket_id: id, author: data.note ? "note" : "team", user_id: me.user.id, sender_name: me.user.name, body: data.body, delivery_status: delivered === "none" ? null : "sent" } });
+    if (!data.note) await this.db.support_tickets.update({ where: { id }, data: { first_reply_at: ticket.first_reply_at ?? new Date(), ...(ticket.status === "open" ? { status: "in_progress" } : {}) } });
     await this.events.record(me.org.id, me.user.id, data.note ? "noted" : "replied", "tickets", id, `#${ticket.number}`);
     return { message, delivered };
   }
@@ -193,16 +206,11 @@ export class SupportController {
   @Post("tickets/:id/suggest")
   @HttpCode(200)
   async suggest(@Param("id") id: string, @Body() body: unknown, @Me() me: Actor) {
-    const { language } = parse(z.object({ language: z.enum(["ar", "en"]).default("ar") }), body);
-    const { ticket, messages, conversation } = await this.show(id, me);
+    const { tone } = parse(z.object({ tone: z.string().max(40).nullish() }), body);
+    const ticket = await this.records.own(resource("tickets"), id, me);
     await limitAi(this.cache, me.user.id);
-    const settings = await settingsOf(this.db, me.org.id);
-    const asked = [...conversation.filter((m) => m.direction === "in"), ...messages.filter((m) => m.author === "customer")].at(-1)?.body;
-    const documents = await this.documents.search(me.org.id, [ticket.subject, asked].filter(Boolean).join("\n"));
-    const reply = await this.ai.text(
-      `You write the next reply of a support agent. Be warm, short and specific. If the articles and documents do not answer the question, say that a colleague will check; do not guess. ${FACTS} Answer in the language the customer used; if unclear, in ${LANGUAGE[language]}. Return only the reply.`,
-      JSON.stringify({ business: me.org.name, about: settings.about, articles: await this.support.knowledge(me.org.id), documents: documents.map((d) => d.content), ticket: { subject: ticket.subject, customer: ticket.contact_name }, messages: messages.map((m) => ({ from: m.author, text: m.body })), conversation: conversation.map((m) => ({ from: m.direction === "in" ? "customer" : "team", text: m.body })) }),
-    );
-    return { reply };
+    const { suggested_reply, ai_failure, ai_error, ...rest } = await this.assist.suggest(ticket as support_tickets, me.user.id, tone);
+    if (ai_failure || !suggested_reply) throw new ApiError(502, "The AI did not answer. Try again.", { ai_error });
+    return { reply: suggested_reply, ...rest };
   }
 }

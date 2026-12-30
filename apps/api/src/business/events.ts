@@ -52,6 +52,11 @@ export class Events {
     await this.db.activity_log.create({ data: { organization_id: organizationId, user_id: userId, action, entity, entity_id: entityId, label: label && cut(label, 200) } });
   }
 
+  /** Work that nobody waits for: it is tried again when it fails. */
+  async later(name: string, data: object): Promise<void> {
+    await this.queue.queue.add(name, data, { attempts: 3, backoff: { type: "exponential", delay: 15_000 } });
+  }
+
   async tell(organizationId: string, userId: string, type: string, text: string, url: string): Promise<void> {
     const member = await this.db.user_organizations.findFirst({ where: { organization_id: organizationId, user_id: userId, disabled: false, user: { deleted_at: null } }, include: { user: true } });
     if (member) await this.notifications.notify(member.user, organizationId, type, text, url);
