@@ -2,7 +2,7 @@ import { ensureFields } from "../src/business/catalog/fields";
 import { LIMITS } from "../src/business/catalog/core";
 import { SHOWN_TYPES, TEMPLATE } from "../src/business/catalog/template";
 import { classify, convertible, store } from "../src/business/catalog/values";
-import { act, type Browser, chair, done, field, openOrder, places, refused, type Row } from "./catalog-kit";
+import { act, type Browser, chair, done, field, openOrder, places, refused, type Row, walk } from "./catalog-kit";
 import { type Harness, startApp } from "./harness";
 
 describe("Catalog: fields and variations", () => {
@@ -309,18 +309,17 @@ describe("Catalog: fields and variations", () => {
       expect(await refused(b, "fields.update", { id: colours.id, input: without }, "field_in_use")).toMatchObject({ populatedCount: 2 });
       await refused(b, "fields.update", { id: colours.id, input: { isVariantAxis: false } }, "field_in_use");
 
-      await b.post("/api/records/orders", { items: [{ product_id: productId, quantity: 1 }] }).expect(422);
-      const order = await openOrder(b, [{ product_id: productId, variant_id: rows[0].id, quantity: 2 }]);
-      expect(order.items).toEqual([{ product_id: productId, variant_id: rows[0].id, name: "Oak Chair (Walnut / S)", quantity: 2, price: 250 }]);
+      await refused(b, "order.create", { customer: { name: "Sara" }, lines: [{ refId: productId, qty: 1 }] }, "validation_failed");
+      const order = await openOrder(b, [{ refType: "variant", refId: rows[0].id, qty: 2 }]);
+      expect(order.lines).toMatchObject([{ productId, refType: "variant", refId: rows[0].id, name: "Oak Chair (Walnut / S)", qty: 2, unitPrice: 250, qtyReserved: 2 }]);
       await refused(b, "product.delete", { id: productId }, "product_in_use");
       await refused(b, "variant.delete", { id: rows[0].id }, "product_in_use");
-      await b.post(`/api/stock/orders/${order.id}/confirm`).expect(200);
+      const held = await refused(b, "order.create", { customer: { name: "Omar" }, lines: [{ refType: "variant", refId: rows[0].id, qty: 2 }] }, "insufficient_stock");
+      expect(held).toMatchObject({ available: 1, needed: 2 });
+      expect(held.message).toContain("Walnut / S");
       const left = async (i: number) => (await done(b, "variant.get", { id: rows[i].id })).variant.balance;
+      await walk(b, order.id, "shipped");
       expect([await left(0), await left(1)]).toEqual([1, 3]);
-      const more = await openOrder(b, [{ product_id: productId, variant_id: rows[0].id, quantity: 2 }]);
-      expect((await b.post(`/api/stock/orders/${more.id}/confirm`).expect(422)).body.message).toContain("Walnut / S");
-      await b.post(`/api/stock/orders/${order.id}/cancel`).expect(200);
-      expect(await left(0)).toBe(3);
     });
 
     it("go and come back with their product, except what went before it", async () => {

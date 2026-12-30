@@ -1441,21 +1441,162 @@ model stock_moves {
 model orders {
   id String @id @default(uuid())
   organization_id String
-  number Int
+  /// The old series. Newer orders only have order_number, and no lines in "items": see order_lines.
+  number Int?
   contact_id String?
   warehouse_id String?
-  items Json
+  items Json @default("[]")
   total Decimal @default(0) @db.Decimal(14, 2)
-  status String @default("draft")
+  status String @default("new")
   notes String?
   invoice_id String?
   deal_id String?
+  order_number String
+  customer_name String @default("")
+  customer_email String?
+  customer_phone String?
+  customer_address String?
+  kind String @default("physical")
+  payment_status String @default("unpaid")
+  payment_method String?
+  currency String @default("USD")
+  subtotal Decimal @default(0) @db.Decimal(14, 2)
+  discount Decimal @default(0) @db.Decimal(14, 2)
+  tax Decimal @default(0) @db.Decimal(14, 2)
+  amount_paid Decimal @default(0) @db.Decimal(14, 2)
+  tax_rate Decimal? @db.Decimal(6, 3)
+  parcel_count Int @default(0)
+  source String @default("manual")
+  placed_at DateTime @default(now())
+  delivered_at DateTime?
+  completed_at DateTime?
+  cancelled_at DateTime?
+  cancel_reason String?
+  created_by String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
   @@unique([organization_id, number])
+  @@unique([organization_id, order_number])
+  @@index([organization_id, status, placed_at])
+  @@index([organization_id, contact_id, placed_at])
   @@index([deal_id])
+}
+/// One line of an order, with its own copy of the name and the price: what was sold stays readable whatever happens to the catalog.
+model order_lines {
+  id String @id @default(uuid())
+  organization_id String
+  order_id String
+  sort_order Int @default(0)
+  /// The line this add-on was bought with.
+  parent_line_id String?
+  item_type String
+  /// The product or service behind the line, also of a variation and of an add-on that is a real product.
+  product_id String?
+  variant_id String?
+  addition_id String?
+  sku String?
+  name String
+  capture_text String?
+  addition_scales Boolean @default(false)
+  line_kind String
+  unit_price Decimal @db.Decimal(14, 2)
+  unit_cost Decimal? @db.Decimal(14, 2)
+  tax_rate Decimal @default(0) @db.Decimal(6, 3)
+  discount Decimal @default(0) @db.Decimal(14, 2)
+  qty Int
+  net Decimal @default(0) @db.Decimal(14, 2)
+  tax Decimal @default(0) @db.Decimal(14, 2)
+  gross Decimal @default(0) @db.Decimal(14, 2)
+  qty_reserved Int @default(0)
+  qty_shipped Int @default(0)
+  warehouse_id String?
+  bin_id String?
+  job_status String?
+  assigned_to String?
+  scheduled_at DateTime?
+  duration_min Int?
+  started_at DateTime?
+  completed_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([order_id, sort_order])
+  @@index([organization_id, product_id])
+  @@index([organization_id, variant_id])
+  @@index([organization_id, addition_id])
+  @@index([organization_id, line_kind, job_status, scheduled_at])
+}
+/// What happened to an order. Lines are only added.
+model order_events {
+  id String @id @default(uuid())
+  seq Int @default(autoincrement())
+  organization_id String
+  order_id String
+  entry_type String
+  from_status String?
+  to_status String?
+  via String
+  user_id String?
+  user_name String
+  role String?
+  note String?
+  created_at DateTime @default(now())
+
+  @@index([order_id, seq])
+  @@index([organization_id, entry_type, created_at])
+}
+/// Who holds which stage of an order. "live" is 1 while they do and null afterwards, so that the index lets one person in.
+model order_assignments {
+  id String @id @default(uuid())
+  organization_id String
+  order_id String
+  stage String
+  user_id String?
+  user_name String
+  claimed_at DateTime @default(now())
+  released_at DateTime?
+  live Int? @default(1)
+
+  @@unique([order_id, stage, live])
+  @@index([organization_id, user_id, live])
+}
+/// One box and the label on it. A new label ends the old one but never deletes it, so an old label can still say what it was.
+model order_parcels {
+  id String @id @default(uuid())
+  organization_id String
+  order_id String
+  parcel_no Int
+  token String
+  packed_at DateTime?
+  packed_by String?
+  shipped_at DateTime?
+  shipped_by String?
+  voided_at DateTime?
+  live Int? @default(1)
+  created_at DateTime @default(now())
+
+  @@unique([order_id, parcel_no, live])
+  @@unique([organization_id, token])
+}
+/// Which stages a person works in. While a workspace has no rows here, everybody sees them all.
+model order_stage_grants {
+  id String @id @default(uuid())
+  organization_id String
+  user_id String
+  stage String
+  granted_by String?
+  created_at DateTime @default(now())
+
+  @@unique([organization_id, user_id, stage])
+}
+model order_sequences {
+  organization_id String
+  period String
+  next_value Int @default(1)
+
+  @@id([organization_id, period])
 }
 
 model finance_invoices {
@@ -1466,7 +1607,7 @@ model finance_invoices {
   customer_name String
   items Json
   subtotal Decimal @default(0) @db.Decimal(14, 2)
-  tax_rate Decimal @default(0) @db.Decimal(5, 2)
+  tax_rate Decimal @default(0) @db.Decimal(6, 3)
   tax Decimal @default(0) @db.Decimal(14, 2)
   total Decimal @default(0) @db.Decimal(14, 2)
   currency String
@@ -1481,12 +1622,15 @@ model finance_invoices {
   recurring_id String?
   deal_id String?
   source_proposal_id String?
+  order_id String?
+  reference_number String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
   @@unique([organization_id, number])
   @@unique([slug])
+  @@index([order_id])
   @@index([deal_id])
 }
 
@@ -1815,7 +1959,9 @@ model sales_quotes {
 model finance_payments {
   id String @id @default(uuid())
   organization_id String
-  invoice_id String
+  /// Empty while an order was paid and nobody asked for its invoice.
+  invoice_id String?
+  order_id String?
   amount Decimal @db.Decimal(14, 2)
   currency String
   paid_on DateTime @db.Date
@@ -1827,6 +1973,7 @@ model finance_payments {
 
   @@index([organization_id, created_at])
   @@index([invoice_id])
+  @@index([order_id])
 }
 
 model finance_recurring {

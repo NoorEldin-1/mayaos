@@ -71,7 +71,7 @@ export class CustomersService {
     const contact = await this.one(organizationId, id);
     const latest = { where: { organization_id: organizationId, contact_id: id }, orderBy: { created_at: "desc" as const }, take: 50 };
     const [orders, deals, quotes, invoices, tickets, conversations] = await Promise.all([
-      this.db.orders.findMany({ ...latest, select: { id: true, number: true, status: true, total: true, created_at: true } }),
+      this.db.orders.findMany({ ...latest, select: { id: true, order_number: true, status: true, payment_status: true, total: true, currency: true, created_at: true } }),
       this.db.crm_deals.findMany({ ...latest, select: { id: true, title: true, stage: true, value: true, created_at: true } }),
       this.db.sales_quotes.findMany({ ...latest, select: { id: true, number: true, title: true, status: true, total: true, currency: true } }),
       money ? this.db.finance_invoices.findMany({ ...latest, select: { id: true, number: true, status: true, total: true, paid_amount: true, currency: true } }) : null,

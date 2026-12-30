@@ -1,5 +1,5 @@
 // The same work in Arabic on a small phone: nothing may be cut off, hidden or left in English.
-import { button, dialog, expect, field, fill, go, PHONE, row, test, toast } from "./kit.mjs";
+import { button, dialog, expect, field, fill, go, PHONE, put, row, so, test, toast } from "./kit.mjs";
 
 // A failure here keeps every request and click, to tell a slow machine from a lost press.
 test.use({ trace: "retain-on-failure" });
@@ -55,22 +55,35 @@ test("products, an order and its invoice", async ({ open }) => {
   await fits(page, "stock");
   await go(page, "/products#orders");
   await button(page, "طلب جديد").first().click();
-  await field(dialog(page), "المنتج").selectOption({ label: "بن أرابيكا" });
-  await button(dialog(page), "إضافة بند").click();
+  await put(dialog(page), "بن أرابيكا", "أضف بندًا إلى الطلب");
   await fits(page, "order-form");
-  await field(dialog(page), "حذف البند").nth(1).click();
-  await send(page, { "الكمية": "9", "العميل": "شركة النيل للتجارة والتوزيع والخدمات اللوجستية المتكاملة" });
   page.allowed.add(422);
-  await button(page, "تأكيد").click();
-  await toast(page, "المخزون لا يكفي من بن أرابيكا: المتاح 3 والمطلوب 9.");
-  await button(page, "#1").click();
-  await send(page, { "الكمية": "2" });
-  await button(page, "تأكيد").click();
-  await expect(row(page, "#1")).toContainText("مؤكد");
+  await send(page, { "الكمية": "9", "العميل": "شركة النيل للتجارة والتوزيع والخدمات اللوجستية المتكاملة" }, "المتاح من بن أرابيكا هو 3 فقط، والمطلوب 9.");
+  await send(page, { "الكمية": "2", "عنوان التوصيل": "١٢ شارع النيل، الدور الثالث، المعادي، القاهرة" });
+  await expect(row(page, so(1))).toContainText("جديد");
   await fits(page, "orders");
-  await page.getByRole("button", { name: /فاتورة/ }).click();
+  await button(page, so(1)).click();
+  await expect(page.getByText("المعادي")).toBeVisible();
+  await fits(page, "order");
+  await page.getByRole("tab", { name: "السجل", exact: true }).click();
+  await expect(page.getByText("تم تسجيل الطلب")).toBeVisible();
+  await go(page, "/products#procedures");
+  await button(page, `استلام ${so(1)}`).filter({ visible: true }).click();
+  await button(page, `قائمة التجهيز ${so(1)}`).filter({ visible: true }).click();
+  await fits(page, "picking-list");
+  await page.keyboard.press("Escape");
+  await button(page, `الملصقات ${so(1)}`).filter({ visible: true }).click();
+  await button(dialog(page), "إنشاء الملصقات").click();
+  await expect(dialog(page).locator("#labels .label")).toHaveCount(1);
+  await fits(page, "labels");
+  await page.keyboard.press("Escape");
+  await fits(page, "queues");
+  await go(page, "/products#orders");
+  await button(page, so(1)).click();
+  await button(page, "إنشاء فاتورة").click();
+  await button(dialog(page), "إنشاء الفاتورة").click();
+  await page.getByRole("link", { name: "فتح في المالية" }).click();
   await page.waitForURL("**/finance#invoices");
-  await button(page, "#1").click();
   await expect(page.locator("#invoice")).toContainText("1,482");
   await fits(page, "invoice");
 });

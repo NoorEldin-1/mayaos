@@ -87,8 +87,9 @@ export class ActionRegistry {
 
 /** The record an action answers with, by itself or one level down: { id } or { product: { id, name } }. */
 function subjectOf(result: unknown): { id: string | null; label: string | null } {
-  type Named = { id?: unknown; name?: unknown } | null | undefined;
+  type Named = { id?: unknown; name?: unknown; orderNumber?: unknown } | null | undefined;
   const all = [result, ...(result && typeof result === "object" ? Object.values(result) : [])] as Named[];
   const row = all.find((r) => typeof r?.id === "string");
-  return { id: (row?.id as string) ?? null, label: typeof row?.name === "string" ? row.name : null };
+  const label = row?.name ?? row?.orderNumber;
+  return { id: (row?.id as string) ?? null, label: typeof label === "string" ? label : null };
 }

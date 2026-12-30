@@ -1,4 +1,4 @@
-import { button, choose, csv, dialog, expect, field, fill, go, kpi, needs, panel, PHONE, remove, row, search, submit, test, toast } from "./kit.mjs";
+import { button, choose, csv, day, dialog, expect, field, fill, go, kpi, needs, panel, PHONE, put, remove, row, search, so, submit, test, toast } from "./kit.mjs";
 
 const cells = (page, product) => panel(page, "On hand").locator("tbody tr").filter({ hasText: product }).locator("td");
 const total = async (page, product, n) => {
@@ -10,6 +10,11 @@ const moves = (page) => page.getByRole("region", { name: "Stock moves" });
 const erase = async (page, name) => {
   await choose(page, name, "Delete");
   await button(dialog(page), "Delete").click();
+};
+const submitLabels = async (page, count) => {
+  await field(dialog(page), "Parcels").fill(String(count));
+  await button(dialog(page), "Make labels").click();
+  await expect(dialog(page).locator("#labels .label")).toHaveCount(count);
 };
 const tab = (page, name) => page.getByRole("tab", { name, exact: true }).click();
 
@@ -225,10 +230,11 @@ test("variations: options, a preview, one price for all, and one of them in an o
   // It is sold by one of its forms, not as a whole. The order is not kept.
   await go(page, "/products#orders");
   await button(page, "New order").first().click();
-  await field(d, "Product").first().selectOption({ label: "Shirt" });
-  await field(d, "Variation").selectOption({ label: "Large · SH-LARG" });
+  await put(d, "Shirt");
+  await button(d, /^Shirt \(Large\)/).click();
   await expect(field(d, "Unit price")).toHaveValue("250");
   await page.keyboard.press("Escape");
+  await button(d, "Discard").click();
   await go(page, "/products");
   await erase(page, "Shirt");
   await expect(row(page, "Shirt")).toHaveCount(0);
@@ -322,7 +328,7 @@ test("the catalog in Arabic on a phone stays inside the screen", async ({ open }
   }
 });
 
-test("orders: lines, prices, confirm, cancel, deliver, and the stock after each", async ({ open }) => {
+test("orders: what is on one, its prices, a change, a cancel and a refusal", async ({ open }) => {
   const page = await open("stock");
   await go(page, "/sales#contacts");
   await button(page, "Add a contact").first().click();
@@ -331,68 +337,134 @@ test("orders: lines, prices, confirm, cancel, deliver, and the stock after each"
   await expect(page.getByText("No orders yet.")).toBeVisible();
   await button(page, "New order").first().click();
   const d = dialog(page);
-  await expect(field(d, "Product").first().locator("option", { hasText: "Beans" })).toHaveCount(1);
-  await expect(field(d, "Product").first().locator("option", { hasText: "Old mug" })).toHaveCount(0);
-  await field(d, "Product").first().selectOption({ label: "Beans" });
-  await expect(field(d, "Unit price").first()).toHaveValue("100");
-  await field(d, "Quantity").first().fill("2");
-  await button(d, "Add a line").click();
-  await field(d, "Product").nth(1).selectOption({ label: "Training" });
+  await d.getByRole("searchbox").fill("Old mug");
+  await expect(d).toContainText("Nothing matches.");
+  await put(d, "Beans");
+  await expect(field(d, "Unit price")).toHaveValue("100");
+  await field(d, "Quantity").fill("2");
+  await put(d, "Training");
   await field(d, "Unit price").nth(1).fill("450");
-  await button(d, "Add a line").click();
-  await button(d, "Remove line").nth(2).click();
-  await submit(page, { Customer: "Cafe Nile", Warehouse: "Main", Notes: "Morning please" });
-  await expect(row(page, "#1")).toContainText("EGP 650");
-  await expect(row(page, "#1")).toContainText("2 × Beans، 1 × Training");
-  await button(page, "#1").click();
-  await expect(field(dialog(page), "Notes")).toHaveValue("Morning please");
-  await field(dialog(page), "Quantity").first().fill("3");
-  await submit(page);
-  await expect(row(page, "#1")).toContainText("EGP 750");
-  await button(row(page, "#1"), "Confirm").click();
-  await expect(row(page, "#1")).toContainText("Confirmed");
-  // A confirmed order can no longer be changed or deleted.
-  await expect(button(page, "Delete #1")).toHaveCount(0);
-  await total(page, "Beans", "7");
-  await go(page, "/products#orders");
-  await button(row(page, "#1"), "Cancel").click();
-  await expect(row(page, "#1")).toContainText("Cancelled");
-  await total(page, "Beans", "10");
+  await expect(d).toContainText("EGP 741");
+  await submit(page, { Customer: "Cafe Nile", "Send from": "WH1 · Main", Notes: "Morning please" });
+  await toast(page, `${so(1)} was placed.`);
+  await expect(row(page, so(1))).toContainText("EGP 741");
+  await expect(row(page, so(1))).toContainText("2× Beans, 1× Training");
+  await expect(row(page, so(1))).toContainText("Picking");
 
-  await go(page, "/products#orders");
-  for (const quantity of ["50", "6"]) {
-    await button(page, "New order").click();
-    await field(dialog(page), "Product").selectOption({ label: "Beans" });
-    await submit(page, { Customer: "Cafe Nile", Quantity: quantity });
-  }
+  await button(page, so(1)).click();
+  await expect(page.getByText("Morning please")).toBeVisible();
+  await expect(page.getByText("Not given. It is needed before this can ship.")).toBeVisible();
+  await button(page, "Edit").click();
+  await field(d, "Quantity").first().fill("3");
+  await submit(page, { "Delivery address": "12 Nile St" });
+  await expect(panel(page, "Items")).toContainText("EGP 855");
+  await expect(page.getByText("12 Nile St")).toBeVisible();
+  await tab(page, "History");
+  await expect(panel(page, "History")).toContainText("Items changed");
+  await page.screenshot({ path: "screens/order.png", fullPage: true });
+  await button(page, "Back").click();
+
+  // What waits on an order is not for sale twice, and a cancel gives it back.
   page.allowed.add(422);
-  await button(row(page, "#2"), "Confirm").click();
-  await toast(page, "Not enough stock of Beans: 7 left, 50 ordered.");
-  await expect(row(page, "#2")).toContainText("Draft");
-  await remove(page, "Delete #2");
-  await button(row(page, "#3"), "Confirm").click();
-  await button(row(page, "#3"), "Delivered").click();
-  await expect(button(row(page, "#3"), "Cancel")).toHaveCount(0);
-  await total(page, "Beans", "Low4");
-  await go(page, "/products#orders");
-  await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Delivered" });
+  await button(page, "New order").click();
+  await d.getByRole("searchbox").fill("Beans");
+  await expect(d).toContainText("7 available");
+  await d.getByRole("searchbox").fill("");
+  await put(d, "Beans");
+  await submit(page, { Customer: "Cafe Nile", Quantity: "50" }, { error: "Only 7 of Beans available, but 50 asked for." });
+  await submit(page, { Quantity: "6" });
+  await expect(row(page, so(2))).toContainText("EGP 684");
+  await choose(page, so(1), "Cancel order");
+  await submit(page, { Why: "Changed their mind" });
+  await expect(row(page, so(1))).toContainText("Cancelled");
+  await button(page, so(1)).click();
+  await expect(page.getByText("Cancelled: Changed their mind")).toBeVisible();
+  await expect(button(page, "Edit")).toHaveCount(0);
+  await button(page, "Back").click();
+  await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Cancelled" });
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.getByRole("combobox", { name: "Status" }).selectOption("");
-  await search(page, "3");
-  await expect(row(page, "#3")).toBeVisible();
+  await search(page, so(2).toLowerCase());
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  // Nothing left the shelf yet.
+  await total(page, "Beans", "10");
 });
 
-test("an order becomes one invoice, however often it is asked for", async ({ open }) => {
+test("the floor: pick, label, scan, ship and deliver", async ({ open }) => {
+  const page = await open("stock");
+  await go(page, "/products#procedures");
+  const queue = (name) => page.getByRole("region", { name, exact: true });
+  const no = so(2);
+  await expect(queue("Picking")).toContainText("Cafe Nile");
+  await button(page, `Take ${no}`).click();
+  await button(page, `Picking list ${no}`).click();
+  await expect(dialog(page).locator("#picking-list")).toContainText("WH1-A1");
+  await button(dialog(page), "Close").last().click();
+  await button(page, `Labels ${no}`).click();
+  await submitLabels(page, 2);
+  const codes = await dialog(page).locator("#labels .code").allTextContents();
+  await page.screenshot({ path: "screens/labels.png" });
+  await button(dialog(page), "Close").last().click();
+
+  const scan = async (code, said) => {
+    await page.getByLabel("Label code or order number").fill(code);
+    await page.keyboard.press("Enter");
+    await toast(page, said);
+  };
+  page.allowed.add(422);
+  await scan("NOSUCHLABEL9", "This label does not belong to any order here.");
+  await scan(no, `${no}: Being packed.`);
+  await button(page, `Take ${no}`).click();
+  await expect(button(page, `Packed ${no}`)).toBeVisible();
+  await scan(codes[0], "parcel 1, 1 of 2");
+  await expect(queue("Packing")).toContainText("1 of 2 scanned");
+  await scan(codes[0], "already scanned");
+  await scan(codes[1], `${no}: Packed.`);
+  for (const done of ["Shipped", "Delivered"]) {
+    await button(page, `Take ${no}`).click();
+    await button(page, `${done} ${no}`).click();
+  }
+  await expect(kpi(page, "Delivered today")).toContainText("1");
+  await expect(queue("Delivery")).toContainText("Nothing waits here.");
+
+  // Only those who were chosen see a stage, the admin too.
+  const choose = async (on) => {
+    await button(page, "Who works at each stage").click();
+    await dialog(page).getByRole("group", { name: "Member stock" }).getByLabel("Packing").setChecked(on);
+    await button(dialog(page), "Save").click();
+    await expect(dialog(page)).toBeHidden();
+  };
+  await choose(true);
+  await expect(page.getByText("No stage was given to you.")).toBeVisible();
+  await choose(false);
+  await expect(queue("Picking")).toBeVisible();
+  await total(page, "Beans", "Low4");
+});
+
+test("an order becomes one invoice, and is paid", async ({ open }) => {
   const page = await open("stock");
   await go(page, "/products#orders");
-  await button(row(page, "#3"), "Make invoice").click();
+  await button(page, so(2)).click();
+  await button(page, "Invoice this order").click();
+  await dialog(page).getByLabel(/^Mark it as sent now/).check();
+  await button(dialog(page), "Create invoice").click();
+  await toast(page, `#1 created for ${so(2)}.`);
+  await expect(button(page, "Invoice this order")).toHaveCount(0);
+  await button(page, "Record payment").click();
+  await submit(page, { Payment: "Partly paid", "Received so far": "184" });
+  await expect(panel(page, "Items")).toContainText("Still owed");
+  await expect(panel(page, "Items")).toContainText("EGP 500");
+  await button(page, "Record payment").click();
+  await submit(page, { Payment: "Paid" });
+  await page.getByRole("link", { name: "Open in Finance" }).click();
   await page.waitForURL("**/finance#invoices");
-  await expect(row(page, "Cafe Nile")).toContainText("Draft");
   // 6 × 100 and 14% tax
-  await expect(row(page, "Cafe Nile")).toContainText("EGP 684");
-  await go(page, "/products#orders");
-  await button(row(page, "#3"), "Open invoice").click();
-  await page.waitForURL("**/finance#invoices");
+  await expect(page.locator("#invoice")).toContainText("EGP 684");
+  await expect(page.locator("#invoice")).toContainText("Paid");
+  await page.locator("#invoice").getByRole("link", { name: so(2) }).click();
+  await page.waitForURL("**/products**");
+  await expect(panel(page, "Items")).toContainText("6 × EGP 100");
+  await go(page, "/finance#invoices");
   await expect(row(page, "Cafe Nile")).toHaveCount(1);
 });
 
@@ -421,7 +493,20 @@ test("an ordinary member sells and files, but does not change how the catalog is
   await expect(button(page, "Stock in or out")).toHaveCount(0);
   await tab(page, "Orders");
   await button(page, "New order").click();
-  await field(dialog(page), "Product").selectOption({ label: "Training" });
+  await put(dialog(page), "Training");
+  await submit(page, { Customer: "+ New customer", "Customer name": "Walk-in Wael" });
+  await expect(row(page, so(3))).toContainText("Requested");
+  // Work has a person and a time instead of a shelf.
+  await tab(page, "Fulfilment");
+  await expect(button(page, "Who works at each stage")).toHaveCount(0);
+  await field(page, "Time of Training").fill(`${day(1)}T10:00`);
+  await button(page, "Save the time of Training").click();
+  await field(page, "Assigned to Training").selectOption({ label: "Member stock" });
+  for (const step of ["Start", "Complete"]) await button(page, `${step} Training ${so(3)}`).click();
+  await expect(panel(page, "Service jobs")).toHaveCount(0);
+  await tab(page, "Orders");
+  await expect(row(page, so(3))).toContainText("Completed");
+});
   await submit(page, { Quantity: "1" });
   await button(row(page, "#4"), "Confirm").click();
   await expect(row(page, "#4")).toContainText("Confirmed");

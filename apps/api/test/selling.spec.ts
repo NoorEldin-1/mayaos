@@ -1,6 +1,7 @@
 import { BillingService } from "../src/business/billing.service";
 import { RemindersService } from "../src/business/reminders.service";
 import { following } from "../src/business/resources";
+import { openOrder, walk } from "./catalog-kit";
 import { Harness, startApp } from "./harness";
 
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -207,8 +208,10 @@ describe("Sales, finance and stock in depth", () => {
     expect((await b.post("/api/stock/count", { warehouse_id: store.id, counts: [{ product_id: beans.id, counted: 5 }] }).expect(200)).body).toEqual({ counted: 1, changed: 1, missing: 2, extra: 0 });
     await b.post("/api/stock/count", { warehouse_id: store.id, counts: [] }).expect(422);
     await b.post("/api/stock/count", { warehouse_id: "x", counts: [{ product_id: beans.id, counted: 5 }] }).expect((r) => expect([404, 422]).toContain(r.status));
-    const order = await add(b, "orders", { warehouse_id: store.id, items: [{ product_id: beans.id, quantity: 4 }] });
-    await b.post(`/api/stock/orders/${order.id}/confirm`).expect(200);
+    const order = await openOrder(b, [{ refId: beans.id, qty: 4 }], { warehouseId: store.id });
+    await walk(b, order.id, "shipped");
+    // It left the warehouse the order named, not the one with the most.
+    expect(await h.db.stock_moves.findMany({ where: { order_id: order.id } })).toMatchObject([{ warehouse_id: store.id, quantity: -4, reason: "stock_out", balance_after: 4 }]);
     // 8 were left and 4 were sold: enough for a month and the level of 5.
     const insights = (await b.get("/api/stock/insights").expect(200)).body;
     expect(insights).toMatchObject({ stock_value: 200, reorder: [{ stock: 4, sold_month: 4, quantity: 5 }], best: [{ units: 4, revenue: 400, profit: 200 }] });

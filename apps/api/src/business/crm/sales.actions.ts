@@ -241,7 +241,7 @@ export class SalesActions implements OnModuleInit {
       deal.contact_id ? this.db.crm_contacts.findFirst({ where: { ...own, id: deal.contact_id } }) : null,
       this.db.sales_proposals.findMany({ where: { ...own, deal_id: deal.id }, orderBy: [{ version: "desc" }, { created_at: "desc" }], take: 20 }),
       this.db.crm_deal_scores.findMany({ where: { ...own, deal_id: deal.id }, orderBy: [{ created_at: "desc" }, { id: "desc" }], take: 30 }),
-      deal.origin === "order" ? this.db.orders.findFirst({ where: { ...own, deal_id: deal.id }, select: { id: true, number: true, status: true } }) : null,
+      deal.origin === "order" ? this.db.orders.findFirst({ where: { ...own, deal_id: deal.id }, select: { id: true, order_number: true, status: true } }) : null,
     ]);
     const [proposal] = proposals;
     const [latest] = scores;

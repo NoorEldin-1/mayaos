@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { AutomationsService } from "../src/business/automations.service";
 import { LeadsService } from "../src/business/crm/leads.service";
 import { IntegrationsService } from "../src/integrations/integrations.service";
+import { done as run, openOrder, walk } from "./catalog-kit";
 import { fake, type Harness, startApp } from "./harness";
 
 const KEYS = ["OPENAI_API_KEY", "SEND_ENABLED", "SEND_ALLOWLIST", "SEND_QUIET_START", "SEND_QUIET_END"];
@@ -257,7 +258,7 @@ describe("Leads, deals and offers", () => {
       const person = contact ? await lead(org, { name: "Sara", email: "sara@example.com" }) : null;
       const [cup, pot] = [await add(b, "products", { name: "Cup", price: 100 }), await add(b, "products", { name: "Pot", price: 50 })];
       for (const p of [cup, pot]) await b.post("/api/stock/moves", { product_id: p.id, quantity: 9, reason: "purchase" }).expect(201);
-      const row = await add(b, "orders", { ...(person ? { contact_id: person.id } : {}), items: [{ product_id: cup.id, quantity: 1 }, { product_id: pot.id, quantity: 1 }] });
+      const row = await openOrder(b, [{ refId: cup.id }, { refId: pot.id }], person ? { customerId: person.id } : {});
       return { person, row };
     };
     const only = async () => {
@@ -271,12 +272,18 @@ describe("Leads, deals and offers", () => {
       await b.post("/api/automations", { name: "Won", trigger: "deal.won", config: {}, steps: [{ type: "notify", text: "x" }], active: true }).expect(201);
       const { person, row } = await order(b, org.id);
       const first = await only();
-      expect(first).toMatchObject({ title: "#1 — Cup +1", stage: "qualified", probability: null, payment_status: "open", contact_id: person!.id, source_lead_id: person!.id });
+      expect(first).toMatchObject({ title: `${row.orderNumber} — Cup +1`, stage: "qualified", probability: null, payment_status: "open", contact_id: person!.id, source_lead_id: person!.id });
       expect(Number(first.value)).toBe(150);
       expect(await h.db.orders.findUnique({ where: { id: row.id } })).toMatchObject({ deal_id: first.id });
-      await b.post(`/api/stock/orders/${row.id}/confirm`).expect(200);
+      await walk(b, row.id, "packed");
       expect(await only()).toMatchObject({ id: first.id, stage: "qualified" });
-      await b.post(`/api/stock/orders/${row.id}/fulfill`).expect(200);
+      await walk(b, row.id, "shipped");
+      expect(await only()).toMatchObject({ id: first.id, stage: "proposal" });
+      await run(b, "order.setPayment", { id: row.id, paymentStatus: "partial", amount: 50 });
+      expect(await only()).toMatchObject({ payment_status: "invoiced" });
+      await run(b, "order.setPayment", { id: row.id, paymentStatus: "paid" });
+      expect(await only()).toMatchObject({ payment_status: "paid", stage: "proposal" });
+      await walk(b, row.id, "delivered");
       expect(await only()).toMatchObject({ id: first.id, stage: "won", closed_at: expect.any(Date) });
       // The order already said it was sold.
       expect(await h.db.automation_runs.count()).toBe(0);
@@ -286,30 +293,26 @@ describe("Leads, deals and offers", () => {
       const { b, org } = await h.signedIn();
       const mine = await deal(org.id, { stage: "qualified", value: 1000, probability: 0.4 });
       const { row } = await order(b, org.id);
-      await b.post(`/api/stock/orders/${row.id}/confirm`).expect(200);
-      await b.post(`/api/stock/orders/${row.id}/fulfill`).expect(200);
+      await walk(b, row.id, "delivered");
       expect((await b.get("/api/sales/summary").expect(200)).body).toMatchObject({ open: { count: 1, value: 1000, expected: 400 }, win_rate: null, won_this_month: 0 });
       expect((await b.get("/api/records/deals").expect(200)).body.data.map((d: { id: string }) => d.id)).toEqual([mine.id]);
       const { id } = await only();
-      for (const ask of [() => refused(b, "delete_deal", { deal_id: id }, "DEAL_IN_USE"), async () => (await b.del(`/api/records/deals/${id}`).expect(422)).body]) expect(await ask()).toMatchObject({ reason_code: "DEAL_IN_USE", order_number: 1 });
+      for (const ask of [() => refused(b, "delete_deal", { deal_id: id }, "DEAL_IN_USE"), async () => (await b.del(`/api/records/deals/${id}`).expect(422)).body]) expect(await ask()).toMatchObject({ reason_code: "DEAL_IN_USE", order_number: row.orderNumber });
       await refused(b, "auto_score_deal", { deal_id: id }, "DEAL_IN_USE");
       says({ summary: "x" });
       expect((await done(b, "generate_insights")).pipeline_snapshot).toMatchObject({ total_deals: 1, open_deals: 1, won_deals: 0 });
       await b.del(`/api/records/deals/${mine.id}`).expect(200);
     });
 
-    it("is lost with a cancelled order, goes with a deleted draft, and is not made without the section", async () => {
+    it("is lost with a cancelled order, and is not made without the section", async () => {
       const { b, org } = await h.signedIn();
       const { row } = await order(b, org.id, false);
-      await b.post(`/api/stock/orders/${row.id}/cancel`).expect(200);
-      expect(await only()).toMatchObject({ stage: "lost", contact_id: null });
+      await run(b, "order.cancel", { id: row.id });
+      // Sara was only a name on the order; now she is somebody with a file.
+      expect(await only()).toMatchObject({ stage: "lost", contact_id: (await h.db.crm_contacts.findFirstOrThrow({ where: { name: "Sara" } })).id });
       const cup = (await h.db.products.findFirst())!;
-      const draft = await add(b, "orders", { items: [{ product_id: cup.id, quantity: 1 }] });
-      expect(await h.db.crm_deals.count()).toBe(2);
-      await b.del(`/api/records/orders/${draft.id}`).expect(200);
-      expect(await h.db.crm_deals.count()).toBe(1);
       await off(org.id);
-      await add(b, "orders", { items: [{ product_id: cup.id, quantity: 1 }] });
+      await openOrder(b, [{ refId: cup.id }]);
       expect(await h.db.crm_deals.count()).toBe(1);
     });
   });

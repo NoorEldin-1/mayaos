@@ -4,6 +4,7 @@ import { costOf } from "../src/business/usage.service";
 import { parseCsv, parseDay } from "../src/business/support";
 import { IntegrationsService } from "../src/integrations/integrations.service";
 import { InboundService } from "../src/messaging/inbound.service";
+import { act, done, refused, walk } from "./catalog-kit";
 import { fake, Harness, startApp } from "./harness";
 
 const answer = (content: object | string) => ({ model: "gpt-4o-mini-2024-07-18", usage: { prompt_tokens: 1000, completion_tokens: 500 }, choices: [{ message: { content: typeof content === "string" ? content : JSON.stringify(content) } }] });
@@ -66,31 +67,31 @@ describe("Business sections", () => {
     const contact = await add(b, "contacts", { name: "Sara" });
     await b.post("/api/stock/moves", { product_id: cup.id, quantity: 5, reason: "purchase" }).expect(201);
     await b.post("/api/stock/moves", { product_id: cup.id, quantity: -6, reason: "damage" }).expect(422);
-    const order = await add(b, "orders", { contact_id: contact.id, items: [{ product_id: cup.id, quantity: 4 }] });
-    expect(order).toMatchObject({ number: 1, total: 50, status: "draft" });
-    const second = await add(b, "orders", { items: [{ product_id: cup.id, quantity: 4 }] });
-    const results = await Promise.all([order, second].map((o) => b.post(`/api/stock/orders/${o.id}/confirm`)));
+    // Two people sell the last pieces at the same moment.
+    const results = await Promise.all([1, 2].map(() => act(b, "order.create", { customerId: contact.id, lines: [{ refId: cup.id, qty: 4 }] })));
     expect(results.map((r) => r.status).sort()).toEqual([200, 422]);
+    const { order } = results.find((r) => r.status === 200)!.body;
+    expect(order).toMatchObject({ orderNumber: expect.stringMatching(/^SO-\d{4}-00001$/), total: 50, status: "new", customerName: "Sara" });
     const level = async () => (await b.get("/api/stock").expect(200)).body.levels[0].quantity;
+    expect(await level()).toBe(5);
+    // Orders have their own way to change; the general one is closed.
+    await b.patch(`/api/records/orders/${order.id}`, { notes: "x" }).expect(405);
+    await b.del(`/api/records/orders/${order.id}`).expect(405);
+    await walk(b, order.id, "shipped");
     expect(await level()).toBe(1);
     expect(await h.db.notifications.count({ where: { type: "stock_low" } })).toBe(1);
-
-    const confirmed = results[0].status === 200 ? order : second;
-    await b.patch(`/api/records/orders/${confirmed.id}`, { items: [{ product_id: cup.id, quantity: 1 }] }).expect(422);
-    await b.del(`/api/records/orders/${confirmed.id}`).expect(422);
-    await b.post(`/api/stock/orders/${confirmed.id}/cancel`).expect(200);
-    await b.post(`/api/stock/orders/${confirmed.id}/cancel`).expect(422);
-    expect(await level()).toBe(5);
-    await b.post(`/api/stock/orders/${order.id}/confirm`);
-    // A service needs no stock. Without a customer the invoice still opens, as a draft that can be given a name.
+    await done(b, "order.cancel", { id: order.id });
+    await refused(b, "order.cancel", { id: order.id }, "order_cancelled");
+    // What left does not come back by a word: it is received as a return.
+    expect(await level()).toBe(1);
+    // A service needs no stock, and one bill is enough however often it is asked for.
     const lesson = await add(b, "products", { name: "Lesson", kind: "service", price: 12.5 });
-    for (const [customer, name] of [[{ contact_id: contact.id }, "Sara"], [{}, "Walk-in customer"]] as const) {
-      const sold = await add(b, "orders", { ...customer, items: [{ product_id: lesson.id, quantity: 2 }] });
-      await b.post(`/api/stock/orders/${sold.id}/invoice/create`).expect(422);
-      await b.post(`/api/stock/orders/${sold.id}/confirm`).expect(200);
-      const ids = await Promise.all([1, 2, 3].map(async () => (await b.post(`/api/stock/orders/${sold.id}/invoice/create`).expect(200)).body.invoice_id));
-      expect(new Set(ids).size).toBe(1);
-      expect((await b.get(`/api/records/invoices/${ids[0]}`).expect(200)).body).toMatchObject({ customer_name: name, total: 25, status: "draft" });
+    for (const [customer, name] of [[{ customerId: contact.id }, "Sara"], [{ customer: { name: "Walk-in customer" } }, "Walk-in customer"]] as const) {
+      const { order: sold } = await done(b, "order.create", { ...customer, lines: [{ refId: lesson.id, qty: 2 }] });
+      const asked = await Promise.all([1, 2, 3].map(() => act(b, "order.createInvoice", { id: sold.id })));
+      expect(asked.map((a) => a.status).sort()).toEqual([200, 422, 422]);
+      const { invoice } = asked.find((a) => a.status === 200)!.body;
+      expect((await b.get(`/api/records/invoices/${invoice.id}`).expect(200)).body).toMatchObject({ customer_name: name, total: 25, status: "draft" });
     }
   });
 

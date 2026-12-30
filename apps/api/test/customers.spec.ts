@@ -265,13 +265,13 @@ describe("One customer", () => {
       const own = { organization_id: org.id };
       const contact = await make(org.id, { conversation_id: chat.id });
       const mine = { ...own, contact_id: contact.id };
-      await h.db.orders.create({ data: { ...mine, number: 1, items: [], total: 900 } });
+      await h.db.orders.create({ data: { ...mine, order_number: "SO-2026-00001", total: 900 } });
       await h.db.crm_deals.create({ data: { ...mine, title: "Retainer", stage: "qualified", value: 4000 } });
       await h.db.support_tickets.create({ data: { ...mine, number: 1, subject: "Late", channel: "help", due_at: new Date() } });
       await invoiceOf(b, contact.id, 900);
       const page = (await act(b, "get_customer_detail", { customer_id: contact.id }).expect(200)).body;
       expect(page).toMatchObject({
-        customer: { id: contact.id, lifecycle: "prospect" }, leads: [{ lead_number: "LEAD-000001", status: "new" }], orders: [{ number: 1 }], deals: [{ title: "Retainer" }], invoices: [{ total: 900 }], tickets: [{ subject: "Late" }], conversations: [{ id: chat.id }],
+        customer: { id: contact.id, lifecycle: "prospect" }, leads: [{ lead_number: "LEAD-000001", status: "new" }], orders: [{ order_number: "SO-2026-00001" }], deals: [{ title: "Retainer" }], invoices: [{ total: 900 }], tickets: [{ subject: "Late" }], conversations: [{ id: chat.id }],
       });
       expect((await act(member, "get_customer_detail", { customer_id: contact.id }).expect(200)).body.invoices).toBeNull();
       expect((await b.get(`/api/sales/contacts/${contact.id}`).expect(200)).body).toMatchObject({ conversations: [{ id: chat.id }], contact: { lead_code: "LEAD-000001" } });
@@ -315,7 +315,7 @@ describe("One customer", () => {
       const early = new Date("2025-01-01T00:00:00Z");
       await h.db.crm_contacts.update({ where: { id: drop.id }, data: { became_customer_at: early } });
       const mine = { organization_id: org.id, contact_id: drop.id };
-      const order = await h.db.orders.create({ data: { ...mine, number: 1, items: [] } });
+      const order = await h.db.orders.create({ data: { ...mine, order_number: "SO-2026-00001" } });
       const booking = await h.db.appointments.create({ data: { ...mine, name: "x", starts_at: new Date(), ends_at: new Date() } });
       const done = (await act(b, "merge_customers", { customer_id: keep.id, merge_id: drop.id }).expect(200)).body;
       expect(done).toMatchObject({ customer: { id: keep.id, total_spend: 350, lifecycle: "customer", phone: "+966500001111" }, moved: { orders: 1, finance_invoices: 1, appointments: 1 } });

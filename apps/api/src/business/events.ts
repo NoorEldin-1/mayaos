@@ -6,7 +6,7 @@ import { PublishQueue } from "../posts/publish.queue";
 import { NotificationService } from "../workspace/notifications";
 
 export const TRIGGERS = [
-  "manual", "schedule", "message.received", "lead.created", "deal.won", "ticket.created", "order.confirmed", "stock.low", "invoice.overdue", "contract.ending", "review.negative",
+  "manual", "schedule", "message.received", "lead.created", "deal.won", "ticket.created", "order.confirmed", "order.paid", "stock.low", "invoice.overdue", "contract.ending", "review.negative",
   "appointment.booked", "deal.lost", "invoice.paid", "ticket.solved", "site.down", "customer.converted",
 ] as const;
 export type Trigger = (typeof TRIGGERS)[number];

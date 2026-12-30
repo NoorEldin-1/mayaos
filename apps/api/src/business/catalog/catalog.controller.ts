@@ -44,7 +44,7 @@ export class CatalogController {
     return {
       warehouses: warehouses.map((w) => ({ ...w, bins: bins.filter((b) => b.warehouse_id === w.id).map((b) => ({ id: b.id, code: b.code, capacity: b.capacity, count: b.current_count, status: b.status })) })),
       profile: { sellsProducts: kept.sellsProducts ?? true, sellsServices: kept.sellsServices ?? true, sellsPhysical: (kept.sellsPhysical ?? true) && warehouse, takesOrders: kept.takesOrders ?? true },
-      currency: settings.currency, employees, invoicing: { ...invoicing, financeEnabled }, limits: LIMITS,
+      currency: settings.currency, taxRate: Number(settings.tax_rate), employees, invoicing: { ...invoicing, financeEnabled }, limits: LIMITS,
     };
   }
 

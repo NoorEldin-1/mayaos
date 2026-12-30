@@ -21,7 +21,7 @@ export function Paper({ title, business, row, facts }: { title: string; business
                 <table className="w-full text-xs sm:text-body-sm">
                     <thead><tr className="border-b border-carbon-200 text-xs text-carbon-500"><th className="py-2 text-start font-medium">{tr('Description', 'الوصف')}</th><th className="e whitespace-nowrap px-1.5 py-2 text-end font-medium sm:px-2">{tr('Qty', 'الكمية')}</th><th className="e px-2 py-2 text-end font-medium">{tr('Price', 'السعر')}</th><th className="e py-2 text-end font-medium">{tr('Total', 'الإجمالي')}</th></tr></thead>
                     <tbody>
-                        {row.items.map((i: Row, n: number) => <tr key={n} className="border-b border-carbon-100 tabular-nums"><td dir="auto" className="py-2">{i.description}</td><td className="e px-2 py-2 text-end">{num(i.quantity, 2)}</td><td className="e whitespace-nowrap px-1.5 py-2 text-end sm:px-2">{cash(i.unit_price)}</td><td className="e whitespace-nowrap py-2 text-end">{cash(i.quantity * i.unit_price)}</td></tr>)}
+                        {row.items.map((i: Row, n: number) => <tr key={n} className="border-b border-carbon-100 tabular-nums"><td dir="auto" className="py-2">{i.description}{i.discount > 0 && <span className="block text-xs text-carbon-500">{tr('Discount', 'خصم')} {cash(i.discount)}</span>}</td><td className="e px-2 py-2 text-end">{num(i.quantity, 2)}</td><td className="e whitespace-nowrap px-1.5 py-2 text-end sm:px-2">{cash(i.unit_price)}</td><td className="e whitespace-nowrap py-2 text-end">{cash(i.quantity * i.unit_price - (i.discount ?? 0))}</td></tr>)}
                         <tr className="tabular-nums"><td colSpan={3} className="e pt-4 text-end text-carbon-500">{tr('Subtotal', 'المجموع')}</td><td className="e whitespace-nowrap pt-4 text-end">{cash(row.subtotal)}</td></tr>
                         <tr className="tabular-nums"><td colSpan={3} className="e text-end text-carbon-500">{tr('Tax', 'الضريبة')} {num(row.tax_rate, 2)}%</td><td className="e whitespace-nowrap text-end">{cash(row.tax)}</td></tr>
                         <tr className="text-body font-bold tabular-nums"><td colSpan={3} className="e py-2 text-end">{tr('Total', 'الإجمالي')}</td><td className="e whitespace-nowrap py-2 text-end"><b>{cash(row.total)}</b></td></tr>
@@ -42,7 +42,7 @@ export function Paper({ title, business, row, facts }: { title: string; business
 const STYLE = 'body{font:14px/1.6 system-ui,sans-serif;color:#141414;padding:40px;max-width:760px;margin:auto;overflow-wrap:anywhere}h2{font-size:26px;margin:0}h3{font-size:16px}table{width:100%;border-collapse:collapse;margin:28px 0}th,td{padding:10px 6px;border-bottom:1px solid #ddd;text-align:start}.e{text-align:end}dl{display:grid;grid-template-columns:auto auto;gap:4px 24px;justify-content:start}dd{margin:0}header{display:flex;justify-content:space-between;gap:24px}.whitespace-pre-wrap{white-space:pre-wrap}button,.no-print{display:none}';
 
 /** Prints one part of the page, by its id, in a window of its own. The browser can save it as PDF. */
-export function printPart(id: string, title: string): void {
+export function printPart(id: string, title: string, css = ''): void {
     const page = window.open('', '_blank', 'width=800,height=900');
     const source = document.getElementById(id);
     if (!page || !source) return;
@@ -51,14 +51,14 @@ export function printPart(id: string, title: string): void {
     root.dir = document.documentElement.dir;
     page.document.title = title;
     const style = page.document.createElement('style');
-    style.textContent = STYLE;
+    style.textContent = STYLE + css;
     page.document.head.append(style);
     page.document.body.append(page.document.importNode(source, true));
-    page.focus();
-    page.print();
+    // A picture that is not drawn yet would leave an empty place on the paper.
+    void Promise.all([...page.document.images].map((i) => i.decode().catch(() => undefined))).then(() => { page.focus(); page.print(); });
 }
 
-export function PrintButton({ id, title }: { id: string; title: string }) {
+export function PrintButton({ id, title, css }: { id: string; title: string; css?: string }) {
     const { tr } = useWords();
-    return <Button variant="secondary" size="sm" onClick={() => printPart(id, title)}><Printer size={15} />{tr('Print or save as PDF', 'طباعة أو حفظ PDF')}</Button>;
+    return <Button variant="secondary" size="sm" onClick={() => printPart(id, title, css)}><Printer size={15} />{tr('Print or save as PDF', 'طباعة أو حفظ PDF')}</Button>;
 }

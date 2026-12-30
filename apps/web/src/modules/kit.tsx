@@ -55,6 +55,11 @@ export function useIsAdmin(): boolean {
     return ['ADMIN', 'SUPERADMIN'].includes(usePage().props.role ?? '');
 }
 
+/** A shift manager and above: may finish what somebody else left half done. */
+export function useIsManager(): boolean {
+    return ['MANAGER', 'ADMIN', 'SUPERADMIN'].includes(usePage().props.role ?? '');
+}
+
 /** Reads an address and reads it again on `reload`. The old answer stays on screen meanwhile. */
 export function useApi<T = Row>(url: string | null) {
     const { lang } = useTranslation();

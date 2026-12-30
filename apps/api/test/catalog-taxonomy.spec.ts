@@ -254,10 +254,9 @@ describe("Catalog: categories, tags and add-ons", () => {
       const phone = await chair(b);
       const id = await add(b);
       await offer(b, phone.id, [{ additionId: id }]);
-      const order = await openOrder(b, [{ product_id: phone.id, quantity: 1 }]);
-      await h.db.orders.update({ where: { id: order.id }, data: { items: [...order.items, { addition_id: id, name: "Screen protector", quantity: 1, price: 20 }] } });
+      const order = await openOrder(b, [{ refId: phone.id, additions: [{ additionId: id }] }]);
       expect(await refused(b, "addition.delete", { id }, "addition_in_use")).toMatchObject({ openCount: 1 });
-      await h.db.orders.update({ where: { id: order.id }, data: { status: "cancelled" } });
+      await done(b, "order.cancel", { id: order.id });
       await done(b, "addition.delete", { id });
       expect(await h.db.catalog_product_additions.count()).toBe(0);
       expect((await done(b, "addition.restore", { id })).addition).toMatchObject({ id, usageCount: 0 });

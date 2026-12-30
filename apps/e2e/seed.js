@@ -98,10 +98,17 @@ async function business(org, user) {
   await db.warehouse_bins.create({ data: { ...own, warehouse_id: main.id, zone_id: zone.id, code: "WH1-A1", capacity: 0 } });
   const beans = await db.products.create({ data: { ...own, name: "Arabica beans 1 kg", sku: "GEN-0001", price: 650, cost: 400, low_stock_at: 10 } });
   await db.catalog_skus.create({ data: { ...own, sku: beans.sku, sku_key: "gen-0001", owner_type: "product", owner_id: beans.id } });
-  await db.inventory.create({ data: { ...own, product_id: beans.id, reorder_point: 10 } });
-  await db.products.create({ data: { ...own, name: "تدريب باريستا", kind: "service", service_type: "onsite", service_cat: "offline", price: 3000 } });
+  await db.inventory.create({ data: { ...own, product_id: beans.id, reorder_point: 10, reserved_quantity: 2 } });
+  const training = await db.products.create({ data: { ...own, name: "تدريب باريستا", kind: "service", service_type: "onsite", service_cat: "offline", price: 3000 } });
   await db.stock_moves.create({ data: { ...own, product_id: beans.id, warehouse_id: main.id, quantity: 8, reason: "purchase" } });
-  await db.orders.create({ data: { ...own, number: 1, contact_id: sara.id, items: [{ product_id: beans.id, name: beans.name, quantity: 2, price: 650 }], total: 1300 } });
+  const order = async (n, product, line_kind, qty, price, extra, line) => {
+    const sums = { subtotal: qty * price, tax: qty * price * 0.14, total: qty * price * 1.14 };
+    const { id } = await db.orders.create({ data: { ...own, order_number: `SO-2026-0000${n}`, contact_id: sara.id, customer_name: sara.name, currency: "EGP", tax_rate: 14, ...sums, ...extra } });
+    await db.order_lines.create({ data: { ...own, order_id: id, item_type: line_kind === "service" ? "service" : "product", product_id: product.id, sku: product.sku, name: product.name, line_kind, qty, unit_price: price, tax_rate: 14, net: sums.subtotal, tax: sums.tax, gross: sums.total, ...line } });
+    await db.order_events.create({ data: { ...own, order_id: id, entry_type: "status", to_status: extra.status, via: "system", user_name: user.name, note: "Order placed" } });
+  };
+  await order(1, beans, "physical", 2, 650, { status: "new", customer_address: "12 Nile St, Cairo" }, { qty_reserved: 2, warehouse_id: main.id });
+  await order(2, training, "service", 1, 3000, { status: "requested", kind: "service" }, { job_status: "requested", duration_min: 120 });
   const invoice = (number, status, extra) => db.finance_invoices.create({ data: { ...own, number, status, contact_id: sara.id, customer_name: "Nile Studio", currency: "EGP", items: [{ description: "Coffee supply", quantity: 2, unit_price: 5000 }], subtotal: 10000, tax_rate: 14, tax: 1400, total: 11400, issued_on: day(-40), due_on: day(-10), ...extra } });
   await invoice(1, "sent", {});
   const paid = await invoice(2, "paid", { paid_on: day(-15), paid_amount: 11400, slug: "smokeinvoice" });

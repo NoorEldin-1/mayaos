@@ -9,6 +9,7 @@ import { cuid } from "../common/crypto";
 import { Db } from "../common/db";
 import { ApiError, cut, found, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
+import { type ActionContext, ActionRegistry } from "./actions/registry";
 import { CallsController } from "./calls.controller";
 import { FinanceController } from "./finance.controller";
 import { OperationsService } from "./operations.service";
@@ -59,7 +60,7 @@ const WRITES = ["contacts", "deals", "activities", "tasks", "products", "expense
 /** Reads the workspace with the rights of the person asking, and only ever proposes changes. */
 @Controller("api/agent")
 export class AgentController {
-  constructor(private readonly db: Db, private readonly ai: AiService, private readonly records: RecordsService, private readonly operations: OperationsService, private readonly cache: Cache, private readonly ref: ModuleRef) {}
+  constructor(private readonly db: Db, private readonly ai: AiService, private readonly records: RecordsService, private readonly operations: OperationsService, private readonly cache: Cache, private readonly ref: ModuleRef, private readonly registry: ActionRegistry) {}
 
   @Get("threads")
   async index(@Me() me: Actor) {
@@ -227,6 +228,11 @@ export class AgentController {
     }
     if (name === "customer_file") return this.ref.get(SalesController, { strict: false }).contact(String(args.id), me);
     if (name === "find_records") {
+      if (args.resource === "orders") {
+        const { status, contact_id, payment_status } = (args.filters ?? {}) as Record<string, unknown>;
+        const { items, total } = (await this.registry.run(this.context(me), "Orders", "order.list", { q: args.query, status, customerId: contact_id, paymentStatus: payment_status })) as { items: object[]; total: number };
+        return { total, order: "newest first: the first row is the last one added", rows: items };
+      }
       const { data, total } = await this.records.list(String(args.resource), me, { q: args.query, ...(args.filters as object) });
       return { total, ...(RESOURCES[String(args.resource)].order ? {} : { order: "newest first: the first row is the last one added" }), rows: data.slice(0, 20).map(brief) };
     }
@@ -260,9 +266,24 @@ export class AgentController {
     }
     if (p.action === "remember") return (await this.addMemo(me, { kind: "note", text: String(p.data.text), shared: false })).text;
     const name = this.writable(p.resource, me);
+    if (name === "orders") return this.order(p, me);
     const row = p.action === "create" ? await this.records.create(name, p.data, me) : await this.records.update(name, p.id ?? "", p.data, me);
     const label = row[RESOURCES[name].label];
     return `${name}: ${typeof label === "number" ? `#${label}` : String(label ?? "").slice(0, 100)}`;
+  }
+
+  private context = (me: Actor): ActionContext => ({ organizationId: me.org.id, me, via: "agent" });
+
+  /** Orders hold stock and have rules of their own, so they go the way the screen goes. */
+  private async order(p: Action, me: Actor): Promise<string> {
+    const { schema } = RESOURCES.orders;
+    const d = parse(p.action === "create" ? schema : schema.partial(), p.data) as { contact_id?: string | null; customer_name?: string | null; warehouse_id?: string | null; notes?: string | null; items?: { product_id: string; variant_id?: string | null; quantity: number; price?: number | null }[] };
+    const lines = d.items?.map((i) => ({ ...(i.variant_id ? { refType: "variant", refId: i.variant_id } : { refId: i.product_id }), qty: i.quantity, unitPrice: i.price }));
+    const head = { ...(d.contact_id ? { customerId: d.contact_id } : {}), ...(d.customer_name ? { customer: { name: d.customer_name } } : {}), ...("warehouse_id" in d ? { warehouseId: d.warehouse_id } : {}), ...("notes" in d ? { notes: d.notes } : {}) };
+    const run = async (action: string, input: object) => ((await this.registry.run(this.context(me), "Orders", action, input)) as { order: { orderNumber: string } }).order.orderNumber;
+    if (p.action === "create") return `orders: ${await run("order.create", { ...head, lines })}`;
+    const changed = lines ? await run("order.setLines", { id: p.id, lines }) : null;
+    return `orders: ${changed && !Object.keys(head).length ? changed : await run("order.update", { id: p.id, ...head })}`;
   }
 
   private kept(me: Actor) {

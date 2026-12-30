@@ -1,4 +1,4 @@
-import { api, button, csvFile, day, dialog, expect, field, go, job, kpi, needs, panel, remove, row, search, submit, test, toast } from "./kit.mjs";
+import { act, api, button, csvFile, day, dialog, expect, field, go, job, kpi, needs, panel, remove, row, search, submit, test, toast, walk } from "./kit.mjs";
 
 const label = (page, text) => page.locator("label").filter({ hasText: text });
 const run = (page, name) => page.locator("details").filter({ hasText: name });
@@ -88,7 +88,7 @@ test("every trigger starts its automation", async ({ open }) => {
   await go(page, "/smart-automations");
   const hour = String(Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Africa/Cairo" }).format(new Date()))).padStart(2, "0");
   const triggers = {
-    "A customer writes in the inbox": "message", "A new lead arrives": "lead", "A deal is won": "deal", "A support ticket is opened": "ticket", "An order is confirmed": "order", "A product runs low": "stock",
+    "A customer writes in the inbox": "message", "A new lead arrives": "lead", "A deal is won": "deal", "A support ticket is opened": "ticket", "An order is placed": "order", "A product runs low": "stock",
     "An invoice becomes overdue": "invoice", "A contract is about to end": "contract", "A negative review arrives": "review", "At a set time": "schedule",
   };
   for (const [trigger, name] of Object.entries(triggers)) {
@@ -108,8 +108,8 @@ test("every trigger starts its automation", async ({ open }) => {
   await api(page, "POST", "/api/support/tickets", { subject: "Help", contact_name: "Ticket Tamer" });
   const product = await api(page, "POST", "/api/records/products", { name: "Cups", price: 1, low_stock_at: 5 });
   await api(page, "POST", "/api/stock/moves", { product_id: product.id, quantity: 6, reason: "purchase" });
-  const order = await api(page, "POST", "/api/records/orders", { contact_id: contact.id, items: [{ product_id: product.id, quantity: 2, price: 1 }] });
-  await api(page, "POST", `/api/stock/orders/${order.id}/confirm`);
+  const { order } = await act(page, "order.create", { customerId: contact.id, lines: [{ refType: "product", refId: product.id, qty: 2 }] });
+  await walk(page, order.id, "shipped");
   const invoice = await api(page, "POST", "/api/records/invoices", { customer_name: "Late Layla", items: [{ description: "x", quantity: 1, unit_price: 1 }], issued_on: day(-20), due_on: day(-5) });
   await api(page, "POST", `/api/finance/invoices/${invoice.id}/status`, { status: "sent" });
   await api(page, "POST", "/api/records/documents", { title: "Lease", party: "Landlord Lotfy", content: "x", status: "active", ends_on: day(10) });
@@ -119,7 +119,7 @@ test("every trigger starts its automation", async ({ open }) => {
   job("meta-webhook", { object: "whatsapp_business_account", entry: [{ changes: [{ field: "messages", value: { metadata: { phone_number_id: "wa-robots" }, contacts: [{ wa_id: "201055500099", profile: { name: "Writer Wael" } }], messages: [message("wamid.robots1", "Good morning to you all"), message("wamid.robots2", "What is the PRICE please?")] } }] }] });
   job("reminders");
   job("automation-tick");
-  const said = { message: "Writer Wael", lead: "Lead Lina", deal: "Big deal", ticket: "Ticket Tamer", order: "#1", stock: "Cups", invoice: "Late Layla", contract: "Landlord Lotfy", review: "Angry Adam", schedule: "" };
+  const said = { message: "Writer Wael", lead: "Lead Lina", deal: "Big deal", ticket: "Ticket Tamer", order: "Lead Lina", stock: "Cups", invoice: "Late Layla", contract: "Landlord Lotfy", review: "Angry Adam", schedule: "" };
   for (const [name, who] of Object.entries(said)) await expect(await ended(page, `On ${name}`, "Done")).toContainText(`${name} from ${who}`);
   // "Good morning" has none of the words, so only one of the two messages counts.
   await expect(run(page, "On message")).toHaveCount(1);

@@ -134,16 +134,14 @@ export class PurchasingController {
       this.db.stock_moves.groupBy({ by: ["product_id"], where: own, _sum: { quantity: true } }),
       // A cancelled order puts its pieces back with the same order on it.
       this.db.stock_moves.groupBy({ by: ["product_id"], where: { ...own, order_id: { not: null }, created_at: { gte: addDays(new Date(), -30) } }, _sum: { quantity: true } }),
-      this.db.orders.findMany({ where: { ...own, status: { in: ["confirmed", "fulfilled"] }, created_at: { gte: addDays(new Date(), -90) } }, orderBy: { created_at: "desc" }, take: 5000, select: { items: true } }),
+      this.db.$queryRaw<{ product_id: string; units: number; revenue: number }[]>`
+        SELECT l.product_id, SUM(l.qty)::int AS units, SUM(l.net)::float8 AS revenue FROM order_lines l JOIN orders o ON o.id = l.order_id
+        WHERE l.organization_id = ${me.org.id} AND l.product_id IS NOT NULL AND o.status <> 'cancelled' AND o.placed_at >= ${addDays(new Date(), -90)} GROUP BY 1`,
       this.db.purchase_orders.findMany({ where: { ...own, status: { in: ["draft", "ordered"] } }, select: { items: true } }),
       this.db.suppliers.findMany({ where: own, select: { id: true, name: true } }),
     ]);
     const sum = (rows: { product_id: string; _sum: { quantity: number | null } }[], product: string) => rows.find((r) => r.product_id === product)?._sum.quantity ?? 0;
-    const sales = new Map<string, { units: number; revenue: number }>();
-    for (const o of orders) for (const i of o.items as unknown as { product_id: string; quantity: number; price: number }[]) {
-      const s = sales.get(i.product_id) ?? { units: 0, revenue: 0 };
-      sales.set(i.product_id, { units: s.units + i.quantity, revenue: round2(s.revenue + i.quantity * i.price) });
-    }
+    const sales = new Map(orders.map((o) => [o.product_id, { units: o.units, revenue: round2(o.revenue) }]));
     const incoming = (product: string) => purchases.flatMap((p) => p.items as unknown as Line[]).filter((l) => l.product_id === product).reduce((s, l) => s + l.quantity - l.received, 0);
     const goods = products.filter((p) => p.kind === "physical").map((p) => {
       const stock = sum(levels, p.id);

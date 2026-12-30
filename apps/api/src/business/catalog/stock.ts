@@ -29,13 +29,14 @@ async function levels(tx: Tx, goods: Goods): Promise<{ warehouse_id: string; qua
   return rows.map((r) => ({ warehouse_id: r.warehouse_id, quantity: r._sum.quantity ?? 0 })).filter((r) => r.quantity).sort((a, b) => b.quantity - a.quantity);
 }
 
-export async function adjust(tx: Tx, who: By, goods: Goods, reason: Reason, qty: number, note?: string | null): Promise<stock_moves> {
+/** "about" says what the move was for, and "from" which warehouse gives first when it has any. */
+export async function adjust(tx: Tx, who: By, goods: Goods, reason: Reason, qty: number, note?: string | null, about: { order_id?: string; reference_type?: string; reference_id?: string } = {}, from?: string | null): Promise<stock_moves> {
   const delta = deltaFor(reason, qty);
   if (!delta) throw wrong("Enter a quantity.");
   const row = await locked(tx, goods);
   if (row.quantity + delta < 0) throw refuse("insufficient_stock", `Only ${row.quantity} in stock.`, { balance: row.quantity });
   const have = await levels(tx, goods);
-  const home = row.warehouse_id ?? have[0]?.warehouse_id ?? (await firstWarehouse(tx, who.org)).id;
+  const home = (from && delta < 0 && have.some((h) => h.warehouse_id === from) ? from : row.warehouse_id) ?? have[0]?.warehouse_id ?? (await firstWarehouse(tx, who.org)).id;
   const parts: { warehouse_id: string; quantity: number }[] = [];
   if (delta > 0) parts.push({ warehouse_id: home, quantity: delta });
   else {
@@ -51,7 +52,7 @@ export async function adjust(tx: Tx, who: By, goods: Goods, reason: Reason, qty:
   let first: stock_moves | null = null;
   let last!: stock_moves;
   for (const part of parts) {
-    last = await tx.stock_moves.create({ data: { organization_id: who.org, ...goods, ...part, reason, type: typeFor(reason), note, bin_id: part.warehouse_id === row.warehouse_id ? row.bin_id : null, user_id: who.id, user_name: who.name } });
+    last = await tx.stock_moves.create({ data: { organization_id: who.org, ...goods, ...part, ...about, reason, type: typeFor(reason), note, bin_id: part.warehouse_id === row.warehouse_id ? row.bin_id : null, user_id: who.id, user_name: who.name } });
     first ??= last;
   }
   return { ...first!, quantity: delta, balance_after: last.balance_after };

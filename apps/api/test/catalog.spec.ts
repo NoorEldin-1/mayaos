@@ -111,15 +111,15 @@ describe("Catalog: products, services, stock and warehouses", () => {
     it("is refused while an open order needs the product", async () => {
       const { b } = await h.signedIn("a@example.com");
       const { id } = await chair(b);
-      const order = await openOrder(b, [{ product_id: id, quantity: 2 }]);
-      expect(await refused(b, "product.delete", { id }, "product_in_use")).toMatchObject({ openCount: 1, orderNumber: `#${order.number}` });
+      const order = await openOrder(b, [{ refId: id, qty: 2 }]);
+      expect(await refused(b, "product.delete", { id }, "product_in_use")).toMatchObject({ openCount: 1, orderNumber: order.orderNumber });
       await b.del(`/api/records/products/${id}`).expect(422);
       expect((await done(b, "product.get", { id })).product.stockStatus).toBe("in_stock");
-      await b.post(`/api/stock/orders/${order.id}/cancel`).expect(200);
+      await done(b, "order.cancel", { id: order.id });
       await done(b, "product.delete", { id });
-      expect((await b.get(`/api/records/orders/${order.id}`).expect(200)).body.items[0].name).toBe("Oak Chair");
+      expect((await done(b, "order.get", { id: order.id })).order.lines[0].name).toBe("Oak Chair");
       const { service } = await done(b, "service.create", { input: { name: "Setup", type: "task", taskType: "Install", price: 300 } });
-      await openOrder(b, [{ product_id: service.id, quantity: 1 }]);
+      await openOrder(b, [{ refType: "service", refId: service.id }]);
       await refused(b, "service.delete", { id: service.id }, "product_in_use");
     });
 
@@ -127,12 +127,12 @@ describe("Catalog: products, services, stock and warehouses", () => {
       const { org, b } = await h.signedIn("a@example.com");
       for (const sku of ["A-1", "A-2"]) await chair(b, { sku });
       const desk = await chair(b, { sku: "A-3", name: "Walnut Desk" });
-      const order = await openOrder(b, [{ product_id: desk.id, quantity: 2 }]);
+      const order = await openOrder(b, [{ refId: desk.id, qty: 2 }]);
       const other = await h.signedIn("b@example.com");
       await chair(other.b);
       const alive = () => h.db.products.count({ where: { organization_id: org.id, deleted_at: null } });
 
-      expect(await done(b, "product.deleteAll", { dryRun: true })).toEqual({ dryRun: true, total: 3, deleted: 0, skippedCount: 1, skipped: [{ id: desk.id, name: "Walnut Desk", orderNumber: `#${order.number}` }] });
+      expect(await done(b, "product.deleteAll", { dryRun: true })).toEqual({ dryRun: true, total: 3, deleted: 0, skippedCount: 1, skipped: [{ id: desk.id, name: "Walnut Desk", orderNumber: order.orderNumber }] });
       expect(await refused(b, "product.deleteAll", { confirm: 1 }, "catalog_changed")).toMatchObject({ count: 3 });
       await refused(b, "product.deleteAll", {}, "catalog_changed");
       expect(await alive()).toBe(3);

@@ -1,11 +1,13 @@
 'use client';
 
 import { AlertTriangle, ArrowDownUp, Landmark, TrendingUp, Wallet } from 'lucide-react';
-import { ChangeEvent, useState } from 'react';
+import axios from 'axios';
+import { ChangeEvent, ReactNode, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { useOrganization } from '@hooks/useOrganization';
+import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Back, Badge, Bars, Columns, Empty, Field, inputClass, isoToday, Loading, Option, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
 import { readCsv } from './csv';
@@ -71,7 +73,7 @@ function Invoice({ row: first, onBack }: { row: Row; onBack: () => void }) {
                 <Panel bodyClassName="p-5 sm:p-8">
                     <Paper
                         title={tr('Invoice', 'فاتورة')} business={org?.name} row={row}
-                        facts={[[tr('Customer', 'العميل'), row.customer_name], [tr('Date', 'التاريخ'), day(row.issued_on)], [tr('Due', 'الاستحقاق'), day(row.due_on)], [tr('Status', 'الحالة'), label(STATUS, row.status)]]}
+                        facts={[[tr('Customer', 'العميل'), row.customer_name], [tr('Date', 'التاريخ'), day(row.issued_on)], [tr('Due', 'الاستحقاق'), day(row.due_on)], [tr('Status', 'الحالة'), label(STATUS, row.status)], ...(row.order_id ? [[tr('Order', 'الطلب'), <Link key="order" dir="ltr" className="underline underline-offset-2" href={`/products?order=${row.order_id}`}>{row.reference_number}</Link>] as [string, ReactNode]] : [])]}
                     />
                 </Panel>
                 {['sent', 'paid'].includes(row.status) && <Payments row={row} onChange={setRow} />}
@@ -84,6 +86,13 @@ function Invoices({ settings }: { settings: Row | null }) {
     const { tr, money, day, label } = useWords();
     const { busy, run, notice } = useRun();
     const [open, setOpen] = useState<Row | null>(null);
+    // An order points at its invoice with ?invoice=…
+    useEffect(() => {
+        const wanted = new URLSearchParams(window.location.search).get('invoice');
+        if (!wanted) return;
+        history.replaceState(null, '', `${window.location.pathname}#invoices`);
+        void run('open', () => axios.get<Row>(`/api/records/invoices/${encodeURIComponent(wanted)}`)).then((r) => r && setOpen(r.data));
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
     if (open) return <Invoice row={open} onBack={() => setOpen(null)} />;
     if (!settings) return <Loading />;
     const set = (r: Row, status: string, reload: () => void) => void run(r.id + status, () => post(`/api/finance/invoices/${r.id}/status`, { status })).then(reload);
@@ -100,9 +109,9 @@ function Invoices({ settings }: { settings: Row | null }) {
                 { name: 'due_on', label: ['Due', 'الاستحقاق'], type: 'date', half: true, required: true },
                 { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea', rows: 2 },
             ]}
-            empty={['No invoices yet. Write one here, or make it from a confirmed order.', 'لا توجد فواتير بعد. اكتب واحدة هنا، أو أنشئها من طلب مؤكد.']}
+            empty={['No invoices yet. Write one here, or make it from an order.', 'لا توجد فواتير بعد. اكتب واحدة هنا، أو أنشئها من طلب.']}
             filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }]}
-            canEdit={(r) => r.status === 'draft'} canDelete={(r) => r.status === 'draft'}
+            canEdit={(r) => r.status === 'draft' && !r.order_id} canDelete={(r) => r.status === 'draft' && !(r.paid_amount > 0)}
             columns={[
                 { key: 'number', label: ['Invoice', 'الفاتورة'], render: (r) => `#${r.number}` },
                 { key: 'customer_name', label: ['Customer', 'العميل'], render: (r) => <span dir="auto">{r.customer_name}</span> },
@@ -191,8 +200,9 @@ function Bank({ currency }: { currency: string }) {
 
 export default function Finance() {
     const { money, day } = useWords();
+    const [linked] = useState(() => new URLSearchParams(window.location.search).get('invoice'));
     return (
-        <Section admin module="finance" tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'invoices', label: ['Invoices', 'الفواتير'] }, { key: 'expenses', label: ['Expenses', 'المصروفات'] }, { key: 'bank', label: ['Bank', 'البنك'] }, { key: 'recurring', label: ['Repeating', 'المتكررة'] }, { key: 'budgets', label: ['Budgets', 'الميزانيات'] }, { key: 'reports', label: ['Reports', 'التقارير'] }]}>
+        <Section admin module="finance" start={linked ? 'invoices' : undefined} tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'invoices', label: ['Invoices', 'الفواتير'] }, { key: 'expenses', label: ['Expenses', 'المصروفات'] }, { key: 'bank', label: ['Bank', 'البنك'] }, { key: 'recurring', label: ['Repeating', 'المتكررة'] }, { key: 'budgets', label: ['Budgets', 'الميزانيات'] }, { key: 'reports', label: ['Reports', 'التقارير'] }]}>
             {(tab, go) => <Body tab={tab} go={go} money={money} day={day} />}
         </Section>
     );

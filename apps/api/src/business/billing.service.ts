@@ -5,10 +5,13 @@ import { ApiError, found, invalid, parse } from "../common/http";
 import { LifecycleService } from "./crm/lifecycle.service";
 import { OrderDealService } from "./crm/order-deal.service";
 import { Events } from "./events";
+import { followInvoice } from "./orders/bridge";
+import type { Doer } from "./orders/present";
 import { following, RESOURCES } from "./resources";
 import { Actor, addDays, isoDay, monthOf, round2, settingsOf, today } from "./support";
 
 type Tx = Prisma.TransactionClient;
+const system = (org: string): Doer => ({ org, id: null, name: "System", role: null });
 export interface NewPayment {
   /** All that is left, when it is not given. */
   amount?: number;
@@ -16,6 +19,7 @@ export interface NewPayment {
   method: string;
   note?: string | null;
   bank_id?: string;
+  order_id?: string;
 }
 
 /** Invoices and what was paid for them. Income is always counted from payments. */
@@ -33,18 +37,21 @@ export class BillingService {
     return tx.finance_invoices.create({ data: { ...(values as Prisma.finance_invoicesUncheckedCreateInput), ...extra, organization_id: organizationId } });
   }
 
-  async pay(tx: Tx, organizationId: string, invoiceId: string, payment: NewPayment): Promise<finance_invoices> {
+  /** From an order the bill may still be a draft, and the order writes its own side. From Finance the order follows. */
+  async pay(tx: Tx, organizationId: string, invoiceId: string, payment: NewPayment, from: { fromOrder?: boolean; who?: Doer } = {}): Promise<finance_invoices> {
     const invoice = await this.locked(tx, organizationId, invoiceId);
-    if (invoice.status !== "sent") throw new ApiError(422, "Only a sent invoice takes payments.");
+    if (invoice.status !== "sent" && !(from.fromOrder && invoice.status === "draft")) throw new ApiError(422, "Only a sent invoice takes payments.");
     const left = round2(Number(invoice.total) - Number(invoice.paid_amount));
     const amount = payment.amount ?? left;
     if (amount > left) throw invalid({ amount: `Only ${left} is left to pay.` });
     // An invoice of zero is settled by saying so.
-    if (amount > 0) await tx.finance_payments.create({ data: { ...payment, amount, invoice_id: invoiceId, organization_id: organizationId, currency: invoice.currency } });
+    if (amount > 0) await tx.finance_payments.create({ data: { order_id: invoice.order_id, ...payment, amount, invoice_id: invoiceId, organization_id: organizationId, currency: invoice.currency } });
     else if (left > 0) throw invalid({ amount: "Write the amount." });
     const paid = round2(Number(invoice.paid_amount) + amount);
     const full = paid >= Number(invoice.total);
-    return tx.finance_invoices.update({ where: { id: invoiceId }, data: { paid_amount: paid, ...(full ? { status: "paid", paid_on: payment.paid_on } : {}) } });
+    const now = await tx.finance_invoices.update({ where: { id: invoiceId }, data: { paid_amount: paid, ...(full ? { status: "paid", paid_on: payment.paid_on } : {}) } });
+    if (!from.fromOrder) await followInvoice(tx, now, from.who ?? system(organizationId));
+    return now;
   }
 
   /** After a payment is saved or taken back: the customer's file follows, and a full payment is announced. */
@@ -52,15 +59,19 @@ export class BillingService {
     await this.lifecycle.invoice(invoice);
     await this.orderDeals.paid(invoice);
     if (invoice.status === "paid") await this.events.emit(invoice.organization_id, "invoice.paid", { invoice_id: invoice.id, contact_id: invoice.contact_id, name: invoice.customer_name, title: `#${invoice.number}`, amount: Number(invoice.total) });
+    const order = invoice.status === "paid" && invoice.order_id ? await this.db.orders.findFirst({ where: { id: invoice.order_id, invoice_id: invoice.id, payment_status: "paid" } }) : null;
+    if (order) await this.events.emit(order.organization_id, "order.paid", { order_id: order.id, contact_id: order.contact_id, title: order.order_number, name: order.customer_name, amount: Number(order.total), email: order.customer_email, phone: order.customer_phone });
   }
 
   /** Takes payments back and opens the invoice again. */
-  async unpay(tx: Tx, organizationId: string, invoiceId: string, which: Prisma.finance_paymentsWhereInput = {}): Promise<finance_invoices> {
+  async unpay(tx: Tx, organizationId: string, invoiceId: string, which: Prisma.finance_paymentsWhereInput = {}, who?: Doer): Promise<finance_invoices> {
     const invoice = await this.locked(tx, organizationId, invoiceId);
     const { count } = await tx.finance_payments.deleteMany({ where: { ...which, invoice_id: invoiceId, organization_id: organizationId } });
     if (which.id && !count) throw new ApiError(404, "Not found.");
     const { _sum } = await tx.finance_payments.aggregate({ where: { invoice_id: invoiceId, organization_id: organizationId }, _sum: { amount: true } });
-    return tx.finance_invoices.update({ where: { id: invoiceId }, data: { paid_amount: _sum.amount ?? 0, paid_on: null, status: invoice.status === "paid" ? "sent" : invoice.status } });
+    const now = await tx.finance_invoices.update({ where: { id: invoiceId }, data: { paid_amount: _sum.amount ?? 0, paid_on: null, status: invoice.status === "paid" ? "sent" : invoice.status } });
+    await followInvoice(tx, now, who ?? system(organizationId));
+    return now;
   }
 
   /** Makes every repeating invoice and expense that is due. Several missed dates are caught up, each once. */

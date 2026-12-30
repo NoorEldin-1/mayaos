@@ -6,7 +6,8 @@ import { ActionRegistry } from "../actions/registry";
 import { eventsOf, isClosed } from "./deal-rules";
 
 /** Stage of the deal for each state of the order. The order is the truth; this only says it in the words of sales. */
-const STAGE: Record<string, string> = { draft: "qualified", confirmed: "qualified", fulfilled: "won", cancelled: "lost" };
+const STAGE: Record<string, string> = { shipped: "proposal", delivered: "won", completed: "won", cancelled: "lost" };
+const PAYMENT: Record<string, string> = { partial: "invoiced", paid: "paid" };
 
 /**
  * One deal for each order, written here and nowhere else, so that the file of a customer shows everything they bought.
@@ -43,23 +44,18 @@ export class OrderDealService {
     }
   }
 
-  /** Only a draft order can be deleted, and its deal goes with it. */
-  async forget(order: { organization_id: string; deal_id: string | null }): Promise<void> {
-    if (order.deal_id) await this.db.crm_deals.deleteMany({ where: { id: order.deal_id, organization_id: order.organization_id, origin: "order" } });
-  }
-
   private async write(tx: Prisma.TransactionClient, order: orders): Promise<void> {
     const own = { organization_id: order.organization_id };
-    const [deal, contact, invoice] = await Promise.all([
+    const [deal, contact, lines] = await Promise.all([
       order.deal_id ? tx.crm_deals.findFirst({ where: { ...own, id: order.deal_id } }) : null,
       order.contact_id ? tx.crm_contacts.findFirst({ where: { ...own, id: order.contact_id }, select: { lead_number: true } }) : null,
-      order.invoice_id ? tx.finance_invoices.findFirst({ where: { ...own, id: order.invoice_id }, select: { status: true, paid_amount: true } }) : null,
+      tx.order_lines.findMany({ where: { order_id: order.id }, orderBy: [{ sort_order: "asc" }, { id: "asc" }], select: { name: true } }),
     ]);
     const stage = STAGE[order.status] ?? "qualified";
-    const payment_status = invoice?.status === "paid" ? "paid" : invoice && Number(invoice.paid_amount) > 0 ? "invoiced" : "open";
-    const stamp = (action: string) => ({ at: new Date().toISOString(), action, order_number: order.number, order_status: order.status, stage, payment_status });
+    const payment_status = PAYMENT[order.payment_status] ?? "open";
+    const stamp = (action: string) => ({ at: new Date().toISOString(), action, order_number: order.order_number, order_status: order.status, stage, payment_status });
     const data = {
-      contact_id: order.contact_id, source_lead_id: contact?.lead_number ? order.contact_id : null, origin: "order", title: titleOf(order), value: order.total, stage, probability: null, payment_status,
+      contact_id: order.contact_id, source_lead_id: contact?.lead_number ? order.contact_id : null, origin: "order", title: titleOf(order, lines), value: order.total, stage, probability: null, payment_status,
       closed_at: isClosed(stage) ? (deal?.stage === stage ? deal.closed_at : new Date()) : null,
     };
     if (deal) {
@@ -76,8 +72,7 @@ export class OrderDealService {
 }
 
 /** The number first, because that is what somebody searches for; then the first line in words. */
-function titleOf(order: orders): string {
-  const lines = (order.items ?? []) as { name?: string }[];
+function titleOf(order: orders, lines: { name: string }[]): string {
   const first = lines[0]?.name;
-  return cut(`#${order.number}${first ? ` — ${first}` : ""}${first && lines.length > 1 ? ` +${lines.length - 1}` : ""}`, 191);
+  return cut(`${order.order_number}${first ? ` — ${first}` : ""}${first && lines.length > 1 ? ` +${lines.length - 1}` : ""}`, 191);
 }

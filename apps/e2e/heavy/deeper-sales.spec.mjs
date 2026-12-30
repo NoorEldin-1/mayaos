@@ -1,4 +1,4 @@
-import { api, button, csvFile, day, dialog, expect, field, go, kpi, panel, row, submit, test, toast } from "./kit.mjs";
+import { act, api, button, csvFile, day, dialog, expect, field, go, kpi, panel, row, submit, test, toast, walk } from "./kit.mjs";
 
 test("quote: write, send, the customer accepts it on a phone, and the deal is won", async ({ open }) => {
   const page = await open("grow");
@@ -195,8 +195,8 @@ test("suppliers, purchases, moving, counting and what to buy", async ({ open }) 
   await expect(cells).toHaveText(["7", "2", "9"]);
   await page.screenshot({ path: "screens/deep_stock.png", fullPage: true });
   const beans = (await api(page, "GET", "/api/records/products")).data[0];
-  const order = await api(page, "POST", "/api/records/orders", { items: [{ product_id: beans.id, quantity: 6 }] });
-  await api(page, "POST", `/api/stock/orders/${order.id}/confirm`);
+  const { order } = await act(page, "order.create", { customer: { name: "Walk-in" }, lines: [{ refType: "product", refId: beans.id, qty: 6 }] });
+  await walk(page, order.id, "shipped");
   await go(page, "/products#insights");
   await expect(panel(page, "Best sellers, last 90 days")).toContainText("EGP 600");
   await expect(panel(page, "Order before it runs out")).toContainText("Beans");

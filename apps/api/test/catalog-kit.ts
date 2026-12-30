@@ -3,8 +3,8 @@ import type { Harness } from "./harness";
 export type Browser = Awaited<ReturnType<Harness["signedIn"]>>["b"];
 export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-/** Runs the actions of the catalog and of the warehouses the way the screens do. */
-export const act = (b: Browser, action: string, input: object = {}) => b.post(`/api/app/${action.startsWith("warehouse.") ? "warehouse" : "catalog"}/run`, { action, input });
+/** Runs the actions of the catalog, the warehouses and the orders the way the screens do. */
+export const act = (b: Browser, action: string, input: object = {}) => b.post(`/api/app/${action.startsWith("warehouse.") ? "warehouse" : /^(order|procedure)\./.test(action) ? "orders" : "catalog"}/run`, { action, input });
 export const done = async (b: Browser, action: string, input: object = {}): Promise<Row> => {
   const res = await act(b, action, input);
   if (res.status !== 200) throw new Error(`${action} answered ${res.status}: ${JSON.stringify(res.body)}`);
@@ -30,4 +30,16 @@ export async function places(h: Harness, organization_id: string, code = "MAIN")
   return { warehouse, bin, bin9: await bin(`${prefix}R2-S9-B1`), bin10: await bin(`${prefix}R2-S10-B1`) };
 }
 /** An order that still waits, with these on it. */
-export const openOrder = async (b: Browser, items: object[]): Promise<Row> => (await b.post("/api/records/orders", { items }).expect(201)).body;
+export const openOrder = async (b: Browser, lines: object[], over: object = {}): Promise<Row> => (await done(b, "order.create", { customer: { name: "Sara" }, lines, ...over })).order;
+/** Takes an order through its stages, claiming each, until it stands at that one. */
+export async function walk(b: Browser, id: string, to: string): Promise<Row> {
+  const stage: Record<string, string> = { picking: "picking", packing: "packing", packed: "shipping", shipped: "delivery" };
+  for (;;) {
+    let { order } = await done(b, "order.get", { id });
+    if (order.status === to) return order;
+    const wanted = order.status === "new" ? "picking" : stage[order.status];
+    if (!order.assignments.some((a: Row) => a.stage === wanted)) order = (await done(b, "procedure.claim", { id, stage: wanted })).order;
+    if (order.status === to) return order;
+    await done(b, "order.advance", { id });
+  }
+}

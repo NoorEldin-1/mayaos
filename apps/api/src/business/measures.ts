@@ -17,7 +17,7 @@ export const MEASURES = {
   },
   deals_won: (db, organization_id, gte, lt) => db.crm_deals.count({ where: { organization_id, ...PIPELINE, stage: "won", closed_at: { gte, lt } } }),
   new_contacts: (db, organization_id, gte, lt) => db.crm_contacts.count({ where: { organization_id, created_at: { gte, lt } } }),
-  orders: (db, organization_id, gte, lt) => db.orders.count({ where: { organization_id, status: { in: ["confirmed", "fulfilled"] }, created_at: { gte, lt } } }),
+  orders: (db, organization_id, gte, lt) => db.orders.count({ where: { organization_id, status: { not: "cancelled" }, created_at: { gte, lt } } }),
   appointments: (db, organization_id, gte, lt) => db.appointments.count({ where: { organization_id, status: { not: "cancelled" }, created_at: { gte, lt } } }),
   calls: (db, organization_id, gte, lt) => db.calls.count({ where: { organization_id, created_at: { gte, lt } } }),
   tickets_solved: (db, organization_id, gte, lt) => db.support_tickets.count({ where: { organization_id, solved_at: { gte, lt } } }),

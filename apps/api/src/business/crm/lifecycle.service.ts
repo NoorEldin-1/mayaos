@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import type { finance_invoices } from "@prisma/client";
+import type { finance_invoices, orders } from "@prisma/client";
 import { Db } from "../../common/db";
 import { Events } from "../events";
 import { settingsOf } from "../support";
@@ -25,6 +25,17 @@ export class LifecycleService {
     }
   }
 
+  /** The same for an order paid without a bill. */
+  async order(order: orders): Promise<void> {
+    if (!order.contact_id) return;
+    try {
+      await this.recount(order.organization_id, order.contact_id);
+      if (order.payment_status === "paid" && order.status !== "cancelled") await this.promote(order.organization_id, order.contact_id, order.placed_at, "Became a customer on first settled payment");
+    } catch (e) {
+      this.log.error(`order ${order.id}: ${(e as Error).message}`);
+    }
+  }
+
   /** What they paid, added up again from the payments each time, so nothing is ever counted twice. */
   async recount(organizationId: string, contactId: string): Promise<void> {
     const { currency } = await settingsOf(this.db, organizationId);
@@ -32,8 +43,8 @@ export class LifecycleService {
       await tx.$queryRaw`SELECT id FROM crm_contacts WHERE id = ${contactId} FOR UPDATE`;
       await tx.$executeRaw`
         UPDATE crm_contacts SET total_spend = COALESCE((
-          SELECT sum(p.amount) FROM finance_payments p JOIN finance_invoices i ON i.id = p.invoice_id
-          WHERE i.organization_id = ${organizationId} AND i.contact_id = ${contactId} AND i.currency = ${currency}), 0)
+          SELECT sum(p.amount) FROM finance_payments p LEFT JOIN finance_invoices i ON i.id = p.invoice_id LEFT JOIN orders o ON o.id = p.order_id AND p.invoice_id IS NULL
+          WHERE p.organization_id = ${organizationId} AND COALESCE(i.contact_id, o.contact_id) = ${contactId} AND p.currency = ${currency}), 0)
         WHERE id = ${contactId} AND organization_id = ${organizationId}`;
     });
   }

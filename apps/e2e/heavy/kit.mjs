@@ -144,6 +144,25 @@ export const shownDay = (add = 0) => new Intl.DateTimeFormat("en-GB", { day: "nu
 export const inside = (code) => execFileSync("docker", ["compose", "-f", "compose.yml", "exec", "-T", "api", "node", "-e", code], { encoding: "utf8", timeout: 60_000 });
 export const job = (name, data = {}) => inside(`const {Queue}=require('bullmq');const IORedis=require('ioredis');const q=new Queue(require('/app/apps/api/dist/posts/publish.queue').QUEUE,{connection:new IORedis(process.env.REDIS_URL,{maxRetriesPerRequest:null})});q.add(${JSON.stringify(name)},${JSON.stringify(data)}).then(()=>process.exit(0))`);
 
+/** Runs an action of the orders as the person signed in on this page. */
+export const act = (page, action, input = {}) => api(page, "POST", "/api/app/orders/run", { action, input });
+/** Takes an order of goods through its stages until it stands at that one. */
+export async function walk(page, id, to) {
+  const stages = { new: "picking", picking: "picking", packing: "packing", packed: "shipping", shipped: "delivery" };
+  for (let { order } = await act(page, "order.get", { id }); order.status !== to; ) {
+    const stage = stages[order.status];
+    if (!order.assignments.some((a) => a.stage === stage)) ({ order } = await act(page, "procedure.claim", { id, stage }));
+    if (order.status !== to) ({ order } = await act(page, "order.advance", { id }));
+  }
+}
+/** The number of the nth order of this year. */
+export const so = (n) => `SO-${day().slice(0, 4)}-${String(n).padStart(5, "0")}`;
+/** Finds something in the catalog and puts it on the open order. */
+export async function put(d, name, words = "Add an item to this order") {
+  await d.getByRole("searchbox", { name: words }).fill(name);
+  await d.getByRole("button", { name: new RegExp(`^${escape(name)}`) }).first().click();
+}
+
 /** Calls the API as the person signed in on this page: to prepare data that another test already enters by hand. */
 export const api = (page, method, path, body) =>
   page.evaluate(async ([m, p, b]) => {

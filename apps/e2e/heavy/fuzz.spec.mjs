@@ -63,7 +63,6 @@ test("records: every field, every wrong value", async ({ open }) => {
     candidates: { job_id: job.id, name: "x", email: "x@example.com", phone: "1", resume: "x", link: "https://example.com", stage: "applied" },
     products: { name: "x", sku: "x", kind: "physical", price: 1, cost: 1, low_stock_at: 1, description: "x", active: true },
     warehouses: { name: "x", location: "x" },
-    orders: { contact_id: contact.id, warehouse_id: warehouse.id, items: [{ product_id: product.id, quantity: 1, price: 1 }], notes: "x" },
     invoices: { contact_id: contact.id, customer_name: "x", items: [{ description: "x", quantity: 1, unit_price: 1 }], tax_rate: 14, issued_on: day(), due_on: day(5), notes: "x" },
     expenses: { spent_on: day(), category: "x", vendor: "x", amount: 1, notes: "x" },
     quotes: { title: "x", contact_id: contact.id, deal_id: deal.id, customer_name: "x", items: [{ description: "x", quantity: 1, unit_price: 1 }], tax_rate: 14, valid_until: day(5), notes: "x" },
@@ -227,10 +226,30 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     requests.push(["POST", "/api/automations", { name: "x", trigger: "lead.created", config: { conditions: [{ field: "text", op: "contains", value: v }] }, steps: [step], active: false }]);
     if (typeof v !== "string" || (v.isWellFormed() && v.length < 1000)) requests.push(["GET", `/api/operations/goals?month=${encodeURIComponent(String(v))}`], ["GET", `/api/operations/waiting/${encodeURIComponent(String(v)) || "x"}`]);
   }
-  for (const id of ["x", "%00"]) for (const path of [`stock/orders/${id}/confirm`, `stock/orders/${id}/nothing`, `stock/orders/${id}/invoice/create`, `finance/invoices/${id}/status`, `finance/bank/${id}/match`, `finance/bank/${id}/unmatch`, `hr/leaves/${id}/decide`, `hr/candidates/${id}/hire`, `automations/${id}/run`, `automations/runs/${id}/retry`, `automations/${id}/active`, `support/tickets/${id}/reply`, `support/tickets/${id}/merge`, `support/tickets/${id}/ask-rating`, `time/projects/${id}/invoice`, `legal/documents/${id}/send`, `legal/documents/${id}/withdraw`, `legal/documents/${id}/renew`]) requests.push(["POST", `/api/${path}`, { status: "sent", active: true, body: "x" }]);
+  for (const id of ["x", "%00"]) for (const path of [`finance/invoices/${id}/status`, `finance/bank/${id}/match`, `finance/bank/${id}/unmatch`, `hr/leaves/${id}/decide`, `hr/candidates/${id}/hire`, `automations/${id}/run`, `automations/runs/${id}/retry`, `automations/${id}/active`, `support/tickets/${id}/reply`, `support/tickets/${id}/merge`, `support/tickets/${id}/ask-rating`, `time/projects/${id}/invoice`, `legal/documents/${id}/send`, `legal/documents/${id}/withdraw`, `legal/documents/${id}/renew`]) requests.push(["POST", `/api/${path}`, { status: "sent", active: true, body: "x" }]);
+  const run = (action, input) => requests.push(["POST", "/api/app/orders/run", { action, input }]);
+  const line = { refType: "product", refId: product.id, qty: 1, unitPrice: 1, discount: 0, additions: [] };
+  const ORDER = { customer: { name: "x", phone: "1", email: "x@example.com", address: "x" }, lines: [line], taxRate: 14, paymentMethod: "cash", warehouseId: here.id, notes: "x" };
+  const { order } = await api(page, "POST", "/api/app/orders/run", { action: "order.create", input: ORDER });
+  const FLOOR = {
+    "order.list": { q: "x", scope: "all", status: "new", paymentStatus: "paid", sort: "total", dir: "asc", page: 1, perPage: 10 }, "order.get": { id: order.id }, "order.labels": { id: order.id }, "order.update": { id: order.id, customer: ORDER.customer, taxRate: 1, notes: "x" },
+    "order.setLines": { id: order.id, lines: [line] }, "order.setPayment": { id: order.id, paymentStatus: "partial", amount: 1, method: "cash" }, "order.setParcels": { id: order.id, count: 1 }, "order.advance": { id: order.id, to: "packing", override: true }, "order.cancel": { id: "x", reason: "x" },
+    "order.createInvoice": { id: "x", send: false }, "procedure.claim": { id: order.id, stage: "picking" }, "procedure.release": { id: order.id, stage: "picking" }, "procedure.scan": { code: "x" }, "procedure.assign": { lineId: "x", assigneeId: null, scheduledAt: null, durationMin: 1 }, "procedure.advanceJob": { lineId: "x", to: "scheduled" }, "procedure.setGrants": { userId: "x", stages: ["picking"] },
+  };
+  for (const v of NASTY) {
+    for (const key of [...Object.keys(ORDER), "customerId"]) run("order.create", { ...ORDER, [key]: v });
+    for (const key of Object.keys(ORDER.customer)) run("order.create", { ...ORDER, customer: { ...ORDER.customer, [key]: v } });
+    for (const key of Object.keys(line)) run("order.create", { ...ORDER, lines: [{ ...line, [key]: v }] });
+    for (const [action, input] of Object.entries(FLOOR)) for (const key of Object.keys(input)) run(action, { ...input, [key]: v });
+  }
   const { failures, seen } = await storm(page, requests);
   console.log(`${requests.length} requests`, seen);
   expect(failures).toEqual([]);
+  for (const place of ["/products#orders", "/products#procedures"]) {
+    await go(page, place);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
+  }
   // The requests above used up this person's AI minutes.
   const colleague = await open("fuzz-staff");
   colleague.allowed.add(422);

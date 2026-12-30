@@ -214,7 +214,7 @@ export function matchColumns({ headers, rows, fields, types = {}, labels = {}, m
     for (const field of fields) {
       const name = called.get(field) ?? 0;
       const v = fit(field);
-      if (name >= SURE) pairs.push({ header, total: 2 + name + (v ? 0.1 * v.score : -0.5), suggestion: { field, source: "name", reason: { code: "name" }, sure: v !== null && v.score >= 0.3, check: v === null, ...(v && v.score >= 0.6 && v.reason ? { also: v.reason } : {}) } });
+      if (name >= SURE) pairs.push({ header, total: 2 + name + (v ? 0.1 * v.score : -0.5), suggestion: { field, source: "name", reason: { code: "name" }, sure: v !== null && (!p.filled || v.score >= 0.3), check: v === null, ...(v && v.score >= 0.6 && v.reason ? { also: v.reason } : {}) } });
       else if (name) { if (v && v.score >= 0.3) pairs.push({ header, total: 1 + name + 0.5 * v.score, suggestion: { field, source: "loose", reason: v.reason ?? { code: "loose" }, sure: false, check: false } }); }
       else if (v?.reason && v.score >= 0.6) byValue.push({ field, score: v.score, reason: v.reason });
     }

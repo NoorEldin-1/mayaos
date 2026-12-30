@@ -61,6 +61,7 @@ export async function removeWarehouse(tx: Tx, org: string, warehouse: string): P
   if (held) throw refuse("warehouse_has_stock", `${held.skuCount} products are kept here. Move them first.`, { skuCount: held.skuCount, totalQty: held.totalQty });
   await tx.inventory.updateMany({ where: own, data: { warehouse_id: null, bin_id: null } });
   await tx.orders.updateMany({ where: own, data: { warehouse_id: null } });
+  await tx.order_lines.updateMany({ where: own, data: { warehouse_id: null, bin_id: null } });
   await tx.purchase_orders.updateMany({ where: own, data: { warehouse_id: null } });
   await tx.warehouse_bins.deleteMany({ where: own });
   await tx.warehouse_zones.deleteMany({ where: own });

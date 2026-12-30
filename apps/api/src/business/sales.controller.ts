@@ -94,7 +94,7 @@ export class SalesController {
     const [deals, quotes, orders, tickets, calls, activities, conversations, settings] = await Promise.all([
       this.db.crm_deals.findMany({ ...latest, select: { id: true, title: true, stage: true, value: true, origin: true, created_at: true } }),
       this.db.sales_quotes.findMany({ ...latest, select: { id: true, number: true, title: true, status: true, total: true, currency: true, valid_until: true, created_at: true } }),
-      this.db.orders.findMany({ ...latest, select: { id: true, number: true, status: true, total: true, created_at: true } }),
+      this.db.orders.findMany({ ...latest, select: { id: true, order_number: true, status: true, payment_status: true, total: true, currency: true, created_at: true } }),
       this.db.support_tickets.findMany({ ...latest, select: { id: true, number: true, subject: true, status: true, created_at: true } }),
       this.db.calls.findMany({ ...latest, select: { id: true, summary: true, outcome: true, created_at: true } }),
       this.db.crm_activities.findFirst({ where: mine, orderBy: { created_at: "desc" }, select: { created_at: true } }),
@@ -115,7 +115,7 @@ export class SalesController {
         ["company", 5, Boolean(contact.company)],
         ["wrote_first", 15, !["manual", "import", "other"].includes(contact.source)],
         ["open_deal", 20, deals.some((d) => d.origin === "manual" && !isClosed(d.stage))],
-        ["bought", 20, contact.status === "customer" || deals.some((d) => d.origin === "manual" && d.stage === "won") || orders.some((o) => ["confirmed", "fulfilled"].includes(o.status))],
+        ["bought", 20, contact.status === "customer" || deals.some((d) => d.origin === "manual" && d.stage === "won") || orders.some((o) => o.status !== "cancelled")],
         ["quote_waiting", 10, quotes.some((q) => q.status === "sent")],
         ["active", 15, recent(activities?.created_at, 14) || recent(conversations[0]?.last_message_at, 14) || recent(calls[0]?.created_at, 14)],
       ] as const

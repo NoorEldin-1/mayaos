@@ -1,8 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import { type orders, Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { Db } from "../common/db";
 import { ApiError, cut, found, invalid, literal, pageOf, paginated, parse } from "../common/http";
-import { OrderDealService } from "./crm/order-deal.service";
 import { Events } from "./events";
 import { Resource, resource, unlink } from "./resources";
 import { Actor, hasRole } from "./support";
@@ -11,7 +10,7 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 const table = (db: unknown, model: string) => (db as Record<string, any>)[model]; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const SWITCHES = ["active", "published", "replied"];
-const NUMBERED = ["orders", "finance_invoices", "support_tickets", "sales_quotes", "purchase_orders"];
+const NUMBERED = ["finance_invoices", "support_tickets", "sales_quotes", "purchase_orders"];
 /** A plain null is not a value a JSON column takes. */
 const JSON_COLUMNS = ["review", "items"];
 const writable = (values: Row): Row => {
@@ -30,7 +29,7 @@ const leadNumber = (model: string, q: string): object[] => {
 /** Listing, reading and changing the rows of every business section, always inside one workspace. */
 @Injectable()
 export class RecordsService {
-  constructor(private readonly db: Db, private readonly events: Events, private readonly orderDeals: OrderDealService) {}
+  constructor(private readonly db: Db, private readonly events: Events) {}
 
   async list(name: string, me: Actor, query: Record<string, unknown> = {}) {
     const r = this.open(name, me, "read");
@@ -125,9 +124,6 @@ export class RecordsService {
     const label = row[r.label];
     await this.events.record(me.org.id, me.user.id, action, name, row.id, label === null || label === undefined ? null : r.label === "number" ? `#${label}` : String(label));
     if (action !== "deleted") await r.after?.(this.events, row, old, me);
-    if (name !== "orders") return;
-    if (action === "deleted") await this.orderDeals.forget(row as orders);
-    else await this.orderDeals.project(me.org.id, row.id);
   }
 }
 

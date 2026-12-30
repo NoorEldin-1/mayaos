@@ -1,6 +1,6 @@
 // What people do that nobody planned for: impatience, slips, strange words and numbers, two tabs, lost connections.
 import { rmSync } from "node:fs";
-import { api, button, csvFile, day, dialog, expect, field, fill, go, PHONE, row, search, submit, test, toast } from "./kit.mjs";
+import { act, api, button, csvFile, day, dialog, expect, field, fill, go, panel, PHONE, row, search, submit, test, toast, walk } from "./kit.mjs";
 
 const records = async (page, name, q = "") => (await api(page, "GET", `/api/records/${name}?all=1&q=${encodeURIComponent(q)}`)).data;
 const make = (page, name, body) => api(page, "POST", `/api/records/${name}`, body);
@@ -91,7 +91,7 @@ test("strange words are shown as they are, everywhere, on a desktop and on a pho
   }
   const [product] = await records(page, "products", LONG);
   await api(page, "POST", "/api/stock/moves", { product_id: product.id, quantity: 1e6, reason: "purchase", note: LONG });
-  await make(page, "orders", { contact_id: contact.id, items: [{ product_id: product.id, quantity: 1 }] });
+  await act(page, "order.create", { customerId: contact.id, customer: { address: LONG }, lines: [{ refType: "product", refId: product.id, qty: 1 }], notes: LONG });
   const [person] = await records(page, "employees", LONG);
   await api(page, "POST", "/api/hr/leaves", { employee_id: person.id, kind: "sick", from_date: day(1), to_date: day(2), reason: LONG });
   const job = await make(page, "jobs", { title: LONG, department: LONG, description: LONG });
@@ -99,7 +99,7 @@ test("strange words are shown as they are, everywhere, on a desktop and on a pho
 
   const phone = await open("clumsy", PHONE);
   const places = [
-    "/operations-hub", "/sales", "/sales#contacts", "/sales#forecast", "/hr", "/hr#leaves", "/hr#hiring", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#services", "/products#warehouses", "/products#settings", "/products#stock", "/products#orders",
+    "/operations-hub", "/sales", "/sales#contacts", "/sales#forecast", "/hr", "/hr#leaves", "/hr#hiring", "/finance", "/finance#invoices", "/finance#expenses", "/products", "/products#services", "/products#warehouses", "/products#settings", "/products#stock", "/products#orders", "/products#procedures",
     "/time", "/time#tasks", "/time#shifts", "/legal-advisor", "/support", "/support#articles", "/reputation-intelligence", "/reputation-intelligence#reviews", "/usage",
   ];
   await Promise.all([[page, "desktop"], [phone, "phone"]].map(async ([p, size]) => {
@@ -238,20 +238,18 @@ test("the same request many times at once happens once", async ({ open }) => {
   const cup = await make(page, "products", { name: "Cup", price: 10 });
   const buyer = await make(page, "contacts", { name: "Buyer" });
   await api(page, "POST", "/api/stock/moves", { product_id: cup.id, quantity: 10, reason: "purchase" });
-  const order = await make(page, "orders", { contact_id: buyer.id, items: [{ product_id: cup.id, quantity: 4 }] });
-  expect(await together(page, 5, `/api/stock/orders/${order.id}/confirm`)).toEqual([200, 422, 422, 422, 422]);
+  // Five orders at the same moment for four pieces each: there are only enough for two.
+  const run = (action, input) => together(page, 5, "/api/app/orders/run", { action, input });
+  expect(await run("order.create", { customerId: buyer.id, lines: [{ refType: "product", refId: cup.id, qty: 4 }] })).toEqual([200, 200, 422, 422, 422]);
+  const { items: [order] } = await act(page, "order.list", {});
+  expect(await run("procedure.claim", { id: order.id, stage: "picking" })).toEqual([200, 422, 422, 422, 422]);
+  await walk(page, order.id, "packed");
+  await act(page, "procedure.claim", { id: order.id, stage: "shipping" });
+  expect(await run("order.advance", { id: order.id, to: "shipped" })).toEqual([200, 422, 422, 422, 422]);
   const left = async () => (await api(page, "GET", "/api/stock")).levels.filter((l) => l.product_id === cup.id).reduce((s, l) => s + l.quantity, 0);
   expect(await left()).toBe(6);
-  // Two people sell the last pieces at the same moment.
-  const rivals = [];
-  for (let i = 0; i < 2; i++) rivals.push(await make(page, "orders", { items: [{ product_id: cup.id, quantity: 4 }] }));
-  await page.evaluate(async (ids) => {
-    const token = decodeURIComponent(/(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1] ?? "");
-    await Promise.all(ids.map((id) => fetch(`/api/stock/orders/${id}/confirm`, { method: "POST", headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": token }, body: "{}" })));
-  }, rivals.map((r) => r.id));
-  expect(await left()).toBe(2);
 
-  expect(await together(page, 5, `/api/stock/orders/${order.id}/invoice/create`)).toEqual([200, 200, 200, 200, 200]);
+  expect(await run("order.createInvoice", { id: order.id })).toEqual([200, 422, 422, 422, 422]);
   expect(await records(page, "invoices", "Buyer")).toHaveLength(1);
 
   const job = await make(page, "jobs", { title: "Rush" });
@@ -279,16 +277,16 @@ test("deleting something other things point to breaks none of them", async ({ op
   await make(page, "deals", { title: "Orphan deal", contact_id: buyer.id });
   await api(page, "POST", "/api/support/tickets", { subject: "Orphan ticket", contact_id: buyer.id });
   await api(page, "POST", "/api/stock/moves", { product_id: mug.id, warehouse_id: branch.id, quantity: 3, reason: "purchase" });
-  const order = await make(page, "orders", { contact_id: buyer.id, warehouse_id: branch.id, items: [{ product_id: mug.id, quantity: 1 }], notes: "Orphan order" });
-  // Somebody the books still name stays; once the order names another, they can go.
+  const named = await make(page, "contacts", { name: "Named buyer" });
+  const { order } = await act(page, "order.create", { customerId: named.id, warehouseId: branch.id, lines: [{ refType: "product", refId: mug.id, qty: 1 }] });
+  // Somebody the books still name stays, and so do goods somebody still waits for.
   page.allowed.add(422);
-  for (const place of [`contacts/${buyer.id}`, `products/${mug.id}`]) {
+  for (const place of [`contacts/${named.id}`, `products/${mug.id}`]) {
     const refused = await page.evaluate(async (path) => (await fetch(`/api/records/${path}`, { method: "DELETE", headers: { "X-XSRF-TOKEN": decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)[1]) } })).status, place);
     expect(refused, place).toBe(422);
   }
   page.allowed.delete(422);
-  const lasting = await make(page, "products", { name: "Lasting service", kind: "service", price: 9 });
-  await api(page, "PATCH", `/api/records/orders/${order.id}`, { contact_id: null, items: [{ product_id: lasting.id, quantity: 1 }] });
+  await act(page, "order.cancel", { id: order.id });
   const worker = await make(page, "employees", { name: "Doomed worker" });
   await make(page, "shifts", { employee_id: worker.id, starts_at: `${day()}T09:00:00Z`, ends_at: `${day()}T12:00:00Z` });
   const job = await make(page, "jobs", { title: "Doomed job" });
@@ -306,10 +304,12 @@ test("deleting something other things point to breaks none of them", async ({ op
     await expect(page.getByText(/Doomed/)).toHaveCount(0);
   }
   await go(page, "/products#orders");
-  await search(page, "Orphan order");
+  await search(page, "Named buyer");
   await expect(page.locator("tbody tr")).toHaveCount(1);
-  await button(page.locator("tbody tr"), "Confirm").click();
-  await expect(page.locator("tbody tr")).toContainText("Confirmed");
+  // The order still says what was on it.
+  await expect(page.locator("tbody tr")).toContainText("Cancelled");
+  await button(page, order.orderNumber).click();
+  await expect(panel(page, "Items")).toContainText("Doomed mug");
 });
 
 test("searching for signs, and typing faster than the answers come", async ({ open }) => {

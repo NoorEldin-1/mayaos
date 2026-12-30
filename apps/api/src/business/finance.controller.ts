@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
+import type { finance_invoices } from "@prisma/client";
 import { z } from "zod";
 import { MinRole } from "../auth/context";
 import { randomString, sha256 } from "../common/crypto";
@@ -6,11 +7,14 @@ import { Db } from "../common/db";
 import { ApiError, cut, found, invalid, parse, pick } from "../common/http";
 import { BillingService } from "./billing.service";
 import { Events } from "./events";
+import { invoiceVoided } from "./orders/bridge";
+import type { Doer } from "./orders/present";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
 import { chanceOf, PIPELINE } from "./crm/deal-rules";
 import { Actor, addDays, DAY, isoDay, MAX_MONEY, Me, monthOf, parseCsv, parseDay, round2, settingsOf, today } from "./support";
 
+const doer = (me: Actor): Doer => ({ org: me.org.id, id: me.user.id, name: me.user.name, role: me.role });
 const NEXT: Record<string, string[]> = { draft: ["sent"], sent: ["paid", "void"], paid: ["sent"], void: [] };
 
 @MinRole("ADMIN")
@@ -69,14 +73,17 @@ export class FinanceController {
     const invoice = await this.records.own(resource("invoices"), id, me);
     if (!NEXT[invoice.status].includes(status)) throw new ApiError(422, `A ${invoice.status} invoice cannot become ${status}.`);
     if (invoice.status === "paid" && (await this.db.bank_transactions.count({ where: { organization_id: me.org.id, invoice_id: id } }))) throw new ApiError(422, "This invoice is matched to a bank line. Unmatch it first.");
-    if (status === "paid") await this.billing.told(await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, { paid_on: today(), method: "other" })));
-    else if (invoice.status === "paid") await this.billing.told(await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id)));
+    if (status === "paid") await this.billing.told(await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, { paid_on: today(), method: "other" }, { who: doer(me) })));
+    else if (invoice.status === "paid") await this.billing.told(await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id, {}, doer(me))));
     else {
       if (Number(invoice.paid_amount) > 0) throw new ApiError(422, "Remove the payments of this invoice first.");
       const { count } = await this.db.finance_invoices.updateMany({ where: { id, status: invoice.status, paid_amount: 0 }, data: { status } });
       if (!count) throw new ApiError(409, "Someone else changed this invoice. Refresh the page.");
       // Hours on a void invoice can be billed again.
-      if (status === "void") await this.db.time_entries.updateMany({ where: { organization_id: me.org.id, invoice_id: id }, data: { invoice_id: null } });
+      if (status === "void") {
+        await this.db.time_entries.updateMany({ where: { organization_id: me.org.id, invoice_id: id }, data: { invoice_id: null } });
+        await invoiceVoided(this.db, invoice as finance_invoices, doer(me));
+      }
     }
     await this.events.record(me.org.id, me.user.id, `invoice_${status}`, "invoices", id, `#${invoice.number}`);
     return this.records.get("invoices", id, me);
@@ -97,7 +104,7 @@ export class FinanceController {
       }),
       body,
     );
-    const invoice = await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, data));
+    const invoice = await this.db.$transaction((tx) => this.billing.pay(tx, me.org.id, id, data, { who: doer(me) }));
     await this.billing.told(invoice);
     await this.events.record(me.org.id, me.user.id, invoice.status === "paid" ? "invoice_paid" : "payment_added", "invoices", id, `#${invoice.number}`);
     return this.records.get("invoices", id, me);
@@ -107,7 +114,7 @@ export class FinanceController {
   async unpay(@Param("id") id: string, @Param("payment") payment: string, @Me() me: Actor) {
     const row = found(await this.db.finance_payments.findFirst({ where: { id: payment, invoice_id: id, organization_id: me.org.id } }));
     if (row.bank_id) throw new ApiError(422, "This payment came from a bank line. Unmatch it in the bank.");
-    const invoice = await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id, { id: payment }));
+    const invoice = await this.db.$transaction((tx) => this.billing.unpay(tx, me.org.id, id, { id: payment }, doer(me)));
     await this.billing.told(invoice);
     await this.events.record(me.org.id, me.user.id, "payment_removed", "invoices", id, `#${invoice.number}`);
     return this.records.get("invoices", id, me);
@@ -246,7 +253,7 @@ export class FinanceController {
         const invoice = found(await tx.finance_invoices.findFirst({ where: { ...own, id: data.invoice_id } }), "Invoice not found.");
         if (invoice.status !== "sent") throw new ApiError(422, "Only a sent invoice can be matched.");
         if (leftOf(invoice) !== Number(line.amount)) throw new ApiError(422, "The amounts are not the same.");
-        await this.billing.pay(tx, me.org.id, invoice.id, { amount: Number(line.amount), paid_on: line.booked_on, method: "bank", bank_id: line.id });
+        await this.billing.pay(tx, me.org.id, invoice.id, { amount: Number(line.amount), paid_on: line.booked_on, method: "bank", bank_id: line.id }, { who: doer(me) });
         return tx.bank_transactions.update({ where: { id }, data: { invoice_id: invoice.id } });
       }
       if (Number(line.amount) >= 0) throw new ApiError(422, "Money that came in is matched to an invoice.");
@@ -270,12 +277,15 @@ export class FinanceController {
   @HttpCode(200)
   async unmatch(@Param("id") id: string, @Me() me: Actor) {
     const own = { organization_id: me.org.id };
-    return this.db.$transaction(async (tx) => {
+    const { line, invoice } = await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM bank_transactions WHERE id = ${id} FOR UPDATE`;
-      const line = found(await tx.bank_transactions.findFirst({ where: { ...own, id } }));
-      if (line.invoice_id) await this.billing.unpay(tx, me.org.id, line.invoice_id, { bank_id: line.id });
-      return tx.bank_transactions.update({ where: { id }, data: { invoice_id: null, expense_id: null } });
+      const row = found(await tx.bank_transactions.findFirst({ where: { ...own, id } }));
+      const opened = row.invoice_id ? await this.billing.unpay(tx, me.org.id, row.invoice_id, { bank_id: row.id }, doer(me)) : null;
+      return { line: await tx.bank_transactions.update({ where: { id }, data: { invoice_id: null, expense_id: null } }), invoice: opened };
     });
+    // The money is no longer on the invoice, so the file of the customer says less too.
+    if (invoice) await this.billing.told(invoice);
+    return line;
   }
 }
 

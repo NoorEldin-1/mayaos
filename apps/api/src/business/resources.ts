@@ -6,7 +6,6 @@ import { ApiError, found, invalid, literal } from "../common/http";
 import { refuse } from "./actions/registry";
 import { bookedEvent, claim } from "./appointments.service";
 import { PIPELINE, STAGES, stageChange, tellDeal } from "./crm/deal-rules";
-import { labelOf } from "./catalog/present";
 import { retire } from "./catalog/products";
 import { productRow, warehouseRow } from "./catalog/rows";
 import { refuseInUse } from "./catalog/usage";
@@ -76,9 +75,9 @@ export async function unlink(tx: Tx, links: NonNullable<Resource["links"]>, orga
 }
 
 /** Numbers without gaps or repeats, one series per workspace and table. */
-export async function nextNumber(tx: Tx, model: "orders" | "finance_invoices" | "support_tickets" | "sales_quotes" | "purchase_orders", organizationId: string): Promise<number> {
+export async function nextNumber(tx: Tx, model: "finance_invoices" | "support_tickets" | "sales_quotes" | "purchase_orders", organizationId: string): Promise<number> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${model}:${organizationId}`}))`;
-  const last = await (tx[model] as typeof tx.orders).aggregate({ where: { organization_id: organizationId }, _max: { number: true } });
+  const last = await (tx[model] as typeof tx.finance_invoices).aggregate({ where: { organization_id: organizationId }, _max: { number: true } });
   return (last._max.number ?? 0) + 1;
 }
 
@@ -103,6 +102,16 @@ async function nameCustomer(tx: Tx, next: Row, old: Row | null, me: Actor): Prom
   const contact = next.contact_id && (await tx.crm_contacts.findFirst({ where: { id: next.contact_id, organization_id: me.org.id } }));
   if (!contact) throw invalid({ customer_name: "Choose a customer or write their name." });
   next.customer_name = contact.company || contact.name;
+}
+
+/** The bill of an order says what the order says. Its dates and its notes are its own. */
+function backedChange(data: Row, old: Row): Row {
+  const same = (a: Row[], b: Row[]) => a.length === b.length && a.every((x, i) => x.description === b[i].description && x.quantity === b[i].quantity && x.unit_price === b[i].unit_price);
+  if ((data.items && !same(data.items, old.items)) || (data.tax_rate !== undefined && data.tax_rate !== Number(old.tax_rate))) throw refuse("order_backed_invoice", `This invoice belongs to the order ${old.reference_number}. Void it and change the order instead.`, { orderNumber: old.reference_number });
+  const issued_on = data.issued_on ?? old.issued_on;
+  const due_on = data.due_on ?? old.due_on;
+  if (due_on < issued_on) throw invalid({ due_on: "The due date is before the invoice date." });
+  return { issued_on, due_on, ...(data.notes === undefined ? {} : { notes: data.notes }) };
 }
 
 /** The next date of something that repeats. The 31st becomes the last day of a shorter month, then the 31st again. */
@@ -191,7 +200,7 @@ export const RESOURCES: Record<string, Resource> = {
     beforeDelete: async (row, db) => {
       if (row.origin !== "order") return;
       const order = await db.orders.findFirst({ where: { deal_id: row.id, organization_id: row.organization_id } });
-      if (order) throw refuse("DEAL_IN_USE", "This deal belongs to an order. Cancel the order instead.", { order_number: order.number });
+      if (order) throw refuse("DEAL_IN_USE", "This deal belongs to an order. Cancel the order instead.", { order_number: order.order_number });
     },
     after: (events, row, old) => tellDeal(events, row as never, old as never),
   },
@@ -338,37 +347,17 @@ export const RESOURCES: Record<string, Resource> = {
       if (row.status !== "draft") throw new ApiError(422, "Close this purchase instead: it was already ordered.");
     },
   },
+  // Read here, written only through the actions of the orders: see orders/. The shape is what the assistant is told to send.
   orders: {
-    model: "orders", label: "number", search: ["notes"], filters: ["status", "contact_id"], refs: { contact_id: "crm_contacts", warehouse_id: "warehouses" },
-    schema: z.object({ contact_id: id.nullish(), warehouse_id: id.nullish(), items: orderLines, notes: maybe(5000) }),
-    before: async (tx, data, old, me) => {
-      if (old && old.status !== "draft") throw new ApiError(422, "Only a draft order can be changed.");
-      const next = { ...data };
-      if (data.items) {
-        const products = await tx.products.findMany({ where: { organization_id: me.org.id, deleted_at: null, id: { in: data.items.map((i: Row) => i.product_id) } } });
-        const variants = await tx.product_variants.findMany({ where: { organization_id: me.org.id, deleted_at: null, id: { in: data.items.flatMap((i: Row) => i.variant_id ?? []) } } });
-        next.items = data.items.map((i: Row) => {
-          const product = products.find((p) => p.id === i.product_id);
-          const variant = variants.find((v) => v.id === i.variant_id && v.product_id === i.product_id);
-          if (!product || (i.variant_id && !variant)) throw invalid({ items: "A selected product no longer exists." });
-          // "A shirt" cannot be fetched from a shelf; "a black shirt, size M" can.
-          if (product.has_variants && !variant) throw invalid({ items: `Choose which ${product.name}.` });
-          return { product_id: product.id, ...(variant ? { variant_id: variant.id } : {}), name: variant ? `${product.name} (${labelOf(variant.axis_signature)})` : product.name, quantity: i.quantity, price: i.price ?? Number(variant?.price ?? product.price) };
-        });
-        next.total = affordable(round2(next.items.reduce((sum: number, i: Row) => sum + round2(i.quantity * i.price), 0)));
-      }
-      if (!old) next.number = await nextNumber(tx, "orders", me.org.id);
-      return next;
-    },
-    beforeDelete: (row) => {
-      if (row.status !== "draft") throw new ApiError(422, "Cancel this order instead: it already moved stock.");
-    },
+    model: "orders", label: "order_number", search: ["order_number", "customer_name", "notes"], filters: ["status", "contact_id", "payment_status"], refs: { contact_id: "crm_contacts", warehouse_id: "warehouses" }, closed: ["create", "update", "delete"],
+    schema: z.object({ contact_id: id.nullish(), customer_name: maybe(), warehouse_id: id.nullish(), items: orderLines, notes: maybe(5000) }),
   },
   invoices: {
     model: "finance_invoices", label: "number", search: ["customer_name", "notes"], filters: ["status", "contact_id"], read: "ADMIN", write: "ADMIN", refs: { contact_id: "crm_contacts" },
     schema: z.object({ contact_id: id.nullish(), customer_name: maybe(), items: lines, tax_rate: z.coerce.number().min(0).max(100).optional(), issued_on: day.optional(), due_on: day.optional(), notes: maybe(5000) }),
     before: async (tx, data, old, me) => {
       if (old && old.status !== "draft") throw new ApiError(422, "Only a draft invoice can be changed.");
+      if (old?.order_id) return backedChange(data, old);
       const settings = await settingsOf(tx as never, me.org.id);
       const next = { ...data };
       await nameCustomer(tx, next, old, me);
@@ -382,6 +371,7 @@ export const RESOURCES: Record<string, Resource> = {
     // Deleting a sent invoice would leave a hole in the books.
     beforeDelete: (row) => {
       if (row.status !== "draft") throw new ApiError(422, "Void this invoice instead: it was already sent.");
+      if (Number(row.paid_amount)) throw refuse("invoice_holds_money", "This invoice holds a payment. Take the payment back first.");
     },
     links: [["orders", "invoice_id", "clear"], ["sales_quotes", "invoice_id", "clear"], ["sales_proposals", "invoice_id", "clear"], ["time_entries", "invoice_id", "clear"]],
   },
