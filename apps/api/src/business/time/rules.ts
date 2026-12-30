@@ -18,7 +18,8 @@ export const LIMITS = {
   batch: 50, batchMax: 200, attempts: 3, historyWeeks: 8,
 } as const;
 
-export interface Hours { start: string; end: string }
+/** A type, not an interface: only a type may be stored as JSON. */
+export type Hours = { start: string; end: string };
 export type Ratios = Record<string, number>;
 export interface TimeSettings extends Omit<time_settings, "working_hours" | "avoid_days" | "focus_windows" | "reminder_channels_enabled" | "default_reminder_offsets_min" | "target_ratios"> {
   working_hours: Record<string, Hours>;
