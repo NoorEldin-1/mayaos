@@ -365,11 +365,12 @@ export class SupportWork {
 
   /** What the page of a ticket shows beside its messages. */
   async beside(ticket: support_tickets) {
-    const [session, log, triage, s] = await Promise.all([
+    const [at, session, log, triage, s] = await Promise.all([
+      this.desk.reach(ticket),
       this.session(ticket.organization_id, ticket.session_id), this.db.support_action_log.findMany({ where: { ticket_id: ticket.id }, orderBy: { created_at: "desc" }, take: 30, select: { id: true, action: true, details: true, created_at: true } }),
       this.triage.score(ticket.organization_id, ticket), deskOf(this.db, ticket.organization_id),
     ]);
-    return { session: session && { id: session.id, status: session.status, mode: session.mode, score: session.score, score_source: session.score_source, auto_reply_count: session.auto_reply_count, survey_sent_at: session.survey_sent_at }, log: log.reverse(), triage, desk: { csat_enabled: s.csat_enabled, csat_threshold: s.csat_threshold }, open: isOpenTicket(ticket.status) };
+    return { session: session && { id: session.id, status: session.status, mode: session.mode, score: session.score, score_source: session.score_source, auto_reply_count: session.auto_reply_count, survey_sent_at: session.survey_sent_at }, log: log.reverse(), triage, desk: { csat_enabled: s.csat_enabled, csat_threshold: s.csat_threshold }, reach: at && { channel: at.channel, conversation: at.conversation !== null }, open: isOpenTicket(ticket.status) };
   }
 }
 

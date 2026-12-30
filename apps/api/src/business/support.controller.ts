@@ -12,7 +12,7 @@ import { ticketHtml } from "../mail/mail.service";
 import { ChannelSender } from "../messaging/sender.service";
 import { OutboundService } from "../messaging/outbound.service";
 import { current } from "../messaging/threads";
-import { DONE_TICKETS } from "../shared/support";
+import { DONE_TICKETS, SUPPORT_CHANNELS } from "../shared/support";
 import { SupportAssist } from "./desk/assist.service";
 import { SupportWork } from "./desk/work.service";
 import { Events } from "./events";
@@ -61,14 +61,17 @@ export class SupportController {
       z.object({
         subject: z.string().min(1).max(255), body: z.string().max(5000).nullish(), priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
         contact_name: z.string().max(255).nullish(), contact_email: z.email("The email field must be a valid email address.").nullish(), contact_id: z.string().nullish(), conversation_id: z.string().nullish(),
+        contact_phone: z.string().max(40).nullish(), category: z.string().max(100).nullish(), channel: z.enum([...SUPPORT_CHANNELS, "phone"]).nullish(), assignee_id: z.string().max(64).nullish(),
       }),
       body,
     );
-    let channel = "manual";
+    let channel = data.channel ?? "manual";
+    if (data.assignee_id && !(await this.db.user_organizations.count({ where: { organization_id: me.org.id, user_id: data.assignee_id, disabled: false } }))) throw new ApiError(422, "Choose somebody of this workspace.");
     if (data.contact_id) {
       const contact = await this.records.own(resource("contacts"), data.contact_id, me);
       data.contact_name ??= contact.name;
       data.contact_email ??= contact.email;
+      data.contact_phone ??= contact.phone;
       data.conversation_id ??= contact.conversation_id;
     }
     if (data.conversation_id) {

@@ -37,7 +37,9 @@ export class RecordsService {
     for (const f of r.filters ?? []) {
       const value = query[f];
       if (typeof value !== "string" || !value) continue;
-      if (!SWITCHES.includes(f)) where[f] = value;
+      // Several states that people see as one: "solved,closed".
+      if (f === "status" && value.includes(",")) where[f] = { in: value.split(",") };
+      else if (!SWITCHES.includes(f)) where[f] = value;
       else if (["true", "false"].includes(value)) where[f] = value === "true";
     }
     // The name this kind had before there were digital products.

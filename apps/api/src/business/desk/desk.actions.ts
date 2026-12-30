@@ -9,7 +9,7 @@ import { SupportWork } from "./work.service";
 const message = words(5000);
 const share = z.coerce.number().min(0).max(1).nullish();
 const about = { ticket_id: id.nullish() };
-const channel = z.enum([...SUPPORT_CHANNELS, "phone"] as [string, ...string[]]).nullish();
+const channel = z.enum([...SUPPORT_CHANNELS, "phone"]).nullish();
 /** Checked by the work itself, which names the field and its limits. */
 const loose = z.record(z.string(), z.unknown()).nullish();
 

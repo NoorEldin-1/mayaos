@@ -555,7 +555,7 @@ export const RESOURCES: Record<string, Resource> = {
   },
   tickets: {
     model: "support_tickets", label: "subject", search: ["subject", "contact_name", "contact_email"], filters: ["status", "priority", "assignee_id"], refs: { assignee_id: "member" }, closed: ["create"],
-    schema: z.object({ subject: text().optional(), status: z.enum(TICKET_STATUSES).optional(), category: text(100).nullish(), channel: z.enum([...SUPPORT_CHANNELS, "phone"] as [string, ...string[]]).optional(), priority, assignee_id: id.nullish(), tags: z.array(z.string().trim().min(1).max(40)).max(10).transform((t) => [...new Set(t)]).optional() }),
+    schema: z.object({ subject: text().optional(), status: z.enum(TICKET_STATUSES).optional(), category: text(100).nullish(), channel: z.enum([...SUPPORT_CHANNELS, "phone"]).optional(), priority, assignee_id: id.nullish(), tags: z.array(z.string().trim().min(1).max(40)).max(10).transform((t) => [...new Set(t)]).optional() }),
     links: [["support_messages", "ticket_id", "delete"], ["calls", "ticket_id", "clear"], ["support_action_log", "ticket_id", "clear"]],
     before: async (tx, data, old) => ({
       ...data,
