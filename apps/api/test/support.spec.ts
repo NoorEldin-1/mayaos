@@ -73,6 +73,7 @@ describe("customer support", () => {
     return fake(({ path, body }) => {
       if (path.includes("facebook")) return { messages: [{ id: `wa${Math.random()}` }] };
       if (path.includes("sendgrid")) return { status: 202, headers: { "X-Message-Id": "sg1" } };
+      if (path.includes("gmail")) return { id: "g1" };
       if (path.endsWith("/embeddings")) return vectors ? { data: (body.input as string[]).map((t, index) => ({ index, embedding: vectors(t) })), usage: { prompt_tokens: 5 } } : { status: 500, error: { message: "down" } };
       if (content === null) return { status: 500, error: { message: "down" } };
       return { model: "gpt-4o-mini", choices: [{ message: { content: typeof read === "string" ? read : JSON.stringify(read) } }], usage: { prompt_tokens: 20, completion_tokens: 10 } };
@@ -285,7 +286,9 @@ describe("customer support", () => {
       expect(await h.db.support_messages.findMany()).toMatchObject([{ author: "customer", body: "شكرا اتحلت" }]);
       // What a person solved stays as it was.
       await h.db.support_tickets.update({ where: { id: s.t.id }, data: { status: "solved" } });
-      expect(await s.turn("thanks again")).toMatchObject({ follow_up: "resolved_with_thanks", ticket: { status: "solved" } });
+      expect(await s.turn("many thanks to you")).toMatchObject({ follow_up: "resolved_with_thanks", ticket: { status: "solved" } });
+      // "Again" says that the matter came back, so this one is opened again.
+      expect(await s.turn("thanks, it broke again")).toMatchObject({ follow_up: "follow_up_reply", reopened: true, ticket: { status: "open" } });
     });
 
     it("escalates the same ticket when the customer is angry, and opens no second one", async () => {
@@ -418,10 +421,10 @@ describe("customer support", () => {
       expect(t.assignee_id).toBe(free);
       expect(await h.db.notifications.findFirstOrThrow({ where: { type: "ticket_assigned", user_id: free } })).toMatchObject({ url: `/support?ticket=${t.id}` });
       expect(queued).toContainEqual({ name: "ticket-assigned", data: { id: t.id } });
-      await kit.connect(s.org, "sendgrid");
+      await kit.connect(s.org, "gmail");
       const calls = thinks();
       await triage.reachAssignee(t.id);
-      expect(calls.filter((c) => c.path.includes("sendgrid"))).toHaveLength(1);
+      expect(calls.filter((c) => c.path.includes("gmail"))).toHaveLength(1);
       expect(sent(calls)[0] ?? calls.find((c) => c.path.endsWith("/messages"))).toBeTruthy();
       // An own choice wins.
       await done(s.b, "create_ticket", { customer_name: "Omar", assigned_to: busy });

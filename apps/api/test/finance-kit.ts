@@ -40,7 +40,7 @@ export function books(h: () => Harness) {
       if (content === null) return { status: 500, error: { message: "down" } };
       return { model: "gpt-4o-mini", choices: [{ message: { content: typeof content === "string" ? content : JSON.stringify(content) } }], usage: { prompt_tokens: 20, completion_tokens: 10 } };
     });
-  const connect = (org: string, identifier: "sendgrid" | "whatsapp") =>
+  const connect = (org: string, identifier: "sendgrid" | "gmail" | "whatsapp") =>
     h().app.get(IntegrationsService).create(org, identifier, { name: identifier, provider_identifier: `id-${identifier}`, access_token: "t", additional_settings: identifier === "sendgrid" ? { from_address: "shop@example.com" } : {} } as never);
   const off = (organization_id: string, module: string) => h().db.workspace_modules.upsert({ where: { organization_id_module: { organization_id, module } }, create: { organization_id, module, enabled: false }, update: { enabled: false } });
   const told = (type: string) => h().db.notifications.count({ where: { type } });
