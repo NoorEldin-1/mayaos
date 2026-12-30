@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { createTransport, Transporter } from "nodemailer";
+import { safeSubject, systemLog } from "../common/system-log";
 import { invitationHtml } from "./invite";
 import { button, code, escapeHtml, layout, muted, paragraph, rawUrl } from "./templates";
 
@@ -160,5 +161,6 @@ export class MailService {
       return;
     }
     await this.transport.sendMail({ from: process.env.MAIL_FROM, to, subject, html });
+    systemLog.write({ type: "mail_sent", summary: safeSubject(subject), meta: { to } });
   }
 }

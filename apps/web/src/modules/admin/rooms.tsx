@@ -6,10 +6,12 @@ import { useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
+import Tabs from '@components/UI/Tabs';
 import { SECTIONS } from '@/lib/sections';
 import { cn } from '@/lib/utils';
 import { Badge, Bars, Column, Columns, Empty, Field, Form, inputClass, isoToday, Loading, Option, post, Records, Row, useApi, useDialogs, useRun, useWords } from '../kit';
 import { KINDS } from '../legal';
+import { ACTIONS, ENTITIES } from './labels';
 import LegalLibrary from './legal-library';
 import { FEATURES } from '../usage';
 import { LIMIT_FIELDS, limitsIn, limitsOut, modulesOut, SECTION_FIELDS } from './licenses';
@@ -98,6 +100,78 @@ function ModelChoice() {
     );
 }
 
+/** Which service answers first, what each may spend, and the models and budget of each section for all workspaces together. */
+function Routing() {
+    const { tr, num, label, notice } = { ...useWords(), ...useRun() };
+    const usd = useUsd();
+    const dialogs = useDialogs();
+    const { data, error, reload, setData } = useApi<Row>('/api/admin/ai-routing');
+    const { data: known } = useApi<Row>('/api/admin/settings');
+    if (!data) return <Loading error={error} reload={reload} />;
+    const saved = (r: Row) => { setData(r); notice(tr('Saved.', 'تم الحفظ.')); };
+    const provider = (p: Row) => dialogs.form(p.label, {
+        fields: [{ name: 'enabled', label: ['Can be used', 'يمكن استخدامها'], type: 'switch' }, { name: 'priority', label: ['Order (the smaller is tried first)', 'الترتيب (الأصغر أولًا)'], type: 'number', step: '1', half: true, required: true }, { name: 'monthly_budget', label: ['Dollars a month', 'دولار شهريًا'], type: 'number', half: true, hint: ['Empty means no limit.', 'إذا تركته فارغًا فلا حد.'] }],
+        initial: p, keepEmpty: true, save: (body) => patch(`/api/admin/ai-providers/${p.id}`, body), onDone: saved,
+    });
+    const models: Option[] = [['', ['As the platform chooses', 'كما تختار المنصة']], ...((known?.models ?? []) as Row[]).filter((m) => m.kind === 'text').map((m): Option => [m.name, [m.name, m.name]])];
+    const section = (m: Row) => {
+        const route = data.routes.find((r: Row) => r.module_key === m.key);
+        dialogs.form(label(SECTIONS, m.key), {
+            fields: [{ name: 'default_model', label: ['First model', 'النموذج الأول'], type: 'select', options: models, half: true }, { name: 'fallback_model', label: ['When it does not answer', 'عند تعذر الرد'], type: 'select', options: models, half: true }, { name: 'cap', label: ['Dollars a month, all workspaces together', 'دولار شهريًا لكل المساحات معًا'], type: 'number', hint: ['Empty means no limit.', 'إذا تركته فارغًا فلا حد.'] }],
+            initial: { ...route, cap: m.cap }, keepEmpty: true,
+            save: async ({ cap, ...body }) => {
+                await axios.put(`/api/admin/ai-routes/${m.key}`, body);
+                const caps = Object.fromEntries(data.modules.map((x: Row) => [x.key, x.key === m.key ? cap : x.cap]).filter((x: unknown[]) => Number(x[1]) > 0));
+                await axios.put('/api/admin/settings', { module_caps: caps });
+                return axios.get('/api/admin/ai-routing').then((r) => r.data);
+            },
+            onDone: saved,
+        });
+    };
+    return (
+        <div className="grid items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
+            <Panel title={tr('Services', 'الخدمات')} sub={tr('Spent this month beside what each may spend.', 'المصروف هذا الشهر بجانب الحد المسموح.')}>
+                {data.providers.length ? <ul className="divide-y divide-carbon-100">{data.providers.map((p: Row) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-body-sm"><span className="flex min-w-0 items-center gap-2 font-medium"><bdi>{p.label}</bdi><OnOff on={p.enabled} /></span><span className="flex items-center gap-2 text-xs tabular-nums text-carbon-600">{usd(p.spent)}{p.monthly_budget !== null && ` / ${usd(Number(p.monthly_budget))}`}<Button size="sm" variant="ghost" aria-label={`${tr('Edit', 'تعديل')} ${p.label}`} onClick={() => provider(p)}><Pencil size={14} /></Button></span></li>)}</ul> : <p className="text-body-sm text-carbon-500">{tr('No service is in the list.', 'لا توجد خدمات في القائمة.')}</p>}
+            </Panel>
+            <Panel title={tr('Sections', 'الأقسام')} sub={tr('For all workspaces together, this month.', 'لكل المساحات معًا هذا الشهر.')}>
+                <ul className="max-h-[32rem] divide-y divide-carbon-100 overflow-y-auto">{data.modules.map((m: Row) => { const route = data.routes.find((r: Row) => r.module_key === m.key); return (
+                    <li key={m.key} className="flex items-center justify-between gap-3 py-2.5 text-body-sm"><span className="min-w-0"><span className="block font-medium">{label(SECTIONS, m.key)}</span><span className="block text-xs tabular-nums text-carbon-500">{usd(m.spent)}{m.cap ? ` / ${usd(m.cap)}` : ''} · {tr(`${num(m.requests)} requests`, `${num(m.requests)} طلب`)} · {tr(`open in ${num(m.enabled)} of ${num(data.workspaces)}`, `مفتوح في ${num(m.enabled)} من ${num(data.workspaces)}`)}</span>{route?.default_model && <bdi className="block text-xs text-carbon-600">{route.default_model}{route.fallback_model && ` → ${route.fallback_model}`}</bdi>}</span><Button size="sm" variant="ghost" aria-label={`${tr('Model and budget', 'النموذج والميزانية')}: ${label(SECTIONS, m.key)}`} onClick={() => section(m)}><Pencil size={14} /></Button></li>); })}
+                    <li className="py-2.5 text-body-sm"><span className="block font-medium">{tr('Website builder', 'باني المواقع')}</span><span className="block text-xs tabular-nums text-carbon-500">{usd(data.website.spent)}{data.website.cap ? ` / ${usd(data.website.cap)}` : ''} · {tr(`${num(data.website.requests)} requests`, `${num(data.website.requests)} طلب`)}</span></li>
+                </ul>
+            </Panel>
+        </div>
+    );
+}
+
+/** The brakes: one that stops all AI at once, and the limits that hold for every workspace. */
+function Brakes() {
+    const { tr, notice } = { ...useWords(), ...useRun() };
+    const dialogs = useDialogs();
+    const { data, error, reload, setData } = useApi<Row>('/api/admin/settings');
+    if (!data) return <Loading error={error} reload={reload} />;
+    const { settings } = data;
+    const put = (body: Row) => axios.put('/api/admin/settings', body).then((r) => r.data);
+    const names = (kind: string): Option[] => [['', ['None', 'بدون']], ...data.models.filter((m: Row) => m.kind === kind).map((m: Row): Option => [m.name, [m.name, m.name]])];
+    const flip = () => (settings.ai_emergency_stop
+        ? dialogs.confirm(tr('Let the AI work again', 'إعادة تشغيل الذكاء الاصطناعي'), tr('Every workspace can use the AI from the next request.', 'تستطيع كل المساحات استخدامه من الطلب التالي.'), tr('Let it work', 'تشغيل'), () => put({ ai_emergency_stop: false }), reload)
+        : dialogs.confirm(tr('Stop all AI now', 'إيقاف كل الذكاء الاصطناعي الآن'), tr('No workspace, agent or background job can ask the AI until you let it work again.', 'لن تستطيع أي مساحة أو وكيل أو مهمة خلفية طلب الذكاء الاصطناعي حتى تعيد تشغيله.'), tr('Stop it', 'إيقاف'), () => put({ ai_emergency_stop: true }), reload));
+    return (
+        <Panel title={tr('Brakes and prices of the AI', 'حدود وأسعار الذكاء الاصطناعي')} action={<Button size="sm" variant={settings.ai_emergency_stop ? 'primary' : 'danger'} onClick={flip}>{settings.ai_emergency_stop ? tr('Let the AI work again', 'إعادة تشغيل الذكاء الاصطناعي') : tr('Stop all AI now', 'إيقاف كل الذكاء الاصطناعي الآن')}</Button>}>
+            {settings.ai_emergency_stop && <p role="alert" className="mb-5 rounded-xl bg-error-bg px-4 py-3 text-body-sm">{tr('All AI is stopped.', 'كل الذكاء الاصطناعي متوقف.')}</p>}
+            <Form
+                key={JSON.stringify(settings)} initial={settings} keepEmpty
+                fields={[
+                    { name: 'ai_global_daily_usd', label: ['Dollars a day for the whole platform', 'دولار يوميًا للمنصة كلها'], type: 'number', half: true, hint: ['Empty follows the server. 0 means no limit.', 'إذا تركته فارغًا يتبع الخادم. 0 تعني بلا حد.'] }, { name: 'ai_rate_limit_per_min', label: ['Requests a minute for a workspace', 'طلبات في الدقيقة لكل مساحة'], type: 'number', step: '1', half: true, hint: ['A plan or a workspace can have its own.', 'يمكن أن يكون للباقة أو المساحة حد خاص.'] },
+                    { name: 'ai_markup', label: ['What customers pay for a dollar of AI', 'ما يدفعه العميل مقابل دولار'], type: 'number', half: true, required: true },
+                    { name: 'ai_auto_switch', label: ['Near the end of its allowance a workspace gets cheaper models', 'قرب نهاية حصتها تنتقل المساحة إلى نماذج أرخص'], type: 'switch' },
+                    { name: 'ai_auto_switch_at', label: ['From this share of the allowance, in percent', 'بدءًا من هذه النسبة من الحصة'], type: 'number', step: '1', half: true, required: true, when: (v) => v.ai_auto_switch }, { name: 'ai_economy_text_model', label: ['Cheaper model for texts', 'نموذج أرخص للنصوص'], type: 'select', options: names('text'), half: true, when: (v) => v.ai_auto_switch }, { name: 'ai_economy_image_model', label: ['Cheaper model for images', 'نموذج أرخص للصور'], type: 'select', options: names('image'), half: true, when: (v) => v.ai_auto_switch },
+                ]}
+                save={put} onDone={(r) => { setData(r); notice(tr('Saved.', 'تم الحفظ.')); }}
+            />
+        </Panel>
+    );
+}
+
 export function Models() {
     const { tr, moment, notice, busy, run, ...w } = { ...useWords(), ...useRun() };
     const [turn, setTurn] = useState(0);
@@ -105,7 +179,9 @@ export function Models() {
     const test = (id: string, reload: () => void) => void run(id, () => post(`/api/admin/models/${id}/test`)).then((r) => { if (r) notice(r.ok ? tr(`It works. Answered in ${w.num(r.ms / 1000, 1)} seconds.`, `يعمل. أجاب خلال ${w.num(r.ms / 1000, 1)} ثانية.`) : r.result); reload(); });
     return (
         <div className="space-y-5">
+            <Brakes key={`brakes-${turn}`} />
             <ModelChoice key={turn} />
+            <Routing key={`routing-${turn}`} />
             <Records
                 base={BASE} resource="models" fields={MODEL_FIELDS} defaults={{ active: true }} add={['Add model', 'إضافة نموذج']} empty={['No models yet.', 'لا توجد نماذج بعد.']} onChanged={() => setTurn((n) => n + 1)}
                 columns={[
@@ -123,13 +199,16 @@ export function Models() {
 /* ── AI use ───────────────────────────────────────────────────────────── */
 
 export function AiUse() {
-    const { tr, num, label, day } = useWords();
+    const { tr, num, label, day, moment } = useWords();
     const usd = useUsd();
     const [month, setMonth] = useState(isoToday().slice(0, 7));
-    const { data, error, reload } = useApi<Row>(`/api/admin/usage?month=${month}`);
+    const [scope, setScope] = useState('all');
+    const { data, error, reload } = useApi<Row>(`/api/admin/usage?${new URLSearchParams({ month, scope })}`);
+    const bars = (list: Row[], name: (r: Row) => string = (r) => r.name) => list.map((f) => ({ name: name(f), value: f.cost || 0.000001 * f.calls, text: `${usd(f.cost)} · ${calls(f.calls)}` }));
     const calls = (n: number) => tr(`${num(n)} requests`, `${num(n)} طلب`);
     return (
         <div className="space-y-5">
+            <Tabs tabs={[{ key: 'all', label: tr('Everything', 'الكل') }, { key: 'engines', label: tr('Sections', 'الأقسام') }, { key: 'website', label: tr('Website builder', 'باني المواقع') }]} active={scope} onChange={setScope} ariaLabel={tr('What is counted', 'ما الذي يُحسب')} />
             <input type="month" aria-label={tr('Month', 'الشهر')} value={month} max={isoToday().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} />
             {!data ? <Loading error={error} reload={reload} /> : <>
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -137,6 +216,8 @@ export function AiUse() {
                     <KpiCard accent="neutral" label={tr('Requests', 'الطلبات')} value={num(data.total.calls)} hint={tr(`${num(data.previous.calls)} the month before`, `${num(data.previous.calls)} الشهر السابق`)} />
                     <KpiCard accent="neutral" label={tr('Tokens', 'التوكنز')} value={new Intl.NumberFormat('en', { notation: 'compact' }).format(data.total.tokens)} />
                     <KpiCard accent="neutral" label={tr('Images', 'الصور')} value={num(data.total.images)} />
+                    <KpiCard accent="neutral" label={tr('At the price customers pay', 'بسعر العميل')} value={<span dir="ltr" className="text-2xl">{usd(data.billed)}</span>} hint={tr(`${num(data.markup, 2)} times the cost`, `${num(data.markup, 2)} ضعف التكلفة`)} />
+                    <KpiCard accent="neutral" label={tr('Since the beginning', 'منذ البداية')} value={<span dir="ltr" className="text-2xl">{usd(data.all_time.cost)}</span>} hint={calls(data.all_time.calls)} />
                 </div>
                 {data.unpriced.length > 0 && <p role="note" className="rounded-xl bg-warning-bg px-4 py-3 text-body-sm">{tr('These models have no price in the registry, so their cost is missing here:', 'هذه النماذج بلا سعر في السجل، لذلك لا تظهر تكلفتها هنا:')} <bdi>{data.unpriced.map((u: Row) => `${u.model} (${u.calls})`).join(', ')}</bdi></p>}
                 <Panel title={tr('Cost by day', 'التكلفة يوميًا')}><Columns title={tr('Cost by day', 'التكلفة يوميًا')} series={[tr('Dollars', 'دولار')]} rows={data.days.map((d: Row) => ({ name: day(d.day), values: [d.cost] }))} format={usd} /></Panel>
@@ -144,7 +225,13 @@ export function AiUse() {
                     <Panel title={tr('By workspace', 'حسب مساحة العمل')}><Bars rows={data.tenants.map((t: Row) => ({ name: t.name, value: t.cost || 0.000001 * t.calls, text: `${usd(t.cost)}${t.cap !== null ? ` / ${usd(t.cap)}` : ''} · ${calls(t.calls)}` }))} empty={tr('No AI was used in this month.', 'لم يُستخدم الذكاء الاصطناعي في هذا الشهر.')} /></Panel>
                     <Panel title={tr('By section', 'حسب القسم')}><Bars rows={data.features.map((f: Row) => ({ name: label(FEATURES, f.name), value: f.cost || 0.000001 * f.calls, text: `${usd(f.cost)} · ${calls(f.calls)}` }))} empty="—" /></Panel>
                     <Panel title={tr('By model', 'حسب النموذج')}><Bars rows={data.models.map((f: Row) => ({ name: f.name, value: f.cost || 0.000001 * f.calls, text: `${usd(f.cost)} · ${calls(f.calls)}` }))} empty="—" /></Panel>
+                    <Panel title={tr('By service', 'حسب الخدمة')}><Bars rows={bars(data.providers)} empty="—" /></Panel>
+                    <Panel title={tr('By person', 'حسب الشخص')}><Bars rows={bars(data.users)} empty="—" /></Panel>
+                    <Panel title={tr('By kind of work', 'حسب نوع العمل')}><Bars rows={bars(data.functions)} empty="—" /></Panel>
                 </div>
+                <Panel title={tr('Latest requests', 'أحدث الطلبات')}>
+                    {data.recent.length ? <ul className="divide-y divide-carbon-100">{data.recent.map((r: Row) => <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-body-sm"><span className="min-w-0"><bdi className="font-medium">{r.function_name ?? label(FEATURES, r.feature)}{r.skill && ` · ${r.skill}`}</bdi><span className="block text-xs text-carbon-500"><bdi>{r.workspace ?? tr('A visitor', 'زائر')}</bdi>{r.user && <> · <bdi>{r.user}</bdi></>} · {moment(r.created_at)}</span></span><span className="text-xs tabular-nums text-carbon-600"><bdi>{r.model}</bdi> · {r.images ? tr(`${num(r.images)} images`, `${num(r.images)} صورة`) : tr(`${num(r.tokens)} tokens`, `${num(r.tokens)} توكن`)} · {r.cost === null ? '—' : usd(r.cost)}</span></li>)}</ul> : <p className="text-body-sm text-carbon-500">{tr('No AI was used in this month.', 'لم يُستخدم الذكاء الاصطناعي في هذا الشهر.')}</p>}
+                </Panel>
             </>}
         </div>
     );
@@ -203,17 +290,6 @@ export function LegalRoom() {
 }
 
 /* ── Audit log ────────────────────────────────────────────────────────── */
-
-const ENTITIES: readonly Option[] = [
-    ['tenants', ['Workspaces', 'مساحات العمل']], ['users', ['Users', 'المستخدمون']], ['plans', ['Plans', 'الباقات']], ['licenses', ['Licenses', 'التراخيص']], ['license_keys', ['License keys', 'مفاتيح التراخيص']], ['models', ['AI models', 'النماذج']], ['prompts', ['Prompts', 'الطلبات الجاهزة']], ['sources', ['Legal texts', 'النصوص القانونية']], ['legal_library', ['Legal library', 'المكتبة القانونية']],
-    ['settings', ['Settings', 'الإعدادات']], ['announcements', ['Announcements', 'الإعلانات']], ['incidents', ['Incidents', 'الأعطال']], ['stories', ['Customer stories', 'قصص العملاء']],
-];
-const ACTIONS: readonly Option[] = [
-    ['created', ['Added', 'إضافة']], ['updated', ['Changed', 'تعديل']], ['deleted', ['Deleted', 'حذف']], ['suspended', ['Suspended', 'إيقاف']], ['resumed', ['Opened again', 'إعادة فتح']], ['tested', ['Tested', 'اختبار']], ['extended', ['Extended', 'تمديد']], ['cancelled', ['Ended a subscription', 'إنهاء اشتراك']], ['released', ['Released', 'إخلاء']],
-    ['disabled', ['Disabled', 'تعطيل']], ['restored', ['Restored', 'استعادة']], ['impersonated', ['Signed in as', 'دخول باسم مستخدم']], ['returned', ['Went back to their own account', 'عودة إلى حسابه']],
-    ['import_processed', ['Added articles', 'إضافة مواد']], ['fetch_source', ['Added from a link', 'إضافة من رابط']], ['activate_source', ['Switched on', 'تشغيل']], ['deactivate_source', ['Switched off', 'إيقاف']], ['reprocess_source', ['Read again', 'إعادة قراءة']], ['delete_source', ['Deleted', 'حذف']],
-    ['taxonomy_upsert', ['Changed the lists', 'تعديل القوائم']], ['taxonomy_delete', ['Removed from the lists', 'حذف من القوائم']], ['unanswered_update', ['Settled a question', 'البت في سؤال']], ['settings_update', ['Changed the rules', 'تعديل القواعد']],
-];
 
 export function AuditLog() {
     const { tr, say, label, moment } = useWords();

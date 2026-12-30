@@ -2,9 +2,10 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query
 import { Prisma, type users } from "@prisma/client";
 import { z } from "zod";
 import { AiService } from "../ai/ai.service";
+import { QuotaService } from "../ai/quota.service";
 import { PlatformAdmin, User } from "../auth/context";
 import { isPlan, loadPlans, PLAN_KEY, type PlanDetails } from "../billing/plans";
-import { MODULE_KEYS } from "../business/modules";
+import { MODULE_KEYS, moduleOfFunction, MODULES } from "../business/modules";
 import { DAY, isoDay, parseDay, round2 } from "../business/support";
 import { monthStart } from "../business/usage.service";
 import { Db } from "../common/db";
@@ -27,7 +28,7 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
 @PlatformAdmin()
 @Controller("api/admin")
 export class PlatformController {
-  constructor(private readonly db: Db, private readonly platform: PlatformService, private readonly ai: AiService, private readonly licenses: Licenses) {}
+  constructor(private readonly db: Db, private readonly platform: PlatformService, private readonly ai: AiService, private readonly licenses: Licenses, private readonly quota: QuotaService) {}
 
   /* ── Customers ──────────────────────────────────────────────────────── */
 
@@ -195,17 +196,21 @@ export class PlatformController {
   /* ── AI use ─────────────────────────────────────────────────────────── */
 
   @Get("usage")
-  async usage(@Query("month") asked?: string) {
+  async usage(@Query("month") asked?: string, @Query("scope") scope?: string) {
     const month = /^2[01]\d\d-(0[1-9]|1[0-2])$/.test(String(asked)) ? String(asked) : isoDay(new Date()).slice(0, 7);
     const from = new Date(`${month}-01T00:00:00.000Z`);
     const to = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1));
     const before = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() - 1, 1));
-    const where = { created_at: { gte: from, lt: to } };
+    // The builder of websites has a budget of its own, so it can be looked at apart.
+    const site = { function_name: { startsWith: "ai-website-" } };
+    const only: Prisma.ai_usageWhereInput = scope === "website" ? site : scope === "engines" ? { OR: [{ function_name: null }, { NOT: site }] } : {};
+    const sql = scope === "website" ? Prisma.sql`AND function_name LIKE 'ai-website-%'` : scope === "engines" ? Prisma.sql`AND (function_name IS NULL OR function_name NOT LIKE 'ai-website-%')` : Prisma.empty;
+    const where: Prisma.ai_usageWhereInput = { created_at: { gte: from, lt: to }, ...only };
     const sums = { _count: { _all: true as const }, _sum: { cost: true as const, input_tokens: true as const, output_tokens: true as const, images: true as const } };
     const [total, previous, unpriced, orgs, features, models, days] = await Promise.all([
-      this.db.ai_usage.aggregate({ where, ...sums }), this.db.ai_usage.aggregate({ where: { created_at: { gte: before, lt: from } }, ...sums }), this.db.ai_usage.groupBy({ by: ["model"], where: { ...where, cost: null }, _count: { _all: true } }),
+      this.db.ai_usage.aggregate({ where, ...sums }), this.db.ai_usage.aggregate({ where: { created_at: { gte: before, lt: from }, ...only }, ...sums }), this.db.ai_usage.groupBy({ by: ["model"], where: { ...where, cost: null }, _count: { _all: true } }),
       this.db.ai_usage.groupBy({ by: ["organization_id"], where: { ...where, organization_id: { not: null } }, ...sums }), this.db.ai_usage.groupBy({ by: ["feature"], where, ...sums }), this.db.ai_usage.groupBy({ by: ["model"], where, ...sums }),
-      this.db.$queryRaw<{ day: string; calls: number; cost: number }[]>`SELECT to_char(created_at, 'YYYY-MM-DD') AS day, COUNT(*)::int AS calls, COALESCE(SUM(cost), 0)::float8 AS cost FROM ai_usage WHERE created_at >= ${from} AND created_at < ${to} GROUP BY 1 ORDER BY 1`,
+      this.db.$queryRaw<{ day: string; calls: number; cost: number }[]>`SELECT to_char(created_at, 'YYYY-MM-DD') AS day, COUNT(*)::int AS calls, COALESCE(SUM(cost), 0)::float8 AS cost FROM ai_usage WHERE created_at >= ${from} AND created_at < ${to} ${sql} GROUP BY 1 ORDER BY 1`,
     ]);
     const shape = (r: { _count: { _all: number }; _sum: Record<string, unknown> }) => ({ calls: r._count._all, cost: Number(r._sum.cost ?? 0), tokens: Number(r._sum.input_tokens ?? 0) + Number(r._sum.output_tokens ?? 0), images: Number(r._sum.images ?? 0) });
     const byCost = (a: { cost: number; calls: number }, b: { cost: number; calls: number }) => b.cost - a.cost || b.calls - a.calls;
@@ -217,6 +222,26 @@ export class PlatformController {
       tenants: top.map((t) => ({ ...t, name: names.find((n) => n.id === t.id)?.name ?? t.id, cap: names.find((n) => n.id === t.id)?.ai_cap ?? null })),
       features: features.map((f) => ({ name: f.feature, ...shape(f) })).sort(byCost), models: models.map((m) => ({ name: m.model, ...shape(m) })).sort(byCost),
       days: Array.from({ length }, (_, i) => isoDay(new Date(from.getTime() + i * DAY))).map((day) => days.find((d) => d.day === day) ?? { day, calls: 0, cost: 0 }),
+      ...(await this.closer(where, only, shape(total).cost)),
+    };
+  }
+
+  /** The same use by person, service and kind of work, the latest calls, and what customers pay for it. */
+  private async closer(where: Prisma.ai_usageWhereInput, only: Prisma.ai_usageWhereInput, cost: number) {
+    const sums = { _count: { _all: true as const }, _sum: { cost: true as const } };
+    const [ever, people, providers, functions, recent, settings] = await Promise.all([
+      this.db.ai_usage.aggregate({ where: only, ...sums }), this.db.ai_usage.groupBy({ by: ["user_id"], where: { ...where, user_id: { not: null } }, ...sums }), this.db.ai_usage.groupBy({ by: ["provider"], where, ...sums }), this.db.ai_usage.groupBy({ by: ["function_name"], where, ...sums }),
+      this.db.ai_usage.findMany({ where, orderBy: { created_at: "desc" }, take: 20 }), this.platform.settings(),
+    ]);
+    const shape = (name: string, r: { _count: { _all: number }; _sum: { cost: unknown } }) => ({ name, calls: r._count._all, cost: Number(r._sum.cost ?? 0) });
+    const most = (list: ReturnType<typeof shape>[], n: number) => list.sort((a, b) => b.cost - a.cost || b.calls - a.calls).slice(0, n);
+    const users = await this.db.users.findMany({ where: { id: { in: [...people, ...recent].map((r) => r.user_id).filter((v): v is string => v !== null) }, deleted_at: undefined }, select: { id: true, email: true } });
+    const places = await this.db.organizations.findMany({ where: { id: { in: recent.map((r) => r.organization_id).filter((v): v is string => v !== null) }, deleted_at: undefined }, select: { id: true, name: true } });
+    const emailOf = (id: string | null) => users.find((u) => u.id === id)?.email ?? null;
+    return {
+      billed: await this.quota.billedValue(cost), markup: settings.ai_markup > 0 ? settings.ai_markup : 1, all_time: shape("all", ever),
+      users: most(people.map((p) => shape(emailOf(p.user_id) ?? "—", p)), 15), providers: most(providers.map((p) => shape(p.provider ?? "—", p)), 20), functions: most(functions.map((f) => shape(f.function_name ?? "—", f)), 20),
+      recent: recent.map((r) => ({ ...pick(r, ["id", "created_at", "model", "provider", "function_name", "skill"]), feature: r.feature, tokens: r.input_tokens + r.output_tokens, images: r.images, cost: r.cost === null ? null : Number(r.cost), user: emailOf(r.user_id), workspace: places.find((p) => p.id === r.organization_id)?.name ?? null })),
     };
   }
 
@@ -256,7 +281,19 @@ export class PlatformController {
   @Get("ai-routing")
   async routing() {
     const [providers, routes] = await Promise.all([this.db.ai_providers.findMany({ orderBy: [{ priority: "asc" }, { label: "asc" }] }), this.db.ai_feature_routes.findMany({ orderBy: { module_key: "asc" } })]);
-    return { providers, routes };
+    const month = { created_at: { gte: monthStart() } };
+    const [spent, functions, orgs, off, settings] = await Promise.all([
+      this.db.ai_usage.groupBy({ by: ["provider"], where: month, _sum: { cost: true } }), this.db.ai_usage.groupBy({ by: ["function_name"], where: month, _count: { _all: true }, _sum: { cost: true } }), this.db.organizations.count(),
+      this.db.workspace_modules.groupBy({ by: ["module"], where: { enabled: false, organization_id: { in: (await this.db.organizations.findMany({ select: { id: true } })).map((o) => o.id) } }, _count: { _all: true } }), this.platform.settings(),
+    ]);
+    // Models that run at Cloudflare are paid on the same bill.
+    const paid = (key: string) => spent.filter((s) => s.provider === key || (key === "cloudflare" && s.provider === "cloudflare_run")).reduce((sum, s) => sum + Number(s._sum.cost ?? 0), 0);
+    const used = (mine: (fn: string | null) => boolean) => functions.filter((f) => mine(f.function_name)).reduce((sum, f) => ({ spent: sum.spent + Number(f._sum.cost ?? 0), requests: sum.requests + f._count._all }), { spent: 0, requests: 0 });
+    return {
+      providers: providers.map((p) => ({ ...p, spent: paid(p.key) })), routes,
+      modules: MODULES.map(([key, name]) => ({ key, name, enabled: orgs - (off.find((o) => o.module === key)?._count._all ?? 0), ...used((fn) => moduleOfFunction(fn) === key), cap: settings.module_caps[key] ?? null })),
+      website: { ...used((fn) => Boolean(fn?.startsWith("ai-website-"))), cap: settings.website_monthly_usd }, workspaces: orgs,
+    };
   }
 
   @Patch("ai-providers/:id")

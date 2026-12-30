@@ -20,6 +20,9 @@ import { RemindersService } from "./business/reminders.service";
 import { WarehouseAi } from "./business/warehouse/warehouse-ai.service";
 import { WarehouseAutopilot } from "./business/warehouse/autopilot.service";
 import { Db } from "./common/db";
+import { whereIn } from "./common/http";
+import { SystemLog } from "./platform/system-log.service";
+import { systemLog } from "./common/system-log";
 import { Cache } from "./common/redis";
 import { CalendarReminders } from "./business/time/reminders.service";
 import { CalendarReview } from "./business/time/review.service";
@@ -123,6 +126,7 @@ async function main(): Promise<void> {
     "calendar-sweep": () => app.get(Cache).withLock("calendar-sweep", 1800, () => app.get(CalendarSync).sweep()),
     "time-reminders": () => app.get(Cache).withLock("time-reminders", 600, () => app.get(CalendarReminders).tick()),
     "calendar-weekly": () => app.get(Cache).withLock("calendar-weekly", 3600, () => app.get(CalendarReview).weekly()),
+    "log-prune": () => app.get(SystemLog).prune(),
     "licenses-daily": () => app.get(Cache).withLock("licenses-daily", 3600, () => app.get(LicenseSweeps).daily()),
     "license-keys": () => (LICENSING.keys() ? app.get(LicenseKeys).expire() : Promise.resolve(0)),
     "usage-alerts": () => app.get(Cache).withLock("usage-alerts", 3500, async () => {
@@ -184,6 +188,7 @@ async function main(): Promise<void> {
     "calendar-sweep": "*/15 * * * *",
     "time-reminders": "*/5 * * * *",
     "calendar-weekly": "5 * * * *",
+    "log-prune": "50 3 * * *",
   };
 
   // Off unless switched on: two servers sharing the same data must not both publish it.
@@ -199,6 +204,7 @@ async function main(): Promise<void> {
     worker.on("failed", (job, error) => {
       log.error(`${job?.name}: ${error.message}`);
       if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
+      systemLog.write({ type: "error", summary: `${job.name}: ${error.message}`, organization_id: (job.data as { organizationId?: string } | null)?.organizationId, meta: { job: job.name, ...whereIn(error) } });
       givenUp[job.name]?.(job, error.message).catch((e: Error) => log.error(`${job.name}: ${e.message}`));
     });
   }

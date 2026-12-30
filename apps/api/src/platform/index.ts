@@ -14,10 +14,16 @@ import { MarketingNumbers } from "../marketing/numbers.service";
 import { ReportsService } from "../marketing/reports.service";
 import { InboxAiController } from "../messaging/inbox-ai.controller";
 import { InboxAi } from "../messaging/inbox-ai.service";
+import { PlatformActivity } from "./activity.service";
+import { Customers } from "./customers.service";
+import { Impersonation } from "./impersonation.service";
+import { LibrariesController } from "./libraries.controller";
 import { PlatformController } from "./platform.controller";
 import { PlatformService } from "./platform.service";
 import { PublicPlatformController } from "./public-platform.controller";
+import { PlatformRoomsController } from "./rooms.controller";
 import { StatusService } from "./status.service";
+import { SystemLog } from "./system-log.service";
 
-export const platformControllers = [MarketingController, ContentController, EmailController, EmailLinksController, CampaignLinkController, InboxAiController, PlatformController, PublicPlatformController];
-export const platformProviders = [PlatformService, StatusService, MarketingNumbers, ReportsService, Channels, BrandService, ContentWriter, ContentJobs, ContentPosts, BestHours, ContentPlans, ContentActions, EmailCampaigns, InboxAi];
+export const platformControllers = [MarketingController, ContentController, EmailController, EmailLinksController, CampaignLinkController, InboxAiController, PlatformRoomsController, LibrariesController, PlatformController, PublicPlatformController];
+export const platformProviders = [PlatformService, SystemLog, Customers, Impersonation, PlatformActivity, StatusService, MarketingNumbers, ReportsService, Channels, BrandService, ContentWriter, ContentJobs, ContentPosts, BestHours, ContentPlans, ContentActions, EmailCampaigns, InboxAi];

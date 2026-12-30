@@ -75,6 +75,9 @@ const WITHOUT_SEAT = /^\/api\/(auth|profile|invitations|admin)(\/|$)/;
 /** Paying, the account itself and what the frame of every page asks for stay open when the subscription ended. */
 const WITHOUT_PLAN = /^\/api\/(auth|billing|profile|invitations|admin|notice|notifications)(\/|$)/;
 
+/** What a platform admin cannot do while they are signed in as a customer: pay, and make a key that outlives the visit. */
+const NOT_AS_ANOTHER = /^\/api\/(billing|tokens)(\/|$)/;
+
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(private readonly reflector: Reflector, private readonly db: Db, private readonly sessions: SessionService, private readonly platform: PlatformService, private readonly licenses: Licenses) {}
@@ -96,9 +99,12 @@ export class AuthGuard implements CanActivate {
 
     if (mustVerify(req.ctx) && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Verify your new email address first.", { reason_code: "email_unverified" });
 
+    const writes = !["GET", "HEAD", "OPTIONS"].includes(req.method);
+    if (req.ctx.session?.impersonator_id && NOT_AS_ANOTHER.test(req.path) && (writes || req.path.startsWith("/api/billing/portal"))) throw new ApiError(403, "You are signed in as somebody else. Go back to your own account first.", { reason_code: "impersonating" });
+
     await this.plan(req);
 
-    if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !req.ctx.user.isSuperAdmin && !ALWAYS.test(req.path)) {
+    if (writes && !req.ctx.user.isSuperAdmin && !ALWAYS.test(req.path)) {
       if (req.ctx.role && !hasRole(req.ctx.role) && !WITHOUT_SEAT.test(req.path)) throw new ApiError(403, "Insufficient permissions.");
       await this.writable(req);
     }

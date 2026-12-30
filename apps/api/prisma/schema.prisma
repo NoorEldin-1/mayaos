@@ -3202,6 +3202,27 @@ model legal_sources {
   updated_at DateTime @updatedAt
 }
 
+/// Requests that changed something or failed, emails, and errors. Pruned every day.
+model system_events {
+  id String @id @default(uuid())
+  /// "request", "mail_sent" or "error".
+  type String
+  correlation_id String?
+  summary String
+  method String?
+  path String?
+  status Int?
+  duration_ms Int?
+  user_id String?
+  organization_id String?
+  ip String?
+  meta Json?
+  created_at DateTime @default(now())
+
+  @@index([created_at])
+  @@index([type, created_at])
+}
+
 model platform_log {
   id String @id @default(uuid())
   user_id String?

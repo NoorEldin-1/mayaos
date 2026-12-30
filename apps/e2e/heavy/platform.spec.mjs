@@ -1,5 +1,5 @@
 // The admin panel of the platform. Nothing here switches AI off or starts maintenance: the other tests are running.
-import { button, dialog, expect, field, fill, go, kpi, panel, remove, row, search, submit, test } from "./kit.mjs";
+import { button, dialog, expect, field, fill, go, kpi, panel, PHONE, remove, row, search, submit, test } from "./kit.mjs";
 
 test("customers: find a workspace, change its plan, suspend it, open it again", async ({ open }) => {
   const page = await open("boss");
@@ -24,6 +24,91 @@ test("customers: find a workspace, change its plan, suspend it, open it again", 
   member.allowed.add(403);
   await go(member, "/admin");
   await expect(member.getByRole("tab", { name: "Audit log" })).toHaveCount(0);
+});
+
+test("overview, a new workspace, and a look at the app as its owner", async ({ open }) => {
+  const page = await open("boss");
+  await go(page, "/admin");
+  await expect(kpi(page, "Workspaces")).toBeVisible();
+  await expect(panel(page, "Newest workspaces")).toBeVisible();
+  await page.screenshot({ path: "screens/admin_overview.png", fullPage: true });
+  await button(page, "New workspace").click();
+  await fill(dialog(page), { "Workspace name": "Hand made", "Email of the owner": "hand-made@example.com", "Skip the setup and open everything": true });
+  await dialog(page).locator('button[type="submit"]').click();
+  await expect(dialog(page).getByRole("link", { name: /reset-password/ })).toBeVisible();
+  await button(dialog(page), "Open the workspace").click();
+  await expect(page.getByRole("heading", { name: "Hand made" })).toBeVisible();
+  await expect(panel(page, "Money this month")).toContainText("Healthy");
+  await button(page, "AI limits").click();
+  await submit(page, { "Dollars a month": 7, "Requests a minute": 20 });
+  await expect(page.locator("main")).toContainText("Cap $7.00 a month");
+  await button(page, "Website section").click();
+  await submit(page, { "Publishing sites": "Closed" });
+  await page.getByRole("button", { name: /^AI budget: / }).click();
+  await submit(page, { "Most AI a month, in dollars": 2 });
+  await expect(panel(page, "People")).toContainText("$2.00");
+  await expect(panel(page, "Last 50 events")).toContainText("Changed");
+  await page.screenshot({ path: "screens/admin_tenant.png", fullPage: true });
+});
+
+test("customers by money and by section, on a phone too", async ({ open }) => {
+  const page = await open("boss", PHONE);
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await go(page, "/admin#tenants");
+  await page.getByRole("tab", { name: "Money" }).click();
+  await field(page, "Workspace name or an email").fill("Studio boss");
+  await expect(page.getByLabel("Plan of Studio boss")).toBeVisible();
+  await expect(kpi(page, "Paid each month")).toBeVisible();
+  await fits();
+  await page.getByRole("tab", { name: "Sections", exact: true }).click();
+  await field(page, "Workspace name").fill("Studio boss");
+  const box = page.getByRole("checkbox", { name: "Warehouse: Studio boss" });
+  await box.click();
+  await expect(box).not.toBeChecked();
+  await box.click();
+  await expect(box).toBeChecked();
+  await fits();
+  for (const room of ["overview", "users", "libraries", "connections", "activity", "agent", "models", "usage", "settings"]) {
+    await go(page, `/admin#${room}`);
+    await expect(page.getByRole("tab", { selected: true }).first()).toBeVisible();
+    await expect(page.locator("main").getByRole("status", { name: "Loading" })).toHaveCount(0);
+    await fits();
+    await page.screenshot({ path: `screens/admin_${room}_phone.png`, fullPage: true });
+  }
+});
+
+test("instructions of a workspace: written by hand, compared, brought back", async ({ open }) => {
+  const page = await open("boss");
+  await go(page, "/admin#libraries");
+  await field(page, "Workspace name").fill("Studio squad");
+  await page.locator("main li button").first().click();
+  await button(page, "Edit this part").click();
+  await submit(page, { Voice: "Warm and short" });
+  await expect(panel(page, "Voice")).toContainText("Warm and short");
+  await button(page, "Edit this part").click();
+  await submit(page, { Voice: "Calm and exact" });
+  await page.getByRole("tab", { name: /^Versions/ }).click();
+  await button(page, "Compare version 2").click();
+  await expect(dialog(page)).toContainText("Warm and short");
+  await expect(dialog(page)).toContainText("Calm and exact");
+  await page.keyboard.press("Escape");
+  await button(page, "Restore version 1").click();
+  await button(dialog(page), "Bring back").click();
+  await expect(page.locator("main li")).toHaveCount(3);
+  await page.getByRole("tab", { name: "Identity and voice" }).click();
+  await expect(panel(page, "Voice")).toContainText("Warm and short");
+});
+
+test("connections and activity: found, and read", async ({ open }) => {
+  const page = await open("boss");
+  await go(page, "/admin#connections");
+  await field(page, "Account or workspace").fill("Test Studio");
+  await expect(row(page, "Test Studio").first()).toBeVisible();
+  await go(page, "/admin#activity");
+  await page.getByLabel("Kind").selectOption({ label: "Requests" });
+  await expect(page.locator("main li").first()).toContainText("→");
+  await go(page, "/admin#agent");
+  await expect(kpi(page, "Steps")).toBeVisible();
 });
 
 test("plans: a new price reaches the public page", async ({ open }) => {

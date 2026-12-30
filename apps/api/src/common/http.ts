@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from "@n
 import { Prisma } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
+import { safePath, systemLog } from "./system-log";
 
 /** Error with the same JSON body Laravel returned: `{ message, errors? }`. */
 export class ApiError extends HttpException {
@@ -73,6 +74,13 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
   next();
 }
 
+/** The first line of our own code in the trace. */
+export function whereIn(error: unknown): { at: string | null; cause: string | null } {
+  if (!(error instanceof Error)) return { at: null, cause: null };
+  const line = (error.stack ?? "").split("\n").find((l) => /^\s+at /.test(l) && !/node_modules|node:/.test(l));
+  return { at: line ? cut(line.trim().replace(/^at /, ""), 300) : null, cause: error.cause ? cut(String((error.cause as Error).message ?? error.cause), 500) : null };
+}
+
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
   private readonly log = new Logger("http");
@@ -107,6 +115,8 @@ export class ErrorFilter implements ExceptionFilter {
       return;
     }
     this.log.error(error instanceof Error ? error.stack : String(error));
+    const req = host.switchToHttp().getRequest<Request>();
+    systemLog.write({ type: "error", summary: error instanceof Error ? `${error.name}: ${error.message}` : String(error), method: req.method, path: safePath(req.originalUrl), status: 500, user_id: req.ctx?.user?.id, organization_id: req.ctx?.organization?.id, meta: whereIn(error) });
     res.status(500).json({ message: "Server Error" });
   }
 }

@@ -3,6 +3,22 @@ import type { Language } from '@stores/useThemeStore';
 
 /** The API answers in English; these are the answers people meet in the business sections. */
 const AR: Record<string, string> = {
+    'You are signed in as somebody else. Go back to your own account first.': 'أنت داخل باسم شخص آخر. عُد إلى حسابك أولًا.',
+    'Go back to your own account first.': 'عُد إلى حسابك أولًا.',
+    'Nobody in this workspace can sign in.': 'لا يوجد في هذه المساحة من يستطيع الدخول.',
+    'Cannot impersonate yourself.': 'لا يمكنك الدخول باسم نفسك.',
+    'Cannot impersonate another super-admin.': 'لا يمكن الدخول باسم مدير منصة آخر.',
+    'Your administrator account is no longer active. Sign in again.': 'حساب المدير لم يعد نشطًا. سجل الدخول مرة أخرى.',
+    'This email already has an account.': 'هذا البريد له حساب بالفعل.',
+    'Write the name.': 'اكتب الاسم.',
+    'That version does not exist.': 'هذا الإصدار غير موجود.',
+    'The persona would be empty — keep a brand voice or a marketing prompt.': 'ستصبح التعليمات فارغة. أبقِ نبرة العلامة أو تعليمات التسويق.',
+    'This has to be a list.': 'يجب أن تكون قائمة.',
+    'This has to be a set of names and values.': 'يجب أن تكون أسماء وقيمًا.',
+    'Write a list in JSON.': 'اكتب قائمة بصيغة JSON.',
+    'This is not valid JSON, or it is longer than 60 entries.': 'النص ليس JSON صالحًا أو يزيد عن 60 عنصرًا.',
+    'At most 60 entries.': '60 عنصرًا على الأكثر.',
+    'Disconnected.': 'تم الفصل.',
     'Too many requests. Please slow down.': 'الطلبات كثيرة جدًا. تمهّل قليلًا.',
     'Only admins of this workspace can connect accounts.': 'ربط الحسابات متاح لمديري مساحة العمل فقط.',
     'Connection failed: you no longer have access to that workspace.': 'فشل الربط: لم يعد لديك وصول إلى مساحة العمل هذه.',

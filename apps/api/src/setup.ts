@@ -5,6 +5,7 @@ import { aiScope, featureOf } from "./common/ai-scope";
 import type { NextFunction, Request, Response } from "express";
 import { normalizeInput, securityHeaders } from "./common/http";
 import { uploadsDir } from "./media/media.service";
+import { SystemLog } from "./platform/system-log.service";
 import { SiteVisitorsController } from "./business/website/visitors.controller";
 
 export function setup(app: NestExpressApplication): void {
@@ -16,6 +17,7 @@ export function setup(app: NestExpressApplication): void {
   app.useBodyParser("json", { limit: "2mb" });
   app.useBodyParser("urlencoded", { limit: "2mb", extended: true });
   app.useStaticAssets(join(uploadsDir(), "media"), { prefix: "/storage/media", index: false, maxAge: "30d" });
+  app.use(app.get(SystemLog, { strict: false }).follow);
   app.use(cookieParser(), securityHeaders, normalizeInput);
   app.use(app.get(SiteVisitorsController, { strict: false }).atHost);
   app.use((req: Request, _res: Response, next: NextFunction) => aiScope.run({ organizationId: null, userId: null, feature: featureOf(req.path) }, next));
