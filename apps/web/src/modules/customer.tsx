@@ -4,6 +4,7 @@
 import { CalendarClock, GitMerge, Upload } from 'lucide-react';
 import { ChangeEvent, FormEvent, ReactNode, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
+import { useOnScreen } from '@stores/useOnScreen';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
@@ -41,6 +42,7 @@ const Name = ({ children }: { children: ReactNode }) => <span dir="auto" classNa
 export function Customer({ id, onBack, timeline }: { id: string; onBack: () => void; timeline: ReactNode }) {
     const { tr, say, label, money, day, moment, num } = useWords();
     const { data, error, reload } = useApi<Row>(`/api/sales/contacts/${id}`);
+    useOnScreen('customer', id, data?.contact?.name);
     const dialogs = useDialogs();
     const admin = useIsAdmin();
     if (!data) return <><Back onClick={onBack} /><Loading error={error} reload={reload} /></>;

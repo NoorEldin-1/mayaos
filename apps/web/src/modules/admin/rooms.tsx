@@ -68,6 +68,7 @@ function ModelChoice() {
                 key={JSON.stringify(data.settings)} initial={data.settings} keepEmpty
                 fields={[
                     { name: 'ai_enabled', label: ['AI is on for everyone', 'الذكاء الاصطناعي يعمل للجميع'], type: 'switch', hint: data.server.ai_key ? undefined : ['The server has no AI key, so nothing answers yet.', 'لا يوجد مفتاح ذكاء اصطناعي على الخادم، لذلك لا شيء يجيب بعد.'] },
+                    { name: 'agent_enabled', label: ['The AI agent is open for everyone', 'وكيل الذكاء الاصطناعي متاح للجميع'], type: 'switch' },
                     { name: 'text_model', label: ['Texts', 'النصوص'], type: 'select', options: options('text', data.server.text_model), half: true }, { name: 'reasoning_model', label: ['Harder thinking', 'التفكير الأعمق'], type: 'select', options: options('text', data.server.reasoning_model), half: true },
                     { name: 'image_model', label: ['Images', 'الصور'], type: 'select', options: options('image', data.server.image_model), half: true },
                 ]}

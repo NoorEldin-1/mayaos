@@ -11,6 +11,7 @@ import { Goals, Health, Waiting, Week } from './pulse';
 import { ENTITIES, useSettings } from './shared';
 
 const ACTIONS: readonly Option[] = [
+    ['remember_fact', ['Had the agent remember something in', 'جعل الوكيل يتذكر معلومة في']], ['forget_fact', ['Had the agent forget something in', 'جعل الوكيل ينسى معلومة في']], ['schedule_meeting', ['Scheduled a meeting in', 'حدد موعد اجتماع في']],
     ['create_ticket', ['Opened the ticket', 'فتح التذكرة']], ['create_ticket_direct', ['Had the AI read a message and opened the ticket', 'فتح بالذكاء الاصطناعي التذكرة']], ['update_ticket', ['Changed the ticket', 'عدّل التذكرة']], ['delete_ticket', ['Deleted the ticket', 'حذف التذكرة']], ['send_reply', ['Replied on the ticket', 'رد على التذكرة']],
     ['process_follow_up', ['Recorded what the customer said on the ticket', 'سجّل كلام العميل في التذكرة']], ['process_message', ['Handled a message of a customer', 'عالج رسالة عميل']], ['resolve_session', ['Solved the ticket', 'حل التذكرة']], ['csat_followup', ['Followed up on a rating', 'تابع تقييم عميل']],
     ['summarize_for_handoff', ['Handed over the ticket', 'سلّم التذكرة']], ['capture_knowledge_gap', ['Noted a question without an answer', 'سجّل سؤالًا بلا إجابة']], ['support.save_settings', ['Changed the settings of support', 'عدّل إعدادات الدعم']], ['save_sla_policy', ['Changed the promised times of support', 'عدّل مواعيد الدعم']],

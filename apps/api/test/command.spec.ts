@@ -224,14 +224,13 @@ describe("Automations, operations, usage and the agent in depth", () => {
     expect(await ask((await h.signedIn("other@example.com")).b, tool("customer_file", { id: contact.id }))).toContain("error");
   });
 
-  it("remembers after a yes, keeps notes apart, and uses them later", async () => {
+  it("remembers when told to, keeps notes apart, and uses them later", async () => {
     const { b, org } = await h.signedIn();
     const { b: member } = await h.signedIn("member@example.com", "USER", org.id);
-    const replies: object[] = [tool("remember", { text: "We close on Fridays" })];
+    const replies: object[] = [tool("use_tool", { tool: "memory.remember", input: { fact: "We close on Fridays" } })];
     const calls = fake(() => replies.shift() ?? answer("Fine"));
     const thread = (await b.post("/api/agent/threads", { message: "Remember that we close on Fridays" }).expect(201)).body;
-    expect((await b.get("/api/agent/memos").expect(200)).body.notes).toEqual([]);
-    await b.post(`/api/agent/threads/${thread.id}/decide`, { accept: true }).expect(200);
+    expect(thread.cards).toMatchObject([{ status: "executed", results: [{ tool: "memory.remember" }] }]);
     const [note] = (await b.get("/api/agent/memos").expect(200)).body.notes;
     expect(note).toMatchObject({ text: "We close on Fridays", shared: false, mine: true });
     await b.post("/api/agent/threads", { message: "Hi" }).expect(201);

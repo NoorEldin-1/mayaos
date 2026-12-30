@@ -35,15 +35,16 @@ export function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T
 /** Without null characters and broken halves of emoji: the database refuses both. */
 export const storable = (text: string): string => text.replace(/\0|\p{Surrogate}/gu, "");
 
-/** The first characters of a text, never half an emoji. */
 /** A key somebody typed: "constructor" is not one of ours, though every object has it. */
 export const known = <T>(map: Record<string, T>, key: string | null | undefined, otherwise: T): T => (key != null && Object.hasOwn(map, key) ? map[key] : otherwise);
 
+/** The first characters of a text, never half an emoji. */
 export const cut = (text: string, max: number): string => storable(text.slice(0, max));
 
 const RAW_FIELDS = new Set(["password", "password_confirmation", "current_password"]);
 
-function clean(value: unknown, key?: string): unknown {
+/** Without spaces around it, and nothing instead of an empty text. */
+export function clean(value: unknown, key?: string): unknown {
   if (typeof value === "string") {
     if (key && RAW_FIELDS.has(key)) return value;
     // What stands between the items of a list is often a space.

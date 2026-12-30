@@ -3,6 +3,7 @@
 import { FilePlus2, ScanSearch, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
+import { useOnScreen } from '@stores/useOnScreen';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { ContractLife, Dates, Templates } from './contract';
@@ -28,6 +29,7 @@ const DETAILS: Field[] = [
 function Document({ id, onBack, onOpen }: { id: string; onBack: () => void; onOpen: (id: string) => void }) {
     const { tr, label, lang } = useWords();
     const { data, error, reload } = useApi<Row>(`/api/records/documents/${id}`);
+    useOnScreen('document', id, data?.title);
     const { busy, run } = useRun();
     const dialogs = useDialogs();
     const [text, setText] = useState<string | null>(null);

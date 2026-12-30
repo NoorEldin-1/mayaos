@@ -5,6 +5,7 @@ import { ArrowRightLeft, Check, Gauge, Lightbulb, LucideIcon, MailWarning, Messa
 import axios from 'axios';
 import { FormEvent, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
+import { useOnScreen } from '@stores/useOnScreen';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
@@ -45,6 +46,7 @@ export function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
     const { tr, say, label, moment, lang } = words;
     const manager = useIsManager();
     const { data, error, reload } = useApi<Row>(`/api/support/tickets/${id}`);
+    useOnScreen('ticket', id, data?.ticket?.subject);
     const { busy, run, notice } = useRun();
     const [body, setBody] = useState('');
     const [note, setNote] = useState<string | null>(null);

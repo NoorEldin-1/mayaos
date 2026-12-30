@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
+import { useOnScreen } from '@stores/useOnScreen';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
@@ -58,6 +59,7 @@ function Campaign({ id, onBack }: { id: string; onBack: () => void }) {
     const { tr, num, money, label, day } = useWords();
     const dialogs = useDialogs();
     const { data: c, error, reload } = useApi<Row>(`/api/marketing/campaigns/${id}`);
+    useOnScreen('campaign', id, c?.name);
     if (!c) return <><Back onClick={onBack} /><Loading error={error} reload={reload} /></>;
     const mine = c.ads.filter((a: Row) => a.campaign_id);
     const none = <p className="text-body-sm text-carbon-500">{tr('Nothing yet.', 'لا يوجد شيء بعد.')}</p>;

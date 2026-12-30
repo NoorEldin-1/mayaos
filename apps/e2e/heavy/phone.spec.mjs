@@ -126,6 +126,12 @@ test("a ticket, an automation, a page, a shift and the agent", async ({ open }) 
   await button(page, "إرسال").click();
   await expect(page.getByText("You said: كم عميل لدينا؟")).toBeVisible();
   await fits(page, "agent");
+  await go(page, "/finance");
+  await button(page, "وكيل الذكاء الاصطناعي").click();
+  await expect(dialog(page).locator("textarea")).toBeVisible();
+  await fits(page, "agent-panel");
+  await button(dialog(page), "إغلاق").click();
+  await expect(dialog(page)).toHaveCount(0);
 });
 
 test("the warehouse", async ({ open }) => {

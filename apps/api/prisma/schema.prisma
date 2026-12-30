@@ -2702,9 +2702,33 @@ model agent_memos {
   kind String
   text String
   shared Boolean @default(false)
+  /// A fact with a key is written over by the next one with that key.
+  mem_key String?
+  /// "user" wrote it on the screen, "agent" was told in a conversation. Only the second kind makes room for newer ones.
+  source String @default("user")
+  last_used_at DateTime @default(now())
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
+  @@index([organization_id, created_at])
+}
+
+/// What the agent did or waits to do. The steps are kept here, so a "yes" on the screen can never carry other ones.
+model agent_actions {
+  id String @id @default(uuid())
+  organization_id String
+  user_id String
+  thread_id String
+  kind String @default("action")
+  steps Json
+  risk String
+  status String
+  results Json?
+  expires_at DateTime?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([thread_id, created_at])
   @@index([organization_id, created_at])
 }
 

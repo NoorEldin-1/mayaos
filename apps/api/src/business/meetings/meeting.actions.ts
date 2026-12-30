@@ -1,22 +1,28 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { Readable } from "stream";
 import { z } from "zod";
+import { Db } from "../../common/db";
 import { safeFetch } from "../../common/ssrf";
 import { ActionRegistry, defineAction } from "../actions/registry";
 import { id, words } from "../catalog/core";
-import { HUB, MeetingsService } from "./meetings.service";
+import { settingsOf } from "../support";
+import { HUB, MeetingsService, scheduled } from "./meetings.service";
 import { dropRecording, keepStream } from "./recordings";
 
 const MAX_LINKED = 100 * 1024 * 1024;
 
 @Injectable()
 export class MeetingActions implements OnModuleInit {
-  constructor(private readonly registry: ActionRegistry, private readonly meetings: MeetingsService) {}
+  constructor(private readonly registry: ActionRegistry, private readonly meetings: MeetingsService, private readonly db: Db) {}
 
   onModuleInit(): void {
     const base = { engine: "OperationsHub", module: HUB, role: "MANAGER", risk: "risky", via: ["http", "agent"] } as const;
     const { meetings } = this;
     this.registry.register([
+      defineAction({
+        ...base, name: "schedule_meeting", risk: "safe", input: scheduled.extend({ timezone: scheduled.shape.timezone.nullish() }),
+        run: async (ctx, i) => meetings.schedule(ctx.organizationId, ctx.me?.user.id ?? null, { ...i, timezone: i.timezone ?? (await settingsOf(this.db, ctx.organizationId)).timezone }),
+      }),
       defineAction({
         ...base, name: "intake_meeting", input: z.object({ transcript: words(500_000), audio_url: words(2048), meeting_id: id.nullish(), assignee_id: id.nullish(), capture_mode: words(40) }),
         run: async (ctx, i) => {

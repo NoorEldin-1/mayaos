@@ -124,6 +124,7 @@ function agent(messages) {
   const results = messages.slice(at + 1).filter((m) => m.role === "tool").map((m) => parse(m.content));
   const call = (name, args) => ({ role: "assistant", content: null, tool_calls: [{ id: `call_${results.length}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
   const say = (content) => ({ role: "assistant", content });
+  const use = (tool, input) => call("use_tool", { tool, input });
   const [first, last] = [results[0], results.at(-1)];
   if (last?.error) return say(`I could not do that: ${last.error}`);
   const propose = (args) => (last?.status ? say("Please confirm this change.") : call("propose_action", args));
@@ -133,7 +134,11 @@ function agent(messages) {
   if ((m = /mark the task (.+) as done/i.exec(asked))) return first ? propose({ action: "update", resource: "tasks", id: first.rows[0].id, data: { status: "done" } }) : call("find_records", { resource: "tasks", query: m[1] });
   if ((m = /draft post about (.+)/i.exec(asked))) return propose({ action: "draft_post", resource: "", data: { content: `A post about ${m[1]}` } });
   if ((m = /how many (\w+)/i.exec(asked))) return first ? say(`You have ${first.total} ${m[1]}.`) : call("find_records", { resource: m[1] });
-  if ((m = /remember that (.+)/i.exec(asked))) return last?.status ? propose() : call("remember", { text: m[1] });
+  if ((m = /remember that (.+)/i.exec(asked))) return last?.status ? say("I will keep that in mind.") : use("memory.remember", { fact: m[1] });
+  if ((m = /add a lead named (\w+) and remind me to (.+)/i.exec(asked))) return last?.status ? say("Two steps, have a look.") : { role: "assistant", content: null, tool_calls: [use("sales.create_lead", { name: m[1], phone: "+201055500011" }), use("ops.create_task", { task_title: m[2] })].map((x, i) => ({ ...x.tool_calls[0], id: `call_${i}` })) };
+  if ((m = /delete the lead (\w+)/i.exec(asked))) return last?.status ? say("Shall I delete it?") : first ? use("sales.delete_lead", { lead_id: first.customers[0].customer_id }) : use("sales.find_customer", { q: m[1] });
+  if (/which record is open/i.test(asked)) return say(`Open now: ${/"name":"([^"]+)"/.exec(/CURRENT PAGE.*/.exec(messages[0].content)?.[0] ?? "")?.[1] ?? "nothing"}`);
+  if (/take me to finance/i.test(asked)) return last?.status ? say("Here it is.") : use("client.navigate", { path: "/finance" });
   if (/sales report/i.test(asked)) return first ? say(`Open deals: ${first.open.count}`) : call("report", { name: "sales" });
   if (/attention/i.test(asked)) return first ? say(`Waiting for you: ${first.attention.map((a) => `${a.key} ${a.count}`).join(", ") || "nothing"}.`) : call("overview", {});
   return say(`You said: ${asked}`);
@@ -150,7 +155,7 @@ createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c)).on("end", () => {
     const send = (status, json) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(json));
-    const { model, messages = [], tools } = parse(body);
+    const { model, messages = [], tools, stream } = parse(body);
     // The word that makes the service fail, to see how the screens take it.
     if (body.includes("AI-BREAKS")) return send(500, { error: { message: "The model is overloaded" } });
     if (req.url.includes("/embeddings")) return send(200, { model, data: [parse(body).input].flat().map((text, index) => ({ index, embedding: vector(text) })), usage: { prompt_tokens: 10 } });
@@ -161,6 +166,12 @@ createServer((req, res) => {
     const answer = ANSWERS.find(([words]) => system.includes(words));
     const content = tools ? null : answer ? answer[1](parse(user), user) : "OK";
     const message = tools ? agent(messages) : { role: "assistant", content: typeof content === "string" ? content : JSON.stringify(content) };
+    if (tools && stream) {
+      const event = (json) => `data: ${JSON.stringify({ model, ...json })}\n\n`;
+      // In pieces, the way the real one writes.
+      const pieces = message.content ? message.content.match(/[\s\S]{1,12}/g).map((content) => ({ content })) : message.tool_calls.map((c, index) => ({ tool_calls: [{ index, ...c }] }));
+      return res.writeHead(200, { "Content-Type": "text/event-stream" }).end(`${pieces.map((delta) => event({ choices: [{ delta }] })).join("")}${event({ choices: [], usage: { prompt_tokens: 1000, completion_tokens: 500 } })}data: [DONE]\n\n`);
+    }
     send(200, { model, choices: [{ message }], usage: { prompt_tokens: 1000, completion_tokens: 500 } });
   });
 }).listen(4010);

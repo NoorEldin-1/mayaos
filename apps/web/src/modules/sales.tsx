@@ -3,6 +3,7 @@
 import { CalendarClock, FileText, Gauge, Handshake, Inbox, Lightbulb, Percent, Plus, Sparkles, Target as Aim, Trophy, UserCheck, Users, Wallet } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
+import { useOnScreen } from '@stores/useOnScreen';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
@@ -155,6 +156,7 @@ function Deal({ id, contacts, currency, onBack, onChanged, offer }: { id: string
     const { tr, say, money, day, label, lang } = useWords();
     const detail = useApi<Row>(`/api/sales/deals/${id}`);
     const { data: deal, error, reload } = useApi<Row>(`/api/records/deals/${id}`);
+    useOnScreen('deal', id, deal?.title);
     const { busy, run, notice } = useRun();
     const dialogs = useDialogs();
     const [advice, setAdvice] = useState<Row | null>(null);

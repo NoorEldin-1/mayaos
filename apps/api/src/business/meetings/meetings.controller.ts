@@ -12,8 +12,8 @@ import { Db } from "../../common/db";
 import { ApiError, cut, found, invalid, parse } from "../../common/http";
 import { env, type Json } from "../../integrations/meta/graph";
 import { ActionRegistry, refuse } from "../actions/registry";
-import { type Actor, isTimezone, Me, momentIn } from "../support";
-import { HUB, MeetingsService } from "./meetings.service";
+import { type Actor, Me } from "../support";
+import { HUB, MeetingsService, scheduled } from "./meetings.service";
 import { dropRecording, keepStream, kindOfRecording, MAX_RECORDING, recordingFile, typeOfRecording } from "./recordings";
 
 /** Straight to the disk: three hours of sound do not belong in the memory of the server. */
@@ -23,8 +23,6 @@ const storage: StorageEngine = {
 };
 const title = z.string().max(160);
 const DEFAULT = { mic: "Voice note", recorded: "Screen recording", upload: "Recording" };
-const day = z.string().regex(/^2\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, "Choose a day.").refine((d) => !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d), "Choose a day.");
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time.");
 
 @Controller()
 export class MeetingsController {
@@ -73,11 +71,7 @@ export class MeetingsController {
   @Post("api/operations/meetings/schedule")
   async schedule(@Body() body: unknown, @Me() me: Actor) {
     await this.open(me);
-    const data = parse(z.object({ title, host: title.nullish(), date: day, start_time: time, end_time: time, timezone: z.string().max(64).refine(isTimezone, "Choose a time zone.") }), body);
-    const [started_at, ended_at] = [data.start_time, data.end_time].map((t) => momentIn(data.date, t, data.timezone));
-    if (ended_at <= started_at) throw refuse("end_before_start", "The meeting must end after it starts.", { errors: { end_time: ["The meeting must end after it starts."] } });
-    const meeting = await this.meetings.add(me.org.id, "scheduled", { title: data.title, host: data.host, status: "scheduled", started_at, ended_at, timezone: data.timezone, created_by: me.user.id });
-    return { status: "ok", meeting: meeting.id };
+    return this.meetings.schedule(me.org.id, me.user.id, parse(scheduled, body));
   }
 
   @MinRole("MANAGER")

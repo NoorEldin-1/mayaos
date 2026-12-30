@@ -3,6 +3,7 @@
 import { CalendarPlus, Sparkles, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
+import { useOnScreen } from '@stores/useOnScreen';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { Employees } from './employees';
@@ -47,6 +48,7 @@ function Mine() {
 function Candidate({ row, onBack, onChanged }: { row: Row; onBack: () => void; onChanged: () => void }) {
     const { tr, label, lang } = useWords();
     const { data, error, reload } = useApi<Row>(`/api/records/candidates/${row.id}`);
+    useOnScreen('candidate', row.id, row.name);
     const { busy, run, notice } = useRun();
     if (!data) return <><Back onClick={onBack} /><Loading error={error} /></>;
     const a = data.assessment;

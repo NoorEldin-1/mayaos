@@ -4,6 +4,7 @@
 import { Check, FileText, Pencil, Printer, Tag, Wallet } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 import Button from '@components/UI/Button';
+import { useOnScreen } from '@stores/useOnScreen';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
@@ -59,6 +60,7 @@ export function OrderPage({ id, onBack, onChanged }: { id: string; onBack: () =>
     const notes = useNotes();
     const { options } = useCatalog();
     const { data, error, reload } = useAction('order.get', { id });
+    useOnScreen('order', id, data?.order?.orderNumber);
     const [tab, setTab] = useState<'items' | 'history'>('items');
     const done = (text: string) => { reload(); onChanged(); notice(text); };
     const work = useOrderWork(done);

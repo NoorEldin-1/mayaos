@@ -4,6 +4,7 @@
 import { ArrowRightLeft, FileText, MessageCircle, Sparkles, Trash2, Upload } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Button from '@components/UI/Button';
+import { useOnScreen } from '@stores/useOnScreen';
 import Panel from '@components/UI/Panel';
 import Tabs from '@components/UI/Tabs';
 import { cn } from '@/lib/utils';
@@ -123,6 +124,7 @@ function Lead({ id, onBack, onChanged, offer, openDeal }: { id: string; onBack: 
     const { busy, run, notice } = useRun();
     const line = useLine();
     const { data, error, reload } = useApi<Row>(`/api/sales/leads/${id}`);
+    useOnScreen('lead', id, data?.lead?.name);
     const [steps, setSteps] = useState<string[]>([]);
     const [tab, setTab] = useState<'timeline' | 'notes' | 'outreach'>('timeline');
     const [note, setNote] = useState('');

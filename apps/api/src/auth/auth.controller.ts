@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, Res } from "@
 import type { users } from "@prisma/client";
 import type { Request, Response } from "express";
 import { z } from "zod";
+import { AgentCatalog } from "../business/agent/catalog.service";
 import { ApiError, invalid, parse, pick } from "../common/http";
 import { Cache } from "../common/redis";
 import { MediaService } from "../media/media.service";
@@ -25,7 +26,7 @@ const required = (name: string) => z.string({ error: `The ${name} field is requi
 export class AuthController {
   constructor(
     private readonly auth: AuthService, private readonly sessions: SessionService, private readonly signIn: SignInService,
-    private readonly twoFactor: TwoFactorService, private readonly media: MediaService, private readonly cache: Cache,
+    private readonly twoFactor: TwoFactorService, private readonly media: MediaService, private readonly cache: Cache, private readonly agent: AgentCatalog,
   ) {}
 
   @Public()
@@ -143,6 +144,7 @@ export class AuthController {
       seat_paused: req.ctx.seatPaused ?? false,
       email_unverified: mustVerify(req.ctx),
       social_logins: user ? [] : socialLogins(),
+      agent: user && organization ? await this.agent.isOpen(organization.id) : false,
       two_factor: !user && (await this.signIn.pending(req)) !== null,
       flash: (session && (await this.sessions.pull<Record<string, string>>(session, "flash"))) ?? {},
       impersonating: Boolean(session?.impersonator_id),

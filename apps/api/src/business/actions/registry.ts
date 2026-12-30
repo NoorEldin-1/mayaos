@@ -68,7 +68,9 @@ export class ActionRegistry {
   async run(ctx: ActionContext, engine: string, name: string, input: unknown): Promise<unknown> {
     const action = this.get(engine, name);
     if (!action) throw refuse("UNKNOWN_ACTION", "Unknown action.");
-    if (!(await this.enabled(ctx.organizationId, action.module))) throw refuse("module_disabled", "This section is not enabled for your workspace.", { module: action.module });
+    // The owner of the platform looks after every section, so their agent reaches those that are off too.
+    const everywhere = ctx.via === "agent" && ctx.me?.user.isSuperAdmin;
+    if (!everywhere && !(await this.enabled(ctx.organizationId, action.module))) throw refuse("module_disabled", "This section is not enabled for your workspace.", { module: action.module });
     if (!(ctx.via === "flow" ? forFlow(action) : action.via.includes(ctx.via))) throw refuse("UNKNOWN_ACTION", "Unknown action.");
     if (ctx.me && !hasRole(ctx.me.role, action.role)) throw refuse("permission_denied", "Insufficient permissions.");
     const said = parse(action.input, input);
@@ -88,7 +90,7 @@ export class ActionRegistry {
 }
 
 /** The record an action answers with, by itself or one level down: { id } or { product: { id, name } }. */
-function subjectOf(result: unknown): { id: string | null; label: string | null } {
+export function subjectOf(result: unknown): { id: string | null; label: string | null } {
   type Named = { id?: unknown; name?: unknown; orderNumber?: unknown } | null | undefined;
   const all = [result, ...(result && typeof result === "object" ? Object.values(result) : [])] as Named[];
   const row = all.find((r) => typeof r?.id === "string");

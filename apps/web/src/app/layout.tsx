@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { ReactNode, Suspense } from 'react';
+import AgentDock from '@components/Layout/AgentDock';
 import RecordingPill from '@components/Layout/RecordingPill';
 import { PageRoot } from '@/lib/inertia';
 import '@/styles/app.scss';
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 <Suspense>
                     <PageRoot>
                         {children}
+                        <AgentDock />
                         <RecordingPill />
                     </PageRoot>
                 </Suspense>

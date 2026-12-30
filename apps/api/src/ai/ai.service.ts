@@ -114,17 +114,25 @@ export class AiService {
       signal: AbortSignal.timeout(120_000),
     });
     if (!res.ok || !res.body) throw new ApiError(502, "The AI service did not answer.");
+    for await (const piece of this.pieces(res)) {
+      const text = piece.choices?.[0]?.delta?.content;
+      if (text) yield text;
+    }
+  }
+
+  /** What the service sends while it is still writing. */
+  private async *pieces(res: Response): AsyncGenerator<Json> {
     const decoder = new TextDecoder();
     let rest = "";
     for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
       const lines = (rest + decoder.decode(chunk, { stream: true })).split("\n");
       rest = lines.pop()!;
       for (const line of lines) {
-        const data = /^data: (\{.*)/.exec(line)?.[1];
-        const piece = data ? (JSON.parse(data) as Json) : {};
+        const data = /^data: ?(\{.*)/.exec(line)?.[1];
+        if (!data) continue;
+        const piece = JSON.parse(data) as Json;
         if (piece.usage) await aiMeter.record({ model: String(piece.model ?? ""), input: piece.usage.prompt_tokens, output: piece.usage.completion_tokens });
-        const text = piece.choices?.[0]?.delta?.content;
-        if (text) yield text;
+        yield piece;
       }
     }
   }
@@ -138,12 +146,42 @@ export class AiService {
     }
   }
 
-  /** One step of a conversation in which the model may ask for a tool. */
-  async withTools(messages: object[], tools: object[]): Promise<Json> {
+  /** One step of a conversation in which the model may ask for a tool. With `onText` its words are handed on while they are written. */
+  async withTools(messages: object[], tools: object[], onText?: (text: string) => void): Promise<Json> {
     const { model } = await this.chat("", "");
     const [first, ...rest] = messages as { role: string; content: string }[];
-    const answer = await this.post("/chat/completions", { model, messages: first?.role === "system" ? [{ ...first, content: await this.ruled(first.content) }, ...rest] : messages, tools });
-    return (answer.choices?.[0]?.message as Json) ?? {};
+    const body = { model, messages: first?.role === "system" ? [{ ...first, content: await this.ruled(first.content) }, ...rest] : messages, tools };
+    if (!onText) return ((await this.post("/chat/completions", body)).choices?.[0]?.message as Json) ?? {};
+    this.key();
+    await aiPolicy.check();
+    await aiMeter.check();
+    const res = await fetch(`${API}/chat/completions`, { method: "POST", headers: { ...bearer(this.key()), "Content-Type": "application/json" }, body: JSON.stringify({ ...body, stream: true, stream_options: { include_usage: true } }), signal: AbortSignal.timeout(120_000) });
+    // Some services answer in one piece, whatever was asked; and every one of them does so when it refuses.
+    if (!res.ok || !res.headers.get("content-type")?.includes("event-stream")) {
+      const json = ((await res.json().catch(() => null)) ?? {}) as Json;
+      if (!res.ok) throw new ApiError(502, `AI: ${json.error?.message ?? `HTTP ${res.status}`}`);
+      await aiMeter.record({ model: String(json.model ?? model), input: json.usage?.prompt_tokens, output: json.usage?.completion_tokens });
+      const message = (json.choices?.[0]?.message as Json) ?? {};
+      if (message.content) onText(String(message.content));
+      return message;
+    }
+    let content = "";
+    const calls: { id: string; type: "function"; function: { name: string; arguments: string } }[] = [];
+    for await (const piece of this.pieces(res)) {
+      if (piece.error) throw new ApiError(502, `AI: ${piece.error.message ?? "The answer broke off."}`);
+      const delta = piece.choices?.[0]?.delta as Json | undefined;
+      if (delta?.content) {
+        content += delta.content;
+        onText(String(delta.content));
+      }
+      for (const part of (Array.isArray(delta?.tool_calls) ? delta?.tool_calls : []) as Json[]) {
+        const call = (calls[Number(part.index ?? 0)] ??= { id: "", type: "function", function: { name: "", arguments: "" } });
+        call.id ||= String(part.id ?? "");
+        call.function.name += part.function?.name ?? "";
+        call.function.arguments += part.function?.arguments ?? "";
+      }
+    }
+    return { content: content || null, ...(calls.length ? { tool_calls: calls.filter(Boolean) } : {}) };
   }
 
   async text(system: string, user: string): Promise<string> {

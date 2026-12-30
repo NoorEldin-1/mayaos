@@ -121,9 +121,8 @@ test("agent: brief, saved questions, and what it remembers", async ({ open }) =>
   await expect(page.getByText(/^You have \d+ contacts\.$/)).toBeVisible();
   await page.getByLabel("Your message").fill("Remember that we close on Fridays");
   await button(page, "Send").click();
-  await expect(page.getByText("Confirm these changes")).toBeVisible();
-  await button(page, "Do it").click();
-  await expect(page.getByText("✓ we close on Fridays")).toBeVisible();
+  await expect(page.getByText("I will keep that in mind.")).toBeVisible();
+  await expect(page.getByText("Remember a fact")).toBeVisible();
   await page.getByText("What it remembers").click();
   await expect(button(page, "Delete: we close on Fridays")).toBeVisible();
   await page.getByLabel("Your message").fill("Give me the sales report");
@@ -136,6 +135,49 @@ test("agent: brief, saved questions, and what it remembers", async ({ open }) =>
   await go(staff, "/ai-agent");
   await expect(button(staff, "How many contacts do we have?")).toBeVisible();
   await expect(button(staff, "Delete: How many contacts do we have?")).toHaveCount(0);
+});
+
+test("the agent beside every page: knows the record, plans, asks, and moves along", async ({ open }) => {
+  const page = await open("chief");
+  await api(page, "POST", "/api/records/contacts", { name: "Panel Person", phone: "+201066600011" });
+  await go(page, "/sales#contacts");
+  await button(page, "Panel Person").click();
+  await expect(page.getByRole("heading", { name: "Panel Person" }).first()).toBeVisible();
+  await button(page, "AI Agent").click();
+  const box = page.getByRole("dialog", { name: "AI Agent" });
+  const ask = async (text) => {
+    await box.getByLabel("Your message").fill(text);
+    await button(box, "Send").click();
+  };
+  await ask("Which record is open?");
+  await expect(box.getByText("Open now: Panel Person")).toBeVisible();
+  await ask("Add a lead named Planned and remind me to call Planned");
+  await expect(box.getByRole("heading", { name: "Plan in 2 steps" })).toBeVisible();
+  await page.screenshot({ path: "screens/agent_plan.png" });
+  await button(box, "Run the plan").click();
+  await expect(box.getByRole("link", { name: "Open the section" })).toHaveCount(2);
+  await ask("Delete the lead Planned");
+  await expect(box.getByText("Cannot be undone")).toBeVisible();
+  await button(box, "Dismiss").click();
+  await expect(box.getByText("Not done, as you chose.")).toBeVisible();
+  // The conversation goes along to the next page.
+  await ask("Take me to finance");
+  await expect(page).toHaveURL(/\/finance/);
+  await expect(box.getByText("Here it is.")).toBeVisible();
+  await page.screenshot({ path: "screens/agent_panel.png" });
+  await button(box, "Close").click();
+  await expect(box).toHaveCount(0);
+  await go(page, "/sales#leads");
+  await expect(page.locator("main").getByText("Planned").first()).toBeVisible();
+  await go(page, "/ai-agent");
+  const asks = page.getByRole("checkbox", { name: /Ask before anything goes out/ });
+  await expect(asks).toBeChecked();
+  await asks.click();
+  await toast(page, "Saved.");
+  await page.reload();
+  await expect(asks).not.toBeChecked();
+  await asks.click();
+  await toast(page, "Saved.");
 });
 
 test("usage: budget, a limit for each person, forecast and the file", async ({ open }) => {

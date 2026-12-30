@@ -16,6 +16,8 @@ export interface PlatformSettings {
   /** Off holds back every message to customers, in every workspace. */
   send_enabled: boolean;
   ai_enabled: boolean;
+  /** The agent that works in the whole workspace, on every page. */
+  agent_enabled: boolean;
   /** Empty means the model set on the server. */
   text_model: string | null;
   reasoning_model: string | null;
@@ -39,7 +41,7 @@ export interface PlatformSettings {
 }
 
 const DEFAULTS: PlatformSettings = {
-  registration_open: true, maintenance: false, maintenance_message: null, support_email: null, send_enabled: true, ai_enabled: true, text_model: null, reasoning_model: null, image_model: null, feature_models: {},
+  registration_open: true, maintenance: false, maintenance_message: null, support_email: null, send_enabled: true, ai_enabled: true, agent_enabled: true, text_model: null, reasoning_model: null, image_model: null, feature_models: {},
   ai_emergency_stop: false, ai_global_daily_usd: null, ai_rate_limit_per_min: null, module_caps: {}, ai_auto_switch: false, ai_auto_switch_at: 90, ai_economy_text_model: null, ai_economy_image_model: null, ai_markup: 3,
 };
 const KEY = "platform:3";

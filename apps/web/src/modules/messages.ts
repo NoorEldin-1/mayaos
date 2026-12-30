@@ -3,6 +3,11 @@ import type { Language } from '@stores/useThemeStore';
 
 /** The API answers in English; these are the answers people meet in the business sections. */
 const AR: Record<string, string> = {
+    'This waited too long. Ask for it again.': 'انتهت مهلة الانتظار. اطلبه مرة أخرى.',
+    'This was already decided.': 'تم البت في هذا من قبل.',
+    'It needed the result of a step that did not work.': 'احتاجت إلى نتيجة خطوة لم تنجح.',
+    'Nothing to remember. Say what it is.': 'لا يوجد ما يُحفظ. اكتب المعلومة.',
+    'Say which fact to forget: its key, or some of its words.': 'حدد المعلومة المطلوب نسيانها: مفتاحها أو بعض كلماتها.',
     'Test mode: nothing was done.': 'وضع التجربة: لم يُنفّذ شيء.',
     'This step is not available any more.': 'لم تعد هذه الخطوة متاحة.',
     'This step was cut off. It was not done again, so that nothing is sent twice.': 'انقطعت هذه الخطوة أثناء العمل. لم نكررها حتى لا يُرسل شيء مرتين.',

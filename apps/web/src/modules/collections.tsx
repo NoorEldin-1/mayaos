@@ -4,6 +4,7 @@
 import { HandCoins } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
+import { useOnScreen } from '@stores/useOnScreen';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
@@ -46,6 +47,7 @@ function Case({ id, onBack }: { id: string; onBack: () => void }) {
     const dialogs = useDialogs();
     const { busy, run, notice } = useRun();
     const { data, error, reload } = useApi<Row>(`/api/collections/cases/${id}`);
+    useOnScreen('collections case', id, data?.case?.customer_name);
     const [advice, setAdvice] = useState<Row | null>(null);
     if (!data) return <><Back onClick={onBack} /><Loading error={error} reload={reload} /></>;
     const c = data.case;

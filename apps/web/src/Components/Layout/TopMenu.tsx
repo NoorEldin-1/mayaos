@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, router, usePage } from '@/lib/inertia';
-import { Building2, ChevronDown, CircleUser, CreditCard, LogOut, Menu, Settings as SettingsIcon, Shield, ShieldOff } from 'lucide-react';
+import { Bot, Building2, ChevronDown, CircleUser, CreditCard, LogOut, Menu, Settings as SettingsIcon, Shield, ShieldOff } from 'lucide-react';
 import { PageProps } from '@/Types';
+import { useAgent } from '@stores/useAgent';
 import NotificationBell from './NotificationBell';
 import ThemeLangSwitcher from '@components/UI/ThemeLangSwitcher';
+import { cn } from '@/lib/utils';
 import { useTranslation } from '@hooks/useTranslation';
 
 export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuClick?: () => void; onStopImpersonating?: () => void }) {
-    const { auth, organization, impersonating } = usePage<PageProps>().props;
+    const { props: { auth, organization, impersonating, agent }, url } = usePage<PageProps>();
+    const talking = useAgent((s) => s.open);
     const { t } = useTranslation();
     const user = auth.user;
     const [open, setOpen] = useState(false);
@@ -63,6 +66,11 @@ export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuCl
 
             {user && (
                 <div className="flex shrink-0 items-center gap-1">
+                    {agent && !/^\/(ai-agent|admin)\b/.test(url) && (
+                        <button type="button" onClick={() => useAgent.setState({ open: !talking })} aria-expanded={talking} aria-label={t('shell.agent')} title={t('shell.agent')} className={cn('flex size-9 items-center justify-center rounded-md text-carbon-600 transition-colors hover:bg-carbon-100 hover:text-carbon-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30', talking && 'bg-carbon-100 text-carbon-900')}>
+                            <Bot size={18} />
+                        </button>
+                    )}
                     <ThemeLangSwitcher variant="app" />
                     <NotificationBell />
                     <div ref={ref} className="relative">

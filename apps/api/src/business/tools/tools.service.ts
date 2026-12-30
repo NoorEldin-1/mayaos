@@ -69,11 +69,11 @@ export class Toolbox {
   }
 }
 
-type Def = { type: string; innerType?: z.ZodType; in?: z.ZodType; out?: z.ZodType; shape?: Record<string, z.ZodType>; entries?: Record<string, string>; options?: z.ZodType[]; element?: z.ZodType };
+export type Def = { type: string; innerType?: z.ZodType; in?: z.ZodType; out?: z.ZodType; shape?: Record<string, z.ZodType>; entries?: Record<string, string>; options?: z.ZodType[]; element?: z.ZodType; values?: unknown[] };
 const defOf = (schema: z.ZodType): Def => schema.def as unknown as Def;
 
 /** Goes through "may be empty", "usually this" and "changed on the way" to what is really asked for. */
-function core(schema: z.ZodType): Def {
+export function core(schema: z.ZodType): Def {
   let def = defOf(schema);
   for (let i = 0; i < 20; i++) {
     if (def.innerType) def = defOf(def.innerType);

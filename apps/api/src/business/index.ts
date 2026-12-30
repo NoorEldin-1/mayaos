@@ -1,5 +1,8 @@
 import { ActionRegistry } from "./actions/registry";
 import { RunController } from "./actions/run.controller";
+import { AgentCatalog } from "./agent/catalog.service";
+import { AgentMemory } from "./agent/memory.service";
+import { AgentSteps } from "./agent/steps.service";
 import { AgentController } from "./agent.controller";
 import { AppointmentsService } from "./appointments.service";
 import { AutomationsController } from "./automations.controller";
@@ -137,6 +140,6 @@ export const businessProviders = [
   OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions, MeetingsService, MeetingActions, GoogleMeet,
   EmployeeAccess, RosterService, TeamTasks, LeaveService, TeamReporter, TeamInsights, ReferralsService, HrActions,
   TimeSettingsStore, CalendarEvents, CalendarSync, TimePlanner, CalendarReview, CalendarReminders, CalendarDashboard, TimeTracking, TimeActions,
-  ConnectorActions,
+  ConnectorActions, AgentMemory, AgentCatalog, AgentSteps,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

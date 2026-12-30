@@ -153,6 +153,8 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
     seat_paused?: boolean;
     /** They changed their address and have not opened the link we sent to the new one. */
     email_unverified?: boolean;
+    /** The agent may be used in this workspace. */
+    agent?: boolean;
     /** The password was right and the second step is still to come. */
     two_factor?: boolean;
     /** The other accounts a visitor can sign in with. */

@@ -13,11 +13,16 @@ import { PublishQueue } from "../../posts/publish.queue";
 import { ActionRegistry, refuse } from "../actions/registry";
 import { Events } from "../events";
 import { WorkspacePrompts } from "../onboarding/prompts.service";
-import { DAY } from "../support";
+import { DAY, isTimezone, momentIn } from "../support";
 import { byKey, onTheBoard, titleKey } from "./meeting-tasks";
 import { dropRecording, fetchRecording, kindOfRecording, partsOf } from "./recordings";
 
 export const HUB = "operations-hub";
+const title = z.string().min(1).max(160);
+const day = z.string().regex(/^2\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, "Choose a day.").refine((d) => !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d), "Choose a day.");
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time.");
+/** A meeting that is only written down for a day and time. */
+export const scheduled = z.object({ title, host: title.nullish(), date: day, start_time: time, end_time: time, timezone: z.string().max(64).refine(isTimezone, "Choose a time zone.") });
 const SOURCE = "intake_meeting";
 const LIBRARY = 12;
 /** A model reads about 128 thousand tokens at once; Arabic takes the most of them. */
@@ -89,6 +94,13 @@ export class MeetingsService {
 
   add(organizationId: string, kind: "mic" | "recorded" | "upload" | "notes" | "scheduled", data: Omit<Prisma.meetingsUncheckedCreateInput, "organization_id" | "external_id">): Promise<meetings> {
     return this.db.meetings.create({ data: { ...data, organization_id: organizationId, external_id: `${kind}-${cuid()}` } });
+  }
+
+  async schedule(organizationId: string, userId: string | null, data: z.output<typeof scheduled>): Promise<{ status: string; meeting: string }> {
+    const [started_at, ended_at] = [data.start_time, data.end_time].map((t) => momentIn(data.date, t, data.timezone));
+    if (ended_at <= started_at) throw refuse("end_before_start", "The meeting must end after it starts.", { errors: { end_time: ["The meeting must end after it starts."] } });
+    const meeting = await this.add(organizationId, "scheduled", { title: data.title, host: data.host, status: "scheduled", started_at, ended_at, timezone: data.timezone, created_by: userId });
+    return { status: "ok", meeting: meeting.id };
   }
 
   async start(id: string): Promise<void> {
