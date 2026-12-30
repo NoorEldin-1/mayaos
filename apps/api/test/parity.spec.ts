@@ -10,24 +10,22 @@ beforeAll(async () => {
 });
 afterAll(() => h.app.close());
 
-test("every action of the reference is here, pending or left out for a written reason", () => {
+test("every action of the reference is here, or left out for a written reason", () => {
   const here = new Set(h.app.get(ActionRegistry).keys());
-  const pending = new Set<string>(parity.pending as string[]);
   const skipped = parity.skipped as Record<string, string>;
-  const missing = parity.actions.filter((k) => !here.has(k) && !pending.has(k) && !skipped[k]);
-  const stale = [...pending].filter((k) => here.has(k));
-  expect({ missing, stale }).toEqual({ missing: [], stale: [] });
+  expect(parity.pending).toEqual([]);
+  expect(parity.actions.filter((k) => !here.has(k) && !skipped[k])).toEqual([]);
+  expect(Object.entries(skipped).filter(([k, why]) => here.has(k) || why.length < 20)).toEqual([]);
 });
 
 describe("the tools of the agent", () => {
   const RISKS = ["read", "safe", "risky", "critical"];
   const theirs = parity.tools as Record<string, string>;
 
-  test("every tool of the reference has its name here, and its action is here or pending", () => {
+  test("every tool of the reference has its name here, and its action is here", () => {
     const here = new Set(h.app.get(ActionRegistry).keys());
-    const later = new Set<string>(parity.pending as string[]);
     expect(Object.keys(TOOLS).filter((id) => !id.startsWith("step.")).sort()).toEqual(Object.keys(theirs).sort());
-    expect(Object.entries(TOOLS).filter(([, t]) => !t.client && !here.has(t.action!) && !later.has(t.action!)).map(([id, t]) => `${id} ${t.action}`)).toEqual([]);
+    expect(Object.entries(TOOLS).filter(([, t]) => !t.client && !here.has(t.action!)).map(([id, t]) => `${id} ${t.action}`)).toEqual([]);
   });
 
   test("none is treated with less care than in the reference, and looking up asks nobody", () => {

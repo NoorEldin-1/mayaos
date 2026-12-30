@@ -654,23 +654,7 @@
   "zoho.find_records": "read",
   "zoho.upsert_record": "risky"
  },
- "pending": [
-  "Onboarding:ai_failure",
-  "Onboarding:axes_summary",
-  "Onboarding:axes_weights",
-  "Onboarding:bank_version",
-  "Onboarding:dropped",
-  "Onboarding:id",
-  "Onboarding:options",
-  "Onboarding:question",
-  "Onboarding:question_count",
-  "Onboarding:questions",
-  "Onboarding:scene1",
-  "Onboarding:scene2",
-  "Onboarding:scene3_bank_version",
-  "Onboarding:scene3_questions",
-  "Onboarding:tenant"
-],
+ "pending": [],
  "skipped": {
   "Evaluation:mcq_response": "For visitors without a workspace: POST /api/public/evaluate, not the registry.",
   "Evaluation:freetext_response": "For visitors without a workspace: POST /api/public/evaluate, not the registry.",
@@ -680,6 +664,21 @@
   "OperationsHub:decision": "A field of the governance log, not an action: the list was read from the code of the reference by a pattern.",
   "OperationsHub:intake_id": "A field of the governance log, not an action: the list was read from the code of the reference by a pattern.",
   "OperationsHub:reason_code": "A field of the governance log, not an action: the list was read from the code of the reference by a pattern.",
-  "OperationsHub:reason_human": "A field of the governance log, not an action: the list was read from the code of the reference by a pattern."
+  "OperationsHub:reason_human": "A field of the governance log, not an action: the list was read from the code of the reference by a pattern.",
+  "Onboarding:ai_failure": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:axes_summary": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:axes_weights": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:bank_version": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:dropped": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:id": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:options": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:question": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:question_count": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:questions": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:scene1": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:scene2": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:scene3_bank_version": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:scene3_questions": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses.",
+  "Onboarding:tenant": "A field of an answer or of a log line of the setup wizard, not an action: the list was read from the code of the reference by a pattern. The wizard has its own addresses."
  }
 }
