@@ -2,7 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { orders, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { Db } from "../../common/db";
-import { cut, literal } from "../../common/http";
+import { cut, known, literal } from "../../common/http";
 import { type ActionContext, ActionRegistry, refuse } from "../actions/registry";
 import { BillingService } from "../billing.service";
 import { by, id, missing, money, page, paging, type Tx, words, wrong } from "../catalog/core";
@@ -62,7 +62,7 @@ export class OrdersService {
     if (q) where.OR = ["order_number", "customer_name"].map((f) => ({ [f]: { contains: literal(q), mode: "insensitive" } }));
     const at = paging(input);
     const [rows, total, kpis] = await Promise.all([
-      this.db.orders.findMany({ where, orderBy: [{ [SORTS[input.sort ?? "placedAt"] ?? "placed_at"]: input.dir ?? "desc" }, { id: "desc" }], skip: at.skip, take: at.perPage }), this.db.orders.count({ where }), this.kpis(org),
+      this.db.orders.findMany({ where, orderBy: [{ [known(SORTS, input.sort, "placed_at")]: input.dir ?? "desc" }, { id: "desc" }], skip: at.skip, take: at.perPage }), this.db.orders.count({ where }), this.kpis(org),
     ]);
     const lines = await this.db.order_lines.findMany({ where: { order_id: { in: rows.map((r) => r.id) } }, orderBy: [{ sort_order: "asc" }, { id: "asc" }] });
     return { items: rows.map((r) => summary(r, lines.filter((l) => l.order_id === r.id))), total, page: at.page, perPage: at.perPage, kpis };

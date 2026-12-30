@@ -1,6 +1,7 @@
 import { Prisma, type product_variants, type products } from "@prisma/client";
 import { z } from "zod";
 import type { Db } from "../../common/db";
+import { known } from "../../common/http";
 import { ActionRegistry, defineAction, refuse } from "../actions/registry";
 import type { Events } from "../events";
 import { by, id, LIMITS, missing, money, page, paging, sent, state, type Tx, whole, wire, words, wrong } from "./core";
@@ -93,7 +94,7 @@ export function registerVariants(registry: ActionRegistry, db: Db, events: Event
         const { page: at, perPage, skip } = paging(input, 50);
         const from = Prisma.sql`FROM product_variants v LEFT JOIN inventory i ON i.variant_id = v.id WHERE ${Prisma.join(where, " AND ")}`;
         const [ids, [{ total }]] = await Promise.all([
-          db.$queryRaw<{ id: string }[]>`SELECT v.id ${from} ORDER BY ${SORTS[input.sort ?? ""] ?? SORTS.position} ${input.dir === "desc" ? Prisma.sql`DESC` : Prisma.sql`ASC`}, v.created_at, v.id LIMIT ${perPage} OFFSET ${skip}`,
+          db.$queryRaw<{ id: string }[]>`SELECT v.id ${from} ORDER BY ${known(SORTS, input.sort, SORTS.position)} ${input.dir === "desc" ? Prisma.sql`DESC` : Prisma.sql`ASC`}, v.created_at, v.id LIMIT ${perPage} OFFSET ${skip}`,
           db.$queryRaw<{ total: number }[]>`SELECT COUNT(*)::int AS total ${from}`,
         ]);
         const rows = new Map((await db.product_variants.findMany({ where: { id: { in: ids.map((r) => r.id) } } })).map((v) => [v.id, v]));

@@ -506,9 +506,8 @@ test("an ordinary member sells and files, but does not change how the catalog is
   await expect(panel(page, "Service jobs")).toHaveCount(0);
   await tab(page, "Orders");
   await expect(row(page, so(3))).toContainText("Completed");
-});
-  await submit(page, { Quantity: "1" });
-  await button(row(page, "#4"), "Confirm").click();
-  await expect(row(page, "#4")).toContainText("Confirmed");
-  await expect(button(row(page, "#4"), "Make invoice")).toHaveCount(0);
+  // They may bill what they sold; the books themselves stay with the admins.
+  await button(page, so(3)).click();
+  await expect(button(page, "Invoice this order")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open in Finance" })).toHaveCount(0);
 });

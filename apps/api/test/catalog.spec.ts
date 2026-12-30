@@ -103,6 +103,7 @@ describe("Catalog: products, services, stock and warehouses", () => {
       expect(await names({ dtype: "ebook" })).toEqual([]);
       expect(await names({ q: "777" })).toEqual(["Oak Chair"]);
       expect(await names({ q: "50%" })).toEqual(["Lamp 50%"]);
+      for (const sort of ["__proto__", "constructor"]) expect((await names({ sort })).length).toBe((await names({})).length);
       expect(await names({ sort: "name", dir: "asc", perPage: 1, page: 2 })).toEqual(["Lamp 50%"]);
     });
   });

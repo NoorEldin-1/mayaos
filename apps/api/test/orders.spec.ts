@@ -320,6 +320,8 @@ describe("Orders", () => {
     await done(b, "order.cancel", { id: closed.id });
     const names = async (input: object) => (await done(b, "order.list", { sort: "customer", dir: "asc", ...input })).items.map((o: Row) => o.customerName);
     expect(await names({})).toHaveLength(4);
+    // Every object has these names, and none of them is a column.
+    for (const sort of ["__proto__", "constructor", "toString"]) expect(await names({ sort })).toHaveLength(4);
     expect(await names({ scope: "physical" })).toEqual(["Adam 100%", "Carim"]);
     expect(await names({ scope: "service" })).toEqual(["Basma", "Carim"]);
     expect(await names({ scope: "closed" })).toEqual(["Dina"]);

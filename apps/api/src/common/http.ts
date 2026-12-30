@@ -36,6 +36,9 @@ export function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T
 const storable = (text: string): string => text.replace(/\0|\p{Surrogate}/gu, "");
 
 /** The first characters of a text, never half an emoji. */
+/** A key somebody typed: "constructor" is not one of ours, though every object has it. */
+export const known = <T>(map: Record<string, T>, key: string | null | undefined, otherwise: T): T => (key != null && Object.hasOwn(map, key) ? map[key] : otherwise);
+
 export const cut = (text: string, max: number): string => storable(text.slice(0, max));
 
 const RAW_FIELDS = new Set(["password", "password_confirmation", "current_password"]);

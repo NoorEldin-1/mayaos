@@ -1,6 +1,7 @@
 import { Prisma, type products } from "@prisma/client";
 import { z } from "zod";
 import type { Db } from "../../common/db";
+import { known } from "../../common/http";
 import { ActionRegistry, defineAction, refuse } from "../actions/registry";
 import type { Events } from "../events";
 import { by, flag, id, missing, money, page, paging, sent, state, taxonomyFilter, type Tx, whole, wire, words, wrong } from "./core";
@@ -149,7 +150,7 @@ export async function listed(tx: Tx, org: string, where: Prisma.Sql[], input: Li
   ], " AND ");
   const { page: at, perPage, skip } = paging(input);
   const from = Prisma.sql`FROM products p LEFT JOIN inventory i ON i.product_id = p.id AND i.variant_id = '' WHERE ${all}`;
-  const sort = SORTS[input.sort ?? ""] ?? SORTS.updatedAt;
+  const sort = known(SORTS, input.sort, SORTS.updatedAt);
   const direction = input.dir === "asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
   const [ids, [{ total }]] = await Promise.all([
     tx.$queryRaw<{ id: string }[]>`SELECT p.id ${from} ORDER BY ${sort} ${direction}, p.created_at DESC, p.id DESC LIMIT ${perPage} OFFSET ${skip}`,
