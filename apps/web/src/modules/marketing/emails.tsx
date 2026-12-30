@@ -140,7 +140,7 @@ function Editor({ email, campaigns, ready, segments, onBack, onSaved }: { email:
                     <Panel title={tr('Start from a ready email', 'ابدأ من رسالة جاهزة')} sub={tr('Change what is between the brackets.', 'غيّر ما بين الأقواس.')}>
                         <div className="flex flex-wrap gap-2">{READY.map((t) => (
                             <Button key={t.name[0]} type="button" size="sm" variant="secondary" onClick={() => {
-                                const use = () => set({ subject: t.subject[form.language === 'ar' ? 1 : 0], body: t.body[form.language === 'ar' ? 1 : 0], name: form.name || say(t.name) });
+                                const use = () => set({ subject: t.subject[form.language === 'ar' ? 1 : 0], body: t.body[form.language === 'ar' ? 1 : 0], name: form.name && !READY.some((r) => (r.name as readonly string[]).includes(form.name)) ? form.name : say(t.name) });
                                 if (form.body.trim()) dialogs.confirm(say(t.name), tr('This replaces what is written now.', 'سيحل هذا محل المكتوب الآن.'), tr('Replace', 'استبدال'), async () => use(), () => undefined); else use();
                             }}>{say(t.name)}</Button>
                         ))}</div>
