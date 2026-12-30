@@ -26,6 +26,7 @@ export class BlueskyProvider extends Provider {
 
   async handleCallback({ handle, app_password }: Record<string, string>): Promise<Authorization> {
     const session = checked(await postJson(null, `${XRPC}/com.atproto.server.createSession`, { identifier: handle, password: app_password }));
+    if (!session.accessJwt || !session.did) throw new Error("Bluesky did not confirm this account. Try again.");
     const { json: profile } = await getAs(session.accessJwt, `${XRPC}/app.bsky.actor.getProfile`, { actor: session.did });
     return {
       name: profile.displayName || session.handle,

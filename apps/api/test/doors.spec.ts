@@ -87,7 +87,7 @@ describe("Every door of the API", () => {
       const now = await state();
       for (const [table, { h: hash, n }] of now) {
         if (hash !== before.get(table)!.h) problems.push(`${name}: changed ${table}`);
-        if (n > before.get(table)!.n && !NOTED.has(table)) problems.push(`${name}: its own ${table} points at them`);
+        if (n > before.get(table)!.n && !NOTED.has(table) && !AS_TEXT[name]?.includes(table)) problems.push(`${name}: its own ${table} points at them`);
       }
       before = now;
     };
@@ -153,9 +153,27 @@ const OF_ID = /(^|_)ids?$|Ids?$/;
 /** Doors to the person's own account and session: going through them would sign the test out. */
 const OF_THE_PERSON = /^\/api\/(auth|profile)(\/|$)/;
 /** Answers with success although the number is not theirs, and nothing happens. Each one with its reason. */
-const HARMLESS = new Set<string>([]);
+const HARMLESS = new Set<string>([
+  // Starter prompts belong to the platform, not to a workspace; this only counts a use.
+  "post /api/prompts/:id/used",
+  // What somebody else moved away or deleted meanwhile is passed over, the rest is put in order.
+  "Catalog:fields.reorder", "Catalog:category.reorder",
+]);
 /** Notes of what was asked, which only their writer sees. */
 const NOTED = new Set<string>(["activity_log", "system_events"]);
+
+/** Fields that hold any text a person types. The number is kept there as words and leads nowhere. */
+const AS_TEXT: Record<string, string[]> = {
+  // The steps of the first days, and the person who was then added with these steps.
+  "post /api/hr/onboarding/standard": ["business_settings"],
+  "OperationsHub:add_employee": ["hr_employees"],
+  // The answers of the first questions.
+  "post /api/onboarding/save-scene": ["workspace_onboarding"],
+  // The number a request is followed by; the conversation itself is left out when it is not ours.
+  "OperationsHub:analyze_chunk": ["operations_intake", "governance_logs"],
+  // The number of a place on Google.
+  "GoogleScoring:setup_profile": ["google_profiles"],
+};
 
 /** What a field may want, the likeliest first. */
 function guesses(field: string, why: string): unknown[] {

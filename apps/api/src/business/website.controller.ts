@@ -95,7 +95,7 @@ export class WebsiteController {
   @MinRole("ADMIN")
   @Delete("website/monitors/:id")
   async unwatch(@Param("id") id: string, @Me() me: Actor) {
-    await this.db.site_monitors.deleteMany({ where: { id, organization_id: me.org.id } });
+    if (!(await this.db.site_monitors.deleteMany({ where: { id, organization_id: me.org.id } })).count) throw new ApiError(404, "Not found.");
     return { message: "Deleted." };
   }
 

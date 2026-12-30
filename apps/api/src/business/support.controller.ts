@@ -187,7 +187,7 @@ export class SupportController {
 
   @Delete("gaps/:id")
   async closeGap(@Param("id") id: string, @Me() me: Actor) {
-    await this.db.support_searches.deleteMany({ where: { id, organization_id: me.org.id } });
+    if (!(await this.db.support_searches.deleteMany({ where: { id, organization_id: me.org.id } })).count) throw new ApiError(404, "Not found.");
     return { message: "Deleted." };
   }
 
