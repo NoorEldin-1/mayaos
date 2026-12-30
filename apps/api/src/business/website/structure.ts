@@ -153,7 +153,7 @@ function item(value: unknown, before: Bag[]): unknown {
   if (Array.isArray(said.features)) next.features = said.features.map((f) => cut(untagged(f), 300)).filter(Boolean).slice(0, 15);
   if (typeof said.highlighted === "boolean") next.highlighted = said.highlighted;
   if (!Object.keys(next).length) return null;
-  const picture = next.image_prompt && before.find((b) => words(b.image_prompt) === next.image_prompt && ownImage(b.image_url));
+  const picture = next.image_prompt ? before.find((b) => words(b.image_prompt) === next.image_prompt && ownImage(b.image_url)) : undefined;
   return picture ? { ...next, image_url: picture.image_url } : next;
 }
 
