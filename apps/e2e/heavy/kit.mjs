@@ -145,6 +145,7 @@ export const inside = (code) => execFileSync("docker", ["compose", "-f", "compos
 export const job = (name, data = {}) => inside(`const {Queue}=require('bullmq');const IORedis=require('ioredis');const q=new Queue(require('/app/apps/api/dist/posts/publish.queue').QUEUE,{connection:new IORedis(process.env.REDIS_URL,{maxRetriesPerRequest:null})});q.add(${JSON.stringify(name)},${JSON.stringify(data)}).then(()=>process.exit(0))`);
 
 /** Runs an action of the orders as the person signed in on this page. */
+export const depot = (page, action, input = {}) => api(page, "POST", "/api/app/warehouse/run", { action, input });
 export const act = (page, action, input = {}) => api(page, "POST", "/api/app/orders/run", { action, input });
 /** Takes an order of goods through its stages until it stands at that one. */
 export async function walk(page, id, to) {

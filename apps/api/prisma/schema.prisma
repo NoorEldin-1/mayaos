@@ -2042,9 +2042,73 @@ model purchase_orders {
   receipts Int @default(0)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+  urgency String @default("medium")
+  created_by String @default("manual")
+  reasoning String?
+  approved_by String?
+  approved_at DateTime?
 
   @@index([organization_id, created_at])
+  @@index([organization_id, status])
   @@unique([organization_id, number])
+}
+
+model shipments {
+  id String @id @default(uuid())
+  organization_id String
+  number Int
+  type String
+  status String @default("draft")
+  warehouse_id String?
+  tracking_number String?
+  carrier String?
+  contact_id String?
+  expected_on DateTime? @db.Date
+  arrived_on DateTime? @db.Date
+  shipping_cost Decimal @default(0) @db.Decimal(14, 2)
+  notes String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([organization_id, number])
+  @@index([organization_id, status])
+}
+
+model shipment_items {
+  id String @id @default(uuid())
+  organization_id String
+  shipment_id String
+  inventory_id String
+  quantity Int
+  received_quantity Int @default(0)
+  status String @default("pending")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([shipment_id])
+}
+
+model warehouse_autopilot_settings {
+  organization_id String @id
+  mode String @default("off")
+  auto_reorder_enabled Boolean @default(true)
+  auto_create_purchase_order Boolean @default(false)
+  auto_redistribute_enabled Boolean @default(true)
+  redistribute_threshold Int @default(90)
+  expiry_alert_days Int @default(7)
+  auto_move_expiring Boolean @default(true)
+  smart_bin_assignment Boolean @default(true)
+  daily_briefing_enabled Boolean @default(true)
+  briefing_time String @default("08:00")
+  briefing_channels Json @default("[]")
+  min_confidence_to_execute Float @default(0.7)
+  max_actions_per_hour Int @default(50)
+  max_notifications_per_day Int @default(20)
+  last_run_at DateTime?
+  last_run_results Json?
+  last_health_score Int?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 }
 
 model time_projects {

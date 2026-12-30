@@ -6,8 +6,10 @@ import { ApiError, found, invalid, literal } from "../common/http";
 import { refuse } from "./actions/registry";
 import { bookedEvent, claim } from "./appointments.service";
 import { PIPELINE, STAGES, stageChange, tellDeal } from "./crm/deal-rules";
+import { labelOf } from "./catalog/present";
 import { retire } from "./catalog/products";
 import { productRow, warehouseRow } from "./catalog/rows";
+import { goodsKey } from "./catalog/stock";
 import { refuseInUse } from "./catalog/usage";
 import { removeWarehouse } from "./catalog/warehouses";
 import type { Events } from "./events";
@@ -75,7 +77,7 @@ export async function unlink(tx: Tx, links: NonNullable<Resource["links"]>, orga
 }
 
 /** Numbers without gaps or repeats, one series per workspace and table. */
-export async function nextNumber(tx: Tx, model: "finance_invoices" | "support_tickets" | "sales_quotes" | "purchase_orders", organizationId: string): Promise<number> {
+export async function nextNumber(tx: Tx, model: "finance_invoices" | "support_tickets" | "sales_quotes" | "purchase_orders" | "shipments", organizationId: string): Promise<number> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${model}:${organizationId}`}))`;
   const last = await (tx[model] as typeof tx.finance_invoices).aggregate({ where: { organization_id: organizationId }, _max: { number: true } });
   return (last._max.number ?? 0) + 1;
@@ -166,7 +168,7 @@ export const RESOURCES: Record<string, Resource> = {
     private: ["total_spend", "credit_limit", "credit_balance", "avg_days_to_pay", "collections_risk_score"],
     schema: z.object({ name: text(), company: maybe(), email, phone: maybe(50), status: z.enum(["lead", "customer", "inactive"]).optional(), source: z.string().max(50).optional(), notes: maybe(5000), follow_up_on: day.nullish(), campaign_id: id.nullish(), preferred_channel: maybe(50), timezone: maybe(64) }),
     links: [
-      ["crm_deals", "contact_id", "clear"], ["crm_activities", "contact_id", "delete"], ["orders", "contact_id", "clear"], ["finance_invoices", "contact_id", "clear"], ["support_tickets", "contact_id", "clear"], ["calls", "contact_id", "clear"],
+      ["crm_deals", "contact_id", "clear"], ["crm_activities", "contact_id", "delete"], ["orders", "contact_id", "clear"], ["shipments", "contact_id", "clear"], ["finance_invoices", "contact_id", "clear"], ["support_tickets", "contact_id", "clear"], ["calls", "contact_id", "clear"],
       ["sales_quotes", "contact_id", "clear"], ["finance_recurring", "contact_id", "clear"], ["time_projects", "contact_id", "clear"], ["appointments", "contact_id", "clear"], ["email_sends", "contact_id", "clear"],
       ["crm_deals", "source_lead_id", "clear"], ["crm_outreach", "contact_id", "delete"], ["crm_lead_scores", "contact_id", "delete"], ["sales_proposals", "contact_id", "clear"], ["sales_sends", "contact_id", "clear"],
     ],
@@ -322,20 +324,27 @@ export const RESOURCES: Record<string, Resource> = {
   },
   purchases: {
     model: "purchase_orders", label: "number", search: ["notes"], filters: ["status", "supplier_id"], read: "ADMIN", write: "ADMIN", refs: { supplier_id: "suppliers", warehouse_id: "warehouses" },
-    schema: z.object({ supplier_id: id.nullish(), warehouse_id: id.nullish(), items: z.array(z.object({ product_id: id, quantity: z.coerce.number().int().positive().max(1e6), cost: amount.nullish() })).min(1, "Add at least one product.").max(100), expected_on: day.nullish(), notes: maybe(5000) }),
+    schema: z.object({ supplier_id: id.nullish(), warehouse_id: id.nullish(), items: z.array(z.object({ product_id: id, variant_id: id.nullish(), quantity: z.coerce.number().int().positive().max(1e6), cost: amount.nullish() })).min(1, "Add at least one product.").max(100), expected_on: day.nullish(), notes: maybe(5000) }),
     before: async (tx, data, old, me) => {
-      if (old && old.status !== "draft") throw new ApiError(422, "Only a draft purchase can be changed.");
+      if (old && !["draft", "ai_suggested"].includes(old.status)) throw new ApiError(422, "Only a draft purchase can be changed.");
       const next = { ...data };
       if (data.items) {
         const products = await tx.products.findMany({ where: { organization_id: me.org.id, deleted_at: null, id: { in: data.items.map((i: Row) => i.product_id) } } });
-        // One line for each product, so what arrived can be counted against it.
+        const variants = await tx.product_variants.findMany({ where: { organization_id: me.org.id, deleted_at: null, id: { in: data.items.flatMap((i: Row) => i.variant_id || []) } } });
+        // One line for each product or variation, so what arrived can be counted against it.
         const merged = new Map<string, Row>();
         for (const i of data.items as Row[]) {
           const product = products.find((p) => p.id === i.product_id);
           if (!product) throw invalid({ items: "A selected product no longer exists." });
           if (product.kind !== "physical") throw invalid({ items: product.kind === "service" ? "Services have no stock." : "A digital product has no stock." });
-          const line = merged.get(product.id);
-          merged.set(product.id, { product_id: product.id, name: product.name, quantity: (line?.quantity ?? 0) + i.quantity, cost: i.cost ?? Number(product.cost ?? 0), received: 0 });
+          const variant = i.variant_id ? variants.find((v) => v.id === i.variant_id && v.product_id === product.id) : null;
+          if (i.variant_id && !variant) throw invalid({ items: "A selected product no longer exists." });
+          if (product.has_variants && !variant) throw invalid({ items: `Choose a variation of ${product.name}.` });
+          const key = goodsKey(product.id, variant?.id);
+          merged.set(key, {
+            product_id: product.id, variant_id: variant?.id ?? null, sku: variant?.sku ?? product.sku, name: variant ? `${product.name} (${labelOf(variant.axis_signature)})` : product.name,
+            quantity: (merged.get(key)?.quantity ?? 0) + i.quantity, cost: i.cost ?? Number(variant?.cost ?? product.cost ?? 0), received: 0,
+          });
         }
         next.items = [...merged.values()];
         next.total = affordable(round2(next.items.reduce((sum: number, i: Row) => sum + round2(i.quantity * i.cost), 0)));

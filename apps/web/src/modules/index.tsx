@@ -10,6 +10,7 @@ const SECTIONS: Record<string, ComponentType> = {
     hr: dynamic(() => import('./hr')),
     finance: dynamic(() => import('./finance')),
     products: dynamic(() => import('./products')),
+    warehouse: dynamic(() => import('./warehouse')),
     time: dynamic(() => import('./time')),
     'legal-advisor': dynamic(() => import('./legal')),
     support: dynamic(() => import('./support')),

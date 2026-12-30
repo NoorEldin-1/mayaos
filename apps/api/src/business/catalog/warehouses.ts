@@ -63,6 +63,7 @@ export async function removeWarehouse(tx: Tx, org: string, warehouse: string): P
   await tx.orders.updateMany({ where: own, data: { warehouse_id: null } });
   await tx.order_lines.updateMany({ where: own, data: { warehouse_id: null, bin_id: null } });
   await tx.purchase_orders.updateMany({ where: own, data: { warehouse_id: null } });
+  await tx.shipments.updateMany({ where: own, data: { warehouse_id: null } });
   await tx.warehouse_bins.deleteMany({ where: own });
   await tx.warehouse_zones.deleteMany({ where: own });
   await tx.catalog_field_values.deleteMany({ where: { organization_id: org, entity_type: "warehouse", entity_id: warehouse } });

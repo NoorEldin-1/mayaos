@@ -9,9 +9,15 @@ import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { Badge, Bars, inputClass, isoToday, Loading, Option, post, Records, Row, Tone, useApi, useDialogs, useRun, useWords } from './kit';
 import { Lines } from './lines';
+import { places } from './products/store';
 
-const STATUS: readonly Option[] = [['draft', ['Draft', 'مسودة']], ['ordered', ['Ordered', 'مطلوب من المورد']], ['received', ['Received', 'تم الاستلام']], ['cancelled', ['Cancelled', 'ملغي']]];
-const TONE: Record<string, Tone> = { draft: 'neutral', ordered: 'info', received: 'good', cancelled: 'bad' };
+const STATUS: readonly Option[] = [['draft', ['Draft', 'مسودة']], ['ai_suggested', ['Suggested', 'مقترح']], ['approved', ['Approved', 'معتمد']], ['ordered', ['Ordered', 'مطلوب من المورد']], ['received', ['Received', 'تم الاستلام']], ['cancelled', ['Cancelled', 'ملغي']]];
+const TONE: Record<string, Tone> = { draft: 'neutral', ai_suggested: 'warn', approved: 'info', ordered: 'info', received: 'good', cancelled: 'bad' };
+
+const URGENT: readonly Option[] = [['critical', ['Out of stock', 'نفد المخزون']], ['high', ['Urgent', 'عاجل']]];
+/** What the autopilot or a person prepared, and nobody ordered yet. */
+const IDEA = ['draft', 'ai_suggested'];
+const keyOf = (i: Row): string => (i.variant_id ? `${i.product_id}:${i.variant_id}` : i.product_id);
 
 export function Suppliers() {
     return (
@@ -35,19 +41,20 @@ export function Purchases({ currency, onStock }: { currency: string; onStock: ()
     const dialogs = useDialogs();
     const { data: suppliers } = useApi<Row>('/api/records/suppliers?all=1');
     const step = (r: Row, name: string, reload: () => void) => void run(r.id + name, () => post(`/api/stock/purchases/${r.id}/${name}`)).then(() => { reload(); onStock(); });
+    const decide = (r: Row, action: 'approve' | 'reject', reload: () => void) => void run(r.id + action, () => places('purchase_order_action', { po_id: r.id, action }), action === 'approve' ? tr('Approved. Mark it as ordered when you order it.', 'تم الاعتماد. علّمه كمطلوب عندما تطلبه من المورد.') : tr('Refused.', 'تم الرفض.')).then((done) => done && reload());
     const receive = (r: Row, reload: () => void) => {
         const open = r.items.filter((i: Row) => i.received < i.quantity);
         dialogs.form(`${tr('What arrived from purchase', 'ما وصل من أمر الشراء')} #${r.number}`, {
-            submit: tr('Put in stock', 'إضافة للمخزون'), initial: { items: Object.fromEntries(open.map((i: Row) => [i.product_id, i.quantity - i.received])), expense: true },
+            submit: tr('Put in stock', 'إضافة للمخزون'), initial: { items: Object.fromEntries(open.map((i: Row) => [keyOf(i), i.quantity - i.received])), expense: true },
             fields: [
                 { name: 'items', label: ['Products', 'المنتجات'], type: 'custom', render: (v, set) => (
                     <ul className="space-y-2">{open.map((i: Row) => (
-                        <li key={i.product_id} className="flex items-center justify-between gap-3 text-body-sm"><span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{i.name}<span className="block text-xs text-carbon-500">{tr(`${i.quantity - i.received} expected`, `المنتظر ${i.quantity - i.received}`)}</span></span><input type="number" min={0} max={i.quantity - i.received} step={1} aria-label={`${tr('Arrived', 'وصل')} ${i.name}`} value={v[i.product_id]} onChange={(e) => set({ ...v, [i.product_id]: e.target.value })} className={cn(inputClass, 'h-10 w-24 shrink-0')} /></li>
+                        <li key={keyOf(i)} className="flex items-center justify-between gap-3 text-body-sm"><span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{i.name}<span className="block text-xs text-carbon-500">{tr(`${i.quantity - i.received} expected`, `المنتظر ${i.quantity - i.received}`)}</span></span><input type="number" min={0} max={i.quantity - i.received} step={1} aria-label={`${tr('Arrived', 'وصل')} ${i.name}`} value={v[keyOf(i)]} onChange={(e) => set({ ...v, [keyOf(i)]: e.target.value })} className={cn(inputClass, 'h-10 w-24 shrink-0')} /></li>
                     ))}</ul>
                 ) },
                 { name: 'expense', label: ['Write its cost in the expenses', 'تسجيل تكلفته في المصروفات'], type: 'switch' },
             ],
-            save: (body) => post(`/api/stock/purchases/${r.id}/receive`, { expense: body.expense ?? false, items: Object.entries(body.items as Row).map(([product_id, quantity]) => ({ product_id, quantity: Number(quantity) })) }),
+            save: (body) => post(`/api/stock/purchases/${r.id}/receive`, { expense: body.expense ?? false, items: Object.entries(body.items as Row).map(([key, quantity]) => ({ ...unit(key), quantity: Number(quantity) })) }),
             onDone: () => { reload(); onStock(); },
         });
     };
@@ -60,18 +67,20 @@ export function Purchases({ currency, onStock }: { currency: string; onStock: ()
                 { name: 'expected_on', label: ['Expected on', 'موعد الوصول'], type: 'date' }, { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea', rows: 2 },
             ]}
             empty={['No purchases yet. Order from a supplier here; receiving it fills the stock and writes the cost.', 'لا توجد أوامر شراء بعد. اطلب من المورد هنا، واستلام الطلب يزيد المخزون ويسجل التكلفة.']}
-            filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }]} canEdit={(r) => r.status === 'draft'} canDelete={(r) => r.status === 'draft'}
+            filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }]} canEdit={(r) => IDEA.includes(r.status)} canDelete={(r) => r.status === 'draft'}
             columns={[
                 { key: 'number', label: ['Purchase', 'أمر الشراء'], render: (r) => `#${r.number}` },
                 { key: 'supplier_id', label: ['Supplier', 'المورد'], render: (r) => <span dir="auto">{suppliers?.data.find((s: Row) => s.id === r.supplier_id)?.name ?? '—'}</span> },
                 { key: 'items', label: ['Products', 'المنتجات'], render: (r) => <span dir="auto">{r.items.map((i: Row) => `${i.received && i.received < i.quantity ? `${i.received}/` : ''}${i.quantity} × ${i.name}`).join('، ')}</span> },
-                { key: 'status', label: ['Status', 'الحالة'], render: (r) => (r.status === 'ordered' && r.expected_on && r.expected_on.slice(0, 10) < isoToday() ? <Badge tone="warn">{tr('Late', 'متأخر')}</Badge> : <Badge tone={TONE[r.status]}>{label(STATUS, r.status)}</Badge>) },
+                { key: 'status', label: ['Status', 'الحالة'], render: (r) => (r.status === 'ordered' && r.expected_on && r.expected_on.slice(0, 10) < isoToday() ? <Badge tone="warn">{tr('Late', 'متأخر')}</Badge> : <span className="inline-flex flex-wrap gap-1"><Badge tone={TONE[r.status]}>{label(STATUS, r.status)}</Badge>{['ai_suggested', 'approved'].includes(r.status) && URGENT.some(([u]) => u === r.urgency) && <Badge tone="bad">{label(URGENT, r.urgency)}</Badge>}</span>) },
                 { key: 'expected_on', label: ['Expected on', 'موعد الوصول'], render: (r) => day(r.expected_on) },
                 { key: 'total', label: ['Total', 'الإجمالي'], end: true, render: (r) => money(r.total, currency) },
             ]}
             actions={(r, reload) => (
                 <>
-                    {r.status === 'draft' && <Button size="sm" loading={busy === `${r.id}order`} onClick={() => step(r, 'order', reload)}>{tr('Mark as ordered', 'تم الطلب')}</Button>}
+                    {r.status === 'ai_suggested' && <Button size="sm" loading={busy === `${r.id}approve`} onClick={() => decide(r, 'approve', reload)}>{tr('Approve', 'اعتماد')}</Button>}
+                    {['ai_suggested', 'approved'].includes(r.status) && <Button size="sm" variant="ghost" loading={busy === `${r.id}reject`} onClick={() => decide(r, 'reject', reload)}>{tr('Refuse', 'رفض')}</Button>}
+                    {['draft', 'approved'].includes(r.status) && <Button size="sm" loading={busy === `${r.id}order`} onClick={() => step(r, 'order', reload)}>{tr('Mark as ordered', 'تم الطلب')}</Button>}
                     {r.status === 'ordered' && <Button size="sm" onClick={() => receive(r, reload)}><PackageCheck size={14} />{tr('Receive', 'استلام')}</Button>}
                     {r.status === 'ordered' && <Button size="sm" variant="ghost" loading={busy === `${r.id}close`} onClick={() => step(r, 'close', reload)}>{tr('Close', 'إغلاق')}</Button>}
                 </>
@@ -127,7 +136,7 @@ export function Insights({ go }: { go: (tab: string) => void }) {
     const [wanted, setWanted] = useState<Record<string, string>>({});
     if (!data) return <Loading error={error} reload={reload} />;
     const amount = (r: Row) => Math.floor(Number(wanted[r.id] ?? r.quantity)) || 0;
-    const items = data.reorder.map((r: Row) => ({ product_id: r.id, quantity: amount(r) })).filter((i: Row) => i.quantity > 0);
+    const items = data.reorder.map((r: Row) => ({ ...unit(r.id), quantity: amount(r) })).filter((i: Row) => i.quantity > 0);
     return (
         <div className="space-y-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

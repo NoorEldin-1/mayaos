@@ -56,6 +56,11 @@ import { SupportController } from "./support.controller";
 import { SupportService } from "./support.service";
 import { TimeController } from "./time.controller";
 import { UsageMeter } from "./usage.service";
+import { WarehouseAutopilot } from "./warehouse/autopilot.service";
+import { PurchasingService } from "./warehouse/purchasing.service";
+import { ShipmentsService } from "./warehouse/shipments.service";
+import { WarehouseActions } from "./warehouse/warehouse.actions";
+import { WarehouseAi } from "./warehouse/warehouse-ai.service";
 import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
@@ -66,5 +71,6 @@ export const businessControllers = [
 export const businessProviders = [
   ActionRegistry,
   PartyService, LifecycleService, CustomersService, CustomerActions, OrderDealService, LeadsService, SalesAiService, ProposalsService, SalesActions, CatalogActions, OrdersService, FulfilmentService, OrderActions,
+  WarehouseAutopilot, PurchasingService, ShipmentsService, WarehouseAi, WarehouseActions,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

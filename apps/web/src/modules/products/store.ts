@@ -8,7 +8,7 @@ import { post, Row, useWords } from '../kit';
 export const catalog = <T = Row,>(action: string, input: object = {}) => post<T>('/api/app/catalog/run', { action, input });
 export const places = <T = Row,>(action: string, input: object = {}) => post<T>('/api/app/warehouse/run', { action, input });
 export const orders = <T = Row,>(action: string, input: object = {}) => post<T>('/api/app/orders/run', { action, input });
-export const runner = (action: string) => (action.startsWith('warehouse.') ? places : /^(order|procedure)\./.test(action) ? orders : catalog);
+export const runner = (action: string) => (action.startsWith('warehouse.') || !action.includes('.') ? places : /^(order|procedure)\./.test(action) ? orders : catalog);
 /** Why the server said no: its code, and the numbers that came with it. */
 export const refusal = (e: unknown): Row => (axios.isAxiosError(e) ? ((e.response?.data as Row | undefined) ?? {}) : {});
 

@@ -17,7 +17,7 @@ export const goodsOf = (product_id: string, variant_id = ""): Goods => ({ produc
 export const stockRow = (tx: Tx, goods: Goods): Promise<inventory | null> => tx.inventory.findUnique({ where: { product_id_variant_id: goods } });
 
 /** Takes the product first, like every other writer of stock, so two people cannot both use the last piece. */
-async function locked(tx: Tx, goods: Goods): Promise<inventory> {
+export async function locked(tx: Tx, goods: Goods): Promise<inventory> {
   await tx.$queryRaw`SELECT id FROM products WHERE id = ${goods.product_id} FOR UPDATE`;
   const row = await stockRow(tx, goods);
   if (!row) throw missing();
@@ -29,14 +29,14 @@ async function levels(tx: Tx, goods: Goods): Promise<{ warehouse_id: string; qua
   return rows.map((r) => ({ warehouse_id: r.warehouse_id, quantity: r._sum.quantity ?? 0 })).filter((r) => r.quantity).sort((a, b) => b.quantity - a.quantity);
 }
 
-/** "about" says what the move was for, and "from" which warehouse gives first when it has any. */
+/** "about" says what the move was for, and "from" which warehouse takes it, or gives first when it has any. */
 export async function adjust(tx: Tx, who: By, goods: Goods, reason: Reason, qty: number, note?: string | null, about: { order_id?: string; reference_type?: string; reference_id?: string } = {}, from?: string | null): Promise<stock_moves> {
   const delta = deltaFor(reason, qty);
   if (!delta) throw wrong("Enter a quantity.");
   const row = await locked(tx, goods);
   if (row.quantity + delta < 0) throw refuse("insufficient_stock", `Only ${row.quantity} in stock.`, { balance: row.quantity });
   const have = await levels(tx, goods);
-  const home = (from && delta < 0 && have.some((h) => h.warehouse_id === from) ? from : row.warehouse_id) ?? have[0]?.warehouse_id ?? (await firstWarehouse(tx, who.org)).id;
+  const home = (from && (delta > 0 || have.some((h) => h.warehouse_id === from)) ? from : row.warehouse_id) ?? have[0]?.warehouse_id ?? (await firstWarehouse(tx, who.org)).id;
   const parts: { warehouse_id: string; quantity: number }[] = [];
   if (delta > 0) parts.push({ warehouse_id: home, quantity: delta });
   else {

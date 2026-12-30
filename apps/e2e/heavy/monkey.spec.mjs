@@ -1,7 +1,7 @@
 // Somebody presses everything in every section without reading. The order is random but the same in every run.
 import { expect, go, PHONE, test } from "./kit.mjs";
 
-const SECTIONS = ["operations-hub", "sales", "hr", "finance", "products", "time", "legal-advisor", "support", "call-center", "website", "smart-automations", "reputation-intelligence", "google-scoring", "usage", "ai-agent"];
+const SECTIONS = ["operations-hub", "sales", "hr", "finance", "products", "warehouse", "time", "legal-advisor", "support", "call-center", "website", "smart-automations", "reputation-intelligence", "google-scoring", "usage", "ai-agent"];
 const JUNK = ["", " ", "x", "-1", "0", "1e3", "99999999999", "2026-02-29", "عربي", "👍🏽", "<b>x</b>", "a@b.c", "https://nothing.invalid", "'\"\\%_", "x".repeat(400)];
 
 /** Small random numbers from a seed (mulberry32). */

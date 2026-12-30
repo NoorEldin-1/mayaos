@@ -6,6 +6,14 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return {}; } 
 
 /** [words of the instructions, answer made from the data] */
 const ANSWERS = [
+  ["You analyse the supply of a warehouse", (d) => ({ summary: `Looked at ${d.dashboard.total_skus} items`, predictions: [{ sku: d.low_stock[0]?.sku ?? "NONE", predicted_demand: 60, confidence: 0.8 }], recommendations: ["Order before the holiday"] })],
+  ["You look for what is wrong in a warehouse", () => ({ risk_score: 35, summary: "One thing looks odd", anomalies: [{ type: "loss", description: "Two pieces are missing", severity: "low" }], recommendations: [] })],
+  ["You are an expert in the space of a warehouse", () => ({ overall_efficiency: 70, summary: "There is room", suggestions: ["Use the upper shelf"], recommendations: [] })],
+  ["You buy for a warehouse", (d) => ({ summary: "Buy soon", reorder_list: d.low_stock.map((i) => ({ sku: i.sku, quantity: 30, reason: "Runs low" })), total_estimated_cost: 1500, recommendations: [] })],
+  ["You answer questions about the warehouse of this business", (_d, raw) => `You have ${/"total_stock":(\d+)/.exec(raw)?.[1]} pieces.`],
+  ["You decide where goods lie in a warehouse", (d) => ({ assignments: d.items.flatMap((i) => { const bin = d.bins.find((b) => b.warehouse === i.warehouse); return bin ? [{ sku: i.sku, bin_code: bin.bin_code }] : []; }) })],
+  ["You manage this warehouse", () => ({ health_score: 80, summary: "Mostly fine", critical_issues: [], recommendations: [], actions: [{ type: "alert", confidence: 0.9, reason: "Count the cold room", sku: "" }, { type: "reorder", confidence: 0.95, reason: "Buy more beans", sku: "BN1" }] })],
+  ["You manage a warehouse and write what the team must know", (d) => ({ health_score: 75, summary: `${d.dashboard.total_stock} pieces this morning`, highlights: ["Sales are steady"], action_items: ["Call the supplier"], risks: [] })],
   ["Score this sales lead", (_d, raw) => ({ score: /Source: referral/.test(raw) ? 85 : 45, reasoning: "Came with a clear need", next_steps: ["Call them today"] })],
   ["Write one sales outreach message", (_d, raw) => ({ subject: "A quick hello", message: `Hello ${/Customer: (.*?) Product:/.exec(raw)?.[1]}, shall we talk?` })],
   ["Write a note of one or two sentences for the team", () => "They care about the price. Stress what is included."],

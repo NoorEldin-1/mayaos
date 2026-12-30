@@ -8,6 +8,8 @@ import { AutomationsService } from "./business/automations.service";
 import { KnowledgeService } from "./business/knowledge/knowledge.service";
 import { PromptLibrary } from "./business/onboarding/library.service";
 import { RemindersService } from "./business/reminders.service";
+import { WarehouseAi } from "./business/warehouse/warehouse-ai.service";
+import { WarehouseAutopilot } from "./business/warehouse/autopilot.service";
 import { Db } from "./common/db";
 import { Cache } from "./common/redis";
 import { PageInsightsService } from "./insights/page-insights.service";
@@ -51,6 +53,11 @@ async function main(): Promise<void> {
     "knowledge-index": (job) => app.get(KnowledgeService).index(job.data.type, job.data.id),
     "prompt-part": (job) => app.get(PromptLibrary).runPart(job.data.jobId, job.data.part),
     "prompt-assemble": (job) => app.get(PromptLibrary).assemble(job.data.jobId),
+    // One round may be slower than the time to the next.
+    "warehouse-tick": () => app.get(Cache).withLock("warehouse-tick", 1800, async () => {
+      await app.get(WarehouseAutopilot).tick();
+      await app.get(WarehouseAi).tick();
+    }),
     reminders: () => app.get(RemindersService).run(),
   };
   /** Runs once a job has used up its attempts. */
@@ -71,6 +78,7 @@ async function main(): Promise<void> {
     "strategy-weekly": "0 8 * * 1",
     "automation-tick": "0 * * * *",
     reminders: "20 * * * *",
+    "warehouse-tick": "*/30 * * * *",
     "email-tick": "* * * * *",
     "status-check": "*/5 * * * *",
   };

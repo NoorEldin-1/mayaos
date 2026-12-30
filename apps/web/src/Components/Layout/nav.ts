@@ -2,7 +2,7 @@ import type React from 'react';
 import {
     Activity, AudioLines, BarChart3, BookOpen, Bot, Briefcase, CalendarDays, Clock, CreditCard, DollarSign, FileText, Gauge, Gavel,
     Headset, Image as ImageIcon, LayoutDashboard, Megaphone, MessageSquare, Mic, Monitor, Package,
-    Plug, Search, Settings, Shield, ShieldCheck, Target, UserCircle, Users, Workflow, type LucideIcon,
+    Plug, Search, Settings, Shield, ShieldCheck, Target, UserCircle, Users, Warehouse, Workflow, type LucideIcon,
 } from 'lucide-react';
 import { MetaIcon, TikTokIcon, LinkedInIcon, XIcon, GoogleIcon } from './brandIcons';
 
@@ -47,6 +47,7 @@ export const PRIMARY_NAV: NavSection[] = [
         items: [
             { labelKey: 'module.sales',                    href: '/sales',                    icon: Briefcase },
             { labelKey: 'module.products',                 href: '/products',                 icon: Package },
+            { labelKey: 'module.warehouse',                href: '/warehouse',                icon: Warehouse },
             { labelKey: 'module.finance',                  href: '/finance',                  icon: DollarSign },
             { labelKey: 'module.support',                  href: '/support',                  icon: Headset },
             { labelKey: 'module.call-center',              href: '/call-center',              icon: Mic },

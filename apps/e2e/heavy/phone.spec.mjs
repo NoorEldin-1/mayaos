@@ -128,6 +128,26 @@ test("a ticket, an automation, a page, a shift and the agent", async ({ open }) 
   await fits(page, "agent");
 });
 
+test("the warehouse", async ({ open }) => {
+  const page = await start(open);
+  await go(page, "/warehouse#items");
+  await button(page, "صنف جديد").first().click();
+  await fits(page, "warehouse-item-form");
+  await send(page, { "الاسم": "صندوق زجاج كبير جدًا للتخزين الطويل", "الكود (SKU)": "GLASS-LONG-CODE-000123", "الكمية": "3" });
+  await expect(row(page, "GLASS-LONG-CODE-000123").first()).toBeVisible();
+  for (const place of ["overview", "items", "places", "assistant", "autopilot"]) {
+    await go(page, `/warehouse#${place}`);
+    await expect(page.getByRole("status", { name: "جارٍ التحميل" })).toHaveCount(0);
+    await fits(page, `warehouse-${place}`);
+  }
+  await go(page, "/warehouse#shipments");
+  await button(page, "شحنة جديدة").first().click();
+  await fits(page, "warehouse-shipment-form");
+  await send(page, { "كود الصنف": "GLASS-LONG-CODE-000123", "الكمية": "2" });
+  await expect(row(page, "#1").first()).toContainText("مسودة");
+  await fits(page, "warehouse-shipments");
+});
+
 test("a press that the router never finishes still opens the page", async ({ open }) => {
   const page = await start(open);
   await go(page, "/dashboard");
