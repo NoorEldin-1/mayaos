@@ -9,7 +9,7 @@ import { hasRole } from "../support";
 import { isSecret } from "./secrets";
 
 export type ToolField = { name: string; type: "text" | "long" | "number" | "flag" | "list" | "object" | "secret"; options?: string[]; needed: boolean };
-export interface ReadyTool extends Tool {
+export interface ReadyTool extends Omit<Tool, "risk"> {
   id: string;
   module: string;
   role: Role;
@@ -36,7 +36,7 @@ export class Toolbox {
     return this.ready.get(id) ?? null;
   }
 
-  action(tool: Tool): Action | undefined {
+  action(tool: Pick<Tool, "action">): Action | undefined {
     const [engine, name] = (tool.action ?? "").split(":");
     return this.registry.get(engine, name);
   }
