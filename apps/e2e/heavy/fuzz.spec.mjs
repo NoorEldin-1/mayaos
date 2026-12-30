@@ -233,23 +233,23 @@ test("actions: every button's request with wrong data", async ({ open }) => {
   await api(page, "POST", `/api/finance/invoices/${money.id}/status`, { status: "sent" });
   await desk("finance", "mark_overdue", {});
   const late = (await api(page, "GET", "/api/collections/cases")).cases.find((c) => c.invoice_id === money.id);
-  const thing = [{ description: "x", quantity: 1, unit_price: 1, discount: 0 }];
+  const billed = [{ description: "x", quantity: 1, unit_price: 1, discount: 0 }];
   const DESK = [
-    ["finance", "create_invoice", { customer_id: null, customer_name: "x", deal_id: null, items: thing, tax_rate: 5, region: null, tax_inclusive: false, discount_type: "flat", discount_value: 0, currency: "EGP", reference_number: "x", payment_terms: "x", invoice_date: day(), due_date: day(3), notes: "x", skip_credit_check: true }],
-    ["finance", "update_invoice", { invoice_id: invoice.id, items: thing, due_date: day(3), notes: "x", discount_type: "percent", discount_value: 1 }],
+    ["finance", "create_invoice", { customer_id: null, customer_name: "x", deal_id: null, items: billed, tax_rate: 5, region: null, tax_inclusive: false, discount_type: "flat", discount_value: 0, currency: "EGP", reference_number: "x", payment_terms: "x", invoice_date: day(), due_date: day(3), notes: "x", skip_credit_check: true }],
+    ["finance", "update_invoice", { invoice_id: invoice.id, items: billed, due_date: day(3), notes: "x", discount_type: "percent", discount_value: 1 }],
     ["finance", "create_quick_invoice", { customer_name: "x", total: 1, status: "draft", due_date: day() }],
     ["finance", "record_payment", { invoice_id: money.id, amount: 0.01, payment_method: "cash", payment_date: day(), reference: "x", notes: "x", plan_id: null, allow_overpayment: false }],
     ["finance", "reconcile_payment", { amount: 1, reference: "x", gateway: "x", customer_id: null, auto_apply_threshold: 1 }],
     ["finance", "create_payment_plan", { invoice_id: money.id, count: 2, frequency: "weekly", first_due_date: day(3), installments: null }],
-    ["finance", "create_recurring_invoice", { customer_id: null, customer_name: "x", title: "x", items: thing, interval: "monthly", start_date: day(3), end_date: day(40), region: null, tax_rate: 5, notes: "x" }],
+    ["finance", "create_recurring_invoice", { customer_id: null, customer_name: "x", title: "x", items: billed, interval: "monthly", start_date: day(3), end_date: day(40), region: null, tax_rate: 5, notes: "x" }],
     ["finance", "issue_credit_note", { invoice_id: money.id, amount: 1, reason: "x", refund_method: "cash", notes: "x" }], ["finance", "record_expense", { amount: 1, category: "x", vendor: "x", payment_method: "x", attachment_url: "https://example.com", recurring: false, date: day(), notes: "x" }],
-    ["finance", "apply_tax_rules", { items: thing, tax_rate: 5, region: "x", tax_inclusive: true, discount_type: "flat", discount_value: 1 }], ["finance", "check_credit_limit", { customer_id: one.id, amount: 1, override: false }],
+    ["finance", "apply_tax_rules", { items: billed, tax_rate: 5, region: "x", tax_inclusive: true, discount_type: "flat", discount_value: 1 }], ["finance", "check_credit_limit", { customer_id: one.id, amount: 1, override: false }],
     ["finance", "get_revenue_report", { period: "month", year: 2026, month: 1, date_range: { from: day(-3), to: day() } }], ["finance", "forecast_cashflow", { horizon_days: 30 }], ["finance", "detect_finance_anomaly", { window_days: 30 }], ["finance", "escalate_to_ops", { invoice_id: money.id, notes: "x" }],
     ["collections", "record_promise_to_pay", { case_id: late.id, promise_date: day(3), promise_amount: 1, notes: "x" }], ["collections", "handle_dispute", { case_id: late.id, reason: "x", resolved: false }], ["collections", "create_collection_plan", { case_id: late.id, count: 2, frequency: "monthly" }],
     ["collections", "prioritize_worklist", { assignee_id: null, limit: 5 }], ["collections", "measure_recovery_attribution", { window_days: 5 }], ["collections", "propose_settlement", { case_id: null, max_discount_pct: 5, expires_days: 5 }],
   ];
   for (const [engine, action, input] of DESK) for (const key of Object.keys(input)) for (const value of NASTY) requests.push(["POST", `/api/app/${engine}/run`, { action, input: { ...input, [key]: value } }]);
-  for (const value of NASTY) for (const key of Object.keys(thing[0])) requests.push(["POST", "/api/app/finance/run", { action: "create_invoice", input: { customer_name: "x", items: [{ ...thing[0], [key]: value }] } }]);
+  for (const value of NASTY) for (const key of Object.keys(billed[0])) requests.push(["POST", "/api/app/finance/run", { action: "create_invoice", input: { customer_name: "x", items: [{ ...billed[0], [key]: value }] } }]);
   const run = (action, input) => requests.push(["POST", "/api/app/orders/run", { action, input }]);
   await api(page, "POST", "/api/stock/moves", { product_id: product.id, warehouse_id: here.id, quantity: 1e5, reason: "purchase" });
   const item = { refType: "product", refId: product.id, qty: 1, unitPrice: 1, discount: 0, additions: [] };
