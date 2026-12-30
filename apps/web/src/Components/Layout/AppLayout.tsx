@@ -132,7 +132,7 @@ export default function AppLayout({ children, mainClassName }: Props) {
                 <TopMenu onMenuClick={() => setDrawerOpen(true)} onStopImpersonating={stopImpersonating} />
                 <NoticeStrip />
                 <PlanStrip />
-                <main id="content" tabIndex={-1} className={cn('scrollbar-custom flex-1 outline-none overflow-y-auto bg-carbon-50 p-4 sm:p-6 lg:p-8', mainClassName)}>
+                <main id="content" tabIndex={-1} className={cn('scrollbar-custom relative flex-1 outline-none overflow-y-auto bg-carbon-50 p-4 sm:p-6 lg:p-8', mainClassName)}>
                     {children}
                 </main>
             </div>

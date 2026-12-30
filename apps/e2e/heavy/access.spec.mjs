@@ -27,6 +27,9 @@ test("every page has one title, a name in the tab of the browser, and a name on 
     const title = await page.title();
     if (titles.has(title)) wrong.push(`${path}: called "${title}" like ${titles.get(title)}`);
     titles.set(title, path);
+    // Only the inside of a page scrolls; something hidden below it must not make the whole window longer.
+    const longer = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    if (longer > 1) wrong.push(`${path}: the window scrolls by ${longer}`);
     for (const e of await page.evaluate(nameless)) wrong.push(`${path}: no name on ${e}`);
   }
   expect(wrong).toEqual([]);
