@@ -68,7 +68,10 @@ test("a file of products: match, check, put right, bring in, and remember", asyn
   await expect(dialog(page)).toContainText("Furniture › Seating · Furniture › Tables");
   await expect(plan(page, "Lamp")).toContainText("The price must be a number of zero or more.");
   await expect(plan(page, "Lamp")).toContainText("cheap");
+  // Then no row is left, and the server says so.
+  page.allowed.add(422);
   await button(dialog(page), "Do not create these, show me the rows instead").click();
+  await expect(dialog(page).getByRole("alert")).toContainText("No row of this file can be imported.");
 });
 
 test("a file of products goes in, and the rows to fix come back", async ({ open }) => {
@@ -90,7 +93,7 @@ test("a file of products goes in, and the rows to fix come back", async ({ open 
   const wrong = await file(page, () => button(dialog(page), "Download the 1 rows to fix").click());
   expect(wrong).toContain('"import_error"');
   expect(wrong).toContain('"Lamp","cheap"');
-  await button(dialog(page), "Close").click();
+  await button(dialog(page), "Close").last().click();
   await expect(dialog(page)).toBeHidden();
   await expect(row(page, "Oak chair")).toContainText("EGP 1,455");
   await expect(row(page, "Oak chair")).toContainText("5");
@@ -107,7 +110,7 @@ test("a file of products goes in, and the rows to fix come back", async ({ open 
   await button(dialog(page), "Check the file").click();
   await button(dialog(page), "Import 1 rows").click();
   await expect(dialog(page)).toContainText("1 added, 0 updated, 0 skipped.");
-  await button(dialog(page), "Close").click();
+  await button(dialog(page), "Close").last().click();
 
   // Our own export comes back as it is, and changes what it says.
   const saved = await csv(page);
@@ -117,7 +120,7 @@ test("a file of products goes in, and the rows to fix come back", async ({ open 
   await expect(dialog(page)).toContainText("A row whose code you already have updates that product.");
   await button(dialog(page), "Import 3 rows").click();
   await expect(dialog(page)).toContainText("0 added, 3 updated, 0 skipped.");
-  await button(dialog(page), "Close").click();
+  await button(dialog(page), "Close").last().click();
   await expect(row(page, "Oak desk")).toContainText("EGP 950");
   await expect(row(page, "Oak desk")).toContainText("2");
 });
@@ -153,7 +156,7 @@ test("leads: skip who is here, score the new ones, start nothing", async ({ open
   await button(dialog(page), "Check the file").click();
   await button(dialog(page), "Import 2 rows").click();
   await expect(dialog(page)).toContainText("The AI scored 2 of 2.");
-  await button(dialog(page), "Close").click();
+  await button(dialog(page), "Close").last().click();
   await expect(row(page, "Nadia Fouad")).toContainText("85");
   // Again: both are known now.
   await start(page, "name,phone\nNadia Fouad,+20 100 111 2223\n", "again.csv");
