@@ -14,6 +14,10 @@ const SECTIONS = [
     'website', 'smart-automations', 'reputation-intelligence', 'google-scoring', 'usage', 'ai-agent', 'knowledge-base', 'brand-voice',
 ];
 
+/** Any other address is answered with 404 by the server itself, before anything is drawn. */
+export const dynamicParams = false;
+export const generateStaticParams = () => [...Object.keys(PUBLIC), ...SECTIONS].map((path) => ({ path: [path] }));
+
 /** The business sections and four public pages. */
 export default async function Page({ params }: { params: Promise<{ path: string[] }> }) {
     const path = (await params).path.join('/');

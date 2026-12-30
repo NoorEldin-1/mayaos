@@ -49,7 +49,7 @@ test("a key made in the settings runs what it was allowed", async ({ open }) => 
   await go(page, "/settings#tokens");
   await page.getByPlaceholder("My CI bot").fill("Shop");
   await page.getByRole("checkbox", { name: /Look things up in every section/ }).click();
-  await page.getByLabel("Expires", { exact: true }).selectOption("30");
+  await page.getByRole("combobox", { name: "Expires", exact: true }).selectOption("30");
   await page.getByLabel("Requests a minute (optional)").fill("20");
   await button(page, "Generate token").click();
   const key = (await page.locator("code").filter({ hasText: "|" }).innerText()).trim();
