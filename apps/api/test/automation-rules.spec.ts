@@ -200,7 +200,7 @@ describe("the simple rules", () => {
     it("finds a bad review of the last days once", async () => {
       const { org } = await h.signedIn();
       const review = (author: string, sentiment: string, days = 0) => h.db.reputation_items.create({ data: { organization_id: org.id, source: "google", author, content: "Cold food", sentiment, posted_at: new Date(), created_at: new Date(Date.now() - days * DAY) } });
-      for (const args of [["Bad", "negative"], ["Good", "positive"], ["Old", "negative", 9]] as const) await review(...args);
+      for (const [author, sentiment, days] of [["Bad", "negative", 0], ["Good", "positive", 0], ["Old", "negative", 9]] as const) await review(author, sentiment, days);
       await rule(org.id, { trigger_type: "negative_review", action_type: "create_task", action_config: { title: "Answer it", content: "{{contact_name}}: {{content}}" } });
       await sweep();
       await sweep();

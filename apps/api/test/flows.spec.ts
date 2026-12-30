@@ -36,10 +36,10 @@ describe("drawn automations", () => {
     await h.app.close();
   });
 
-  type Ran = automation_runs & { results: Record<string, NodeResult & { output: Row; input: Row }> };
+  type Ran = Omit<automation_runs, "results"> & { results: Record<string, NodeResult & { output: Row; input: Row }> };
   const draw = async (b: Browser, nodes: object[], edges: object[], more: object = {}): Promise<string> => (await done(b, "create_flow", { name: "Flow", graph: { nodes: [trigger, ...nodes], edges }, ...more })).flow_id;
   const row = (id: string) => h.db.automations.findUniqueOrThrow({ where: { id } });
-  const ran = async (id: string) => (await h.db.automation_runs.findUniqueOrThrow({ where: { id } })) as Ran;
+  const ran = async (id: string) => (await h.db.automation_runs.findUniqueOrThrow({ where: { id } })) as unknown as Ran;
   /** Starts it with this event and does the work of the worker. */
   const go = async (id: string, data: object = {}): Promise<Ran> => {
     const run = await runs.start(await row(id), "event", null, data);

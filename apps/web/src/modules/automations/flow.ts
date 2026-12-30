@@ -115,7 +115,7 @@ export function before(key: string, edges: StepEdge[]): string[] {
 export const circles = (source: string, target: string, edges: StepEdge[]): boolean => source === target || before(source, edges).includes(target);
 
 export const ordered = (nodes: StepNode[], edges: StepEdge[]): StepNode[] => {
-    const place = inOrder({ nodes: nodes.map((n) => n.data.node), edges });
+    const place = inOrder({ nodes: nodes.map((n) => n.data.node), edges: edges.map(({ source, target }) => ({ source, target })) });
     return [...nodes].sort((a, b) => place.indexOf(a.id) - place.indexOf(b.id));
 };
 
