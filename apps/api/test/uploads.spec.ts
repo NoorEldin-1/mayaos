@@ -48,6 +48,6 @@ describe("Files from outside", () => {
     const b = await h.browser();
     // The first one is what the visitor wrote; the last two were added by our own servers.
     await b.agent.post("/api/auth/login").set("X-XSRF-TOKEN", b.token).set("X-Forwarded-For", "6.6.6.6, 5.5.5.5, 10.0.0.2").send({ email: user.email, password: "correct-horse" }).expect(200);
-    expect((await h.db.sessions.findFirstOrThrow({ where: { user_id: user.id } })).ip_address).toBe("5.5.5.5");
+    expect((await h.db.sessions.findFirstOrThrow({ where: { user_id: user.id } })).ip).toBe("5.5.5.5");
   });
 });

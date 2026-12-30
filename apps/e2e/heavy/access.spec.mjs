@@ -35,6 +35,7 @@ test("every page has one title, a name in the tab of the browser, and a name on 
 test("the keyboard reaches the page, its tabs and its windows", async ({ open }) => {
   const page = await open("sell");
   await go(page, "/finance");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
   await page.keyboard.press("Enter");

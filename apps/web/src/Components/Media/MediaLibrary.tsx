@@ -160,7 +160,7 @@ export default function MediaLibrary() {
                             value={urlInput}
                             onChange={e => setUrlInput(e.target.value)}
                             onKeyDown={e => e.key === 'Enter' && uploadUrl()}
-                            placeholder={t('media.urlPh')}
+                            placeholder={t('media.urlPh')} aria-label={t('media.urlPh')}
                             dir="auto"
                             className="h-10 w-full rounded-lg border border-carbon-200 bg-card pe-3 ps-9 text-sm text-carbon-900 outline-none placeholder:text-carbon-400 focus:border-carbon-300 focus:ring-2 focus:ring-pulse-500/15"
                         />

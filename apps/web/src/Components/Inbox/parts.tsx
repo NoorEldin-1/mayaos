@@ -454,7 +454,7 @@ export function ConversationList({
                     <input
                         value={search}
                         onChange={e => onSearch(e.target.value)}
-                        placeholder={t('inbox.search')}
+                        placeholder={t('inbox.search')} aria-label={t('inbox.search')}
                         className="flex h-9 w-full min-w-0 rounded-lg border border-input bg-input-background py-1 pe-3 ps-9 text-sm outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/30"
                     />
                 </div>

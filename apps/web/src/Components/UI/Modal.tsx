@@ -5,6 +5,7 @@ import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@hooks/useTranslation';
 import { useModalStore } from '@stores/useModalStore';
+import { useToastStore } from '@stores/useToastStore';
 
 export default function Modal() {
     const { isOpen, title, content, wide, close, leave, stay, asking } = useModalStore();
@@ -38,6 +39,7 @@ export default function Modal() {
 
     useEffect(() => {
         if (!isOpen) return;
+        useToastStore.getState().settle();
         if (!box.current?.contains(document.activeElement)) box.current?.focus();
         return () => { if (before.current instanceof HTMLElement && before.current.isConnected) before.current.focus(); };
     }, [isOpen]);
