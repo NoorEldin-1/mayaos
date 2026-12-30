@@ -50,7 +50,7 @@ const ANSWERS = [
   ["You write the summary of a marketing report", (d) => `You published ${d.totals.posts} posts and got ${d.totals.engagement} engagements.`],
   ["next reply of a team member", (d) => `Hello ${d.customer}, sorry about that. We are checking it now.`],
   ["help a team understand a conversation", (d) => ({ sentiment: /late/i.test(d.messages.at(-1).text) ? "negative" : "neutral", summary: `${d.customer} wrote ${d.messages.length} messages`, wants: "The delivery", next_step: "Call the driver", reply: "The driver is on the way.", labels: [] })],
-  ["You answer customers of a business in a chat", (d) => { const text = d.messages.at(-1).text; const found = d.articles.find((a) => text.toLowerCase().includes(a.title.toLowerCase())); const known = found?.body ?? d.documents?.[0]; return known ? { reply: known, handover: false, reason: "" } : { reply: "", handover: true, reason: "Not in the articles" }; }],
+  ["You answer customers of a business in a chat", (d) => { const text = d.messages.at(-1).text; const buys = buyer(text, d); if (buys) return buys; const found = d.articles.find((a) => text.toLowerCase().includes(a.title.toLowerCase())); const known = found?.body ?? d.documents?.[0]; return known ? { reply: known, handover: false, reason: "" } : { reply: "", handover: true, reason: "Not in the articles" }; }],
   ["Classify the contact into ONE tag", (_d, raw) => ({ tag: /my order|late/i.test(raw) ? "existing_customer" : "new_lead", confidence: 0.8, reasoning: "Read from the message" })],
   ["You advise businesses that set up MayaOS", () => ({ suggested_goals: ["revenue", "efficiency"], suggested_kpis: ["response_time"], suggested_modules: ["marketing", "support"], suggested_brand_voice: "Friendly", suggested_target_market: "Offices that drink good coffee", tip: "Start small" })],
   ["You help people fill in one step of a setup", (_d, raw) => ({ hint: `Hint for ${/Step: (.+)/.exec(raw)[1]}`, examples: ["A first example"] })],
@@ -67,6 +67,14 @@ const ANSWERS = [
   ["You are a social media content expert", (_d, raw) => ({ posts: [`Written: ${raw}`] })],
   ["You write short texts for a business", (d) => `Written for you: ${d.task}`],
 ];
+
+/** A customer who orders in the chat. What it costs and the number of the order are never said here. */
+function buyer(text, d) {
+  const wants = /^I want to buy (\d+) (.+)$/.exec(text);
+  const version = /^yes, place it/i.test(text) && /version (\d+)/.exec(d.order_draft ?? "")?.[1];
+  const action = wants ? { type: "order_upsert", parameters: { items: [{ name: wants[2], qty: Number(wants[1]) }], customer: { name: "Buyer Basma", address: "5 Nile St, Cairo" } } } : version ? { type: "order_confirm", parameters: { version: Number(version) } } : null;
+  return action && { classification: "Order", criticality_score: 0.1, confidence: 0.95, reply: "One moment.", handover: false, reason: "", suggested_actions: [action] };
+}
 
 function phone(d) {
   const text = d.conversation.at(-1).text;

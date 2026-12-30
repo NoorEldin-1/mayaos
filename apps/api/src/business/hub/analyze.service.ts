@@ -10,17 +10,19 @@ import { ApiError, cut } from "../../common/http";
 import { Cache } from "../../common/redis";
 import { ConversationFacts, CUSTOMER_RULES } from "../../messaging/facts.service";
 import { ChannelSender } from "../../messaging/sender.service";
+import { ChatContext } from "../chat/chat-context.service";
+import { ORDER_STEPS } from "../chat/chat-orders.service";
 import { emailKey, phoneMatches, phoneTail } from "../crm/contact-key";
 import { Events } from "../events";
 import { AgentGrounding, contactOf } from "../knowledge/grounding";
 import { WorkspacePrompts } from "../onboarding/prompts.service";
-import { APPROVAL_SOURCE, asJson, type Done, HubExecutor, LEADS, readAction, REPLIES, type Suggested, TASKS } from "./executor.service";
+import { APPROVAL_SOURCE, asJson, type Done, HubExecutor, LEADS, PHOTO, readAction, REPLIES, type Suggested, TASKS } from "./executor.service";
 import { type Blocked, both, Governance, type Incoming, newCorrelation, type PendingReason } from "./governance";
 import { hubOf, type HubSettings } from "./settings";
 
 export const TAGS = ["new_lead", "existing_customer", "employee", "owner"] as const;
 /** What a conversation as a whole may lead to: tasks and leads, never a message to the customer. */
-const CUSTOMER_FACING = [...REPLIES, "send_product_image", "order_upsert", "order_confirm", "order_cancel"];
+const CUSTOMER_FACING = [...REPLIES, PHOTO, ...ORDER_STEPS];
 const CHUNK_ROUTING: Record<string, { task_enabled: boolean; auto_create_lead: boolean }> = {
   new_lead: { task_enabled: true, auto_create_lead: true }, existing_customer: { task_enabled: true, auto_create_lead: false }, employee: { task_enabled: true, auto_create_lead: false }, owner: { task_enabled: false, auto_create_lead: false },
 };
@@ -87,7 +89,7 @@ export class HubAnalyzer {
 
   constructor(
     private readonly db: Db, private readonly cache: Cache, private readonly ai: AiSpine, private readonly quota: QuotaService, private readonly governance: Governance, private readonly executor: HubExecutor, private readonly facts: ConversationFacts,
-    private readonly prompts: WorkspacePrompts, private readonly grounding: AgentGrounding, private readonly events: Events, private readonly sender: ChannelSender,
+    private readonly prompts: WorkspacePrompts, private readonly grounding: AgentGrounding, private readonly events: Events, private readonly sender: ChannelSender, private readonly context: ChatContext,
   ) {}
 
   private meta(organizationId: string, skill: string, userId?: string | null): AiCallMeta {
@@ -136,7 +138,7 @@ export class HubAnalyzer {
       const done = await this.executor.execute(actions, intake);
       await this.db.operations_intake.update({ where: { id: intake.id }, data: { executed_actions: asJson(done) } });
       await this.governance.log(input, "allowed", "auto_executed", { intakeId: intake.id });
-      return { status: "auto_executed", intake_id: intake.id, actions: done, auto_reply: reply || null, correlation_id, undelivered: done.some((a) => REPLIES.includes(a.type) && a.status === "failed") };
+      return { status: "auto_executed", intake_id: intake.id, actions: done, auto_reply: reply || null, correlation_id, undelivered: done.some((a) => a.undelivered || (REPLIES.includes(a.type) && a.status === "failed")) };
     }
 
     // Nothing to approve when the AI only says that it does not know.
@@ -187,9 +189,9 @@ export class HubAnalyzer {
 
   private async classify(meta: AiCallMeta, s: HubSettings, input: Incoming, conversation: conversations | null): Promise<Triage | null> {
     const org = input.organizationId;
-    const facts = conversation ? await this.facts.about(conversation, s, { take: 6, length: 600, documents: 3 }) : { ...(await this.facts.business(org, s, input.content ?? "", 3)), channel: input.channel ?? undefined, messages: [{ from: "customer", text: input.content ?? "" }] };
+    const facts = conversation ? { ...(await this.facts.about(conversation, s, { take: 6, length: 600, documents: 3 })), ...(await this.context.facts(conversation)) } : { ...(await this.facts.business(org, s, input.content ?? "", 3)), channel: input.channel ?? undefined, messages: [{ from: "customer", text: input.content ?? "" }] };
     const system = [
-      `You answer customers of a business in a chat. ${CUSTOMER_RULES}`, await this.prompts.systemFor("operations", org), this.prompts.customerAgentRules(), await this.grounding.customer(org, conversation?.contact_id ?? input.contactId), TRIAGE,
+      `You answer customers of a business in a chat. ${CUSTOMER_RULES}`, await this.prompts.systemFor("operations", org), this.prompts.customerAgentRules(), await this.grounding.customer(org, conversation?.contact_id ?? input.contactId), TRIAGE, await this.context.rules(org),
     ].filter(Boolean).join("\n\n");
     return this.ai.json(meta, system, JSON.stringify(facts), triage, { temperature: 0.3, maxTokens: 1000 });
   }

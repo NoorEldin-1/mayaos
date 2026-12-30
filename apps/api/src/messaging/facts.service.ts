@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { conversations, messages } from "@prisma/client";
 import { isOpen } from "../business/appointments.service";
 import type { HubSettings } from "../business/hub/settings";
+import { CatalogGrounding } from "../business/knowledge/catalog-grounding";
 import { KnowledgeService } from "../business/knowledge/knowledge.service";
 import { settingsOf } from "../business/support";
 import { SupportService } from "../business/support.service";
@@ -19,26 +20,26 @@ export const CUSTOMER_RULES =
 /** What the AI may know when it reads a conversation or writes for it. */
 @Injectable()
 export class ConversationFacts {
-  constructor(private readonly db: Db, private readonly support: SupportService, private readonly documents: KnowledgeService) {}
+  constructor(private readonly db: Db, private readonly support: SupportService, private readonly documents: KnowledgeService, private readonly catalog: CatalogGrounding) {}
 
   /** The last messages, oldest first, with what is known about the business. */
   async about(c: conversations, notes: Notes, { take = 20, length = 1000, documents = 5 } = {}) {
     const rows = await this.db.messages.findMany({ where: { conversation_id: c.id }, orderBy: [{ created_at: "desc" }, { id: "desc" }], take, select: { direction: true, body: true, type: true, attachments: true, created_at: true } });
     return {
-      ...(await this.business(c.organization_id, notes, rows.find((m) => m.direction === "in" && m.body)?.body ?? "", documents)), customer: c.contact_name, channel: c.channel,
+      ...(await this.business(c.organization_id, notes, rows.find((m) => m.direction === "in" && m.body)?.body ?? "", documents, c.id)), customer: c.contact_name, channel: c.channel,
       messages: rows.reverse().map((m) => ({ from: m.direction === "in" ? "customer" : "team", at: m.created_at?.toISOString().slice(0, 16), text: [marker(m), m.body && cut(m.body, length)].filter(Boolean).join(" ") || `[${m.type}]` })),
     };
   }
 
-  async business(organizationId: string, notes: Notes, question: string, top = 5) {
-    const [org, settings, articles, documents, products] = await Promise.all([
+  async business(organizationId: string, notes: Notes, question: string, top = 5, conversationId?: string) {
+    const [org, settings, articles, documents, catalog] = await Promise.all([
       this.db.organizations.findFirst({ where: { id: organizationId }, select: { name: true } }), settingsOf(this.db, organizationId), this.support.knowledge(organizationId), this.documents.search(organizationId, question, top),
-      this.db.products.findMany({ where: { organization_id: organizationId, active: true, deleted_at: null }, orderBy: { name: "asc" }, take: 60, select: { name: true, price: true, description: true } }),
+      this.catalog.block(organizationId, question, conversationId),
     ]);
     return {
       business: { name: org?.name, about: settings.about, main_language: settings.language ?? undefined, opening_hours: settings.call_hours, open_now: settings.call_hours ? isOpen(settings) : undefined, currency: settings.currency },
       tone: notes?.tone || undefined, notes_from_the_owner: notes?.instructions || undefined, more_instructions: notes?.ai_instructions ?? undefined, articles, documents: documents.map((d) => d.content),
-      products: products.map((p) => ({ name: p.name, price: Number(p.price), description: p.description ? cut(p.description, 200) : undefined })),
+      catalog: catalog || undefined,
     };
   }
 

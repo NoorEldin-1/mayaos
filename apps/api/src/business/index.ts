@@ -24,6 +24,10 @@ import { Events } from "./events";
 import { FulfilmentService } from "./orders/fulfilment.service";
 import { OrderActions } from "./orders/order.actions";
 import { OrdersService } from "./orders/orders.service";
+import { ChatContext } from "./chat/chat-context.service";
+import { ChatOrders } from "./chat/chat-orders.service";
+import { ChatPhotos } from "./chat/photos.service";
+import { CatalogGrounding } from "./knowledge/catalog-grounding";
 import { CollectionsActions } from "./finance/collections.actions";
 import { CollectionsController } from "./finance/collections.controller";
 import { CollectionsService } from "./finance/collections.service";
@@ -91,6 +95,7 @@ export const businessProviders = [
   PartyService, LifecycleService, CustomersService, CustomerActions, OrderDealService, LeadsService, SalesAiService, ProposalsService, SalesActions, CatalogActions, OrdersService, FulfilmentService, OrderActions,
   InvoiceDelivery, InvoicePaper, OverdueService, FinanceService, FinanceAi, FinanceActions, CollectionsService, CollectionsActions,
   WarehouseAutopilot, PurchasingService, ShipmentsService, WarehouseAi, WarehouseActions,
+  CatalogGrounding, ChatOrders, ChatPhotos, ChatContext,
   OmniService, OmniActions, Governance, HubExecutor, HubAnalyzer, HubDecisions, HubSettingsService, HubReports, HubActions,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

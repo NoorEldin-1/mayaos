@@ -1,5 +1,5 @@
 // The approvals, the numbers and the settings of the operations hub.
-import { api, button, dialog, expect, field, fill, go, kpi, panel, PHONE, submit, test, toast } from "./kit.mjs";
+import { act, api, button, dialog, expect, field, fill, go, job, kpi, panel, PHONE, submit, test, toast } from "./kit.mjs";
 
 const card = (page, text) => page.locator("li").filter({ hasText: text }).filter({ has: page.getByRole("button") });
 const hub = (page) => api(page, "GET", "/api/operations/hub");
@@ -105,6 +105,42 @@ test("settings: change, keep, refuse, switch off", async ({ open }) => {
   await button(dialog(page), "Switch it off").click();
   await expect(dialog(page)).toBeHidden();
   await expect.poll(async () => (await hub(page)).settings.is_enabled).toBe(false);
+});
+
+test("a customer orders in the chat, and the order leads back to the conversation", async ({ open }) => {
+  const page = await open("trade");
+  await go(page, "/operations-hub#hub");
+  await page.getByText("The hub is on").click();
+  await page.getByText("Take orders in the chat").click();
+  await button(page, "Save").click();
+  await toast(page, "Saved.");
+  expect((await hub(page)).settings).toMatchObject({ is_enabled: true, chat_orders_enabled: true });
+  await api(page, "POST", "/api/app/catalog/run", { action: "product.create", input: { input: { kind: "physical", name: "Nile mug", sku: "MUG-1", price: 40, balance: 5 } } });
+
+  let n = 0;
+  const writes = (text) => job("meta-webhook", {
+    object: "whatsapp_business_account",
+    entry: [{ changes: [{ field: "messages", value: { metadata: { phone_number_id: "wa-trade" }, contacts: [{ wa_id: "201055500066", profile: { name: "Basma" } }], messages: [{ id: `wamid.trade${++n}`, from: "201055500066", timestamp: String(Math.floor(Date.now() / 1000)), type: "text", text: { body: text } }] } }] }],
+  });
+  const answer = async (text) => {
+    const { conversations } = await api(page, "GET", "/api/inbox/conversations");
+    const id = conversations.find((c) => c.contact_name === "Basma")?.id;
+    const { messages } = id ? await api(page, "GET", `/api/inbox/conversations/${id}/messages`) : { messages: [] };
+    return messages.some((m) => m.direction === "out" && m.body?.includes(text));
+  };
+  writes("I want to buy 2 Nile mug");
+  await expect.poll(() => answer("Nile mug × 2 — 40"), { timeout: 45_000 }).toBe(true);
+  expect((await act(page, "order.list")).items).toHaveLength(0);
+  writes("yes, place it");
+  await expect.poll(() => answer("Your order is confirmed"), { timeout: 45_000 }).toBe(true);
+
+  const { items: [order] } = await act(page, "order.list");
+  await go(page, `/products?order=${order.id}#orders`);
+  await expect(page.getByText("From chat")).toBeVisible();
+  await expect(page.getByText("5 Nile St, Cairo")).toBeVisible();
+  await page.getByRole("link", { name: "Open the conversation" }).click();
+  await expect(page).toHaveURL(/\/inbox\?conversation=/);
+  await expect(page.getByText("Order number:").first()).toBeVisible();
 });
 
 test("Arabic on a small phone", async ({ open }) => {

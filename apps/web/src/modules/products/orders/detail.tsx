@@ -104,6 +104,7 @@ export function OrderPage({ id, onBack, onChanged }: { id: string; onBack: () =>
                         )}
                         <Steps order={order} />
                         {facts.length > 0 && <dl className="grid grid-cols-1 gap-x-8 gap-y-3 text-body-sm sm:grid-cols-2">{facts.map(([name, value]) => <div key={name} className="min-w-0"><dt className="text-xs text-carbon-500">{name}</dt><dd className="mt-0.5 text-carbon-900 [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>}
+                        {order.conversationId && <p className="text-body-sm"><Link className="underline underline-offset-2" href={`/inbox?conversation=${order.conversationId}`}>{tr('Open the conversation', 'فتح المحادثة')}</Link></p>}
                         {order.crm && (
                             <p className="flex flex-wrap items-center gap-2 border-t border-carbon-100 pt-4 text-body-sm">
                                 <Badge tone={order.crm.lifecycle === 'customer' ? 'good' : 'neutral'}>{order.crm.lifecycle === 'customer' ? tr('Customer', 'عميل') : tr('Prospect', 'عميل محتمل')}</Badge>

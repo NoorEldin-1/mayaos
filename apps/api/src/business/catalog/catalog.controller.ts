@@ -7,6 +7,7 @@ import { ActionRegistry, refuse } from "../actions/registry";
 import { type Actor, Me, settingsOf } from "../support";
 import { LIMITS } from "./core";
 import { invoicingOf } from "./invoicing";
+import { profileOf } from "./profile";
 
 const IMAGE_MAX = 5 * 1024 * 1024;
 const BINS_MAX = 2000;
@@ -40,10 +41,10 @@ export class CatalogController {
       this.db.hr_employees.findMany({ where: { ...own, status: "active" }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
       invoicingOf(this.db, me.org.id), this.registry.enabled(me.org.id, "finance"), this.registry.enabled(me.org.id, "warehouse"), settingsOf(this.db, me.org.id),
     ]);
-    const kept = (settings.catalog as { profile?: Record<string, boolean> } | null)?.profile ?? {};
+    const profile = await profileOf(this.db, me.org.id);
     return {
       warehouses: warehouses.map((w) => ({ ...w, bins: bins.filter((b) => b.warehouse_id === w.id).map((b) => ({ id: b.id, code: b.code, capacity: b.capacity, count: b.current_count, status: b.status })) })),
-      profile: { sellsProducts: kept.sellsProducts ?? true, sellsServices: kept.sellsServices ?? true, sellsPhysical: (kept.sellsPhysical ?? true) && warehouse, takesOrders: kept.takesOrders ?? true },
+      profile: { ...profile, sellsPhysical: profile.sellsPhysical && warehouse },
       currency: settings.currency, taxRate: Number(settings.tax_rate), employees, invoicing: { ...invoicing, financeEnabled }, limits: LIMITS,
     };
   }

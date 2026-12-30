@@ -81,29 +81,36 @@ export class OrdersService {
   }
 
   async create(ctx: ActionContext, input: Input<typeof CREATE>) {
+    const made = await this.db.$transaction((tx) => this.place(tx, ctx, input), { timeout: 20_000 });
+    await this.placed(made);
+    return this.show(ctx.organizationId, made.id);
+  }
+
+  /** The order itself, for whoever has more to write in the same step. `placed` follows once that step is saved. */
+  async place(tx: Tx, ctx: ActionContext, input: Input<typeof CREATE>): Promise<orders> {
     const org = ctx.organizationId;
-    const made = await this.db.$transaction(async (tx) => {
-      const person = await this.person(tx, org, input);
-      const { currency, tax_rate } = await settingsOf(tx as unknown as Db, org);
-      // Nothing said about tax means the tax of the workspace; none at all has to be said.
-      const taxRate = input.taxRate === undefined ? Number(tax_rate) : input.taxRate ?? 0;
-      const plan = await planLines(tx, org, input.lines, taxRate);
-      const warehouse_id = await this.warehouse(tx, org, input.warehouseId);
-      const kind = kindOf(plan.map((l) => l.line_kind));
-      const order = await tx.orders.create({
-        data: {
-          organization_id: org, ...person, ...totalsOf(plan), kind, status: kind === "service" ? "requested" : "new", currency, tax_rate: taxRate, warehouse_id, notes: input.notes, payment_method: input.paymentMethod,
-          // Last, so that an order that is refused uses up no number.
-          source: input.source ?? "manual", created_by: ctx.me?.user.id, order_number: await this.number(tx, org),
-        },
-      });
-      await writeLines(tx, org, order.id, plan);
-      await log(tx, doer(ctx), order.id, { entry_type: "status", to_status: order.status, via: "system", note: "Order placed" });
-      return order;
-    }, { timeout: 20_000 });
-    await this.deals.project(org, made.id);
-    await this.tell("order.confirmed", made);
-    return this.show(org, made.id);
+    const person = await this.person(tx, org, input);
+    const { currency, tax_rate } = await settingsOf(tx as unknown as Db, org);
+    // Nothing said about tax means the tax of the workspace; none at all has to be said.
+    const taxRate = input.taxRate === undefined ? Number(tax_rate) : input.taxRate ?? 0;
+    const plan = await planLines(tx, org, input.lines, taxRate);
+    const warehouse_id = await this.warehouse(tx, org, input.warehouseId);
+    const kind = kindOf(plan.map((l) => l.line_kind));
+    const order = await tx.orders.create({
+      data: {
+        organization_id: org, ...person, ...totalsOf(plan), kind, status: kind === "service" ? "requested" : "new", currency, tax_rate: taxRate, warehouse_id, notes: input.notes, payment_method: input.paymentMethod,
+        // Last, so that an order that is refused uses up no number.
+        source: input.source ?? "manual", created_by: ctx.me?.user.id, order_number: await this.number(tx, org),
+      },
+    });
+    await writeLines(tx, org, order.id, plan);
+    await log(tx, doer(ctx), order.id, { entry_type: "status", to_status: order.status, via: "system", note: "Order placed" });
+    return order;
+  }
+
+  async placed(order: orders): Promise<void> {
+    await this.deals.project(order.organization_id, order.id);
+    await this.tell("order.confirmed", order);
   }
 
   async update(ctx: ActionContext, input: Input<typeof UPDATE>) {

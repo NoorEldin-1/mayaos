@@ -23,6 +23,10 @@ export async function standing(db: Reader, card: Pick<integrations, "id" | "orga
 /** Puts two conversations of one person together. The emptied one is kept and points to the other, so its links go on working. */
 export async function fold(tx: Prisma.TransactionClient, from: conversations, into: conversations): Promise<conversations> {
   await tx.messages.updateMany({ where: { conversation_id: from.id }, data: { conversation_id: into.id } });
+  // One order is put together at a time: the one they were busy with here goes on.
+  const busy = await tx.chat_order_drafts.count({ where: { conversation_id: into.id, live: 1 } });
+  if (busy) await tx.chat_order_drafts.updateMany({ where: { conversation_id: from.id, live: 1 }, data: { status: "cancelled", live: null } });
+  await tx.chat_order_drafts.updateMany({ where: { conversation_id: from.id }, data: { conversation_id: into.id } });
   await tx.conversations.update({ where: { id: from.id }, data: { status: "merged", merged_into_id: into.id, unread_count: 0 } });
   const newer = from.last_message_at && (!into.last_message_at || from.last_message_at > into.last_message_at);
   return tx.conversations.update({

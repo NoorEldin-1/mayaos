@@ -31,11 +31,12 @@ const presentEvent = (e: order_events) => ({ id: e.id, entryType: e.entry_type, 
 export async function presentOrder(db: Db, registry: ActionRegistry, org: string, id: string) {
   const own = { organization_id: org };
   const order = await db.orders.findFirstOrThrow({ where: { ...own, id } });
-  const [lines, parcels, holders, events, contact, invoice, finance] = await Promise.all([
+  const [lines, parcels, holders, events, contact, invoice, finance, chat] = await Promise.all([
     db.order_lines.findMany({ where: { order_id: id }, orderBy: [{ sort_order: "asc" }, { id: "asc" }] }), db.order_parcels.findMany({ where: { order_id: id, live: 1 }, orderBy: { parcel_no: "asc" } }),
     db.order_assignments.findMany({ where: { order_id: id, live: 1 } }), db.order_events.findMany({ where: { order_id: id }, orderBy: { seq: "desc" }, take: 500 }),
     order.contact_id ? db.crm_contacts.findFirst({ where: { ...own, id: order.contact_id }, select: { id: true, lifecycle: true, lead_number: true } }) : null,
     order.invoice_id ? db.finance_invoices.findFirst({ where: { ...own, id: order.invoice_id }, select: { id: true, number: true, status: true } }) : null, registry.enabled(org, "finance"),
+    order.source === "chat" ? db.chat_order_drafts.findFirst({ where: { ...own, order_id: id }, select: { conversation_id: true } }) : null,
   ]);
   const ids = (key: "warehouse_id" | "bin_id" | "assigned_to") => lines.flatMap((l) => l[key] ?? []);
   const [warehouses, bins, people] = await Promise.all([
@@ -46,7 +47,7 @@ export async function presentOrder(db: Db, registry: ActionRegistry, org: string
   return {
     ...summary(order, lines), customerId: contact?.id ?? null, customerEmail: order.customer_email, customerPhone: order.customer_phone, customerAddress: order.customer_address,
     totals: { currency: order.currency, subtotal: Number(order.subtotal), discount: Number(order.discount), tax: Number(order.tax), total: Number(order.total), amountPaid: Number(order.amount_paid) },
-    taxRate: num(order.tax_rate), paymentMethod: order.payment_method, linesLocked: LOCKED.includes(order.status) || Boolean(live), notes: order.notes, warehouseId: order.warehouse_id, parcelCount: order.parcel_count,
+    taxRate: num(order.tax_rate), paymentMethod: order.payment_method, linesLocked: LOCKED.includes(order.status) || Boolean(live), notes: order.notes, warehouseId: order.warehouse_id, conversationId: chat?.conversation_id ?? null, parcelCount: order.parcel_count,
     lines: lines.map((l) => ({
       id: l.id, refType: l.item_type, refId: l.item_type === "addition" ? l.addition_id : l.item_type === "variant" ? l.variant_id : l.product_id, productId: l.product_id, parentLineId: l.parent_line_id, additionId: l.addition_id, captureText: l.capture_text,
       additionScales: l.addition_scales, sku: l.sku, name: l.name, lineKind: l.line_kind, qty: l.qty, unitPrice: Number(l.unit_price), discount: Number(l.discount), taxRate: Number(l.tax_rate), net: Number(l.net), tax: Number(l.tax), gross: Number(l.gross),

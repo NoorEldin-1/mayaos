@@ -9,6 +9,10 @@ import { leadCode } from "../crm/customers.service";
 import { LeadsService } from "../crm/leads.service";
 import { Events } from "../events";
 import { SupportService } from "../support.service";
+import { ChatContext } from "../chat/chat-context.service";
+import { ChatOrders, ORDER_STEPS } from "../chat/chat-orders.service";
+import { type Outcome, said, Unavailable } from "../chat/outcome";
+import { ChatPhotos } from "../chat/photos.service";
 import { blockedBy } from "./content-filter";
 import { Governance } from "./governance";
 import { hubOf } from "./settings";
@@ -27,8 +31,12 @@ export interface Done extends Suggested {
   retry_attempt?: number;
   retried_at?: string;
   reverted_at?: string;
+  /** It was done, and the customer did not get to read it. */
+  undelivered?: boolean;
 }
 type Delivery = { sent: boolean; detail: string; permanent?: boolean };
+/** What one message may say to the customer beside the others. The same kind goes out once for one message of theirs. */
+type Kind = "reply" | "holding" | "order" | "photo";
 
 export const REPLIES = ["reply_message", "send_reply"];
 const TICKETS = ["route_to_support", "create_ticket"];
@@ -39,10 +47,9 @@ const TASK_SOURCE = "analyze_message";
 export const APPROVAL_SOURCE = "ops_approval";
 const RANK = ["low", "normal", "high", "urgent"];
 
-/** Trying again would end the same way. */
-class Unavailable extends Error {}
-
-const said = (value: unknown): string => (typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "");
+export const PHOTO = "send_product_image";
+/** What the network lets us write under a picture. */
+const CAPTION = 1000;
 export const typesOf = (actions: Done[], ...statuses: Done["status"][]): string[] => [...new Set(actions.filter((a) => statuses.includes(a.status)).map((a) => a.type))];
 export const asJson = (value: unknown): Prisma.InputJsonValue => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 export const suggestedOf = (intake: Pick<operations_intake, "ai_suggested_actions">): Suggested[] => (Array.isArray(intake.ai_suggested_actions) ? (intake.ai_suggested_actions as unknown[]).map(readAction).filter((a): a is Suggested => a !== null) : []);
@@ -62,29 +69,89 @@ export function readAction(raw: unknown): Suggested | null {
 export class HubExecutor {
   constructor(
     private readonly db: Db, private readonly governance: Governance, private readonly registry: ActionRegistry, private readonly outbound: OutboundService, private readonly facts: ConversationFacts, private readonly support: SupportService,
-    private readonly leads: LeadsService, private readonly events: Events,
+    private readonly leads: LeadsService, private readonly events: Events, private readonly orders: ChatOrders, private readonly photos: ChatPhotos, private readonly context: ChatContext,
   ) {}
 
   async execute(actions: Suggested[], intake: operations_intake): Promise<Done[]> {
     const conversation = await this.conversationOf(intake);
     // The answer with the number of the ticket is the one message the customer gets.
     const toSupport = actions.some((a) => TICKETS.includes(a.type));
-    const reply = toSupport ? said(actions.find((a) => REPLIES.includes(a.type))?.parameters?.content) : "";
-    const bridge = reply && !(await this.withheld(reply, intake, "Follow-up reply withheld")) ? reply : "";
+    const reply = said(actions.find((a) => REPLIES.includes(a.type))?.parameters?.content);
+    const bridge = toSupport && reply && !(await this.withheld(reply, intake, "Follow-up reply withheld")) ? reply : "";
     const done: Done[] = [];
-    for (const { type, parameters = {} } of actions) {
-      if (toSupport && REPLIES.includes(type)) {
-        done.push({ type, parameters, status: "skipped", detail: "reply suppressed — the ticket acknowledgement goes out instead" });
-        continue;
-      }
-      try {
-        done.push({ type, parameters, status: "executed", detail: await this.one(type, TICKETS.includes(type) ? { ...parameters, bridge_reply: bridge } : parameters, intake, conversation) });
-      } catch (e) {
-        const already = e instanceof AlreadySent;
-        done.push({ type, parameters, status: already ? "skipped" : "failed", detail: cut((e as Error).message, 500), ...(already ? {} : { last_error_class: e instanceof Unavailable ? "permanent" : "transient" }) });
-      }
+    // One message of the customer gets one answer, and what really happened with the order comes before what the AI wrote.
+    const ordered = await this.order(actions, done, intake, conversation);
+    const pictured = await this.photo(actions, done, reply, toSupport ? "the ticket acknowledgement goes out instead" : ordered ? "the message about the order goes out instead" : null, intake, conversation);
+    const instead = toSupport ? "the ticket acknowledgement goes out instead" : ordered ? "the message about the order goes out instead" : pictured ? "it went out with the photo" : null;
+    for (const [i, { type, parameters = {} }] of actions.entries()) {
+      if (done[i]) continue;
+      done[i] = instead && REPLIES.includes(type)
+        ? { type, parameters, status: "skipped", detail: `reply suppressed — ${instead}` }
+        : await this.attempt(type, parameters, () => this.one(type, TICKETS.includes(type) ? { ...parameters, bridge_reply: bridge } : parameters, intake, conversation));
     }
     return done;
+  }
+
+  private async attempt(type: string, parameters: Values, work: () => Promise<string>): Promise<Done> {
+    try {
+      return { type, parameters, status: "executed", detail: await work() };
+    } catch (e) {
+      const already = e instanceof AlreadySent;
+      return { type, parameters, status: already ? "skipped" : "failed", detail: cut((e as Error).message, 500), ...(already ? {} : { last_error_class: e instanceof Unavailable ? "permanent" : "transient" }) };
+    }
+  }
+
+  /** In one order, however the AI wrote them down. True when the customer was told something about their order. */
+  private async order(actions: Suggested[], done: Done[], intake: operations_intake, conversation: conversations | null): Promise<boolean> {
+    const steps = [...actions.entries()].filter(([, a]) => ORDER_STEPS.includes(a.type)).sort(([, a], [, b]) => ORDER_STEPS.indexOf(a.type) - ORDER_STEPS.indexOf(b.type));
+    let told: { row: Done; message: string } | null = null;
+    for (const [i, { type, parameters = {} }] of steps) {
+      let message = undefined as string | undefined;
+      done[i] = await this.attempt(type, parameters, async () => {
+        const outcome = await this.orders.run(type, parameters, intake, conversation);
+        message = outcome.message;
+        return outcome.detail;
+      });
+      if (message && !told) told = { row: done[i], message };
+    }
+    if (!told || !conversation) return false;
+    const { sent, detail } = await this.owned(told.message, intake, conversation, "order");
+    told.row.detail += ` — ${detail}`;
+    if (!sent && detail !== ALREADY) told.row.undelivered = true;
+    return true;
+  }
+
+  /** One picture for one message. True when the customer has it, or was told that there is none; else the words of the AI still go out. */
+  private async photo(actions: Suggested[], done: Done[], reply: string, instead: string | null, intake: operations_intake, conversation: conversations | null): Promise<boolean> {
+    let stands = false;
+    let taken = false;
+    for (const [i, { type, parameters = {} }] of actions.entries()) {
+      if (type !== PHOTO) continue;
+      if (instead || taken) {
+        done[i] = { type, parameters, status: "skipped", detail: `skipped — ${instead ?? "one photo at a time"}` };
+        continue;
+      }
+      taken = true;
+      // Tried again later it stands alone, so it remembers what was to be written under it.
+      const caption = cut(reply || said(parameters.caption), CAPTION);
+      let outcome = undefined as Outcome | undefined;
+      done[i] = await this.attempt(type, { ...parameters, caption }, async () => (outcome = await this.photos.find(conversation, intake.organization_id, parameters)).detail);
+      if (!conversation || !(outcome?.photo || outcome?.message)) continue;
+      const { sent, detail } = await this.owned(outcome.message ?? caption, intake, conversation, "photo", outcome.photo);
+      stands = sent;
+      if (sent || detail === ALREADY) done[i].detail += ` — ${detail}`;
+      else done[i] = { ...done[i], status: "failed", detail, last_error_class: detail.includes("content_filter") ? "permanent" : "transient" };
+    }
+    return stands;
+  }
+
+  /** A message that must not take the record of what was done with it when it fails. */
+  private async owned(body: string, intake: operations_intake, conversation: conversations, kind: Kind, photo?: { url: string; name: string }): Promise<Delivery> {
+    try {
+      return await this.deliver(body, intake, conversation, kind, photo);
+    } catch (e) {
+      return { sent: false, detail: `reply blocked: ${cut((e as Error).message, 300)}` };
+    }
   }
 
   /** A sentence to the customer that no action stands for. "holding" may go out beside the real answer, "reply" is the real answer. */
@@ -115,10 +182,10 @@ export class HubExecutor {
     throw new Unavailable(`engine not enabled for action [${type}]`);
   }
 
-  private async deliver(body: string, intake: operations_intake, conversation: conversations, kind: "reply" | "holding"): Promise<Delivery> {
+  private async deliver(body: string, intake: operations_intake, conversation: conversations, kind: Kind, photo?: { url: string; name: string }): Promise<Delivery> {
     const match = await this.withheld(body, intake, "Reply withheld");
     if (match) return { sent: false, detail: `reply blocked: content_filter:${match}`, permanent: true };
-    const message = await this.outbound.once(conversation, { body }, `intake:${intake.id}:${kind}`);
+    const message = await this.outbound.once(conversation, { body, ...(photo ? { attachments: [{ ...photo, kind: "image" }] } : {}) }, `intake:${intake.id}:${kind}`);
     if (!message) return { sent: false, detail: ALREADY };
     return message.status === "failed" ? { sent: false, detail: `reply blocked: ${message.error_code ?? "send_error"}` } : { sent: true, detail: "reply sent" };
   }
@@ -174,8 +241,10 @@ export class HubExecutor {
     const words = conversation ? await this.lastWords(conversation.id, 5) : [];
     const summary = said(p.summary) || said(p.content) || words[0] || "";
     const bridge = said(p.bridge_reply);
-    const open = conversation && (await this.db.support_tickets.findFirst({ where: { organization_id: org, conversation_id: conversation.id, status: { in: ["open", "pending"] } }, orderBy: { created_at: "desc" } }));
-    if (open) {
+    // "ticket" is a number the AI read in the list of this customer. Only there it means something.
+    const own = conversation && p.new_ticket !== true ? (await this.context.trusted(conversation, 50)).filter((t) => t.status !== "closed") : [];
+    const open = own.find((t) => said(p.ticket).replace(/\D/g, "") === String(t.number)) ?? own.find((t) => t.conversation_id === conversation?.id && ["open", "pending"].includes(t.status));
+    if (open && conversation) {
       await this.db.support_messages.create({ data: { organization_id: org, ticket_id: open.id, author: "customer", body: cut(words[0] || summary || "-", 5000) } });
       const text = await this.facts.pick(conversation.id, `We added this to your request #${open.number}. Our team is following it.`, `أضفنا رسالتك إلى طلبك رقم #${open.number}، وفريقنا يتابعه.`);
       const { detail } = await this.deliver([bridge, text].filter(Boolean).join("\n\n"), intake, conversation, "reply");

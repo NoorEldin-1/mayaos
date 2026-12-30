@@ -3211,3 +3211,29 @@ model intake_decisions {
   @@unique([intake_id, decision_token])
   @@index([organization_id, created_at])
 }
+
+/// An order that a customer puts together in a conversation. One is live for each conversation; the others keep null in live.
+model chat_order_drafts {
+  id String @id @default(uuid())
+  organization_id String
+  conversation_id String
+  /// collecting, confirming, placed, cancelled or expired
+  status String @default("collecting")
+  /// Goes up with every change, so that a yes counts only for what the customer saw last.
+  version Int @default(1)
+  lines Json @default("[]")
+  customer Json @default("{}")
+  currency String
+  /// What the last summary said they will pay.
+  total Decimal? @db.Decimal(14, 2)
+  order_id String?
+  live Int?
+  summary_sent_at DateTime?
+  expires_at DateTime
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([conversation_id, live])
+  @@index([organization_id, created_at])
+  @@index([order_id])
+}
