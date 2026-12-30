@@ -1,9 +1,9 @@
 import { Controller, Get, Query } from "@nestjs/common";
 import type { users } from "@prisma/client";
 import { QuotaService } from "../ai/quota.service";
-import { Me, User } from "../auth/context";
+import { User } from "../auth/context";
 import { moduleOfFunction } from "../business/modules";
-import type { Actor } from "../business/support";
+import { type Actor, Me } from "../business/support";
 import { monthStart } from "../business/usage.service";
 import { Db } from "../common/db";
 import { SeatsService } from "../workspace/seats.service";
