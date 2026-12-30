@@ -8,6 +8,7 @@ import { Db } from "../common/db";
 import { randomString } from "../common/crypto";
 import { ApiError, cut, invalid, parse } from "../common/http";
 import { Cache } from "../common/redis";
+import { canonical, EMAIL, hasAddress } from "../messaging/messaging";
 import { ActionRegistry } from "./actions/registry";
 import { emailKey, phoneTail } from "./crm/contact-key";
 import { CustomersService, leadCode } from "./crm/customers.service";
@@ -73,11 +74,11 @@ export class SalesController {
   async importInbox(@Me() me: Actor) {
     const result = await this.cache.withLock(`import-inbox:${me.org.id}`, 60, async () => {
       const known = await this.db.crm_contacts.findMany({ where: { organization_id: me.org.id, conversation_id: { not: null } }, select: { conversation_id: true, merged_conversations: true } });
-      const rows = await this.db.conversations.findMany({ where: { organization_id: me.org.id, id: { notIn: known.flatMap((k) => [k.conversation_id!, ...((k.merged_conversations ?? []) as string[])]) } }, take: 1000 });
+      const rows = await this.db.conversations.findMany({ where: { organization_id: me.org.id, merged_into_id: null, id: { notIn: known.flatMap((k) => [k.conversation_id!, ...((k.merged_conversations ?? []) as string[])]) } }, take: 1000 });
       const { count } = await this.db.crm_contacts.createMany({
         data: rows.map((c) => ({
-          organization_id: me.org.id, conversation_id: c.id, source: c.channel, name: c.contact_name || (c.channel === "whatsapp" ? c.contact_id : `${c.channel} ${c.contact_id.slice(-6)}`),
-          phone: c.channel === "whatsapp" ? c.contact_id : null,
+          organization_id: me.org.id, conversation_id: c.id, source: canonical(c.channel), name: c.contact_name || (c.channel === "whatsapp" ? c.contact_id : `${c.channel} ${c.contact_id.slice(-6)}`),
+          phone: ["whatsapp", "sms"].includes(c.channel) && hasAddress(c.contact_id) ? c.contact_id : null, email: EMAIL.includes(c.channel) && hasAddress(c.contact_id) ? c.contact_id : null,
         })),
       });
       return count;

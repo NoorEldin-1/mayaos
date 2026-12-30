@@ -35,6 +35,8 @@ import { OverdueService } from "./finance/overdue.service";
 import { InvoicePaper } from "./finance/paper.service";
 import { FinanceController } from "./finance.controller";
 import { HrController } from "./hr.controller";
+import { OmniActions } from "./hub/omni.actions";
+import { OmniService } from "./hub/omni.service";
 import { PeopleService } from "./hr-more.service";
 import { AgentGrounding } from "./knowledge/grounding";
 import { KnowledgeController } from "./knowledge/knowledge.controller";
@@ -82,5 +84,6 @@ export const businessProviders = [
   PartyService, LifecycleService, CustomersService, CustomerActions, OrderDealService, LeadsService, SalesAiService, ProposalsService, SalesActions, CatalogActions, OrdersService, FulfilmentService, OrderActions,
   InvoiceDelivery, InvoicePaper, OverdueService, FinanceService, FinanceAi, FinanceActions, CollectionsService, CollectionsActions,
   WarehouseAutopilot, PurchasingService, ShipmentsService, WarehouseAi, WarehouseActions,
+  OmniService, OmniActions,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

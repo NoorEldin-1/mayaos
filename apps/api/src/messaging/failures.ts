@@ -1,5 +1,5 @@
 /** Why a message did not reach a customer: one sentence for each reason, the same on every screen. */
-export type Refusal = "send_disabled" | "not_in_allowlist" | "quiet_hours" | "throttled" | "duplicate" | "inbound_only" | "outside_24h_window" | "not_connected" | "no_recipient" | "empty_reply" | "send_error";
+export type Refusal = "send_disabled" | "not_in_allowlist" | "quiet_hours" | "throttled" | "duplicate" | "inbound_only" | "outside_24h_window" | "not_connected" | "no_recipient" | "empty_reply" | "ig_not_messageable" | "send_error";
 
 const SENTENCES: Record<string, string> = {
   send_disabled: "Sending is turned off on the platform for now.",
@@ -13,6 +13,7 @@ const SENTENCES: Record<string, string> = {
   content_filter: "The content filter held the message back.",
   no_recipient: "There is no address to reach the customer on.",
   empty_reply: "There is nothing to send.",
+  ig_not_messageable: "This person can only be reached by replying to their comment, and that reply is already used or the comment is older than 7 days. They need to send a direct message before you can reply here.",
   ai_agent_off: "The AI agent is switched off for this conversation.",
 };
 

@@ -12,9 +12,10 @@ export const PRIORITY: readonly Option[] = [
     ['normal', ['Normal', 'عادية']], ['low', ['Low', 'منخفضة']], ['high', ['High', 'مرتفعة']], ['urgent', ['Urgent', 'عاجلة']],
 ];
 
+export const TICKET_STATUS: readonly Option[] = [['open', ['Open', 'مفتوحة']], ['pending', ['Waiting for customer', 'بانتظار العميل']], ['solved', ['Solved', 'محلولة']], ['closed', ['Closed', 'مغلقة']]];
 export const SOURCES: readonly Option[] = [
     ['manual', ['Added by hand', 'إضافة يدوية']], ['website', ['Website', 'الموقع']], ['call', ['Call', 'مكالمة']], ['whatsapp', ['WhatsApp', 'واتساب']],
-    ['messenger', ['Messenger', 'ماسنجر']], ['instagram_dm', ['Instagram', 'إنستجرام']], ['referral', ['Referral', 'توصية']], ['import', ['Imported file', 'ملف مستورد']], ['automation', ['Automation', 'أتمتة']], ['other', ['Other', 'أخرى']],
+    ['messenger', ['Messenger', 'ماسنجر']], ['instagram_dm', ['Instagram', 'إنستجرام']], ['instagram', ['Instagram', 'إنستجرام']], ['telegram', ['Telegram', 'تيليجرام']], ['sms', ['SMS', 'رسالة نصية']], ['email', ['Email', 'البريد']], ['x', ['X', 'إكس']], ['tiktok', ['TikTok', 'تيك توك']], ['web', ['Website chat', 'دردشة الموقع']], ['referral', ['Referral', 'توصية']], ['import', ['Imported file', 'ملف مستورد']], ['automation', ['Automation', 'أتمتة']], ['other', ['Other', 'أخرى']],
 ];
 
 export const CONTACT_STATUS: readonly Option[] = [['lead', ['Lead', 'عميل محتمل']], ['customer', ['Customer', 'عميل']], ['inactive', ['Inactive', 'غير نشط']]];

@@ -3,7 +3,7 @@ import { Logger } from "@nestjs/common";
 import type { Db } from "../common/db";
 import { callbackUrl, debugToken, env, facebookGraph, get, getAs, Json, MetaApp, must, postJson, requireApp } from "../integrations/meta/graph";
 import { AccountData, Authorization, Connection, Provider, PublishResult } from "../integrations/provider";
-import { Contact, Messaging, NOTHING, Outgoing, sent, SendResult, unsubscribe } from "./messaging";
+import { Contact, Messaging, NOTHING, Outgoing, refusedToken, sent, SendResult, unsubscribe, type Warning } from "./messaging";
 
 const KINDS = ["image", "video", "audio", "sticker"];
 const WITH_CAPTION = ["image", "video", "document"];
@@ -53,7 +53,7 @@ export class WhatsAppProvider extends Provider implements Messaging {
       "WhatsApp",
     );
     if (!token) throw new Error("WhatsApp did not return an access token.");
-    const waba = from.wabaId || (await this.grantedWaba(app, token));
+    const waba = from.wabaId || (await this.grantedWabas(app, token))[0];
     if (!waba) throw new Error("Could not resolve the WhatsApp Business Account. Please retry the connection.");
     const number: Json | undefined = from.phoneNumberId
       ? must(await getAs(token, `${facebookGraph()}/${from.phoneNumberId}`, { fields: PHONE_FIELDS }), "WhatsApp")
@@ -81,10 +81,28 @@ export class WhatsAppProvider extends Provider implements Messaging {
     };
   }
 
-  private async grantedWaba(app: MetaApp, token: string): Promise<string | null> {
+  private async grantedWabas(app: MetaApp, token: string): Promise<string[]> {
     const scopes = ((await debugToken(app, token))?.granular_scopes ?? []) as Json[];
-    const id = scopes.find((s) => s.scope === "whatsapp_business_management" && s.target_ids?.length)?.target_ids[0];
-    return id ? String(id) : null;
+    return scopes.filter((s) => s.scope === "whatsapp_business_management").flatMap((s) => (s.target_ids ?? []) as unknown[]).map(String);
+  }
+
+  /** The business account that really owns the number. The signup sometimes names the portfolio above it, which has no templates. */
+  async owner(card: Connection): Promise<string | null> {
+    const owns = async (waba: string) => {
+      const res = await getAs(card.access_token, `${facebookGraph()}/${waba}/phone_numbers`, { fields: "id", limit: 100 });
+      return res.ok && ((res.json.data ?? []) as Json[]).some((n) => String(n.id) === card.provider_identifier);
+    };
+    const hint = wabaOf(card);
+    if (hint && (await owns(hint))) return hint;
+    for (const waba of await this.grantedWabas(this.app(), card.access_token ?? "")) if (waba !== hint && (await owns(waba))) return waba;
+    return null;
+  }
+
+  async check(card: Connection): Promise<Warning | null> {
+    if (!card.access_token) return "token_invalid";
+    const res = await getAs(card.access_token, `${facebookGraph()}/${card.provider_identifier}`, { fields: "display_phone_number,verified_name,platform_type" });
+    if (!res.ok) return refusedToken(res);
+    return res.json.platform_type === "NOT_APPLICABLE" ? "test_number" : null;
   }
 
   /** Text rides along as the caption of the first file that can carry one. */
@@ -114,7 +132,7 @@ export class WhatsAppProvider extends Provider implements Messaging {
   async templates(card: Connection): Promise<Json[]> {
     const waba = wabaOf(card);
     if (!waba) return [];
-    const res = await getAs(card.access_token, `${facebookGraph()}/${waba}/message_templates`, { fields: "name,status,category,language,components", limit: 100 });
+    const res = await getAs(card.access_token, `${facebookGraph()}/${waba}/message_templates`, { fields: "name,status,category,language,components", limit: 200 });
     if (!res.ok) throw new Error(res.json.error?.message ?? "Could not load templates.");
     return (res.json.data as Json[]) ?? [];
   }

@@ -11,7 +11,7 @@ export type AccountSwitch = keyof NotificationPrefs["account"];
 export const ACCOUNT_SWITCHES = Object.keys(DEFAULTS.account) as AccountSwitch[];
 
 /** The switch that stops each kind of notification. Kinds that are not here always arrive. */
-export const SWITCH_OF: Record<string, AccountSwitch> = { weekly_digest: "digest", signin: "signin", password_changed: "password", ai_limit: "ai_usage" };
+export const SWITCH_OF: Record<string, AccountSwitch> = { weekly_digest: "digest", signin: "signin", password_changed: "password", ai_limit: "ai_usage", engagement_comment: "mentions", engagement_reaction: "mentions", engagement_mention: "mentions" };
 
 export function effectivePrefs(user: Pick<users, "notification_prefs">): NotificationPrefs {
   const saved = (user.notification_prefs ?? {}) as Partial<NotificationPrefs>;

@@ -5,6 +5,7 @@ import { Job, Worker } from "bullmq";
 import { StrategyService } from "./ai/strategy.service";
 import { AppModule } from "./app.module";
 import { AutomationsService } from "./business/automations.service";
+import { OmniService } from "./business/hub/omni.service";
 import { KnowledgeService } from "./business/knowledge/knowledge.service";
 import { PromptLibrary } from "./business/onboarding/library.service";
 import { RemindersService } from "./business/reminders.service";
@@ -18,6 +19,7 @@ import { MetaGrantCheck } from "./integrations/meta/grant-check";
 import { EmailCampaigns } from "./marketing/email.service";
 import { InboundService } from "./messaging/inbound.service";
 import { InboxAi } from "./messaging/inbox-ai.service";
+import { Mailboxes } from "./messaging/mailbox.service";
 import { StatusService } from "./platform/status.service";
 import { Publisher } from "./posts/publisher.service";
 import { PublishQueue, QUEUE, SLOW_QUEUE, VerifyJob } from "./posts/publish.queue";
@@ -48,6 +50,11 @@ async function main(): Promise<void> {
     "automation-run": (job) => app.get(AutomationsService).execute(job.data.id),
     "automation-tick": () => app.get(AutomationsService).tick(),
     "inbox-agent": (job) => app.get(InboxAi).answer(job.data.conversationId, job.data.messageId),
+    "inbox-files": (job) => app.get(InboundService).keepFiles(job.data.messageId),
+    "inbox-prune": () => app.get(OmniService).prune(),
+    "mail-poll": () => app.get(Mailboxes).poll(),
+    "mail-read": (job) => app.get(Mailboxes).read(job.data.cardId),
+    "gmail-watch": () => app.get(Mailboxes).watch(),
     "email-tick": () => app.get(Cache).withLock("email-tick", 600, () => app.get(EmailCampaigns).tick()),
     "status-check": () => app.get(StatusService).check(),
     "knowledge-index": (job) => app.get(KnowledgeService).index(job.data.type, job.data.id),
@@ -81,6 +88,9 @@ async function main(): Promise<void> {
     "warehouse-tick": "*/30 * * * *",
     "email-tick": "* * * * *",
     "status-check": "*/5 * * * *",
+    "mail-poll": "*/2 * * * *",
+    "gmail-watch": "30 3 * * *",
+    "inbox-prune": "45 3 * * *",
   };
 
   // Off unless switched on: two servers sharing the same data must not both publish it.

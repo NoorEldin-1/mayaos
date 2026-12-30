@@ -45,8 +45,12 @@ import { SecurityController } from "./auth/security.controller";
 import { SignInService } from "./auth/sign-in.service";
 import { SocialController } from "./auth/social.controller";
 import { TwoFactorService } from "./auth/two-factor.service";
+import { ChannelWebhooksController } from "./messaging/channel-webhooks.controller";
+import { Engagement } from "./messaging/engagement.service";
+import { InboxRepair } from "./messaging/identity.service";
 import { InboundService } from "./messaging/inbound.service";
 import { InboxController } from "./messaging/inbox.controller";
+import { Mailboxes } from "./messaging/mailbox.service";
 import { OutboundService } from "./messaging/outbound.service";
 import { MetaWebhookController } from "./messaging/meta-webhook.controller";
 import { WhatsAppController } from "./messaging/whatsapp.controller";
@@ -85,6 +89,7 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     WhatsAppController,
     InboxController,
     MetaWebhookController,
+    ChannelWebhooksController,
     AiController,
     StrategyController,
     TwitterAdsController,
@@ -120,7 +125,10 @@ import { WebhooksController } from "./workspace/webhooks.controller";
     MetaAdsService,
     PageInsightsService,
     UpkeepService,
+    Engagement,
     InboundService,
+    Mailboxes,
+    InboxRepair,
     OutboundService,
     AiService,
     AiRegistry,

@@ -7,11 +7,10 @@ import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { Back, Badge, Empty, inputClass, Loading, Option, patch, Picker, post, Records, Row, Section, ShareLink, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
-import { PRIORITY, SOURCES, useSettings } from './shared';
+import { PRIORITY, SOURCES, useSettings, TICKET_STATUS } from './shared';
 import { Gaps, Macros, ReadyReplies, Tags, Team, TicketTools } from './care';
 import axios from 'axios';
 
-const STATUS: readonly Option[] = [['open', ['Open', 'مفتوحة']], ['pending', ['Waiting for customer', 'بانتظار العميل']], ['solved', ['Solved', 'محلولة']], ['closed', ['Closed', 'مغلقة']]];
 const TONE: Record<string, Tone> = { open: 'warn', pending: 'info', solved: 'good', closed: 'neutral' };
 const CHANNELS: readonly Option[] = [['help', ['Help page', 'صفحة المساعدة']], ['manual', ['Opened by the team', 'فتحها الفريق']], ...SOURCES.filter(([v]) => v !== 'manual')];
 const late = (t: Row) => ['open', 'pending'].includes(t.status) && !t.first_reply_at && new Date(t.due_at) < new Date();
@@ -64,7 +63,7 @@ function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
                     </div>
                 </Panel>
                 <Panel title={tr('Details', 'التفاصيل')} bodyClassName="space-y-4 p-5 text-body-sm">
-                    <label className="block space-y-1"><span className="text-carbon-500">{tr('Status', 'الحالة')}</span><select value={ticket.status} onChange={(e) => change({ status: e.target.value })} className={cn(inputClass, 'h-10')}>{STATUS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select></label>
+                    <label className="block space-y-1"><span className="text-carbon-500">{tr('Status', 'الحالة')}</span><select value={ticket.status} onChange={(e) => change({ status: e.target.value })} className={cn(inputClass, 'h-10')}>{TICKET_STATUS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select></label>
                     <label className="block space-y-1"><span className="text-carbon-500">{tr('Priority', 'الأولوية')}</span><select value={ticket.priority} onChange={(e) => change({ priority: e.target.value })} className={cn(inputClass, 'h-10')}>{PRIORITY.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select></label>
                     <label htmlFor="ticket-owner" className="block space-y-1"><span className="text-carbon-500">{tr('Assigned to', 'مسندة إلى')}</span><Picker id="ticket-owner" from="member" value={ticket.assignee_id ?? ''} onChange={(v) => change({ assignee_id: v || null })} /></label>
                     <dl className="space-y-2 border-t border-carbon-100 pt-4">
@@ -107,11 +106,11 @@ function Tickets({ onOpen }: { onOpen: (id: string) => void }) {
                 resource="tickets" fields={[]} onOpen={(r) => onOpen(r.id)}
                 empty={['No tickets yet. Customers open them from your help page, and calls and automations open them too.', 'لا توجد تذاكر بعد. يفتحها العملاء من صفحة المساعدة، وكذلك المكالمات والأتمتة.']}
                 toolbar={() => <Button onClick={add}>{tr('Open a ticket', 'فتح تذكرة')}</Button>}
-                filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }, { name: 'priority', label: ['Priority', 'الأولوية'], options: PRIORITY }, ...(data?.tags.length ? [{ name: 'tag', label: ['Tag', 'الوسم'] as const, options: data.tags.map((t: string) => [t, [t, t]] as const) }] : [])]}
+                filters={[{ name: 'status', label: ['Status', 'الحالة'], options: TICKET_STATUS }, { name: 'priority', label: ['Priority', 'الأولوية'], options: PRIORITY }, ...(data?.tags.length ? [{ name: 'tag', label: ['Tag', 'الوسم'] as const, options: data.tags.map((t: string) => [t, [t, t]] as const) }] : [])]}
                 columns={[
                     { key: 'subject', label: ['Ticket', 'التذكرة'], render: (r) => `#${r.number} ${r.subject}` },
                     { key: 'contact_name', label: ['Customer', 'العميل'], render: (r) => <span dir="auto">{r.contact_name ?? '—'}</span> },
-                    { key: 'status', label: ['Status', 'الحالة'], render: (r) => <span className="inline-flex flex-wrap gap-1"><Badge tone={TONE[r.status]}>{label(STATUS, r.status)}</Badge>{late(r) && <Badge tone="bad">{tr('Late', 'متأخرة')}</Badge>}</span> },
+                    { key: 'status', label: ['Status', 'الحالة'], render: (r) => <span className="inline-flex flex-wrap gap-1"><Badge tone={TONE[r.status]}>{label(TICKET_STATUS, r.status)}</Badge>{late(r) && <Badge tone="bad">{tr('Late', 'متأخرة')}</Badge>}</span> },
                     { key: 'priority', label: ['Priority', 'الأولوية'], render: (r) => label(PRIORITY, r.priority) },
                     { key: 'created_at', label: ['Opened', 'فُتحت'], render: (r) => moment(r.created_at) },
                 ]}

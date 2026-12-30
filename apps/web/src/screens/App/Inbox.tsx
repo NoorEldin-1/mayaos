@@ -3,15 +3,16 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link } from '@/lib/inertia';
 import axios from 'axios';
-import { AlertCircle, ArrowLeft, Check, CheckCheck, Clock, FileText, Inbox as InboxIcon, Loader2, MailPlus, Mic, MoreHorizontal, Paperclip, Plus, Send, Smile, Sparkles, Video, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, CheckCheck, CheckCircle2, Clock, FileText, Inbox as InboxIcon, Loader2, MailPlus, Mic, MoreHorizontal, Paperclip, Plus, RotateCcw, Send, Smile, Sparkles, Video, X } from 'lucide-react';
 import AppLayout from '@components/Layout/AppLayout';
 import {
-    AvatarWithChannel, CHANNELS, ChannelRail, ContactAvatar, ConversationList, InsightsPanel,
-    agoLabel, timeOf, useDismiss, type Account, type Conversation, type InboxFilter,
+    AvatarWithChannel, channelName, ChannelRail, ContactAvatar, ConversationList, InsightsPanel, NO_MORE,
+    agoLabel, timeOf, useDismiss, type Account, type Conversation, type InboxFilter, type More,
 } from '@components/Inbox/parts';
 import { AgentBar, AiInsights, SuggestButton, Templates } from '@components/Inbox/ai';
+import { Designed, EmailHead, NewMessage, omni, ReadinessBanner } from '@components/Inbox/more';
 import { useTranslation } from '@hooks/useTranslation';
-import { useDialogs, useWords } from '@/modules/kit';
+import { useDialogs, useRun, useWords } from '@/modules/kit';
 import { localize } from '@/modules/messages';
 import { cn } from '@/lib/utils';
 
@@ -26,10 +27,16 @@ interface Message {
     direction: 'in' | 'out';
     type: string;
     body: string | null;
-    attachments: { url?: string; kind?: string }[] | null;
+    attachments: { url?: string; kind?: string; name?: string; size?: number }[] | null;
     status: string;
     error: string | null;
     by_ai?: boolean;
+    subject?: string | null;
+    has_html?: boolean;
+    from?: string | null;
+    to?: string | null;
+    /** "comment" for what was written in public. */
+    source?: string | null;
     created_at: string | null;
 }
 
@@ -137,11 +144,11 @@ async function encodeWav(blob: Blob): Promise<Blob> {
  * mp4 over a range-capable CDN, so they play in place — a plain link would force
  * a download, which is not how a chat should behave.
  */
-function Attachment({ url, kind, outbound }: { url: string; kind?: string; outbound: boolean }) {
+function Attachment({ url, kind, name, outbound }: { url: string; kind?: string; name?: string; outbound: boolean }) {
     if (kind === 'image' || kind === 'sticker') {
         return (
             <a href={url} target="_blank" rel="noreferrer" className="mb-1.5 block">
-                <img src={url} alt="" className="max-h-52 max-w-full rounded-lg object-cover" />
+                <img src={url} alt={name ?? ''} className="max-h-52 max-w-full rounded-lg object-cover" />
             </a>
         );
     }
@@ -159,7 +166,7 @@ function Attachment({ url, kind, outbound }: { url: string; kind?: string; outbo
             className={cn('mb-1.5 flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs', outbound ? 'bg-carbon-0/10 hover:bg-carbon-0/20' : 'bg-muted hover:bg-accent')}
         >
             <Paperclip className="size-3.5 shrink-0" />
-            <span className="truncate underline">{kind ?? 'file'}</span>
+            <bdi className="truncate underline">{name ?? kind ?? 'file'}</bdi>
         </a>
     );
 }
@@ -169,6 +176,8 @@ function Attachment({ url, kind, outbound }: { url: string; kind?: string; outbo
 
 export default function Inbox() {
     const { t, lang } = useTranslation();
+    const { tr } = useWords();
+    const { busy, run } = useRun();
 
     const [accounts, setAccounts]           = useState<Account[]>([]);
     const [labelSet, setLabelSet]           = useState<string[]>([]);
@@ -179,7 +188,7 @@ export default function Inbox() {
     const [account, setAccount]   = useState<string>('all');
     const [filters, setFilters]   = useState<string[]>([]);
     // Another section may open the inbox on one person: /inbox?search=Sara
-    const [search, setSearch]     = useState(() => (typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('search') ?? '')));
+    const [search, setSearch]     = useState(() => (typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('search') ?? new URLSearchParams(window.location.search).get('lead') ?? '')));
     const [loading, setLoading]   = useState(true);
     const [loadingThread, setLoadingThread] = useState(false);
     const [draft, setDraft]       = useState('');
@@ -205,6 +214,7 @@ export default function Inbox() {
     // Layout state (MayaOS inbox): All / Unread / Active quick filter, the
     // details panel, and the one-pane-at-a-time view on mobile.
     const [quick, setQuick] = useState<InboxFilter>('all');
+    const [more, setMore] = useState<More>(NO_MORE);
     const [insightsOpen, setInsightsOpen] = useState(
         () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1536px)').matches,
     );
@@ -241,10 +251,11 @@ export default function Inbox() {
                 account: account === 'all' ? undefined : account,
                 labels:  filters.length ? filters : undefined,
                 search:  search || undefined,
+                assignee: more.assignee || undefined, sentiment: more.sentiment || undefined, status: more.status || undefined,
             },
         });
         setConversations(res.data.conversations ?? []);
-    }, [account, filters, search]);
+    }, [account, filters, search, more]);
 
     useEffect(() => {
         loadAccounts().finally(() => setLoading(false));
@@ -352,7 +363,7 @@ export default function Inbox() {
         if (!conversation) return;
 
         const body        = draft.trim();
-        const attachments = staged.map(({ url, kind }) => ({ url, kind }));
+        const attachments = staged.map(({ url, kind, name }) => ({ url, kind, name }));
         if (!body && !attachments.length) return;
 
         const tempId = `pending-${Date.now()}`;
@@ -384,7 +395,7 @@ export default function Inbox() {
                 attachments: attachments.length ? attachments : undefined,
             });
             setMessages(prev => prev.map(m => m.id === tempId ? res.data.message : m));
-            changeSelected(conversation.id, { ai_draft: null, ai_handover: null, ai_quiet: true });
+            changeSelected(conversation.id, { ai_draft: null, ai_handover: null, ai_quiet: true, status: 'open' });
         } catch (e: unknown) {
             const msg = axios.isAxiosError(e)
                 ? (e.response?.data as { message?: { error?: string } })?.message?.error
@@ -687,15 +698,14 @@ export default function Inbox() {
     const unreadOf = (c: Conversation) => (unreadMarks.has(c.id) ? Math.max(1, c.unread_count) : c.unread_count);
 
     // Quick filter on top of the server-side account / label / search filters.
-    // "Active" = the 24-hour reply window is still open.
     const visible = useMemo(() => conversations.filter(c => {
         if (quick === 'unread') return (unreadMarks.has(c.id) ? 1 : c.unread_count) > 0;
-        if (quick === 'active') return c.window_open;
+        if (quick === 'active') return c.status === 'open';
         return true;
     }), [conversations, quick, unreadMarks]);
 
     const currentAccount = accounts.find(a => a.id === account);
-    const listTitle = currentAccount ? currentAccount.name : t('inbox.allInboxes');
+    const listTitle = currentAccount ? (currentAccount.name ?? channelName(currentAccount.channel, lang)) : t('inbox.allInboxes');
 
     // Like the MayaOS inbox, open the newest conversation on arrival — desktop only,
     // where the thread is on screen next to the list.
@@ -703,8 +713,33 @@ export default function Inbox() {
     useEffect(() => {
         if (autoOpened.current || selected || !conversations.length) return;
         autoOpened.current = true;
-        if (window.matchMedia('(min-width: 1024px)').matches) openConversation(conversations[0]);
+        // A notice about one conversation leads straight to it: /inbox?conversation=…
+        const wanted = new URLSearchParams(window.location.search).get('conversation');
+        const asked = wanted ? conversations.find(c => c.id === wanted) : undefined;
+        if (asked) openConversation(asked);
+        else if (window.matchMedia('(min-width: 1024px)').matches) openConversation(conversations[0]);
     }, [conversations, selected, openConversation]);
+
+    const replace = (c: Conversation) => {
+        setSelected(prev => (prev?.id === c.id ? c : prev));
+        setConversations(prev => prev.map(x => (x.id === c.id ? c : x)));
+    };
+    /** A closed conversation opens again by itself when the customer writes. */
+    const setOpenState = (open: boolean) => {
+        const c = selected;
+        if (!c) return;
+        void run('state', () => omni(open ? 'reopen_conversation' : 'close_conversation', { conversation_id: c.id }), open ? tr('Opened again', 'فُتحت من جديد') : tr('Closed', 'أُغلقت'))
+            .then(r => r && replace({ ...c, status: open ? 'open' : 'resolved' }));
+    };
+    const openNew = () => dialogs.open(t('inbox.compose'), <NewMessage
+        onPeople={() => { dialogs.close(); setComposeOpen(true); }}
+        onDone={id => {
+            dialogs.close();
+            void loadAccounts();
+            void loadConversations();
+            void axios.get(`/api/inbox/conversations/${id}/messages`).then(r => openConversation(r.data.conversation));
+        }}
+    />);
 
     const markUnread = () => {
         if (!selected) return;
@@ -735,19 +770,22 @@ export default function Inbox() {
                     <Link href="/integrations" className="mt-2 inline-flex h-10 items-center rounded-lg bg-carbon-900 px-5 text-sm font-semibold text-carbon-0 hover:bg-carbon-800">
                         {t('inbox.noChannels.cta')}
                     </Link>
+                    <button type="button" onClick={openNew} className="rounded-lg px-3 py-2 text-sm font-medium text-carbon-700 underline underline-offset-2 hover:text-carbon-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30">{tr('Write a message or add somebody by hand', 'اكتب رسالة أو أضف شخصًا يدويًا')}</button>
                 </div>
             </AppLayout>
         );
     }
 
-    const ch = selected ? CHANNELS[selected.channel] : null;
+    const ch = selected ? channelName(selected.channel, lang) : null;
     const iconBtn = 'flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50';
 
     return (
         <AppLayout mainClassName="overflow-hidden p-0 sm:p-6 lg:p-6">
             <Head title={t('inbox.title')} />
 
-            <div className="flex h-full w-full overflow-hidden">
+            <div className="flex h-full w-full flex-col overflow-hidden">
+                <ReadinessBanner />
+            <div className="flex min-h-0 w-full flex-1 overflow-hidden">
                 {/* Inbox (channel rail + conversation list) — full screen on mobile
                     until a conversation is opened; a fixed dual pane on lg. */}
                 <div className={cn('flex min-w-0 flex-1 overflow-hidden lg:flex-none', mobileThreadOpen && 'hidden lg:flex')}>
@@ -767,8 +805,10 @@ export default function Inbox() {
                         labels={labelSet}
                         labelFilter={filters}
                         onLabelFilter={setFilters}
+                        more={more}
+                        onMore={setMore}
                         onRefresh={() => { loadAccounts(); loadConversations(); }}
-                        onCompose={() => setComposeOpen(true)}
+                        onCompose={openNew}
                     />
                 </div>
 
@@ -799,7 +839,7 @@ export default function Inbox() {
                                         <div className="min-w-0">
                                             <div dir="auto" className="truncate font-medium">{selected.contact_name}</div>
                                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                                <span className="truncate">{ch.name}</span>
+                                                <span className="truncate">{ch}</span>
                                                 {selected.account_name && (
                                                     <>
                                                         <span className="text-border">·</span>
@@ -814,7 +854,7 @@ export default function Inbox() {
                                         {/* The 24-hour reply window: it decides whether a free-form
                                             reply will be accepted by the platform. */}
                                         <span
-                                            title={`${selected.last_inbound_at ? `${t('inbox.lastMessage')} ${agoLabel(selected.last_inbound_at, t)} — ` : ''}${selected.window_open ? t('inbox.window.open') : t('inbox.window.closed')}`}
+                                            title={`${selected.last_inbound_at ? `${t('inbox.lastMessage')} ${agoLabel(selected.last_inbound_at, t)}` : ''}${selected.windowed ? ` — ${selected.window_open ? t('inbox.window.open') : t('inbox.window.closed')}` : ''}`}
                                             className={cn(
                                                 'hidden h-9 min-w-[108px] items-center justify-center gap-2 rounded-full px-4 text-sm sm:inline-flex',
                                                 selected.window_open ? 'bg-success-bg text-success' : 'bg-muted text-muted-foreground',
@@ -825,6 +865,17 @@ export default function Inbox() {
                                         </span>
 
                                         <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setOpenState(selected.status !== 'open')}
+                                            disabled={busy === 'state'}
+                                            aria-label={selected.status === 'open' ? tr('Close the conversation', 'إغلاق المحادثة') : tr('Open it again', 'فتحها من جديد')}
+                                            title={selected.status === 'open' ? tr('Close the conversation', 'إغلاق المحادثة') : tr('Open it again', 'فتحها من جديد')}
+                                            className="flex size-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50"
+                                        >
+                                            {selected.status === 'open' ? <CheckCircle2 className="size-4" /> : <RotateCcw className="size-4" />}
+                                        </button>
 
                                         <button
                                             type="button"
@@ -889,14 +940,17 @@ export default function Inbox() {
                                                                 'rounded-2xl px-4 py-2.5 text-sm',
                                                                 out ? 'rounded-ee-md bg-carbon-900 text-carbon-0' : 'rounded-es-md border border-border bg-card text-card-foreground',
                                                             )}>
+                                                                <EmailHead m={m} />
                                                                 {m.attachments?.map((a, i) => (
-                                                                    a.url ? <Attachment key={i} url={a.url} kind={a.kind} outbound={out} /> : null
+                                                                    a.url ? <Attachment key={i} url={a.url} kind={a.kind} name={a.name} outbound={out} /> : null
                                                                 ))}
                                                                 {m.body && <p dir="auto" className="whitespace-pre-wrap break-words">{m.body}</p>}
+                                                                <Designed m={m} />
                                                             </div>
                                                             <div className={cn('mt-1 flex items-center gap-1 px-1 text-xs text-muted-foreground', out ? 'justify-end' : 'justify-start')}>
                                                                 <span dir="ltr">{timeOf(m.created_at)}</span>
                                                                 {m.by_ai && <span>· {t('inbox.byAgent')}</span>}
+                                                                {m.source === 'comment' && <span>· {tr('Public comment', 'تعليق عام')}</span>}
                                                                 {out && (m.status === 'failed' ? (
                                                                     <span className="flex items-center gap-0.5 font-medium text-error">
                                                                         <AlertCircle className="size-3" />
@@ -932,6 +986,12 @@ export default function Inbox() {
                                     </div>
                                 )}
 
+                                {selected.status !== 'open' ? (
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-5 py-4 text-sm">
+                                        <span className="text-muted-foreground">{tr('This conversation is closed. It opens again when the customer writes.', 'هذه المحادثة مغلقة، وتُفتح من جديد عندما يكتب العميل.')}</span>
+                                        <button type="button" disabled={busy === 'state'} onClick={() => setOpenState(true)} className="rounded-lg border border-border px-3 py-1.5 font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50">{tr('Open it again', 'فتحها من جديد')}</button>
+                                    </div>
+                                ) : <>
                                 <AgentBar key={`agent-${selected.id}`} c={selected} onChange={part => changeSelected(selected.id, part)} onUse={text => fillReply(selected.id, text)} />
 
                                 {/* Composer */}
@@ -988,7 +1048,7 @@ export default function Inbox() {
                                                 onKeyDown={e => {
                                                     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
                                                 }}
-                                                placeholder={t('inbox.replyTo').replace(':name', selected.contact_name).replace(':channel', ch.name)}
+                                                placeholder={t('inbox.replyTo').replace(':name', selected.contact_name).replace(':channel', ch)}
                                                 className="block max-h-40 min-h-[64px] w-full resize-none border-0 bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted-foreground md:text-sm"
                                             />
                                         )}
@@ -1076,7 +1136,7 @@ export default function Inbox() {
                                                 type="button"
                                                 onClick={() => send()}
                                                 disabled={uploading || recording || (!draft.trim() && staged.length === 0)}
-                                                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-brand-gradient px-3 text-sm font-medium text-white transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50"
+                                                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-carbon-900 px-3 text-sm font-medium text-carbon-0 transition-colors hover:bg-carbon-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50"
                                             >
                                                 {t('inbox.send')}
                                                 <Send className="size-3.5 rtl:-scale-x-100" />
@@ -1084,6 +1144,7 @@ export default function Inbox() {
                                         </div>
                                     </div>
                                 </div>
+                                </>}
                             </div>
 
                             {insightsOpen && (
@@ -1101,6 +1162,7 @@ export default function Inbox() {
                                         />}
                                         labels={labelSet}
                                         onToggleLabel={toggleLabel}
+                                        onChange={replace}
                                         onClose={() => setInsightsOpen(false)}
                                     />
                                 </>
@@ -1109,11 +1171,12 @@ export default function Inbox() {
                     )}
                 </div>
             </div>
+            </div>
 
-            {/* "New" — start a message to existing customers */}
+            {/* "New" — any kind of new message */}
             <button
                 type="button"
-                onClick={() => setComposeOpen(true)}
+                onClick={openNew}
                 className={cn(
                     'fixed bottom-6 end-6 z-40 items-center gap-2 rounded-full bg-carbon-900 px-5 py-3 text-sm font-semibold text-carbon-0 shadow-modal transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30',
                     fabClass,
@@ -1151,7 +1214,7 @@ function ComposeModal({ conversations, onClose, onSent }: {
         const q = query.trim().toLowerCase();
         if (!q) return conversations;
         return conversations.filter(c =>
-            c.contact_name.toLowerCase().includes(q) || c.contact_id.toLowerCase().includes(q));
+            c.contact_name.toLowerCase().includes(q) || (c.contact_id ?? '').toLowerCase().includes(q));
     }, [conversations, query]);
 
     const toggle = (id: string) =>
@@ -1226,7 +1289,7 @@ function ComposeModal({ conversations, onClose, onSent }: {
                                 <ContactAvatar name={c.contact_name} avatar={c.contact_avatar} className="size-8 text-sm" />
                                 <span dir="auto" className="min-w-0 flex-1 truncate text-start text-sm text-carbon-900">{c.contact_name}</span>
                                 <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                                    {CHANNELS[c.channel].name}
+                                    {channelName(c.channel, lang)}
                                 </span>
                             </label>
                         ))}

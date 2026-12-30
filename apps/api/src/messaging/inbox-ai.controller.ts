@@ -32,7 +32,7 @@ export class InboxAiController {
   async save(@Body() body: unknown, @Me() me: Actor) {
     const { channels, ...data } = parse(
       z.object({
-        mode: z.enum(["off", "draft", "auto"]), hours: z.enum(["always", "closed"]), channels: z.array(z.enum(AGENT_CHANNELS as [string, ...string[]])).max(3).nullish(),
+        mode: z.enum(["off", "draft", "auto"]), hours: z.enum(["always", "closed"]), channels: z.array(z.enum(AGENT_CHANNELS as [string, ...string[]])).max(AGENT_CHANNELS.length).nullish(),
         tone: maybe(200), instructions: maybe(3000), handoff_message: maybe(1000), max_replies: z.coerce.number().int().min(1).max(50), open_ticket: z.boolean(),
       }).partial(),
       body,

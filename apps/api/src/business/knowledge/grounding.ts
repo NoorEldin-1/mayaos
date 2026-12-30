@@ -39,6 +39,7 @@ export class AgentGrounding {
  */
 export async function contactOf(db: Pick<Db, "crm_contacts">, organizationId: string, contactId: string | null | undefined): Promise<crm_contacts | null> {
   const id = contactId?.trim() ?? "";
+  if (id.startsWith("manual:")) return null;
   const key = id.includes("@") ? { email_normalized: emailKey(id) } : { phone_tail: phoneTail(id) };
   if (!Object.values(key)[0]) return null;
   return db.crm_contacts.findFirst({ where: { organization_id: organizationId, ...key }, orderBy: { created_at: "asc" } });

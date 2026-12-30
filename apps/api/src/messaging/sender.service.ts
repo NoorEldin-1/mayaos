@@ -13,11 +13,10 @@ import { type Driver, failed, settingsOfCard, withLinks } from "./drivers/driver
 import { gmail, outlook } from "./drivers/mailbox";
 import { sendgrid, sms, telegram, voice, x } from "./drivers/services";
 import { explain, providerReason, type Refusal, scrub } from "./failures";
-import { isMessaging, type Outgoing, type SendResult } from "./messaging";
+import { EMAIL, hasAddress, hasCard, isMessaging, type Outgoing, type SendResult } from "./messaging";
 
 const HOUR = 3600;
 const DAY = 86_400;
-const EMAIL = ["email", "gmail", "outlook", "sendgrid"];
 
 export interface SendOptions {
   /** An answer to somebody who wrote to us: the night and the limits for unasked messages do not apply. */
@@ -60,6 +59,8 @@ export class ChannelSender {
 
   constructor(private readonly db: Db, private readonly cache: Cache, private readonly store: IntegrationsService, private readonly registry: Registry, private readonly mail: WorkspaceMail, private readonly platform: PlatformService) {
     const meta: Driver = async ({ card, to, message }) => {
+      // Without its token Meta would refuse it anyway.
+      if (card && !card.access_token) return failed("The connection has expired. Reconnect the account to send again.");
       const provider = card && this.registry.get(card.identifier);
       return provider && isMessaging(provider) ? provider.sendMessage(card, { contact_id: to }, message) : failed("This channel cannot send messages.");
     };
@@ -67,7 +68,7 @@ export class ChannelSender {
       whatsapp: { card: "whatsapp", window: true, driver: meta }, messenger: { card: "messenger", window: true, driver: meta }, instagram: { card: "instagram_dm", window: true, driver: meta },
       telegram: { card: "telegram", driver: telegram }, sms: { card: "twilio_sms", driver: sms }, voice: { card: "twilio_voice", driver: voice },
       email: { driver: (d) => this.email(d) }, gmail: { card: "gmail", driver: gmail(store) }, outlook: { card: "outlook", driver: outlook(store) }, sendgrid: { card: "sendgrid", optional: true, driver: sendgrid },
-      x: { card: "x_dm", receivesOnly: true, driver: x },
+      x: { card: "x_dm", receivesOnly: true, driver: x }, tiktok: { card: "tiktok", receivesOnly: true, driver: async () => failed("This channel cannot send messages.") },
     };
   }
 
@@ -76,17 +77,19 @@ export class ChannelSender {
   }
 
   async emailReady(organizationId: string): Promise<boolean> {
-    return (await this.mail.ready(organizationId)) || (await this.emailChannel(organizationId)) === "gmail";
+    return (await this.mail.ready(organizationId)) || (await this.emailChannel(organizationId)) !== "email";
   }
 
   /** The connected mailbox of the business reaches the inbox more often than a shared server. */
-  async emailChannel(organizationId: string): Promise<"gmail" | "email"> {
-    return (await this.db.integrations.count({ where: { organization_id: organizationId, identifier: "gmail", disabled: false } })) ? "gmail" : "email";
+  async emailChannel(organizationId: string): Promise<"gmail" | "outlook" | "email"> {
+    const card = await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier: { in: ["gmail", "outlook"] }, disabled: false }, orderBy: { identifier: "asc" }, select: { identifier: true } });
+    return (card?.identifier as "gmail" | "outlook" | undefined) ?? "email";
   }
 
   /** The order of the checks is fixed. A refusal is an answer, never an exception. */
   async send(organizationId: string, channel: string, recipient: string, message: Outgoing, options: SendOptions = {}): Promise<Outcome> {
-    const to = recipient.trim();
+    // Somebody who was only written down by hand has no address.
+    const to = hasAddress(recipient) ? recipient.trim() : "";
     const blocked = async (reason: Refusal): Promise<Outcome> => {
       await this.record({ organization_id: organizationId, channel, recipient: to, status: "blocked", reason, message_id: options.messageId });
       return refused(reason, explain(reason, null, channel));
@@ -118,7 +121,7 @@ export class ChannelSender {
     const how = this.channels[channel];
     if (!how) return blocked("not_connected");
     const row = how.card
-      ? await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier: how.card, disabled: false, ...(options.conversation ? { id: options.conversation.integration_id } : {}) }, orderBy: { created_at: "asc" } })
+      ? await this.db.integrations.findFirst({ where: { organization_id: organizationId, identifier: how.card, disabled: false, ...(options.conversation && hasCard(options.conversation.integration_id) ? { id: options.conversation.integration_id } : {}) }, orderBy: { created_at: "asc" } })
       : null;
     if (how.receivesOnly && settingsOfCard(row).inbound_only !== false) return blocked("inbound_only");
     if (how.window && options.conversation && !(channel === "whatsapp" && message.template) && !(channel === "instagram" && message.comment_id)) {
@@ -169,7 +172,8 @@ export class ChannelSender {
   /** The subject and the ids of the customer's last email, so the answer joins the same thread. */
   async threading(conversation: Pick<conversations, "id" | "channel">): Promise<Partial<Outgoing>> {
     if (!EMAIL.includes(conversation.channel)) return {};
-    const last = await this.db.messages.findFirst({ where: { conversation_id: conversation.id, direction: "in" }, orderBy: [{ created_at: "desc" }, { id: "desc" }], select: { meta: true } });
+    const latest = (direction: string) => this.db.messages.findFirst({ where: { conversation_id: conversation.id, direction }, orderBy: [{ created_at: "desc" }, { id: "desc" }], select: { meta: true } });
+    const last = (await latest("in")) ?? (await latest("out"));
     const { subject, message_id, references, thread_id } = (last?.meta ?? {}) as Record<string, string | undefined>;
     return {
       ...(subject?.trim() ? { subject: /^re:/i.test(subject.trim()) ? subject.trim() : `Re: ${subject.trim()}` } : {}),

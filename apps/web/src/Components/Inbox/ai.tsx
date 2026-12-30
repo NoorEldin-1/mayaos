@@ -9,7 +9,7 @@ import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Badge, Empty, Field, Form, inputClass, Loading, Option, patch, post, Row, useApi, useDialogs, useIsAdmin, useRun, useWords, Words } from '@/modules/kit';
 import { localize } from '@/modules/messages';
-import { CHANNELS, type Channel, type Conversation } from './parts';
+import { channelName, type Channel, type Conversation } from './parts';
 
 export interface Insights { sentiment: 'positive' | 'neutral' | 'negative'; summary: string; wants: string; next_step: string; reply: string; labels: string[]; at: string; last_message_id: string | null }
 
@@ -39,11 +39,13 @@ function useAgentMode(): string | undefined {
 }
 
 function ChannelBoxes({ value, onChange }: { value: Channel[] | null; onChange: (v: Channel[]) => void }) {
-    const all = Object.keys(CHANNELS) as Channel[];
-    const on = value?.length ? value : all;
+    const { lang } = useWords();
+    const all: Channel[] = ['whatsapp', 'messenger', 'instagram', 'telegram', 'sms', 'email', 'x'];
+    // The rest only when somebody asks for them: a mailbox holds much that is not from customers.
+    const on = value?.length ? value : all.slice(0, 3);
     return (
         <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {all.map((c) => <label key={c} className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-pulse-600" checked={on.includes(c)} disabled={on.length === 1 && on[0] === c} onChange={() => onChange(on.includes(c) ? on.filter((x) => x !== c) : [...on, c])} />{CHANNELS[c].name}</label>)}
+            {all.map((c) => <label key={c} className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-pulse-600" checked={on.includes(c)} disabled={on.length === 1 && on[0] === c} onChange={() => onChange(on.includes(c) ? on.filter((x) => x !== c) : [...on, c])} />{channelName(c, lang)}</label>)}
         </div>
     );
 }

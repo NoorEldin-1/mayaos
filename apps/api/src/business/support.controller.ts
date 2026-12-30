@@ -10,6 +10,7 @@ import { Cache } from "../common/redis";
 import { ticketHtml } from "../mail/mail.service";
 import { ChannelSender } from "../messaging/sender.service";
 import { OutboundService } from "../messaging/outbound.service";
+import { current } from "../messaging/threads";
 import { Events } from "./events";
 import { KnowledgeService } from "./knowledge/knowledge.service";
 import { RecordsService } from "./records.service";
@@ -86,7 +87,7 @@ export class SupportController {
     if (!data.note) {
       const conversation = ticket.conversation_id && (await this.db.conversations.findFirst({ where: { id: ticket.conversation_id, organization_id: me.org.id } }));
       if (conversation) {
-        const message = await this.outbound.deliver(conversation, { body: data.body }, me.user.id);
+        const message = await this.outbound.deliver(await current(this.db, conversation), { body: data.body }, me.user.id);
         if (message.status === "failed") throw new ApiError(502, message.error ?? "Send failed.");
         delivered = "inbox";
       } else if (ticket.contact_email && (await this.sender.emailReady(me.org.id))) {

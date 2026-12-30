@@ -3,6 +3,20 @@ import type { Language } from '@stores/useThemeStore';
 
 /** The API answers in English; these are the answers people meet in the business sections. */
 const AR: Record<string, string> = {
+    'Contact name is required.': 'اكتب اسم الشخص.',
+    'Message content is required.': 'اكتب الرسالة.',
+    'Message body is required.': 'اكتب نص الرسالة.',
+    'A valid recipient email is required.': 'اكتب بريدًا إلكترونيًا صحيحًا للمستلم.',
+    'A valid phone number is required.': 'اكتب رقم هاتف صحيحًا مع كود الدولة.',
+    'A recipient is required.': 'اكتب المستلم.',
+    'Choose a channel: sms, telegram, instagram, messenger.': 'اختر القناة: SMS أو Telegram أو Instagram أو Messenger.',
+    'This confirmation is no longer valid. Start again.': 'انتهت صلاحية هذا التأكيد. ابدأ من جديد.',
+    'Choose somebody of the team.': 'اختر شخصًا من الفريق.',
+    'This person can only be reached by replying to their comment, and that reply is already used or the comment is older than 7 days. They need to send a direct message before you can reply here.': 'لا يمكن الوصول إلى هذا الشخص إلا بالرد على تعليقه، وقد استُخدم هذا الرد أو مضى على التعليق أكثر من 7 أيام. لا بد أن يرسل لك رسالة مباشرة أولًا.',
+    'This channel cannot send messages.': 'هذه القناة لا ترسل رسائل.',
+    'Media unavailable.': 'الملف غير متاح.',
+    'Your Instagram account was mentioned.': 'أشار أحدهم إلى حسابك على إنستجرام.',
+    'Your Facebook Page was mentioned.': 'أشار أحدهم إلى صفحتك على فيسبوك.',
     'Insufficient permissions.': 'ليست لديك صلاحية لهذا الإجراء.',
     'This section is not enabled for your workspace.': 'هذا القسم غير مفعّل في مساحة عملك.',
     'Your seat in this workspace is paused. Ask an admin to resume it.': 'مقعدك في مساحة العمل موقوف مؤقتًا. اطلب من المسؤول تشغيله.',
@@ -431,6 +445,13 @@ const AR: Record<string, string> = {
     'This place already has a rate.': 'لهذه المنطقة نسبة مسجلة بالفعل.',
 };
 const PATTERNS: [RegExp, string][] = [
+    [/^New comment on (Facebook|Instagram) from (.+?): ([\s\S]+)$/, 'تعليق جديد على $1 من $2: $3'],
+    [/^New comment on Facebook from (.+)\.$/, 'تعليق جديد على Facebook من $1.'],
+    [/^(.+) reacted to your Facebook post\.$/, 'تفاعل $1 مع منشورك على Facebook.'],
+    [/^The WhatsApp template “(.+)” was rejected: (.+)$/, 'رُفض قالب واتساب «$1»: $2'],
+    [/^The WhatsApp template “(.+)” is now approved\.$/, 'اعتُمد قالب واتساب «$1».'],
+    [/^The WhatsApp template “(.+)” is now (.+)\.$/, 'تغيرت حالة قالب واتساب «$1» إلى $2.'],
+    [/^(.+) gave you the conversation with (.+)\.$/, 'أسند إليك $1 المحادثة مع $2.'],
     [/^Only (-?[\d.]+) can still be given back\.$/, 'المتاح للرد $1 فقط.'],
     [/^The parts must add up to ([\d.]+)\.$/, 'يجب أن يساوي مجموع الأقساط $1.'],
     [/^This customer would owe ([\d.]+) more than their credit limit\.$/, 'سيتجاوز العميل حد الائتمان بمقدار $1.'],

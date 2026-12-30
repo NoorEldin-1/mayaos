@@ -16,6 +16,15 @@ export const telegram: Driver = async ({ card, to, message }) => {
   return res!.ok ? { id: String(res!.json.result?.message_id ?? "") || null, error: null } : refusal(res!);
 };
 
+/** A file a customer sent to the bot. */
+export async function telegramFile(token: string | null, id: string): Promise<Buffer | null> {
+  const found = await call(`https://api.telegram.org/bot${token ?? ""}/getFile?file_id=${encodeURIComponent(id)}`, {}, 30_000);
+  const path = found.json.result?.file_path;
+  if (!found.ok || !path) return null;
+  const res = await fetch(`https://api.telegram.org/file/bot${token}/${path}`, { signal: AbortSignal.timeout(30_000) });
+  return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+}
+
 /** The account id is the account of the card, the secret is its token, and the number is in its settings. */
 async function twilio({ card, to }: Delivery, resource: "Messages" | "Calls", form: Record<string, string>) {
   const { provider_identifier: sid, access_token: secret } = card ?? {};
@@ -23,7 +32,7 @@ async function twilio({ card, to }: Delivery, resource: "Messages" | "Calls", fo
   if (!sid || !secret || !from) return missing("Twilio");
   const res = await call(
     `https://api.twilio.com/2010-04-01/Accounts/${sid}/${resource}.json`,
-    { method: "POST", headers: { Authorization: `Basic ${Buffer.from(`${sid}:${secret}`).toString("base64")}` }, body: new URLSearchParams({ To: to, From: String(from), ...form }) }, 30_000,
+    { method: "POST", headers: { Authorization: `Basic ${Buffer.from(`${sid}:${secret}`).toString("base64")}` }, body: new URLSearchParams({ To: /^[1-9]\d{7,14}$/.test(to) ? `+${to}` : to, From: String(from), ...form }) }, 30_000,
   );
   return res.ok ? { id: (res.json.sid as string) ?? null, error: null } : refusal(res);
 }

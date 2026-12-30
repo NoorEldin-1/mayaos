@@ -65,7 +65,8 @@ export class PartyService {
   /** Whoever is behind a conversation, sure enough to put an order or a ticket in their name. */
   async ofChannel(organizationId: string, contactId: string | null | undefined, channel: string, db: Reader = this.db): Promise<crm_contacts | null> {
     const id = contactId?.trim();
-    if (!id) return null;
+    // Written down by hand in the inbox: there is only a name.
+    if (!id || id.startsWith("manual:")) return null;
     if (id.includes("@")) return this.find(organizationId, { email: id }, db);
     return PHONE_CHANNELS.includes(channel) ? this.find(organizationId, { phone: id }, db) : null;
   }

@@ -24,6 +24,12 @@ export class Cache implements OnModuleDestroy {
     await this.redis.del(`maya:${key}`);
   }
 
+  /** Reads a value and removes it in one step, so only one caller ever gets it. */
+  async take<T>(key: string): Promise<T | null> {
+    const raw = (await this.redis.multi().get(`maya:${key}`).del(`maya:${key}`).exec())?.[0]?.[1];
+    return typeof raw === "string" ? (JSON.parse(raw) as T) : null;
+  }
+
   async remember<T>(key: string, seconds: number, load: () => Promise<T>): Promise<T> {
     const cached = await this.get<T>(key);
     if (cached !== null) return cached;

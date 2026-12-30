@@ -1,10 +1,24 @@
 import type { conversations } from "@prisma/client";
 import type { Db } from "../common/db";
-import { bearer, call, get, GraphResponse, Json, must } from "../integrations/meta/graph";
+import { bearer, call, get, getAs, GraphResponse, Json, must } from "../integrations/meta/graph";
 import type { Connection, Provider } from "../integrations/provider";
 
 export const LABELS = ["lead", "interested", "not_interested", "customer", "vip", "follow_up", "closed", "spam"] as const;
-export const CHANNELS: Record<string, string> = { whatsapp: "whatsapp", messenger: "messenger", instagram_dm: "instagram" };
+/** The channel that the messages of each kind of connected account belong to. */
+export const CHANNELS: Record<string, string> = {
+  whatsapp: "whatsapp", messenger: "messenger", instagram_dm: "instagram", telegram: "telegram", twilio_sms: "sms", gmail: "gmail", outlook: "outlook", sendgrid: "sendgrid", x_dm: "x", tiktok: "tiktok",
+};
+export const EMAIL = ["email", "gmail", "outlook", "sendgrid"];
+/** Meta takes a free answer only in the 24 hours after the customer wrote. */
+export const WINDOWED = ["whatsapp", "messenger", "instagram"];
+/** People see one "email", whatever carries it. */
+export const canonical = (channel: string): string => (EMAIL.includes(channel) ? "email" : channel);
+
+/** A conversation always belongs to an account; this stands in for one when the channel needs none. */
+export const noCard = (organizationId: string, channel: string): string => `none:${organizationId}:${channel}`;
+/** Somebody added by hand has a name only, and no address a message could go to. */
+export const hasAddress = (contactId: string): boolean => !contactId.startsWith("manual:");
+export const hasCard = (integrationId: string): boolean => !integrationId.startsWith("none:");
 
 export type Contact = Pick<conversations, "contact_id">;
 export interface Outgoing {
@@ -33,6 +47,12 @@ export interface SendResult {
 }
 export const NOTHING: SendResult = { id: null, error: "Nothing to send." };
 
+export interface ContactProfile {
+  name: string | null;
+  avatar: string | null;
+  username?: string | null;
+}
+
 /** A customer's message as the network's own list returns it. */
 export interface Received {
   id: string;
@@ -46,9 +66,24 @@ export interface Received {
 export interface Messaging {
   sendMessage(connection: Connection, contact: Contact, message: Outgoing): Promise<SendResult>;
   sendTyping?(connection: Connection, contact: Contact, typing: boolean): Promise<void>;
-  contactProfile?(connection: Connection, contactId: string): Promise<{ name: string | null; avatar: string | null }>;
+  contactProfile?(connection: Connection, contactId: string): Promise<ContactProfile>;
   /** The latest messages customers wrote, oldest first. */
   recentMessages?(connection: Connection): Promise<Received[]>;
+  /** Why messages may not get through although the account looks connected. */
+  check?(connection: Connection): Promise<Warning | null>;
+}
+export type Warning = "token_invalid" | "token_expired" | "webhook_missing" | "test_number";
+
+/** Only a clear refusal counts: a network that is down for a moment says nothing about the account. */
+export const refusedToken = (res: GraphResponse): Warning | null => (!res.ok && res.status < 500 && res.status !== 429 ? "token_invalid" : null);
+
+/** Messenger and Instagram: the token still opens the account, and the account sends its messages to us. */
+export async function accountCheck(base: string, id: string, token: string | null, subscribedId = id): Promise<Warning | null> {
+  if (!token) return "token_invalid";
+  const account = await getAs(token, `${base}/${id}`, { fields: "id" });
+  if (!account.ok) return refusedToken(account);
+  const apps = await getAs(token, `${base}/${subscribedId}/subscribed_apps`);
+  return apps.ok ? (apps.json.data?.length ? null : "webhook_missing") : refusedToken(apps) && "webhook_missing";
 }
 
 export const isMessaging = (provider: Provider): provider is Provider & Messaging => "sendMessage" in provider;
@@ -90,11 +125,16 @@ export async function sendOneByOne(url: string, token: string | null, contact: C
   }));
   if (message.body) parts.push({ text: message.body });
   let last = NOTHING;
+  // One private answer is allowed for each comment. It gives the id of the person, and the rest goes there.
+  let recipient: object = message.comment_id ? { comment_id: message.comment_id } : { id: contact.contact_id };
+  let person: string | null = null;
   for (const part of parts) {
-    last = sent(await postWithToken(url, token, { recipient: message.comment_id ? { comment_id: message.comment_id } : { id: contact.contact_id }, ...options.extra, message: part }), (j) => j.message_id);
+    last = sent(await postWithToken(url, token, { recipient, ...options.extra, message: part }), (j) => j.message_id);
     if (last.error) return last;
+    person ??= last.recipient ?? null;
+    if (message.comment_id && person) recipient = { id: person };
   }
-  return last;
+  return { ...last, recipient: person };
 }
 
 export async function typingAction(url: string, token: string | null, contact: Contact, typing: boolean): Promise<void> {

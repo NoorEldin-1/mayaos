@@ -751,12 +751,21 @@ model conversations {
   ai_handover String?
   ai_draft String?
   insights Json?
+  status String @default("open")
+  assigned_to String?
+  /// The public name on Instagram: it ties a comment and a direct message of one person together.
+  contact_username String?
+  /// igsid can receive messages, comment cannot.
+  contact_id_source String?
+  merged_into_id String?
+  deleted_at DateTime?
   created_at           DateTime?  @default(now())
   updated_at           DateTime?  @updatedAt
   messages             messages[]
 
   @@unique([integration_id, contact_id])
   @@index([organization_id, last_message_at])
+  @@index([integration_id, contact_username])
 }
 
 model messages {
@@ -775,6 +784,9 @@ model messages {
   meta                Json?
   sent_at             DateTime?
   by_ai Boolean @default(false)
+  /// The account and the network's id of the message, so the same message is never stored twice.
+  dedupe_key String? @unique
+  deleted_at DateTime?
   created_at          DateTime?     @default(now())
   updated_at          DateTime?     @updatedAt
   conversation        conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
@@ -2478,6 +2490,20 @@ model marketing_reports {
   @@unique([slug])
 }
 
+/// Who wrote a comment on a Facebook Page, learned from the one call that says it.
+model comment_records {
+  id String @id @default(uuid())
+  organization_id String
+  platform String
+  comment_id String
+  post_id String?
+  author_id String?
+  author_name String
+  created_at DateTime @default(now())
+
+  @@unique([organization_id, platform, comment_id])
+}
+
 model inbox_agents {
   organization_id String @id
   mode String @default("off")
@@ -2488,6 +2514,8 @@ model inbox_agents {
   handoff_message String?
   max_replies Int @default(8)
   open_ticket Boolean @default(false)
+  /// What the agent did before somebody switched it off for everyone.
+  last_mode String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 }
@@ -3105,6 +3133,7 @@ model operations_intake {
   retry_count Int @default(0)
   dry_run Boolean @default(false)
   undo_window_expires_at DateTime?
+  deleted_at DateTime?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 

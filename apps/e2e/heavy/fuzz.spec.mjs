@@ -282,10 +282,25 @@ test("actions: every button's request with wrong data", async ({ open }) => {
     for (const key of Object.keys(item)) run("order.create", { ...ORDER, lines: [{ ...item, [key]: v }] });
     for (const [action, input] of Object.entries(FLOOR)) for (const key of Object.keys(input)) run(action, { ...input, [key]: v });
   }
+  // Somebody written down by hand has no address, so nothing leaves the inbox.
+  const hand = await api(page, "POST", "/api/app/operations-hub/run", { action: "create_conversation", input: { contact_name: "Fuzz", content: "x" } });
+  const about1 = { conversation_id: hand.conversation_id };
+  const OMNI = {
+    create_conversation: { contact_name: "x", channel: "web", content: "x" }, send_message: { ...about1, content: "x", attachments: [{ url: "https://example.com/a.png" }], template: "x" }, send_email: { to: "x", subject: "x", body: "x", content: "x" },
+    send_whatsapp: { to: "1", contact_name: "x", template: "x", language: "en", body: "x", values: ["x"], account_id: "x" }, send_channel: { channel: "telegram", to: "x", body: "x" }, list_whatsapp_templates: { account_id: "x" }, draft_reply: { conversation_id: "x" },
+    close_conversation: about1, reopen_conversation: about1, toggle_conversation_ai: { ...about1, ai_enabled: true }, set_ai_autoreply: { enabled: false }, reset_omni_conversations: { confirm: true, confirmation_token: "x" },
+  };
+  for (const v of NASTY) {
+    for (const [action, input] of Object.entries(OMNI)) for (const key of Object.keys(input)) requests.push(["POST", "/api/app/operations-hub/run", { action, input: { ...input, [key]: v } }]);
+    for (const key of ["url", "name", "mime", "type", "size"]) requests.push(["POST", "/api/app/operations-hub/run", { action: "send_message", input: { ...about1, content: "x", attachments: [{ url: "https://example.com/a.png", [key]: v }] } }]);
+    for (const key of ["name", "language", "values", "components"]) requests.push(["POST", "/api/app/operations-hub/run", { action: "send_message", input: { ...about1, content: "x", template: { name: "x", [key]: v } } }]);
+    requests.push(["PATCH", `/api/inbox/conversations/${chat.id}/assign`, { user_id: v }], ["POST", "/api/inbox/repair", { dry_run: v }]);
+    if (typeof v !== "string" || (v.isWellFormed() && v.length < 1000)) for (const key of ["account", "search", "status", "assignee", "sentiment", "channel", "labels[]"]) requests.push(["GET", `/api/inbox/conversations?${encodeURIComponent(key)}=${encodeURIComponent(String(v))}`]);
+  }
   const { failures, seen } = await storm(page, requests);
   console.log(`${requests.length} requests`, seen);
   expect(failures).toEqual([]);
-  for (const place of ["/products#orders", "/products#procedures", "/warehouse", "/warehouse#items", "/warehouse#places", "/warehouse#shipments", "/warehouse#autopilot"]) {
+  for (const place of ["/inbox", "/products#orders", "/products#procedures", "/warehouse", "/warehouse#items", "/warehouse#places", "/warehouse#shipments", "/warehouse#autopilot"]) {
     await go(page, place);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);

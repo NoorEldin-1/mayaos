@@ -5,7 +5,7 @@ import type { IntegrationsService } from "../integrations/integrations.service";
 import { InstagramProvider } from "../integrations/meta/instagram.provider";
 import { env, facebookGraph, get, Json, MetaApp, post } from "../integrations/meta/graph";
 import type { AccountData, Authorization, Connection, PublishResult } from "../integrations/provider";
-import { Contact, Messaging, Outgoing, pageInUse, readConversations, sendOneByOne, typingAction, unsubscribe } from "./messaging";
+import { accountCheck, Contact, Messaging, Outgoing, pageInUse, readConversations, sendOneByOne, typingAction, unsubscribe } from "./messaging";
 
 const DIRECT = "https://graph.instagram.com/v22.0";
 const ACCOUNT_FIELDS = "messages,messaging_postbacks,messaging_seen,message_reactions,messaging_referral";
@@ -116,13 +116,17 @@ export class InstagramDmProvider extends InstagramProvider implements Messaging 
     );
   }
 
+  check(card: Connection) {
+    return accountCheck(this.base(card), card.provider_identifier, card.access_token, (viaFacebook(card) && pageOf(card)) || card.provider_identifier);
+  }
+
   private messagesUrl(card: Connection): string {
     return viaFacebook(card) ? `${facebookGraph()}/${pageOf(card) || card.provider_identifier}/messages` : `${DIRECT}/${card.provider_identifier}/messages`;
   }
 
   async contactProfile(card: Connection, contactId: string) {
     const { ok, json } = await get(`${this.base(card)}/${contactId}`, { fields: "name,username,profile_pic", access_token: card.access_token ?? "" });
-    return ok ? { name: (json.username ?? json.name ?? null) as string | null, avatar: (json.profile_pic ?? null) as string | null } : { name: null, avatar: null };
+    return ok ? { name: (json.username ?? json.name ?? null) as string | null, avatar: (json.profile_pic ?? null) as string | null, username: (json.username ?? null) as string | null } : { name: null, avatar: null };
   }
 
   /** Page tokens do not expire. */

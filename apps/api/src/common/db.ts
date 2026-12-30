@@ -13,7 +13,7 @@ import { Prisma, PrismaClient } from "@prisma/client";
 const SOFT_DELETED = new Set([
   "users", "organizations", "media", "customers", "integrations", "posts", "tags", "subscriptions",
   "signatures", "sets", "webhooks", "autopost", "third_party", "oauth_apps", "social_media_agency",
-  "ad_campaigns", "ad_sets", "ads",
+  "ad_campaigns", "ad_sets", "ads", "conversations", "messages", "operations_intake",
 ]);
 const READS = new Set(["findFirst", "findFirstOrThrow", "findUnique", "findUniqueOrThrow", "findMany", "count", "aggregate", "groupBy"]);
 

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Camera, Clock, Inbox as InboxIcon, Link2, MessageCircle, MessageSquare, PenSquare, RefreshCw, Search, SlidersHorizontal, Tag, X, type LucideIcon } from 'lucide-react';
+import { AtSign, Camera, Clock, Globe, Mail, Inbox as InboxIcon, Link2, MessageCircle, MessageSquare, MoreVertical, Music2, PenSquare, RefreshCw, Search, Send, SlidersHorizontal, Smartphone, Tag, UserRound, X, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@hooks/useTranslation';
+import { useIsAdmin, useWords, type Words } from '@/modules/kit';
 import { AgentButton, type Insights } from './ai';
+import { AssignSelect, PersonCard, useInboxTools } from './more';
 
 /*
  * Building blocks of the MayaOS omnichannel inbox (channel rail, conversation
@@ -11,12 +13,14 @@ import { AgentButton, type Insights } from './ai';
 
 /* ------------------------------------------------------------------ types */
 
-export type Channel = 'whatsapp' | 'messenger' | 'instagram';
+export type Channel = 'whatsapp' | 'messenger' | 'instagram' | 'telegram' | 'sms' | 'email' | 'x' | 'tiktok' | 'web';
 
 export interface Account {
     id: string;
-    name: string;
-    channel: Channel;
+    /** Null for conversations that need no connected account. */
+    name: string | null;
+    /** gmail, outlook and sendgrid are all one "email" for people. */
+    channel: string;
     disabled: boolean;
     total: number;
     unread: number;
@@ -27,7 +31,12 @@ export interface Conversation {
     integration_id: string;
     account_name: string | null;
     channel: Channel;
-    contact_id: string;
+    /** Null for somebody added by hand. */
+    contact_id: string | null;
+    contact_username: string | null;
+    status: 'open' | 'resolved';
+    assigned_to: string | null;
+    windowed: boolean;
     contact_name: string;
     contact_avatar: string | null;
     labels: string[];
@@ -44,14 +53,24 @@ export interface Conversation {
 }
 
 export type InboxFilter = 'all' | 'unread' | 'active';
+export interface More { assignee: '' | 'me' | 'none'; sentiment: '' | 'positive' | 'neutral' | 'negative'; status: '' | 'resolved' }
+export const NO_MORE: More = { assignee: '', sentiment: '', status: '' };
 
 /* -------------------------------------------------------- channel styling */
 
-export const CHANNELS: Record<Channel, { name: string; icon: LucideIcon; color: string; tint: string }> = {
+export const CHANNELS: Record<Channel, { name: string; ar?: string; icon: LucideIcon; color: string; tint: string }> = {
     whatsapp:  { name: 'WhatsApp',  icon: MessageCircle, color: '#25D366', tint: 'rgba(37, 211, 102, 0.12)' },
     messenger: { name: 'Messenger', icon: MessageSquare, color: '#0084FF', tint: 'rgba(0, 132, 255, 0.12)' },
     instagram: { name: 'Instagram', icon: Camera,        color: '#E1306C', tint: 'rgba(232, 28, 140, 0.12)' },
+    telegram:  { name: 'Telegram',  icon: Send,          color: '#229ED9', tint: 'rgba(34, 158, 217, 0.12)' },
+    sms:       { name: 'SMS',       icon: Smartphone,    color: '#7C5CFC', tint: 'rgba(124, 92, 252, 0.12)' },
+    email:     { name: 'Email',     ar: 'البريد',        icon: Mail,   color: '#B45309', tint: 'rgba(180, 83, 9, 0.12)' },
+    x:         { name: 'X',         icon: AtSign,        color: '#64748B', tint: 'rgba(100, 116, 139, 0.14)' },
+    tiktok:    { name: 'TikTok',    icon: Music2,        color: '#0E7C86', tint: 'rgba(14, 124, 134, 0.12)' },
+    web:       { name: 'By hand',   ar: 'يدويًا',        icon: Globe,  color: '#64748B', tint: 'rgba(100, 116, 139, 0.14)' },
 };
+export const channelOf = (channel: string) => CHANNELS[(['gmail', 'outlook', 'sendgrid'].includes(channel) ? 'email' : channel) as Channel] ?? CHANNELS.web;
+export const channelName = (channel: string, lang: string): string => { const c = channelOf(channel); return (lang === 'ar' && c.ar) || c.name; };
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -121,7 +140,7 @@ export function ContactAvatar({ name, avatar, className }: { name: string; avata
 
 /** Avatar with the channel it came in on, as a small badge on the corner. */
 export function AvatarWithChannel({ c, className }: { c: Conversation; className?: string }) {
-    const ch = CHANNELS[c.channel];
+    const ch = channelOf(c.channel);
     const Icon = ch.icon;
     return (
         <div className="relative shrink-0">
@@ -176,7 +195,7 @@ export function ChannelRail({ accounts, active, onSelect }: {
     active: string;
     onSelect: (id: string) => void;
 }) {
-    const { t } = useTranslation();
+    const { t, lang } = useTranslation();
     const totalUnread = accounts.reduce((s, a) => s + a.unread, 0);
     // One entry per connected account. It is named after its channel, unless two
     // accounts share a channel — then the account name tells them apart.
@@ -191,13 +210,14 @@ export function ChannelRail({ accounts, active, onSelect }: {
             <div className="my-1 h-px w-8 shrink-0 bg-border" />
 
             {accounts.map(a => {
-                const ch = CHANNELS[a.channel];
+                const ch = channelOf(a.channel);
                 const Icon = ch.icon;
+                const name = channelName(a.channel, lang);
                 return (
                     <RailButton
                         key={a.id}
-                        label={perChannel[a.channel] > 1 ? a.name : ch.name}
-                        title={t('inbox.channelTitle').replace(':account', a.name).replace(':count', String(a.total))}
+                        label={perChannel[a.channel] > 1 ? (a.name ?? name) : name}
+                        title={t('inbox.channelTitle').replace(':account', a.name ?? name).replace(':count', String(a.total))}
                         active={active === a.id}
                         onClick={() => onSelect(a.id)}
                         unread={a.unread}
@@ -219,8 +239,15 @@ export function ChannelRail({ accounts, active, onSelect }: {
 
 /* ------------------------------------------------------- conversation list */
 
-function LabelFilter({ labels, value, onChange }: { labels: string[]; value: string[]; onChange: (v: string[]) => void }) {
-    const { t } = useTranslation();
+const CHOICES: [keyof More, Words, [string, Words][]][] = [
+    ['assignee', ['Taken care of by', 'يتابعها'], [['me', ['Me', 'أنا']], ['none', ['Nobody', 'لا أحد']]]],
+    ['sentiment', ['Mood', 'الحالة'], [['positive', ['Positive', 'إيجابية']], ['neutral', ['Neutral', 'محايدة']], ['negative', ['Negative', 'سلبية']]]],
+    ['status', ['State', 'الوضع'], [['resolved', ['Closed', 'مغلقة']]]],
+];
+
+function LabelFilter({ labels, value, onChange, more, onMore }: { labels: string[]; value: string[]; onChange: (v: string[]) => void; more: More; onMore: (m: More) => void }) {
+    const { t, say } = useWords();
+    const used = value.length > 0 || Object.values(more).some(Boolean);
     const [open, setOpen] = useState(false);
     const ref = useDismiss(open, () => setOpen(false));
     const toggle = (l: string) => onChange(value.includes(l) ? value.filter(x => x !== l) : [...value, l]);
@@ -236,10 +263,20 @@ function LabelFilter({ labels, value, onChange }: { labels: string[]; value: str
                 className="relative flex size-9 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
             >
                 <SlidersHorizontal className="size-4" />
-                {value.length > 0 && <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-primary" />}
+                {used && <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-primary" />}
             </button>
             {open && (
-                <div className="absolute end-0 top-10 z-20 w-56 rounded-xl border border-border bg-card p-3 shadow-modal">
+                <div className="scrollbar-custom absolute end-0 top-10 z-20 max-h-[min(70vh,520px)] w-56 overflow-y-auto rounded-xl border border-border bg-card p-3 shadow-modal">
+                    {CHOICES.map(([key, name, options]) => (
+                        <fieldset key={key} className="mb-3 px-2">
+                            <legend className="mb-1.5 text-xs font-medium text-muted-foreground">{say(name)}</legend>
+                            <div className="flex flex-wrap gap-1">
+                                {options.map(([v, text]) => (
+                                    <button key={v} type="button" aria-pressed={more[key] === v} onClick={() => onMore({ ...more, [key]: more[key] === v ? '' : v })} className={cn('rounded-md border px-2 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30', more[key] === v ? 'border-primary/30 bg-secondary font-medium text-secondary-foreground' : 'border-border text-muted-foreground hover:text-foreground')}>{say(text)}</button>
+                                ))}
+                            </div>
+                        </fieldset>
+                    ))}
                     <div className="mb-1 px-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('inbox.labels')}</div>
                     <button
                         type="button"
@@ -260,8 +297,8 @@ function LabelFilter({ labels, value, onChange }: { labels: string[]; value: str
                             {value.includes(l) && <span className="size-1.5 rounded-full bg-primary" />}
                         </button>
                     ))}
-                    {value.length > 0 && (
-                        <button type="button" onClick={() => onChange([])} className="mt-1 w-full rounded-md px-2 py-1.5 text-start text-xs text-primary hover:bg-accent">
+                    {used && (
+                        <button type="button" onClick={() => { onChange([]); onMore(NO_MORE); }} className="mt-1 w-full rounded-md px-2 py-1.5 text-start text-xs text-primary hover:bg-accent">
                             {t('inbox.clearFilters')}
                         </button>
                     )}
@@ -276,7 +313,9 @@ function ConversationRow({ c, selected, unread, showAccount, onClick }: {
 }) {
     const { t } = useTranslation();
     const hasUnread = unread > 0;
+    const { tr } = useWords();
     const tags = [
+        ...(c.status === 'resolved' ? [{ key: 'state', text: tr('Closed', 'مغلقة') }] : []),
         ...(showAccount && c.account_name ? [{ key: 'acc', text: c.account_name }] : []),
         ...c.labels.map(l => ({ key: l, text: t(`inbox.label.${l}`) })),
     ].slice(0, 3);
@@ -323,9 +362,31 @@ function ConversationRow({ c, selected, unread, showAccount, onClick }: {
     );
 }
 
+/** What only an admin does to the whole inbox. */
+function Tools({ onDone }: { onDone: () => void }) {
+    const { tr } = useWords();
+    const admin = useIsAdmin();
+    const tools = useInboxTools(onDone);
+    const [open, setOpen] = useState(false);
+    const ref = useDismiss(open, () => setOpen(false));
+    if (!admin) return null;
+    return (
+        <div ref={ref} className="relative">
+            <button type="button" aria-label={tr('Tools of the inbox', 'أدوات الصندوق')} title={tr('Tools of the inbox', 'أدوات الصندوق')} aria-expanded={open} onClick={() => setOpen(v => !v)} className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30">
+                <MoreVertical className="size-4" />
+            </button>
+            {open && (
+                <div className="absolute end-0 top-10 z-20 w-60 rounded-xl border border-border bg-card p-1.5 shadow-modal">
+                    {tools.map(x => <button key={x.label} type="button" onClick={() => { setOpen(false); x.run(); }} className="w-full rounded-md px-2 py-2 text-start text-sm text-foreground/90 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30">{x.label}</button>)}
+                </div>
+            )}
+        </div>
+    );
+}
+
 export function ConversationList({
     title, conversations, loading, selectedId, unreadOf, showAccount, onSelect,
-    search, onSearch, filter, onFilter, labels, labelFilter, onLabelFilter, onRefresh, onCompose,
+    search, onSearch, filter, onFilter, labels, labelFilter, onLabelFilter, more, onMore, onRefresh, onCompose,
 }: {
     title: string;
     conversations: Conversation[];
@@ -341,10 +402,13 @@ export function ConversationList({
     labels: string[];
     labelFilter: string[];
     onLabelFilter: (v: string[]) => void;
+    more: More;
+    onMore: (m: More) => void;
     onRefresh: () => void;
     onCompose: () => void;
 }) {
     const { t } = useTranslation();
+    const narrowed = Boolean(search || labelFilter.length || filter !== 'all' || Object.values(more).some(Boolean));
     const filters: { key: InboxFilter; label: string }[] = [
         { key: 'all', label: t('inbox.all') },
         { key: 'unread', label: t('inbox.unread') },
@@ -380,7 +444,8 @@ export function ConversationList({
                         >
                             <RefreshCw className="size-4" />
                         </button>
-                        <LabelFilter labels={labels} value={labelFilter} onChange={onLabelFilter} />
+                        <LabelFilter labels={labels} value={labelFilter} onChange={onLabelFilter} more={more} onMore={onMore} />
+                        <Tools onDone={onRefresh} />
                     </div>
                 </div>
 
@@ -430,9 +495,9 @@ export function ConversationList({
                     <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
                         <Search className="size-6 text-muted-foreground" />
                         <p className="text-sm text-muted-foreground">
-                            {search || labelFilter.length || filter !== 'all' ? t('inbox.noMatch') : t('inbox.empty')}
+                            {narrowed ? t('inbox.noMatch') : t('inbox.empty')}
                         </p>
-                        {!search && !labelFilter.length && filter === 'all' && (
+                        {!narrowed && (
                             <p className="text-xs text-muted-foreground">{t('inbox.emptyHint')}</p>
                         )}
                     </div>
@@ -467,19 +532,21 @@ function DetailRow({ icon: Icon, label, children }: { icon: LucideIcon; label: s
     );
 }
 
-export function InsightsPanel({ c, ai, labels, onToggleLabel, onClose }: {
+export function InsightsPanel({ c, ai, labels, onToggleLabel, onChange, onClose }: {
     c: Conversation;
+    onChange: (c: Conversation) => void;
     ai: ReactNode;
     labels: string[];
     onToggleLabel: (label: string) => void;
     onClose: () => void;
 }) {
-    const { t } = useTranslation();
-    const ch = CHANNELS[c.channel];
+    const { t, tr, lang } = useWords();
+    const ch = channelOf(c.channel);
     // A WhatsApp contact id is the customer's phone number; on Messenger and
     // Instagram it is an opaque platform id, so the account is shown instead.
-    const isPhone = c.channel === 'whatsapp' && /^\+?\d{6,15}$/.test(c.contact_id);
-    const handle = isPhone ? `+${c.contact_id.replace(/^\+/, '')}` : c.account_name ?? ch.name;
+    const id = c.contact_id ?? '';
+    const isPhone = (c.channel === 'whatsapp' || c.channel === 'sms') && /^\+?\d{6,15}$/.test(id);
+    const handle = isPhone ? `+${id.replace(/^\+/, '')}` : c.channel === 'email' && id ? id : c.contact_username ? `@${c.contact_username}` : c.account_name ?? channelName(c.channel, lang);
 
     return (
         <aside className="scrollbar-custom fixed inset-y-0 end-0 z-40 flex w-80 max-w-[85vw] shrink-0 flex-col overflow-y-auto border-s border-border bg-card shadow-modal 2xl:static 2xl:z-auto 2xl:max-w-none 2xl:shadow-none">
@@ -503,6 +570,10 @@ export function InsightsPanel({ c, ai, labels, onToggleLabel, onClose }: {
 
             <div className="h-px shrink-0 bg-border" />
 
+            <PersonCard key={c.id} c={c} />
+
+            <div className="h-px shrink-0 bg-border" />
+
             {ai}
 
             <div className="h-px shrink-0 bg-border" />
@@ -511,10 +582,14 @@ export function InsightsPanel({ c, ai, labels, onToggleLabel, onClose }: {
             <div className="p-5 pb-24">
                 <h3 className="mb-3 text-sm">{t('inbox.details')}</h3>
                 <div className="space-y-3 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                        <span className="flex shrink-0 items-center gap-2 text-muted-foreground"><UserRound className="size-4" />{tr('Taken care of by', 'يتابعها')}</span>
+                        <AssignSelect c={c} onChange={onChange} />
+                    </div>
                     <DetailRow icon={ch.icon} label={t('inbox.channel')}>
                         <span className="inline-flex items-center gap-1" style={{ color: ch.color }}>
                             <ch.icon className="size-3.5" />
-                            {ch.name}
+                            {channelName(c.channel, lang)}
                         </span>
                     </DetailRow>
                     {c.account_name && (
@@ -525,7 +600,7 @@ export function InsightsPanel({ c, ai, labels, onToggleLabel, onClose }: {
                     <DetailRow icon={Clock} label={t('inbox.lastMessage')}>
                         {agoLabel(c.last_inbound_at ?? c.last_message_at, t) ?? '—'}
                     </DetailRow>
-                    <div className="flex items-center justify-between gap-3" title={c.window_open ? t('inbox.window.open') : t('inbox.window.closed')}>
+                    {c.windowed && <div className="flex items-center justify-between gap-3" title={c.window_open ? t('inbox.window.open') : t('inbox.window.closed')}>
                         <span className="flex items-center gap-2 text-muted-foreground">
                             <MessageCircle className="size-4" />
                             {t('inbox.replyWindow')}
@@ -534,7 +609,7 @@ export function InsightsPanel({ c, ai, labels, onToggleLabel, onClose }: {
                             <span className={cn('size-1.5 rounded-full', c.window_open ? 'bg-success' : 'bg-carbon-400')} />
                             {c.window_open ? t('inbox.windowOpen') : t('inbox.windowClosed')}
                         </span>
-                    </div>
+                    </div>}
                     <div className="flex items-start gap-2">
                         <Tag className="mt-1 size-4 shrink-0 text-muted-foreground" />
                         <div className="flex flex-1 flex-wrap gap-1.5" aria-label={t('inbox.labels')}>

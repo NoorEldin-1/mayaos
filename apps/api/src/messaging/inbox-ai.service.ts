@@ -11,11 +11,13 @@ import { SupportService } from "../business/support.service";
 import { aiScope } from "../common/ai-scope";
 import { Db } from "../common/db";
 import { cut } from "../common/http";
-import { CHANNELS, LABELS } from "./messaging";
+import { canonical, LABELS, WINDOWED } from "./messaging";
 import { OutboundService } from "./outbound.service";
 
 const DAY = 86_400_000;
 const HISTORY = 20;
+/** Addresses nobody reads: two machines would answer each other for ever. */
+const MACHINE = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?|notifications?)[^@]*@/i;
 /** How long the agent stays silent after a person of the team wrote. */
 export const QUIET_HOURS = 12;
 
@@ -42,12 +44,17 @@ export class InboxAi {
   }
 
   async suggest(conversation: conversations): Promise<string> {
+    const { system, user } = await this.toSuggest(conversation);
+    return cut(await this.ai.text(system, user), 2000);
+  }
+
+  /** What is asked of the AI for a suggestion. */
+  async toSuggest(conversation: conversations): Promise<{ system: string; user: string }> {
     const agent = await this.agent(conversation.organization_id);
-    const reply = await this.ai.text(
-      `You write the next reply of a team member to a customer; the person reads and corrects it before sending. If the facts do not answer the question, write a reply that asks for what is missing or says a colleague will check. ${RULES} ${this.prompts.languageMirrorRule()} Return only the text of the reply.`,
-      JSON.stringify(await this.facts(conversation, agent)),
-    );
-    return cut(reply, 2000);
+    return {
+      system: `You write the next reply of a team member to a customer; the person reads and corrects it before sending. If the facts do not answer the question, write a reply that asks for what is missing or says a colleague will check. ${RULES} ${this.prompts.languageMirrorRule()} Return only the text of the reply.`,
+      user: JSON.stringify(await this.facts(conversation, agent)),
+    };
   }
 
   async analyze(conversation: conversations, language: string) {
@@ -106,8 +113,9 @@ export class InboxAi {
   }
 
   private listens(agent: inbox_agents, c: conversations): boolean {
-    const channels = agent.channels as string[] | null;
-    return agent.mode !== "off" && !c.ai_paused && !c.ai_handover && !(c.ai_quiet_until && c.ai_quiet_until > new Date()) && (!channels || channels.includes(c.channel));
+    // Unless it was chosen, the agent stays out of mailboxes and phone numbers.
+    const channels = (agent.channels as string[] | null) ?? WINDOWED;
+    return agent.mode !== "off" && !c.ai_paused && !c.ai_handover && !(c.ai_quiet_until && c.ai_quiet_until > new Date()) && channels.includes(canonical(c.channel)) && !MACHINE.test(c.contact_id);
   }
 
   private async decide(organizationId: string, agent: inbox_agents | null, question: string, facts: object): Promise<z.infer<typeof answer>> {
@@ -155,4 +163,4 @@ export class InboxAi {
   }
 }
 
-export const AGENT_CHANNELS = Object.values(CHANNELS);
+export const AGENT_CHANNELS = [...WINDOWED, "telegram", "sms", "email", "x"];

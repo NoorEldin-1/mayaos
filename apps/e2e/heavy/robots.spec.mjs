@@ -86,19 +86,21 @@ test("examples open ready to save", async ({ open }) => {
 test("every trigger starts its automation", async ({ open }) => {
   const page = await open("robots");
   await go(page, "/smart-automations");
-  const hour = String(Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Africa/Cairo" }).format(new Date()))).padStart(2, "0");
+  const hourAt = (at) => String(Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Africa/Cairo" }).format(at))).padStart(2, "0");
+  // The hour may change while this test runs, so the next one has an automation of its own.
+  const hours = { schedule: hourAt(new Date()), "schedule next": hourAt(new Date(Date.now() + 3_600_000)) };
   const triggers = {
     "A customer writes in the inbox": "message", "A new lead arrives": "lead", "A deal is won": "deal", "A support ticket is opened": "ticket", "An order is placed": "order", "A product runs low": "stock",
     "An invoice becomes overdue": "invoice", "A contract is about to end": "contract", "A negative review arrives": "review", "At a set time": "schedule",
   };
-  for (const [trigger, name] of Object.entries(triggers)) {
+  for (const [trigger, name] of [...Object.entries(triggers), ["At a set time", "schedule next"]]) {
     await button(page, "Empty automation").click();
     await label(page, "Name").locator("input").first().fill(`On ${name}`);
     await label(page, "When").locator("select").first().selectOption({ label: trigger });
     if (name === "message") await label(page, "Only if the message has one of these words").locator("input").fill("price, سعر");
-    if (name === "schedule") await label(page, "Hour").locator("select").selectOption({ label: `${hour}:00` });
+    if (hours[name]) await label(page, "Hour").locator("select").selectOption({ label: `${hours[name]}:00` });
     await addStep(page, "Notify the admins");
-    await page.getByLabel("Message", { exact: true }).fill(`${name} from {{name}}`);
+    await page.getByLabel("Message", { exact: true }).fill(`${name.split(" ")[0]} from {{name}}`);
     await save(page);
     await expect(row(page, `On ${name}`)).toContainText("On");
   }

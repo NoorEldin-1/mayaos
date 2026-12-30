@@ -5,8 +5,8 @@ import type { Connection } from "../../integrations/provider";
 import { type Delivery, type Driver, failed, missing, refusal, withLinks } from "./driver";
 
 const MINUTE = 60_000;
-const GOOGLE = { url: "https://oauth2.googleapis.com/token", id: "GOOGLE_CLIENT_ID", secret: "GOOGLE_CLIENT_SECRET" };
-const MICROSOFT = { url: "https://login.microsoftonline.com/common/oauth2/v2.0/token", id: "MICROSOFT_CLIENT_ID", secret: "MICROSOFT_CLIENT_SECRET" };
+export const GOOGLE = { url: "https://oauth2.googleapis.com/token", id: "GOOGLE_CLIENT_ID", secret: "GOOGLE_CLIENT_SECRET" };
+export const MICROSOFT = { url: "https://login.microsoftonline.com/common/oauth2/v2.0/token", id: "MICROSOFT_CLIENT_ID", secret: "MICROSOFT_CLIENT_SECRET" };
 
 /** These tokens live for an hour, so one that is about to end is renewed first. */
 export async function freshToken(store: IntegrationsService, card: Connection, from: typeof GOOGLE): Promise<string | null> {

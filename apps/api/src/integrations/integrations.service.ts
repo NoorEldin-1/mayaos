@@ -5,7 +5,7 @@ import { Db } from "../common/db";
 import type { AccountData, Connection } from "./provider";
 
 export const ADS = ["meta_ads", "tiktok_ads", "linkedin_ads", "google_ads", "twitter_ads"];
-export const MESSAGING = ["messenger", "instagram_dm", "whatsapp"];
+export const MESSAGING = ["messenger", "instagram_dm", "whatsapp", "telegram", "twilio_sms", "gmail", "outlook", "sendgrid", "x_dm"];
 export const INSIGHTS = [
   "facebook_page_insights", "instagram_page_insights", "threads_page_insights", "youtube_page_insights",
   "linkedin_page_insights", "tiktok_page_insights", "twitter_page_insights",
