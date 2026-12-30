@@ -9,7 +9,7 @@ import Panel from '@components/UI/Panel';
 import Tabs from '@components/UI/Tabs';
 import { SECTIONS } from '@/lib/sections';
 import { cn } from '@/lib/utils';
-import { Badge, Bars, Column, Columns, Empty, Field, Form, inputClass, isoToday, Loading, Option, post, Records, Row, useApi, useDialogs, useRun, useWords } from '../kit';
+import { Badge, Bars, Column, Columns, Empty, Field, Form, inputClass, isoToday, Loading, Option, patch, post, Records, Row, useApi, useDialogs, useRun, useWords } from '../kit';
 import { KINDS } from '../legal';
 import { ACTIONS, ENTITIES } from './labels';
 import LegalLibrary from './legal-library';

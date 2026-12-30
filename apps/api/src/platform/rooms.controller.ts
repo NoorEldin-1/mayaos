@@ -11,9 +11,8 @@ import { cut, found, invalid, literal, pageOf, paginated, parse, pick } from "..
 import { ConnectService } from "../integrations/connect.service";
 import { env } from "../integrations/meta/graph";
 import { NEEDS } from "../integrations/needs";
-import { Registry } from "../integrations/registry";
 import { Licenses, SECTION_KEYS, SECTION_NAMES } from "../licensing/licenses.service";
-import { isMessaging } from "../messaging/messaging";
+import { CHANNELS } from "../messaging/messaging";
 import { PlatformActivity } from "./activity.service";
 import { type Customer, Customers } from "./customers.service";
 import { Impersonation } from "./impersonation.service";
@@ -30,7 +29,7 @@ const SIGNED = ["whatsapp", "messenger", "instagram_dm"];
 export class PlatformRoomsController {
   constructor(
     private readonly db: Db, private readonly platform: PlatformService, private readonly customers: Customers, private readonly activity: PlatformActivity, private readonly status: StatusService, private readonly impersonation: Impersonation,
-    private readonly licenses: Licenses, private readonly connect: ConnectService, private readonly registry: Registry,
+    private readonly licenses: Licenses, private readonly connect: ConnectService,
   ) {}
 
   @Get("overview")
@@ -144,8 +143,7 @@ export class PlatformRoomsController {
   /** Whether customers can be answered through it and can reach us. Nobody outside is asked. Null: it carries no messages. */
   private ready(row: integrations): { state: "connected" | "expired" | "off"; send: boolean | null; receive: boolean | null; why: string | null } {
     const state = row.disabled ? "off" : row.status === "expired" || !(row.access_token || row.refresh_token) ? "expired" : "connected";
-    const provider = this.registry.has(row.identifier) ? this.registry.get(row.identifier) : null;
-    if (!provider || !isMessaging(provider)) return { state, send: null, receive: null, why: null };
+    if (!Object.hasOwn(CHANNELS, row.identifier)) return { state, send: null, receive: null, why: null };
     const send = state === "connected";
     const signed = !SIGNED.includes(row.identifier) || Boolean(env(...NEEDS[row.identifier][1]));
     return { state, send, receive: send && signed && Boolean(row.provider_identifier), why: !send ? state : !signed ? "app_secret" : !row.provider_identifier ? "no_account" : null };

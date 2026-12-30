@@ -37,7 +37,7 @@ export class LegalActions implements OnModuleInit {
   }
 
   private forWorkspaces() {
-    const team = { engine: "Legal", module: "legal", via: ["http", "agent"], risk: "safe", role: "USER" } as const;
+    const team = { engine: "Legal", module: "legal", via: ["http", "agent", "api"], risk: "safe", role: "USER" } as const;
     return [
       defineAction({
         // What was asked is between the person and the adviser, so the log of the workspace says nothing about it.

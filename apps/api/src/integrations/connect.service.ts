@@ -106,7 +106,7 @@ export class ConnectService {
     const key = provider?.insightsAccountKey(row);
     // The card goes away even when the network does not answer.
     if (provider) await (async () => provider.disconnect(this.store.open(row)))().catch((e: Error) => this.log.warn(`${row.identifier} disconnect failed: ${e.message}`));
-    if (row.identifier === "telegram" && row.access_token) await askTelegram(this.store.open(row).access_token!, "deleteWebhook").catch((e: Error) => this.log.warn(`telegram ${row.id}: ${e.message}`));
+    if (row.identifier === "telegram" && row.access_token) await (async () => askTelegram(this.store.open(row).access_token!, "deleteWebhook"))().catch((e: Error) => this.log.warn(`telegram ${row.id}: ${e.message}`));
     await this.db.integrations.update({
       where: { id: row.id },
       // The settings hold Page tokens too, so they go with the rest.

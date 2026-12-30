@@ -283,6 +283,7 @@ describe("the rooms of the platform admin", () => {
     it("signs one out and writes it down", async () => {
       const { b } = await boss();
       const { org } = await h.account("client@example.com");
+      // This key was never encrypted, so it cannot be read: the card still goes away.
       const card = await connect(org.id, "telegram");
       fake(() => ({ ok: true }));
       await b.post(`/api/admin/connections/${card.id}/revoke`).expect(200);
