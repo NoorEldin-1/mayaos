@@ -153,7 +153,7 @@ export class AppProvider extends Provider {
 
   redirectUrl(state: string): string {
     const { id } = requireApp(keysOf(this.app.source), this.name);
-    const proof = this.app.pkce ? { code_challenge: createHash("sha256").update(verifierOf(state)).digest("base64url"), code_challenge_method: "S256" } : {};
+    const proof: Record<string, string> = this.app.pkce ? { code_challenge: createHash("sha256").update(verifierOf(state)).digest("base64url"), code_challenge_method: "S256" } : {};
     const params = { client_id: id, redirect_uri: callbackUrl(this.identifier), response_type: "code", state, ...this.app.params, ...proof };
     return `${typeof this.app.authorize === "string" ? this.app.authorize : this.app.authorize()}?${new URLSearchParams(params)}`;
   }
