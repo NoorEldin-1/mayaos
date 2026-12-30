@@ -41,9 +41,9 @@ export class FulfilmentService {
   constructor(private readonly db: Db, private readonly registry: ActionRegistry, private readonly events: Events, private readonly orders: OrdersService, private readonly deals: OrderDealService) {}
 
   /** All of them until the workspace says who works where. */
-  async stages(org: string, user: string | null): Promise<Stage[]> {
+  async stages(org: string, user: string | null, db: Tx = this.db): Promise<Stage[]> {
     if (!user) return [];
-    const rows = await this.db.order_stage_grants.findMany({ where: { organization_id: org }, select: { user_id: true, stage: true } });
+    const rows = await db.order_stage_grants.findMany({ where: { organization_id: org }, select: { user_id: true, stage: true } });
     return rows.length ? STAGES.filter((s) => rows.some((r) => r.user_id === user && r.stage === s)) : [...STAGES];
   }
 
@@ -100,7 +100,7 @@ export class FulfilmentService {
       const order = await orderOf(tx, org, input.id);
       const stage = STAGES.find((s) => s === input.stage);
       if (!stage) throw wrong("Unknown fulfilment stage.", { field: "stage" });
-      if (!(await this.stages(org, who.id)).includes(stage)) throw notGiven(stage);
+      if (!(await this.stages(org, who.id, tx)).includes(stage)) throw notGiven(stage);
       if (TERMINAL.includes(order.status)) throw closed(order);
       const held = await this.holder(tx, order.id, stage);
       if (held) throw refuse("stage_claimed_by_other", `${held.user_name} is holding this stage.`, { stage, holderName: held.user_name });
