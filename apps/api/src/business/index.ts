@@ -56,6 +56,7 @@ import { SupportDesk } from "./desk/desk.service";
 import { SupportSpine } from "./desk/spine.service";
 import { TicketTriage } from "./desk/triage.service";
 import { SupportWork } from "./desk/work.service";
+import { Evaluation, EvaluationController } from "./evaluation.controller";
 import { GoogleScoringActions } from "./google/google.actions";
 import { GoogleScoring } from "./google/scoring.service";
 import { HrController } from "./hr.controller";
@@ -167,7 +168,7 @@ import { WebsiteController } from "./website.controller";
 export const businessControllers = [
   RunController, IntelController,
   RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, CalendarController, ProjectsController, LegalController, ContractsController, LegalLibraryController, SupportController, CallsController,
-  WebsiteController, SitesController, HostingController, SiteVisitorsController, PublicController, SharedLinksController, ReputationController, RimController, AutomationsController, AutomationWebhookController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
+  WebsiteController, SitesController, HostingController, SiteVisitorsController, PublicController, EvaluationController, SharedLinksController, ReputationController, RimController, AutomationsController, AutomationWebhookController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
 ];
 export const businessProviders = [
   ActionRegistry,
@@ -182,7 +183,7 @@ export const businessProviders = [
   BusinessReporter, IntelActions, CommandCenter,
   LegalSettings, LegalRetriever, LegalAdvisor, LegalPapers, LegalLibrary, LegalActions,
   ReputationReporter, ReputationAlerts, ReputationSources, ReputationAdviser, ReputationActions, RimSettings, RimLearning, RimGovernance, RimMind, RimShield, RimSword, RimCompetitors, RimExecutor, RimDashboard, RimRounds, RimActions,
-  GoogleScoring, GoogleScoringActions,
+  GoogleScoring, GoogleScoringActions, Evaluation,
   SiteAccess, SiteBuilder, SitePublisher, SiteDomains, HostingerClient, WebsiteActions,
   ConnectorActions, AgentMemory, AgentCatalog, AgentSteps,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,

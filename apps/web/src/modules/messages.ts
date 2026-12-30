@@ -43,6 +43,8 @@ const AR: Record<string, string> = {
     'Say what this is the outcome of.': 'حدد ما الذي تخصه هذه النتيجة.',
     'What this is the outcome of is not here.': 'ما تخصه هذه النتيجة غير موجود.',
     'This outcome was not found.': 'هذه النتيجة غير موجودة.',
+    'You reached the limit for today. Please try again tomorrow.': 'وصلت إلى حد اليوم. حاول مرة أخرى غدًا.',
+    'The AI is not available for now. Please try again.': 'الذكاء الاصطناعي غير متاح الآن. حاول مرة أخرى.',
     'This task is not here.': 'هذه المهمة غير موجودة.',
     'Choose one of the listed statuses.': 'اختر حالة من القائمة.',
     'Choose one of the listed items.': 'اختر بندًا من القائمة.',

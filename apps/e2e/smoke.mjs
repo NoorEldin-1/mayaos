@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 
 const BASE = "http://localhost:3000";
 const PUBLIC = [
-  "/", "/pricing", "/agent", "/tools", "/compare", "/enterprise", "/hiring", "/blog", "/news", "/terms-of-service", "/privacy-policy", "/features", "/about", "/contact",
+  "/", "/pricing", "/agent", "/tools", "/evaluate", "/compare", "/enterprise", "/hiring", "/blog", "/news", "/terms-of-service", "/privacy-policy", "/features", "/about", "/contact",
   "/docs", "/status", "/customers", "/security", "/dpa", "/marketing-report/smokereport", "/unsubscribe/smokeemail", "/data-deletion-instructions", "/help/smoketest", "/s/smoketest", "/call/smoketest", "/quote/smokequote", "/quote/smokequote2", "/invoice/smokeinvoice", "/contract/smokecontract", "/job/smokejob", "/rate/smokerate", "/review/smoketest", "/register", "/forgot-password", "/login",
 ];
 const PRIVATE = [

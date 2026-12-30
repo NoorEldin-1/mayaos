@@ -227,3 +227,26 @@ test("an ordinary member can look but not publish", async ({ open }) => {
   await go(page, "/google-scoring");
   await expect(page.getByLabel("I own the profile on Google")).toBeDisabled();
 });
+
+test("the page that says whether it fits a business: five questions and a problem", async ({ open }) => {
+  const page = await open(null, { ...PHONE, ip: "203.0.113.77" });
+  await go(page, "/evaluate");
+  for (const [i, choice] of ["Answering customers", "WhatsApp", "Nobody follows up", "Just me", "Save time"].entries()) {
+    await expect(page.getByText(`Question ${i + 1} of 5`)).toBeVisible();
+    await button(page, choice).click();
+    await expect(page.getByText(`our platform can help here. You chose: ${choice}.`)).toBeVisible();
+    if (i === 1) {
+      await button(page, "Back").click();
+      await expect(button(page, "Answering customers")).toHaveAttribute("aria-pressed", "true");
+      await button(page, "Next").click();
+    }
+    await button(page, "Next").click();
+  }
+  await page.getByLabel("Your problem").fill("I forget who asked for a price");
+  await button(page, "How can it help?").click();
+  await expect(page.getByText("Our AI agents can keep an eye on this. We remember that customers write a lot.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create a free account" })).toHaveAttribute("href", "/register");
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(wide, "the screen is wider than the phone").toBeLessThanOrEqual(1);
+  await page.screenshot({ path: "screens/evaluate_phone.png", fullPage: true });
+});
