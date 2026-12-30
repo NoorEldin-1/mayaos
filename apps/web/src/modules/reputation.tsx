@@ -1,19 +1,19 @@
 'use client';
 
 import { AlertTriangle, Lightbulb, MessageSquareWarning, RefreshCw, Smile, Sparkles, Star, Upload } from 'lucide-react';
-import { ChangeEvent, useState } from 'react';
+import { ChangeEvent, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { readCsv } from './csv';
 import { AskForReviews } from './places';
+import Health from './reputation/health';
+import { LEVEL_TONE, LEVELS, PLACES, REPLIES, reputation, SOURCES, TONES } from './reputation/parts';
+import Sources from './reputation/places';
+import Reports from './reputation/reports';
 import { Back, Badge, Columns, Empty, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
 
-const PLACES: readonly Option[] = [
-    ['google', ['Google', 'جوجل']], ['facebook', ['Facebook', 'فيسبوك']], ['instagram', ['Instagram', 'إنستجرام']], ['tripadvisor', ['Tripadvisor', 'تريب أدفايزر']], ['trustpilot', ['Trustpilot', 'تراست بايلوت']], ['app_store', ['App stores', 'متاجر التطبيقات']], ['other', ['Other', 'أخرى']],
-];
-const SOURCES: readonly Option[] = [['inbox', ['Inbox', 'صندوق الوارد']], ['direct', ['Your review page', 'صفحة التقييم']], ...PLACES];
 const MOODS: readonly Option[] = [['positive', ['Positive', 'إيجابي']], ['neutral', ['Neutral', 'محايد']], ['negative', ['Negative', 'سلبي']]];
 const TONE: Record<string, Tone> = { positive: 'good', neutral: 'neutral', negative: 'bad' };
 const REVIEW: Field[] = [
@@ -58,23 +58,26 @@ function Overview() {
 }
 
 function Review({ id, onBack }: { id: string; onBack: () => void }) {
-    const { tr, label, day, lang } = useWords();
+    const { tr, say, label, day, lang } = useWords();
     const { data, error, reload } = useApi<Row>(`/api/records/reviews/${id}`);
-    const { busy, run } = useRun();
+    const { busy, run, notice } = useRun();
     const [text, setText] = useState<string | null>(null);
+    const [type, setType] = useState('friendly');
     if (!data) return <><Back onClick={onBack} /><Loading error={error} /></>;
     const reply = text ?? data.reply ?? '';
     return (
         <>
             <Back onClick={onBack} />
             <Panel title={<span dir="auto">{data.author || tr('Someone', 'مجهول')}</span>} sub={`${label(SOURCES, data.source)} · ${day(data.posted_at)}${data.rating ? ` · ${data.rating}/5` : ''}`} action={data.sentiment && <Badge tone={TONE[data.sentiment]}>{label(MOODS, data.sentiment)}</Badge>} className="max-w-3xl">
+                {(data.tone || (data.risk_level && data.risk_level !== 'low')) && <div className="mb-3 flex flex-wrap items-center gap-2">{data.tone && <Badge tone="bad">{label(TONES, data.tone)}</Badge>}{data.risk_level && data.risk_level !== 'low' && <Badge tone={LEVEL_TONE[data.risk_level]}>{tr('Risk', 'الخطر')}: {label(LEVELS, data.risk_level)}</Badge>}{(data.risk_flags ?? []).map((f: string) => <Badge key={f}>{f}</Badge>)}</div>}
                 <p dir="auto" className="whitespace-pre-wrap text-body text-carbon-800">{data.content}</p>
                 {data.url && <a href={data.url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-body-sm underline underline-offset-2">{tr('Open the review', 'فتح التقييم')}</a>}
                 <div className="mt-6 space-y-2 border-t border-carbon-100 pt-5">
                     <label className="block space-y-1.5 text-sm font-medium">{tr('Reply', 'الرد')}<textarea dir="auto" rows={5} value={reply} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
                     <p className="text-xs text-carbon-500">{tr('Copy the reply to where the review was written, then mark it as answered. MayaOS does not post it for you.', 'انسخ الرد إلى المكان الذي كُتب فيه التقييم، ثم علّم عليه كمُجاب. لا ينشره MayaOS نيابة عنك.')}</p>
-                    <div className="flex flex-wrap justify-end gap-2">
-                        <Button variant="ghost" loading={busy === 'suggest'} onClick={() => void run('suggest', () => post(`/api/reputation/reviews/${id}/suggest`, { language: lang })).then((r) => r && setText(r.reply))}><Sparkles size={16} />{tr('Suggest a reply', 'اقترح ردًا')}</Button>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        <select aria-label={tr('Style', 'الأسلوب')} value={type} onChange={(e) => setType(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{REPLIES.map(([key, name]) => <option key={key} value={key}>{say(name)}</option>)}</select>
+                        <Button variant="ghost" loading={busy === 'suggest'} onClick={() => void run('suggest', () => reputation('generate_response', { mention_id: id, response_type: type, language: lang })).then((r) => { if (r?.response) setText(r.response); else if (r) notice(tr('The AI did not answer. Try again in a minute.', 'لم يرد الذكاء الاصطناعي. حاول مرة أخرى بعد دقيقة.'), false); })}><Sparkles size={16} />{tr('Suggest a reply', 'اقترح ردًا')}</Button>
                         <Button variant="secondary" disabled={!reply} onClick={() => void run('copy', () => navigator.clipboard.writeText(reply), tr('Copied.', 'تم النسخ.'))}>{tr('Copy', 'نسخ')}</Button>
                         <Button loading={busy === 'save'} onClick={() => void run('save', () => patch(`/api/records/reviews/${id}`, { reply: reply || null, replied: !data.replied })).then(reload)}>{data.replied ? tr('Mark as not answered', 'تعليم كغير مُجاب') : tr('Mark as answered', 'تعليم كمُجاب')}</Button>
                     </div>
@@ -84,11 +87,13 @@ function Review({ id, onBack }: { id: string; onBack: () => void }) {
     );
 }
 
-function Reviews() {
+/** `first` is a review another tab asked for. */
+function Reviews({ first, onTaken }: { first: string | null; onTaken: () => void }) {
     const { tr, label, day } = useWords();
     const dialogs = useDialogs();
     const { notice } = useRun();
-    const [open, setOpen] = useState<string | null>(null);
+    const [open, setOpen] = useState(first);
+    useEffect(() => { onTaken(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
     if (open) return <Review id={open} onBack={() => setOpen(null)} />;
     const upload = (reload: () => void) =>
         dialogs.form(tr('Import reviews', 'استيراد التقييمات'), {
@@ -117,9 +122,10 @@ function Reviews() {
 }
 
 export default function Reputation() {
+    const [review, setReview] = useState<string | null>(null);
     return (
-        <Section module="reputation-intelligence" tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'reviews', label: ['Reviews', 'الآراء'] }, { key: 'ask', label: ['Ask for reviews', 'طلب التقييم'] }]}>
-            {(tab) => (tab === 'reviews' ? <Reviews /> : tab === 'ask' ? <AskForReviews /> : <Overview />)}
+        <Section module="reputation-intelligence" tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'reviews', label: ['Reviews', 'الآراء'] }, { key: 'health', label: ['Score and alerts', 'الدرجة والتنبيهات'] }, { key: 'sources', label: ['Sources', 'المصادر'] }, { key: 'reports', label: ['Reports', 'التقارير'] }, { key: 'ask', label: ['Ask for reviews', 'طلب التقييم'] }]}>
+            {(tab, go) => (tab === 'reviews' ? <Reviews first={review} onTaken={() => setReview(null)} /> : tab === 'health' ? <Health /> : tab === 'sources' ? <Sources /> : tab === 'reports' ? <Reports open={(id) => { setReview(id); go('reviews'); }} /> : tab === 'ask' ? <AskForReviews /> : <Overview />)}
         </Section>
     );
 }

@@ -3,6 +3,17 @@ import type { Language } from '@stores/useThemeStore';
 
 /** The API answers in English; these are the answers people meet in the business sections. */
 const AR: Record<string, string> = {
+    'Choose active, acknowledged, resolved or dismissed.': 'اختر: مفتوح أو تمت رؤيته أو تم الحل أو تم التجاهل.',
+    'This alert is not here.': 'هذا التنبيه غير موجود.',
+    'Say which platform it is, and give it a name.': 'حدد المنصة واكتب اسمًا.',
+    'You can follow 50 places at most. Remove one first.': 'يمكنك متابعة 50 مكانًا على الأكثر. ألغِ متابعة مكان أولًا.',
+    'This source is not here.': 'هذا المصدر غير موجود.',
+    'This place did not answer. Try again later.': 'لم يستجب هذا المكان. حاول لاحقًا.',
+    'Choose the page of this account in Integrations first.': 'اختر صفحة هذا الحساب من صفحة الربط أولًا.',
+    'There is nothing to score yet. Read or add some feedback first.': 'لا يوجد ما تُحسب منه الدرجة بعد. اقرأ أو أضف بعض الآراء أولًا.',
+    'This opinion is not here.': 'هذا الرأي غير موجود.',
+    'This is being worked out right now. Try again in a moment.': 'يجري الحساب الآن. حاول مرة أخرى بعد لحظات.',
+    'None of these places can be read yet. Follow your Facebook page or Instagram account and connect it in Integrations, or import the reviews from a file.': 'لا يمكن قراءة أي من هذه الأماكن بعد. تابع صفحتك على فيسبوك أو حسابك على إنستجرام واربطه من صفحة الربط، أو استورد التقييمات من ملف.',
     'The legal adviser is not part of your plan.': 'المستشار القانوني ليس ضمن باقتك.',
     'You used all the legal questions of your plan for today.': 'استخدمت كل الأسئلة القانونية المتاحة في باقتك لهذا اليوم.',
     'You used all the new legal conversations of your plan for this month. You can go on in an earlier one.': 'استخدمت كل المحادثات القانونية الجديدة المتاحة في باقتك لهذا الشهر. يمكنك المتابعة في محادثة سابقة.',

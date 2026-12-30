@@ -109,6 +109,11 @@ import { QuotesService } from "./quotes.service";
 import { RecordsController } from "./records.controller";
 import { RecordsService } from "./records.service";
 import { RemindersService } from "./reminders.service";
+import { ReputationAdviser } from "./reputation/adviser.service";
+import { ReputationAlerts } from "./reputation/alerts.service";
+import { ReputationReporter } from "./reputation/reporter.service";
+import { ReputationActions } from "./reputation/reputation.actions";
+import { ReputationSources } from "./reputation/sources.service";
 import { ReputationController } from "./reputation.controller";
 import { ReputationService } from "./reputation.service";
 import { SalesController } from "./sales.controller";
@@ -162,6 +167,7 @@ export const businessProviders = [
   TimeSettingsStore, CalendarEvents, CalendarSync, TimePlanner, CalendarReview, CalendarReminders, CalendarDashboard, TimeTracking, TimeActions,
   BusinessReporter, IntelActions, CommandCenter,
   LegalSettings, LegalRetriever, LegalAdvisor, LegalPapers, LegalLibrary, LegalActions,
+  ReputationReporter, ReputationAlerts, ReputationSources, ReputationAdviser, ReputationActions,
   SiteAccess, SiteBuilder, SitePublisher, SiteDomains, HostingerClient, WebsiteActions,
   ConnectorActions, AgentMemory, AgentCatalog, AgentSteps,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,

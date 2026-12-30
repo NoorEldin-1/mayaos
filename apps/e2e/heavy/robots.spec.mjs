@@ -1,4 +1,4 @@
-import { act, api, button, csvFile, day, dialog, expect, field, go, job, kpi, needs, panel, remove, row, search, submit, test, toast, walk } from "./kit.mjs";
+import { act, api, button, csvFile, day, dialog, expect, field, go, job, kpi, needs, panel, PHONE, remove, row, search, submit, test, toast, walk } from "./kit.mjs";
 
 const label = (page, text) => page.locator("label").filter({ hasText: text });
 const run = (page, name) => page.locator("details").filter({ hasText: name });
@@ -228,4 +228,66 @@ test("reputation: read the inbox, add, import, answer, advice, alarm", async ({ 
   await search(page, "fine");
   await remove(page, "Delete Ola");
   await expect(page.getByText("Nothing matches your search.")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Score and alerts" }).click();
+  await button(page, "Work out").click();
+  await toast(page, "The score is ready.");
+  const score = panel(page, "Reputation score");
+  await expect(score).toContainText("71");
+  await expect(score).toContainText("People like the coffee and wait too long.");
+  // Nobody counted that number.
+  await expect(score).not.toContainText("912");
+  await button(page, "Work out").click();
+  await toast(page, "Still up to date. It is worked out once an hour at most.");
+  const alerts = panel(page, "Alerts");
+  await expect(alerts).toContainText("Negative feedback rose sharply this week");
+  await button(page, "Check now").click();
+  await toast(page, "1 new alerts.");
+  await expect(alerts).toContainText("Nobody answers the late deliveries");
+  await expect(alerts).not.toContainText("Maybe the cups");
+  const late = alerts.locator("li").filter({ hasText: "Nobody answers" });
+  await button(late, "I saw it").click();
+  await expect(late).toContainText("Seen");
+  await button(late, "Solved").click();
+  await expect(late).toHaveCount(0);
+  await button(page, "Recommend").click();
+  await expect(panel(page, "Recommendations")).toContainText("Answer within 24 hours");
+  await expect(panel(page, "Timeline")).toContainText("Slow answers · Solved");
+  await page.screenshot({ path: "screens/reputation_health.png", fullPage: true });
+
+  await page.getByRole("tab", { name: "Sources" }).click();
+  await button(page, "Follow a place").click();
+  await needs(page, "Name");
+  await submit(page, { Platform: "Facebook", Name: "Our page", "Only texts with these words": "coffee, قهوة" });
+  await toast(page, "Added.");
+  await button(page, "Follow a place").click();
+  await submit(page, { Platform: "Tripadvisor", Name: "The branch" });
+  const places = panel(page, "Places you follow");
+  await expect(places.locator("li").filter({ hasText: "The branch" })).toContainText("By hand");
+  await button(page, "Read them now").click();
+  await expect(places.locator("li").filter({ hasText: "Our page" })).toContainText("Choose the page of this account in Integrations first.");
+  await page.screenshot({ path: "screens/reputation_sources.png", fullPage: true });
+  await button(places.locator("li").filter({ hasText: "The branch" }), "Stop following").click();
+  await button(dialog(page), "Delete").click();
+  await expect(places).not.toContainText("The branch");
+
+  await page.getByRole("tab", { name: "Reports" }).click();
+  await button(page, "Write a report").click();
+  await submit(page, { Kind: "Weekly" });
+  await toast(page, "The report is ready.");
+  await expect(panel(page, "Reports")).toContainText("A month of waiting.");
+
+  // A member reads it all and decides nothing; the team is not theirs to see.
+  const staff = await open("repute-staff", { lang: "ar", ...PHONE });
+  await go(staff, "/reputation-intelligence#health");
+  await expect(staff.getByRole("heading", { name: "درجة السمعة" })).toBeVisible();
+  await expect(button(staff, "احسب")).toHaveCount(0);
+  for (const [tab, seen] of [["الدرجة والتنبيهات", "التنبيهات"], ["المصادر", "الأماكن التي تتابعها"], ["التقارير", "ردود جاهزة للنشر"]]) {
+    await staff.getByRole("tab", { name: tab }).click();
+    await expect(staff.getByRole("heading", { name: seen, exact: true })).toBeVisible();
+    const wide = await staff.evaluate(() => [document.documentElement, ...document.querySelectorAll("main")].map((e) => e.scrollWidth - e.clientWidth));
+    expect(Math.max(...wide), `${tab} is wider than the phone`).toBeLessThanOrEqual(1);
+    await staff.screenshot({ path: `screens/reputation_ar_${seen.length}.png`, fullPage: true });
+  }
+  await expect(staff.getByRole("heading", { name: "الفريق" })).toHaveCount(0);
 });

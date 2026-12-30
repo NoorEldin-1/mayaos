@@ -660,7 +660,7 @@ export const RESOURCES: Record<string, Resource> = {
     before: async (_tx, data, old) => ({
       ...data,
       ...(old ? {} : { source: data.source ?? "other", posted_at: data.posted_at ?? today() }),
-      ...(data.content && data.content !== old?.content ? { sentiment: null, topic: null } : {}),
+      ...(data.content && data.content !== old?.content ? { sentiment: null, topic: null, tone: null, risk_level: null, risk_flags: [] } : {}),
     }),
   },
   pages: {

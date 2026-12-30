@@ -11,6 +11,8 @@ import { Goals, Health, Waiting, Week } from './pulse';
 import { ENTITIES, useSettings } from './shared';
 
 const ACTIONS: readonly Option[] = [
+    ['reputation.calculate_score', ['Worked out the score of', 'حسب درجة']], ['reputation.detect_crises', ['Looked for a crisis in', 'فحص الأزمات في']], ['reputation.generate_recommendations', ['Asked for recommendations in', 'طلب توصيات في']], ['reputation.generate_response', ['Had the AI write a reply in', 'كتب بالذكاء الاصطناعي ردًا في']],
+    ['reputation.update_alert', ['Decided on an alert of', 'قرر في تنبيه من']], ['reputation.add_source', ['Followed a place in', 'تابع مكانًا في']], ['reputation.remove_source', ['Stopped following a place in', 'ألغى متابعة مكان في']], ['reputation.sync_sources', ['Read the followed places in', 'قرأ الأماكن المتابعة في']],
     ['ask_assistant', ['Asked the AI about the numbers in', 'سأل الذكاء الاصطناعي عن أرقام']], ['generate_report', ['Had the AI write a report in', 'كتب بالذكاء الاصطناعي تقريرًا في']],
     ['remember_fact', ['Had the agent remember something in', 'جعل الوكيل يتذكر معلومة في']], ['forget_fact', ['Had the agent forget something in', 'جعل الوكيل ينسى معلومة في']], ['schedule_meeting', ['Scheduled a meeting in', 'حدد موعد اجتماع في']],
     ['create_ticket', ['Opened the ticket', 'فتح التذكرة']], ['create_ticket_direct', ['Had the AI read a message and opened the ticket', 'فتح بالذكاء الاصطناعي التذكرة']], ['update_ticket', ['Changed the ticket', 'عدّل التذكرة']], ['delete_ticket', ['Deleted the ticket', 'حذف التذكرة']], ['send_reply', ['Replied on the ticket', 'رد على التذكرة']],

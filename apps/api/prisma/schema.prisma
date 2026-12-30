@@ -2198,11 +2198,107 @@ model reputation_items {
   reply String?
   replied Boolean @default(false)
   url String?
+  /// The followed place it was read from.
+  source_id String?
+  /// angry or sarcastic, when it is one of them. The sentiment is negative then.
+  tone String?
+  /// low, medium, high or critical
+  risk_level String?
+  risk_flags String[]
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   @@index([organization_id, created_at])
+  @@index([organization_id, posted_at])
   @@unique([organization_id, source, external_id])
+}
+
+/// A place where people write about the business.
+model reputation_sources {
+  id String @id @default(uuid())
+  organization_id String
+  platform String
+  name String
+  config Json?
+  keywords String[]
+  is_active Boolean @default(true)
+  last_synced_at DateTime?
+  error_count Int @default(0)
+  last_error String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, is_active])
+}
+
+model reputation_scores {
+  id String @id @default(uuid())
+  organization_id String
+  /// overall, trust, satisfaction or communication
+  score_type String
+  score Float
+  delta Float @default(0)
+  scored_at DateTime @default(now())
+
+  @@index([organization_id, score_type, scored_at])
+}
+
+model reputation_alerts {
+  id String @id @default(uuid())
+  organization_id String
+  alert_type String
+  /// low, medium, high or critical
+  severity String @default("medium")
+  title String
+  description String?
+  source_data Json?
+  /// active, acknowledged, resolved or dismissed
+  status String @default("active")
+  resolved_at DateTime?
+  resolved_by String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([organization_id, status])
+}
+
+/// What the AI said, kept for an hour so that the same question is not paid for twice.
+model reputation_analysis {
+  organization_id String
+  analysis_type String
+  result Json
+  expires_at DateTime
+  updated_at DateTime @updatedAt
+
+  @@id([organization_id, analysis_type])
+}
+
+/// Every reply that was drafted for a mention.
+model reputation_responses {
+  id String @id @default(uuid())
+  organization_id String
+  mention_id String?
+  response_type String @default("friendly")
+  content String
+  created_by String?
+  created_at DateTime @default(now())
+
+  @@index([organization_id, mention_id])
+}
+
+model reputation_reports {
+  id String @id @default(uuid())
+  organization_id String
+  /// daily, weekly, monthly, crisis or executive
+  report_type String @default("executive")
+  period_start DateTime @db.Date
+  period_end DateTime @db.Date
+  content Json
+  summary String?
+  created_by String?
+  created_at DateTime @default(now())
+
+  @@index([organization_id, created_at])
 }
 
 model google_scores {
@@ -2676,6 +2772,10 @@ model competitors {
   site_score Int?
   local_score Int?
   checked_at DateTime?
+  /// What people say about them, from 0 to 100.
+  last_score Int?
+  mention_count Int @default(0)
+  avg_sentiment Float?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
