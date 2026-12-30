@@ -11,7 +11,7 @@ import { Events } from "./events";
 import { monthRange, PeopleService } from "./hr-more.service";
 import { RecordsService } from "./records.service";
 import { resource } from "./resources";
-import { Actor, DAY, FACTS, LANGUAGE, MAX_MONEY, Me, parseDay, round2 } from "./support";
+import { Actor, DAY, FACTS, LANGUAGE, MAX_MONEY, Me, parseDay, round2, settingsOf } from "./support";
 
 const language = z.enum(["ar", "en"]).default("ar");
 const dayText = z.string().refine((v) => parseDay(v), "The date is not valid.").transform((v) => parseDay(v)!);
@@ -99,7 +99,7 @@ export class HrController {
       return { amount, employees: slips.length };
     });
     await this.events.record(me.org.id, me.user.id, "payroll_posted", "expenses", null, month);
-    return result;
+    return { ...result, currency: (await settingsOf(this.db, me.org.id)).currency };
   }
 
   @MinRole("ADMIN")

@@ -94,7 +94,7 @@ describe("Time, people, support and contracts in depth", () => {
     await b.patch(`/api/hr/payslips/${slips[0].id}`, { lines: [{ kind: "deduction", label: "x", amount: 9000 }] }).expect(422);
     expect((await b.patch(`/api/hr/payslips/${slips[0].id}`, { lines: [{ kind: "bonus", label: "Season", amount: 500 }, { kind: "advance", label: "Taken", amount: 200 }] }).expect(200)).body.net).toBe(3000);
     expect((await member.get("/api/hr/me").expect(200)).body.payslips).toEqual([]);
-    expect((await b.post("/api/hr/payroll", { month }).expect(200)).body).toEqual({ amount: 4000, employees: 2 });
+    expect((await b.post("/api/hr/payroll", { month }).expect(200)).body).toEqual({ amount: 4000, employees: 2, currency: "USD" });
     await b.patch(`/api/hr/payslips/${slips[0].id}`, { lines: [] }).expect(422);
     expect((await member.get("/api/hr/me").expect(200)).body.payslips).toMatchObject([{ month, net: 3000 }]);
     await member.get("/api/hr/payslips").expect(403);

@@ -216,7 +216,7 @@ export default function Hr() {
             fields: [{ name: 'month', label: ['Month', 'الشهر'], type: 'custom', render: (v, set) => <input type="month" required aria-label={tr('Month', 'الشهر')} value={v} onChange={(e) => set(e.target.value)} className="h-10 w-full rounded-lg border border-carbon-200 bg-card px-3 text-sm" /> }],
             initial: { month: isoToday().slice(0, 7) }, submit: tr('Add', 'تسجيل'),
             save: (body) => post('/api/hr/payroll', body),
-            onDone: (r: Row) => notice(tr(`${money(r.amount, currency)} for ${r.employees} people added to Finance.`, `سُجّل ${money(r.amount, currency)} لعدد ${r.employees} في المالية.`)),
+            onDone: (r: Row) => notice(tr(`${money(r.amount, r.currency)} for ${r.employees} people added to Finance.`, `سُجّل ${money(r.amount, r.currency)} لعدد ${r.employees} في المالية.`)),
         });
     return (
         <Section

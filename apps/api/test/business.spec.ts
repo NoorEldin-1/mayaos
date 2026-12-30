@@ -145,7 +145,7 @@ describe("Business sections", () => {
     expect((await member.get(`/api/time/shifts?from=${year}-06-08`).expect(200)).body).toMatchObject({ shifts: [{ employee_id: employee.id }], employees: [{ name: "Mona" }] });
 
     const month = day(0).slice(0, 7);
-    expect((await b.post("/api/hr/payroll", { month }).expect(200)).body).toEqual({ amount: 1000, employees: 1 });
+    expect((await b.post("/api/hr/payroll", { month }).expect(200)).body).toEqual({ amount: 1000, employees: 1, currency: "USD" });
     await b.post("/api/hr/payroll", { month }).expect(422);
 
     const job = await add(b, "jobs", { title: "Designer" });

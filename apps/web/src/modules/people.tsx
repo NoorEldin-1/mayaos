@@ -108,7 +108,7 @@ export function Payslips({ currency }: { currency: string }) {
     const open = slips.some((p) => p.status === 'draft');
     const pay = () => dialogs.confirm(tr('Pay the month', 'صرف الشهر'), tr(`Pay ${money(total, currency)} for ${monthName(month)}? It is written in the expenses, and the payslips can no longer change.`, `صرف ${money(total, currency)} عن ${monthName(month)}؟ يُسجَّل المبلغ في المصروفات ولا يمكن تعديل القسائم بعدها.`), tr('Pay', 'صرف'), async () => {
         const r = await post<Row>('/api/hr/payroll', { month });
-        notice(tr(`${money(r.amount, currency)} for ${r.employees} people added to Finance.`, `سُجّل ${money(r.amount, currency)} لعدد ${r.employees} في المالية.`));
+        notice(tr(`${money(r.amount, r.currency)} for ${r.employees} people added to Finance.`, `سُجّل ${money(r.amount, r.currency)} لعدد ${r.employees} في المالية.`));
     }, reload);
     return (
         <div className="space-y-5">
