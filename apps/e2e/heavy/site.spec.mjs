@@ -42,7 +42,8 @@ test("from a description to a published site with visitors", async ({ open }) =>
   await fill(hero, { Title: "<script>alert(1)</script> Beans" });
   await button(hero, "Save").click();
   await expect(site.getByRole("heading", { name: "alert(1) Beans", exact: true })).toBeVisible();
-  await expect(site.locator("script")).toHaveCount(0);
+  // The one script in there is ours: it tells the editor what was clicked.
+  expect(await site.locator("script").evaluateAll((all) => all.filter((s) => s.textContent.includes("alert(1)")).length)).toBe(0);
   await page.screenshot({ path: "screens/site_editor.png", fullPage: true });
   await button(page, "Undo").click();
   await expect(site.getByRole("heading", { name: "Coffee before nine" })).toBeVisible();
