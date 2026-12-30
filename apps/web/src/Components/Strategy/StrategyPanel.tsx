@@ -274,28 +274,28 @@ export default function StrategyPanel() {
             <div className="flex flex-col gap-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className="sm:col-span-2">
-                        <label className={label}>{t('strat.brandName')}</label>
-                        <input className={input} dir="auto"
+                        <label htmlFor="strategy-brandname" className={label}>{t('strat.brandName')}</label>
+                        <input id="strategy-brandname" className={input} dir="auto"
                             value={form.brand_name} onChange={(e) => setForm({ ...form, brand_name: e.target.value })} />
                     </div>
                     <div>
-                        <label className={label}>{t('strat.brandVoice')}</label>
-                        <textarea className={input} rows={3} dir="auto"
+                        <label htmlFor="strategy-brandvoice" className={label}>{t('strat.brandVoice')}</label>
+                        <textarea id="strategy-brandvoice" className={input} rows={3} dir="auto"
                             value={form.brand_voice} onChange={(e) => setForm({ ...form, brand_voice: e.target.value })} />
                     </div>
                     <div>
-                        <label className={label}>{t('strat.audience')}</label>
-                        <textarea className={input} rows={3} dir="auto"
+                        <label htmlFor="strategy-audience" className={label}>{t('strat.audience')}</label>
+                        <textarea id="strategy-audience" className={input} rows={3} dir="auto"
                             value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })} />
                     </div>
                     <div>
-                        <label className={label}>{t('strat.goals')}</label>
-                        <input className={input} dir="auto"
+                        <label htmlFor="strategy-goals" className={label}>{t('strat.goals')}</label>
+                        <input id="strategy-goals" className={input} dir="auto"
                             value={form.goals} onChange={(e) => setForm({ ...form, goals: e.target.value })} />
                     </div>
                     <div>
-                        <label className={label}>{t('strat.pillars')}</label>
-                        <input className={input} dir="auto"
+                        <label htmlFor="strategy-pillars" className={label}>{t('strat.pillars')}</label>
+                        <input id="strategy-pillars" className={input} dir="auto"
                             value={form.pillars} onChange={(e) => setForm({ ...form, pillars: e.target.value })} />
                     </div>
                 </div>
@@ -320,8 +320,8 @@ export default function StrategyPanel() {
 
                 <div className="flex flex-wrap items-end gap-6">
                     <div>
-                        <label className={label}>{t('strat.cadence')}</label>
-                        <input type="number" min={1} max={21} className={`${input} w-[96px] tabular-nums`}
+                        <label htmlFor="strategy-cadence" className={label}>{t('strat.cadence')}</label>
+                        <input id="strategy-cadence" type="number" min={1} max={21} className={`${input} w-[96px] tabular-nums`}
                             value={form.weekly_cadence}
                             onChange={(e) => setForm({ ...form, weekly_cadence: Number(e.target.value) })} />
                     </div>

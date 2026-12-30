@@ -15,7 +15,7 @@ interface Toast {
 }
 
 interface ToastOptions {
-    /** Milliseconds before auto-dismiss. Pass 0 to keep it until clicked. */
+    /** Milliseconds before auto-dismiss. Pass 0 to keep it until clicked: what went wrong stays that way by itself. */
     duration?: number;
     /** Renders in place of the `{link}` placeholder in the message. */
     link?: ToastLink;
@@ -33,8 +33,9 @@ export const useToastStore = create<ToastState>((set) => ({
     toasts: [],
     show: (message, type = 'success', options = {}) => {
         const id = nextId++;
-        const { duration = 4000, link } = options;
-        set((s) => ({ toasts: [...s.toasts, { id, type, message, link }] }));
+        const { duration = type === 'error' ? 0 : 4000, link } = options;
+        // The same trouble again is still one trouble, and what worked now is not a trouble any more.
+        set((s) => ({ toasts: [...s.toasts.filter((t) => t.type !== 'error' || (type === 'error' && t.message !== message)).slice(-2), { id, type, message, link }] }));
 
         if (duration > 0) {
             setTimeout(() => {

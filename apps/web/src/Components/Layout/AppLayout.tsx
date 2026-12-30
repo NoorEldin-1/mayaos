@@ -91,6 +91,9 @@ export default function AppLayout({ children, mainClassName }: Props) {
 
     return (
         <div className="flex h-screen w-screen overflow-hidden bg-carbon-50 font-sans text-carbon-900">
+            <a href="#content" onClick={(e) => { e.preventDefault(); document.getElementById('content')?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-carbon-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-carbon-0">
+                {t('shell.skip')}
+            </a>
             {/* ───── Desktop sidebar ───── */}
             <aside
                 className={cn(
@@ -129,7 +132,7 @@ export default function AppLayout({ children, mainClassName }: Props) {
                 <TopMenu onMenuClick={() => setDrawerOpen(true)} onStopImpersonating={stopImpersonating} />
                 <NoticeStrip />
                 <PlanStrip />
-                <main className={cn('scrollbar-custom flex-1 overflow-y-auto bg-carbon-50 p-4 sm:p-6 lg:p-8', mainClassName)}>
+                <main id="content" tabIndex={-1} className={cn('scrollbar-custom flex-1 outline-none overflow-y-auto bg-carbon-50 p-4 sm:p-6 lg:p-8', mainClassName)}>
                     {children}
                 </main>
             </div>

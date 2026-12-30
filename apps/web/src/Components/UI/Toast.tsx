@@ -18,7 +18,7 @@ export default function Toast() {
                 return (
                     <div
                         key={t.id}
-                        role="status"
+                        role={t.type === 'error' ? 'alert' : 'status'}
                         className="flex max-w-md items-start gap-2.5 rounded-xl bg-carbon-900 py-2.5 pe-2 ps-4 text-sm font-medium text-carbon-0 shadow-modal animate-in fade-in-0 slide-in-from-bottom-2"
                     >
                         {t.type === 'success'

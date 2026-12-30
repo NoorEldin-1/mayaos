@@ -70,7 +70,7 @@ export const row = (page, text) => page.locator("tbody tr, main li").filter({ ha
 /** A card with a title: numbers at the top, or a box of the page. */
 export const panel = (page, title) => page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 export const kpi = (page, label) => page.locator("div.rounded-2xl, a.rounded-2xl").filter({ has: page.getByText(label, { exact: true }) }).filter({ has: page.locator(".font-display") });
-export const toast = (page, text) => expect(page.getByRole("status").filter({ hasText: text }).first()).toBeVisible();
+export const toast = (page, text) => expect(page.getByRole("status").or(page.getByRole("alert")).filter({ hasText: text }).first()).toBeVisible();
 
 /** Fills fields by the words beside them, whatever kind they are. */
 export async function fill(scope, values) {

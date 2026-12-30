@@ -173,8 +173,9 @@ export default function Settings() {
                     <div className="bg-card border border-carbon-200 rounded-2xl p-6 max-w-[560px] flex flex-col gap-5">
                         {/* Name */}
                         <div className="flex flex-col gap-[8px]">
-                            <label className="text-[13px] font-medium text-carbon-700">{t('settings.orgName')}</label>
+                            <label htmlFor="org-name" className="text-[13px] font-medium text-carbon-700">{t('settings.orgName')}</label>
                             <input
+                                id="org-name"
                                 value={name}
                                 onChange={e => setName(e.target.value)}
                                 className="h-11 px-3.5 bg-card border border-carbon-200 rounded-lg text-[14px] outline-none transition focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5"
@@ -183,8 +184,9 @@ export default function Settings() {
 
                         {/* Short link */}
                         <div className="flex flex-col gap-[8px]">
-                            <label className="text-[13px] font-medium text-carbon-700">{t('settings.shortLinks')}</label>
+                            <label htmlFor="short-links" className="text-[13px] font-medium text-carbon-700">{t('settings.shortLinks')}</label>
                             <select
+                                id="short-links"
                                 value={shortlink}
                                 onChange={e => setShortlink(e.target.value as any)}
                                 className="h-11 px-3.5 bg-card border border-carbon-200 rounded-lg text-[14px] outline-none transition focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5"
@@ -227,8 +229,9 @@ export default function Settings() {
                             </div>
 
                             <div className="flex flex-col gap-[8px]">
-                                <label className="text-[12px] font-medium text-carbon-700">{t('tokens.name')}</label>
+                                <label htmlFor="token-name" className="text-[12px] font-medium text-carbon-700">{t('tokens.name')}</label>
                                 <input
+                                    id="token-name"
                                     value={tokenName}
                                     onChange={e => setTokenName(e.target.value)}
                                     placeholder="My CI bot"
@@ -237,7 +240,7 @@ export default function Settings() {
                             </div>
 
                             <div className="flex flex-col gap-[8px]">
-                                <label className="text-[12px] font-medium text-carbon-700">{t('tokens.abilities')}</label>
+                                <span className="text-[12px] font-medium text-carbon-700">{t('tokens.abilities')}</span>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-[6px]">
                                     {ABILITY_OPTIONS.map(opt => (
                                         <label key={opt.value} className="flex items-center gap-[8px] text-[13px] cursor-pointer select-none">

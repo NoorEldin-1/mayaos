@@ -8,6 +8,7 @@ export const uiEn: Dict = {
     // ───── App shell ─────
     'shell.openMenu':        'Open menu',
     'shell.closeMenu':       'Close menu',
+    'shell.skip':            'Skip to the content',
     'shell.toLight':         'Switch to light mode',
     'shell.agent':           'AI Agent',
     'shell.toDark':          'Switch to dark mode',
@@ -488,6 +489,7 @@ export const uiAr: Dict = {
     // ───── App shell ─────
     'shell.openMenu':        'فتح القائمة',
     'shell.closeMenu':       'إغلاق القائمة',
+    'shell.skip':            'الانتقال إلى المحتوى',
     'shell.toLight':         'التبديل إلى الوضع الفاتح',
     'shell.agent':           'وكيل الذكاء الاصطناعي',
     'shell.toDark':          'التبديل إلى الوضع الداكن',

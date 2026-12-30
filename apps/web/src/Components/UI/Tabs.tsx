@@ -64,11 +64,12 @@ export default function Tabs<K extends string>({ tabs, active, onChange, classNa
     const nudge = (dir: -1 | 1) => scrollRef.current?.scrollBy({ left: dir * (isRtl ? -220 : 220), behavior: 'smooth' });
 
     const onKeyDown = (e: React.KeyboardEvent, index: number) => {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
         e.preventDefault();
         const forward = (e.key === 'ArrowRight') !== isRtl;
-        const next = forward ? Math.min(tabs.length - 1, index + 1) : Math.max(0, index - 1);
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (index + (forward ? 1 : -1) + tabs.length) % tabs.length;
         onChange(tabs[next].key);
+        (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
     };
 
     const arrowBtn = 'absolute top-1/2 z-20 flex size-7 -translate-y-1/2 items-center justify-center rounded-full border border-carbon-200 bg-card text-carbon-500 shadow-sm transition-colors hover:text-carbon-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30';
