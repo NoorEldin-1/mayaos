@@ -22,7 +22,7 @@ describe("Collections", () => {
     return h.db.collection_cases.create({ data: { organization_id: org, contact_id: debtor.id, invoice_id: bill.id, outstanding_amount: total, days_overdue: 15, ...data } });
   };
   const fresh = (id: string) => h.db.collection_cases.findUniqueOrThrow({ where: { id } });
-  const manager = async () => { const { org } = await h.signedIn("admin@example.com"); return { org, ...(await h.signedIn("manager@example.com", "MANAGER", org.id)) }; };
+  const manager = async () => { const { org } = await h.signedIn("admin@example.com"); return { ...(await h.signedIn("manager@example.com", "MANAGER", org.id)), org }; };
   const logs = (action: string) => h.db.collection_logs.count({ where: { action } });
   const RISK = { risk_score: 82, risk_factors: { payment_history: "poor" }, recommended_action: "escalate", predicted_days_to_pay: 20 };
 
