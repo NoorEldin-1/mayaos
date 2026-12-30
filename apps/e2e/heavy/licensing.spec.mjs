@@ -1,5 +1,5 @@
 // Licenses, keys, plans and what a customer sees of them. Billing is not enforced here: the other tests are running.
-import { PHONE, api, button, dialog, expect, field, go, kpi, panel, submit, test } from "./kit.mjs";
+import { PHONE, api, button, dialog, expect, field, fill, go, kpi, panel, submit, test } from "./kit.mjs";
 
 test("licenses: an exception, a section switched off, more time and the story", async ({ open }) => {
   const page = await open("boss");
@@ -23,13 +23,14 @@ test("licenses: an exception, a section switched off, more time and the story", 
 
   // The customer meets a page that says so, on a phone too.
   const box = page.getByRole("checkbox", { name: "Google Scoring" });
-  await box.uncheck();
+  // The box follows the answer of the server, not the press.
+  await box.click();
   await expect(box).not.toBeChecked();
   const customer = await open("guard", PHONE);
   await go(customer, "/google-scoring");
   await expect(customer.getByRole("heading", { name: "Not switched on" })).toBeVisible();
   await customer.screenshot({ path: "screens/licenses_locked.png" });
-  await box.check();
+  await box.click();
   await expect(box).toBeChecked();
   await go(customer, "/google-scoring");
   await expect(customer.getByRole("heading", { name: "Not switched on" })).toHaveCount(0);
@@ -42,7 +43,10 @@ test("license keys: made once, shown once, taken back", async ({ open }) => {
   const page = await open("boss");
   await go(page, "/admin#keys");
   await button(page, "Make keys").click();
-  await submit(page, { "How many": 2, "Reference of the reseller": "R-e2e" });
+  await fill(dialog(page), { "How many": 2, "Reference of the reseller": "R-e2e" });
+  await dialog(page).locator('button[type="submit"]').click();
+  // The keys take the place of the form.
+  await expect(dialog(page).getByRole("heading", { name: "New keys" })).toBeVisible();
   const keys = (await dialog(page).getByLabel("New keys").innerText()).trim().split("\n");
   expect(keys).toHaveLength(2);
   expect(keys[0]).toMatch(/^MAYA(-[A-Z0-9]{4}){4}$/);

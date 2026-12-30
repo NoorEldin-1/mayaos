@@ -3,7 +3,7 @@ const OF_PATH: [RegExp, string][] = [
   [/^sales(\/|$)/, "sales"], [/^catalog(\/|$)/, "products"], [/^stock(\/|$)/, "warehouse"], [/^finance(\/|$)/, "finance"], [/^collections(\/|$)/, "collections"], [/^hr(\/|$)/, "hr"], [/^time(\/|$)/, "time"],
   [/^legal(\/|$)/, "legal"], [/^support(\/|$)/, "support"], [/^calls(\/|$)/, "call-center"], [/^website(\/|$)/, "website"], [/^reputation(\/|$)/, "reputation"], [/^google(\/|$)/, "google-scoring"],
   [/^automations(\/|$)/, "automations"], [/^agent(\/|$)/, "agent"], [/^(marketing|strategy|ads|(ads|meta-ads|tiktok-ads|linkedin-ads|twitter-ads|google-ads)-manager)(\/|$)/, "marketing"],
-  [/^usage(\/(?!mine)|$)/, "usage"], [/^(command-center|business-intel)(\/|$)/, "business-intel"], [/^(operations|inbox)(\/|$)/, "operations-hub"],
+  [/^usage(\/(?!mine)|$)/, "usage"], [/^business-intel(\/|$)/, "business-intel"], [/^(operations|inbox)(\/|$)/, "operations-hub"],
 ];
 /** The lists every section shares stay readable, because others choose from them; what a closed section owns cannot be written. */
 const OF_RECORD: Record<string, string> = {
@@ -17,5 +17,7 @@ export function sectionOf(path: string, writes: boolean): string | null {
   if (rest === path) return null;
   const record = /^records\/(\w+)/.exec(rest)?.[1];
   if (record) return writes && Object.hasOwn(OF_RECORD, record) ? OF_RECORD[record] : null;
-  return OF_PATH.find(([pattern]) => pattern.test(rest))?.[1] ?? null;
+  const section = OF_PATH.find(([pattern]) => pattern.test(rest))?.[1] ?? null;
+  // Its page is on every screen, and asks first whether the agent is open.
+  return section === "agent" && !writes ? null : section;
 }
