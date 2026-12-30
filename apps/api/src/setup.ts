@@ -16,9 +16,10 @@ export function setup(app: NestExpressApplication): void {
   app.useBodyParser("json", { limit: "12mb", type: (req) => Boolean(/^\/api\/(app\/|admin\/legal\/|v1\/[\w-]+\/run)/.test((req as Request).originalUrl ?? "") && req.headers["content-type"]?.includes("application/json")) });
   app.useBodyParser("json", { limit: "2mb" });
   app.useBodyParser("urlencoded", { limit: "2mb", extended: true });
+  app.use(securityHeaders);
   app.useStaticAssets(join(uploadsDir(), "media"), { prefix: "/storage/media", index: false, maxAge: "30d" });
   app.use(app.get(SystemLog, { strict: false }).follow);
-  app.use(cookieParser(), securityHeaders, normalizeInput);
+  app.use(cookieParser(), normalizeInput);
   app.use(app.get(SiteVisitorsController, { strict: false }).atHost);
   app.use((req: Request, _res: Response, next: NextFunction) => aiScope.run({ organizationId: null, userId: null, feature: featureOf(req.path) }, next));
 }
