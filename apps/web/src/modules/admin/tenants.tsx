@@ -114,8 +114,10 @@ function Tenant({ id, onBack }: { id: string; onBack: () => void }) {
     const plans = usePlanOptions();
     const { data, error, reload, setData } = useApi<Row>(url);
     const money = useApi<Row>(`${url}/money`);
+    const [turn, setTurn] = useState(0);
     if (!data) return <><Back onClick={onBack} /><Loading error={error} reload={reload} /></>;
-    const saved = (r: Row) => { setData(r); money.reload(); };
+    // The list of events shows what was just done too.
+    const saved = (r: Row) => { setData(r); money.reload(); setTurn((n) => n + 1); };
     const edit = () => dialogs.form(tr('Plan and limits', 'الباقة والحدود'), {
         fields: [
             { name: 'subscription_tier', label: ['Plan', 'الباقة'], type: 'select', options: plans, half: true }, { name: 'subscription_expires_at', label: ['Until', 'حتى'], type: 'date', half: true, when: (v) => v.subscription_tier !== 'FREE', hint: ['Empty never ends.', 'إذا تركته فارغًا لا تنتهي.'] },
@@ -139,7 +141,7 @@ function Tenant({ id, onBack }: { id: string; onBack: () => void }) {
     });
     const budget = (m: Row) => dialogs.form(m.name, { fields: [{ name: 'ai_monthly_cap', label: ['Most AI a month, in dollars', 'أقصى ذكاء اصطناعي شهريًا بالدولار'], type: 'number', hint: ['Counts in every workspace of this person. Empty means no limit.', 'يُحسب في كل مساحات هذا الشخص. إذا تركته فارغًا فلا حد.'] }], initial: m, keepEmpty: true, save: (body) => axios.put(`${url}/members/${m.id}/budget`, body).then((r) => r.data), onDone: saved });
     const stop = () => data.suspended_at
-        ? dialogs.confirm(tr('Open the workspace again', 'إعادة فتح مساحة العمل'), tr(`${data.name} can work and publish again right away.`, `ستعود ${data.name} إلى العمل والنشر فورًا.`), tr('Open again', 'إعادة الفتح'), () => patch(url, { suspended: false }), reload)
+        ? dialogs.confirm(tr('Open the workspace again', 'إعادة فتح مساحة العمل'), tr(`${data.name} can work and publish again right away.`, `ستعود ${data.name} إلى العمل والنشر فورًا.`), tr('Open again', 'إعادة الفتح'), () => patch(url, { suspended: false }), () => { reload(); setTurn((n) => n + 1); })
         : dialogs.form(tr('Suspend the workspace', 'إيقاف مساحة العمل'), { fields: [{ name: 'suspended_reason', label: ['Reason (the customer sees it)', 'السبب (يراه العميل)'], type: 'textarea', hint: ['People can sign in, read and pay. They cannot change anything, scheduled posts wait, and the AI agent stops.', 'يمكنهم الدخول والقراءة والدفع. لا يمكنهم تعديل أي شيء، وتنتظر المنشورات المجدولة، ويتوقف الوكيل الذكي.'] }], submit: tr('Suspend', 'إيقاف'), save: (body) => patch(url, { ...body, suspended: true }), onDone: saved });
     return (
         <div className="space-y-5">
@@ -163,7 +165,7 @@ function Tenant({ id, onBack }: { id: string; onBack: () => void }) {
                 <Panel title={tr('AI by month', 'الذكاء الاصطناعي شهريًا')} sub={data.ai_cap === null ? tr('No cap', 'بلا حد') : tr(`Cap ${usd(data.ai_cap)} a month`, `الحد ${usd(data.ai_cap)} شهريًا`)}>{data.usage.length ? <ul className="space-y-2">{data.usage.map((u: Row) => <li key={u.month} className="flex justify-between text-body-sm"><span>{month(u.month)}</span><span className="tabular-nums">{tr(`${num(u.calls)} requests`, `${num(u.calls)} طلب`)} · {usd(u.cost)}</span></li>)}</ul> : <p className="text-body-sm text-carbon-500">{tr('No AI used yet.', 'لم يُستخدم الذكاء الاصطناعي بعد.')}</p>}</Panel>
                 <Panel title={tr('Payments', 'المدفوعات')}>{data.payments.length ? <ul className="space-y-2">{data.payments.map((p: Row) => <li key={p.id} className="flex justify-between gap-3 text-body-sm"><span>{p.type} · {p.period}</span><span className="text-carbon-500">{p.status} · {day(p.created_at)}</span></li>)}</ul> : <p className="text-body-sm text-carbon-500">{tr('No payment yet.', 'لا توجد مدفوعات بعد.')}</p>}</Panel>
             </div>
-            <History url={url} />
+            <History key={turn} url={url} />
             <LicensePanel key={JSON.stringify([data.subscription_tier, data.subscription_expires_at, data.suspended_at])} id={id} />
         </div>
     );
