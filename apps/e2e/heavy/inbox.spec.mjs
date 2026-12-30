@@ -26,10 +26,11 @@ test("a message comes in, is closed, and opens again when the customer writes", 
   await expect(page.getByText("This conversation is closed.")).toBeVisible();
   await expect(composer(page)).toHaveCount(0);
   await button(page, "Filter conversations").click();
-  await button(page, "Closed").click();
+  // The first is the state; a label has the same name.
+  await button(page, "Closed").first().click();
   await expect(page.getByText("Mona Adel")).toHaveCount(0);
   await expect(page.getByText("Writer Wael").first()).toBeVisible();
-  await button(page, "Closed").click();
+  await button(page, "Closed").first().click();
   await page.keyboard.press("Escape");
   whatsapp("talk", "wamid.talk2", "201055500077", "Writer Wael", "Hello?");
   await expect(composer(page)).toBeVisible({ timeout: 30_000 });

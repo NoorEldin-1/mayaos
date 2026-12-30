@@ -369,7 +369,7 @@ describe("messages from every channel", () => {
       const inbound = h.app.get(InboundService);
       fake(() => ({ status: 500 }));
       await expect(inbound.keepFiles(message.id)).rejects.toThrow("could not be read");
-      fake(({ path }) => (path.endsWith("/file9") ? { url: "https://lookaside/file9", mime_type: "image/png" } : { picture: true }));
+      fake(({ path }) => (path.endsWith("/file9") ? { url: "https://lookaside/media", mime_type: "image/png" } : { picture: true }));
       await inbound.keepFiles(message.id);
       const [file] = (await messages())[0].attachments as { file: string; mime: string }[];
       expect(file.mime).toBe("image/png");
@@ -504,7 +504,7 @@ describe("messages from every channel", () => {
       fake(() => ({ status: 403, error: { message: "Gmail API is off" } }));
       await expect(mailboxes.read(id)).rejects.toThrow("Gmail API is off");
       await mailboxes.poll();
-      expect((await stored(id)).additional_settings).not.toHaveProperty("backfilled_at");
+      expect((await stored(id)).additional_settings ?? {}).not.toHaveProperty("backfilled_at");
       google(["g1"], "Us <Owner@Acme.io>");
       expect(await mailboxes.read(id)).toBe(0);
       expect(await messages()).toHaveLength(0);

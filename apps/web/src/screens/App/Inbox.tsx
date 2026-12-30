@@ -308,6 +308,15 @@ export default function Inbox() {
                 });
                 if (stopped) return;
 
+                // Cleared away or joined with another one, here or by a colleague.
+                if (id && data.conversation_ai === null) {
+                    if (selectedRef.current !== id) return;
+                    setSelected(null);
+                    setMessages([]);
+                    setMobileThreadOpen(false);
+                    return;
+                }
+
                 // New message in the conversation that's currently open.
                 const ai = `${id}|${data.conversation_ai ?? ''}`;
                 if (id && ((data.conversation_last_message_id && data.conversation_last_message_id !== seen.lastMessageId) || ai !== seen.ai)) {
@@ -782,6 +791,7 @@ export default function Inbox() {
     return (
         <AppLayout mainClassName="overflow-hidden p-0 sm:p-6 lg:p-6">
             <Head title={t('inbox.title')} />
+            <h1 className="sr-only">{t('inbox.title')}</h1>
 
             <div className="flex h-full w-full flex-col overflow-hidden">
                 <ReadinessBanner />
