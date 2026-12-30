@@ -272,6 +272,8 @@ describe("what the platform allows", () => {
     const { b, org } = await h.signedIn();
     const spend = (organization_id: string, function_name: string, cost: number) => h.db.ai_usage.create({ data: { organization_id, feature: "text", function_name, model: "gpt-4o-mini", provider: "openai", cost } as never });
     await h.db.workspace_modules.create({ data: { organization_id: org.id, module: "website", settings: { monthly_usd_cap: 1 } } });
+    // Room enough for the workspace as a whole: only the budget of the sites is looked at here.
+    await h.db.organizations.update({ where: { id: org.id }, data: { ai_cap: 1000 } });
     await spend(org.id, "ai-marketing-content", 50);
     const calls = says(SITE);
     await b.post("/api/website/build", { prompt: "A shop" }).expect(200);
