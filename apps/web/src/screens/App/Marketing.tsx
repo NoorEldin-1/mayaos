@@ -8,7 +8,7 @@ import {
     Plus, Rss, Target, TrendingUp, type LucideIcon,
 } from 'lucide-react';
 import AppLayout from '@components/Layout/AppLayout';
-import PageHeader from '@components/UI/PageHeader';
+import PageHeader, { InsidePage } from '@components/UI/PageHeader';
 import Tabs from '@components/UI/Tabs';
 import MetaAdsManagerPanel from '@components/Ads/MetaAdsManagerPanel';
 import TikTokAdsManagerPanel from '@components/Ads/TikTokAdsManagerPanel';
@@ -144,6 +144,7 @@ export default function Marketing() {
                 <Tabs tabs={tabs} active={tab} onChange={setTab} ariaLabel={t('mkt.tab.aria')} className="lg:mb-0" />
             </div>
 
+            <InsidePage.Provider value>
             <div key={tab} className="animate-in fade-in-0 duration-200">
 
             {tab === 'overview'      && <Overview />}
@@ -165,6 +166,7 @@ export default function Marketing() {
             {tab === 'page-insights' && <PageInsightsPanel />}
             {tab === 'notifications' && <NotificationsPanel />}
             </div>
+            </InsidePage.Provider>
         </AppLayout>
     );
 }

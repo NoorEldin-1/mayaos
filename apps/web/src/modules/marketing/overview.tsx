@@ -42,7 +42,7 @@ export default function Overview() {
     const [days, setDays] = useState('30');
     const { data, error, reload } = useApi<Row>(`/api/marketing/overview?days=${days}`);
     const words: Record<string, (n: number) => string> = {
-        failed: (n) => tr(`${num(n)} posts failed to publish this month`, `${num(n)} منشورات فشل نشرها هذا الشهر`),
+        failed: (n) => tr(`${num(n)} ${n === 1 ? 'post' : 'posts'} failed to publish this month`, `منشورات فشل نشرها هذا الشهر: ${num(n)}`),
         disabled: (n) => tr(`${num(n)} accounts need to be connected again`, `${num(n)} حسابات تحتاج إلى إعادة الربط`),
         handovers: (n) => tr(`${num(n)} conversations wait for a person`, `${num(n)} محادثات تنتظر موظفًا`),
         ending: (n) => tr(`${num(n)} campaigns end within three days`, `${num(n)} حملات تنتهي خلال ثلاثة أيام`),

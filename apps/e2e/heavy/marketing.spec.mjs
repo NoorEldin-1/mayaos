@@ -83,7 +83,7 @@ test("emails: write with AI, choose who, keep the draft; sending waits for a mai
   await expect(field(page, "Subject")).toHaveValue("News: We open on Fridays");
   await expect(page.frameLocator('iframe[title="Preview of the email"]').getByText("Have a look")).toBeVisible();
   const audience = panel(page, "Who gets it");
-  await expect(audience).toContainText("1 people will get it");
+  await expect(audience).toContainText("1 person will get it");
   await button(audience, "Customer").click();
   await expect(audience).toContainText("0 people will get it");
   await button(audience, "Customer").click();
@@ -497,7 +497,7 @@ test("emails: a ready text, a group of customers, one address", async ({ open })
   await to.selectOption("one");
   await expect(button(page, "Save draft")).toBeDisabled();
   await field(page, "Email address").fill("one@example.com");
-  await expect(panel(page, "Who gets it")).toContainText("1 people will get it");
+  await expect(panel(page, "Who gets it")).toContainText("1 person will get it");
   await button(page, "Save draft").click();
   await expect(row(page, "Welcome")).toHaveCount(1);
   await row(page, "Welcome").getByText("Welcome", { exact: true }).first().click();

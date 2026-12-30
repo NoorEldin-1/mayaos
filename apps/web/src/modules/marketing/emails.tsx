@@ -56,7 +56,7 @@ function AudiencePanel({ value, onChange, campaigns, segments }: { value: Row; o
         <Panel title={tr('Who gets it', 'من يستلمها')} sub={tr('From your customers in Sales. Nothing chosen means everyone.', 'من عملائك في المبيعات. عدم الاختيار يعني الجميع.')}>
             <div className="space-y-5">
                 <label className="block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Send to', 'إرسال إلى')}
-                    <select value={kind} onChange={(e) => pick(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
+                    <select aria-label={tr('Send to', 'إرسال إلى')} value={kind} onChange={(e) => pick(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
                         <option value="">{tr('Everyone in Sales, or some of them', 'كل من في المبيعات أو بعضهم')}</option>
                         {GROUPS.map(([v, text]) => <option key={v} value={v}>{say(text)} ({num(segments[v] ?? 0)})</option>)}
                         <option value="one">{tr('One email address', 'عنوان بريد واحد')}</option>
@@ -78,7 +78,7 @@ function AudiencePanel({ value, onChange, campaigns, segments }: { value: Row; o
                 )}
                 </>}
                 <div role="status" className="rounded-xl bg-carbon-50 p-4 text-body-sm">
-                    <p className="font-semibold">{found ? tr(`${num(found.count)} people will get it`, `سيستلمها ${num(found.count)} شخص`) : tr('Counting…', 'جارٍ العد…')}</p>
+                    <p className="font-semibold">{found ? tr(`${num(found.count)} ${found.count === 1 ? 'person' : 'people'} will get it`, `سيستلمها ${num(found.count)} شخص`) : tr('Counting…', 'جارٍ العد…')}</p>
                     {found && (left.no_email > 0 || left.stopped > 0 || left.repeated > 0) && <p className="mt-1 text-xs text-carbon-500">{tr(`Left out: ${num(left.no_email)} without an email, ${num(left.stopped)} unsubscribed, ${num(left.repeated)} repeated.`, `مستبعدون: ${num(left.no_email)} بلا بريد، ${num(left.stopped)} ألغوا الاشتراك، ${num(left.repeated)} مكرر.`)}</p>}
                 </div>
             </div>
