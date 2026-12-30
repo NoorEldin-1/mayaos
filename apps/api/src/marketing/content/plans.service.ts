@@ -55,7 +55,7 @@ export class ContentPlans {
     const asked = (input.platforms ?? []).map((p) => p.toLowerCase());
     const platforms = asked.length ? here.filter((p) => asked.includes(p)) : here;
     if (!platforms.length) throw refuse("PLATFORM_MISMATCH", `None of these channels is connected. Connected now: ${here.join(", ")}.`, { active_channels: here });
-    const frequency = FREQUENCIES[input.frequency ?? ""] ? input.frequency! : "3x_week";
+    const frequency = Object.hasOwn(FREQUENCIES, input.frequency ?? "") ? input.frequency! : "3x_week";
     const days = Math.max(7, Math.min(90, input.duration_days ?? 30));
     const objective = SHOWN.includes((input.objective ?? "").toUpperCase()) ? input.objective!.toUpperCase() : "AWARENESS";
     const persona = await this.writer.persona(who.org);
@@ -74,7 +74,7 @@ export class ContentPlans {
     const answer = await this.writer.ask(meta, base + directives(persona) + task, `Topic: ${topic}\nPosts: ${slots.length}\nPillars: ${names}`, { maxTokens: 4000 });
     const ideas = rowsOf(answer?.ideas);
     const plan = await this.db.marketing_plans.create({
-      data: { ...this.row(who, input, { name, topic, objective, platforms, frequency, days, start, pillars, slots: slots.length }), brief: this.brief(objective.toLowerCase(), pillars), prompt_id: origin.prompt_id, prompt_version: origin.prompt_version },
+      data: { ...this.row(who, input, { name, topic, objective, platforms, frequency, days, start, pillars, slots: slots.length }), brief: this.brief(objective.toLowerCase(), pillars), status: "draft", prompt_id: origin.prompt_id, prompt_version: origin.prompt_version },
     });
     await this.lay(plan, slots, persona, slots.map((_, i) => ({ topic: text(ideas[i]?.title) || `${places[i].name} — ${topic}`, type: among(POST_TYPES, text(ideas[i]?.post_type)) ?? "post", hook: text(ideas[i]?.hook), pillar: places[i] })));
     return { status: "ok", plan_id: plan.id, name: plan.name, posts_target: slots.length, weeks: Math.ceil(days / 7), platforms, prompt_source: origin.prompt_source, ai_failure: !ideas.length, ai_error: aiError(meta, !ideas.length) };
@@ -82,8 +82,9 @@ export class ContentPlans {
 
   /** The whole plan in one go. The request writes down what is wanted and the worker makes it, while the screen watches it grow. */
   async generate(who: Who, input: Look & { campaign_name?: string | null; topic?: string | null; objective?: string | null; duration?: string | null; schedule?: boolean }) {
-    const objective = OBJECTIVES[(input.objective || "brand_awareness").toLowerCase()];
-    const days = DURATIONS[input.duration ?? ""];
+    const goal = (input.objective || "brand_awareness").toLowerCase();
+    const objective = Object.hasOwn(OBJECTIVES, goal) ? OBJECTIVES[goal] : null;
+    const days = Object.hasOwn(DURATIONS, input.duration ?? "") ? DURATIONS[input.duration!] : 0;
     const frequency = input.frequency ?? "";
     if (!objective || !days || !Object.hasOwn(FREQUENCIES, frequency)) throw refuse("INVALID_FIELDS", "Choose the goal, how often and how long.");
     const [given, theme] = [input.campaign_name?.trim() ?? "", input.topic?.trim() ?? ""];
