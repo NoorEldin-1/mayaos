@@ -41,7 +41,8 @@ test("from a description to a published site with visitors", async ({ open }) =>
   const hero = panel(page, "Opening");
   await fill(hero, { Title: "<script>alert(1)</script> Beans" });
   await button(hero, "Save").click();
-  await expect(site.getByRole("heading", { name: "<script>alert(1)</script> Beans" })).toBeVisible();
+  await expect(site.getByRole("heading", { name: "alert(1) Beans", exact: true })).toBeVisible();
+  await expect(site.locator("script")).toHaveCount(0);
   await page.screenshot({ path: "screens/site_editor.png", fullPage: true });
   await button(page, "Undo").click();
   await expect(site.getByRole("heading", { name: "Coffee before nine" })).toBeVisible();

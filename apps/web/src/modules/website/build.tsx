@@ -3,7 +3,7 @@
 /** Building a site: from words, from a few questions or from a template, with the plan before any of it is made. */
 import axios from 'axios';
 import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, LayoutTemplate, ListChecks, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
@@ -171,19 +171,31 @@ function Templates({ rows, picked, onPick }: { rows: Row[]; picked: string | nul
 function Template({ row, picked, onPick }: { row: Row; picked: boolean; onPick: (key: string, label: string) => void }) {
     const { tr, say, lang } = useWords();
     const dialogs = useDialogs();
+    const { busy, run } = useRun();
     const box = useRef<HTMLLIElement>(null);
     const [html, setHtml] = useState<Row | null>(drawn.get(row.key) ?? null);
     // Ten sites are a lot to draw, so each waits until it is near the screen.
+    const load = useCallback(async () => {
+        const known = drawn.get(row.key) ?? (await axios.get<Row>(`/api/website/templates/${row.key}`)).data.html as Row;
+        drawn.set(row.key, known);
+        setHtml(known);
+        return known;
+    }, [row.key]);
+    const look = async () => {
+        const shown = (await load())[lang === 'ar' ? 'ar' : 'en'];
+        dialogs.open(name, <iframe title={name} sandbox="" srcDoc={shown} className="h-[65vh] w-full rounded-lg border border-carbon-200 bg-white" />, true);
+        return true;
+    };
     useEffect(() => {
         if (html || !box.current) return;
         const eye = new IntersectionObserver(([e]) => {
             if (!e.isIntersecting) return;
             eye.disconnect();
-            axios.get<Row>(`/api/website/templates/${row.key}`).then((r) => { drawn.set(row.key, r.data.html); setHtml(r.data.html); }, () => undefined);
+            load().catch(() => undefined);
         }, { rootMargin: '200px' });
         eye.observe(box.current);
         return () => eye.disconnect();
-    }, [row.key, html]);
+    }, [load, html]);
     const page = html?.[lang === 'ar' ? 'ar' : 'en'];
     const name = say(row.label);
     return (
@@ -193,7 +205,7 @@ function Template({ row, picked, onPick }: { row: Row; picked: boolean; onPick: 
                 <div className="flex-1"><h3 className="font-semibold">{name}</h3><p className="mt-0.5 text-body-sm text-carbon-500">{say(row.blurb)}</p></div>
                 <div className="flex gap-2">
                     <Button size="sm" variant="secondary" aria-pressed={picked} aria-label={`${tr('Use', 'استخدم')} ${name}`} onClick={() => onPick(row.key, name)}>{picked && <Check size={14} />}{tr('Use it', 'استخدمه')}</Button>
-                    <Button size="sm" variant="ghost" disabled={!page} aria-label={`${tr('Look at', 'معاينة')} ${name}`} onClick={() => dialogs.open(name, <iframe title={name} sandbox="" srcDoc={page} className="h-[65vh] w-full rounded-lg border border-carbon-200 bg-white" />, true)}>{tr('Look at it', 'معاينة')}</Button>
+                    <Button size="sm" variant="ghost" loading={busy === 'look'} aria-label={`${tr('Look at', 'معاينة')} ${name}`} onClick={() => void run('look', look)}>{tr('Look at it', 'معاينة')}</Button>
                 </div>
             </div>
         </li>

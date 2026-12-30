@@ -37,6 +37,14 @@ const SOCIAL = /https?:\/\/(?:www\.)?(facebook|instagram|x|twitter|tiktok|linked
 export class SiteService {
   constructor(private readonly ai: AiService) {}
 
+  /** The score of a page that has to work: one that answers with an error counts as down. */
+  async score(url: string): Promise<Audit> {
+    const audit = await this.audit(url, "en", false);
+    const failed = audit.checks.find((c) => c.key === "answers");
+    if (failed) throw new ApiError(422, `The website answered with an error (${failed.value}).`);
+    return audit;
+  }
+
   async audit(input: string, language: string, withAi = true): Promise<Audit> {
     const wanted = /^https?:\/\//i.test(input) ? input : `https://${input}`;
     const started = Date.now();

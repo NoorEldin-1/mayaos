@@ -270,7 +270,7 @@ describe("what the platform allows", () => {
 
   it("the builder has a budget of its own, for one workspace and for all", async () => {
     const { b, org } = await h.signedIn();
-    const spend = (organization_id: string, function_name: string, cost: number) => h.db.ai_usage.create({ data: { organization_id, function_name, model: "gpt-4o-mini", provider: "openai", cost } as never });
+    const spend = (organization_id: string, function_name: string, cost: number) => h.db.ai_usage.create({ data: { organization_id, feature: "text", function_name, model: "gpt-4o-mini", provider: "openai", cost } as never });
     await h.db.workspace_modules.create({ data: { organization_id: org.id, module: "website", settings: { monthly_usd_cap: 1 } } });
     await spend(org.id, "ai-marketing-content", 50);
     const calls = says(SITE);

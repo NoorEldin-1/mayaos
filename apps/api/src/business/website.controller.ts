@@ -80,7 +80,7 @@ export class WebsiteController {
     const data = parse(z.object({ url: address }), body);
     await limitAi(this.cache, me.user.id);
     if ((await this.db.site_monitors.count({ where: { organization_id: me.org.id } })) >= 5) throw new ApiError(422, "You can watch five websites at most.");
-    const { url, score } = await this.site.audit(data.url, "en", false);
+    const { url, score } = await this.site.score(data.url);
     await this.db.site_monitors.createMany({ data: [{ organization_id: me.org.id, url, score, checked_at: new Date(), history: [{ day: isoDay(new Date()), score }] }], skipDuplicates: true });
     return found(await this.db.site_monitors.findFirst({ where: { organization_id: me.org.id, url } }));
   }
@@ -138,7 +138,7 @@ export class WebsiteController {
     const row = await this.records.own(resource("competitors"), id, me);
     if (!row.website) throw new ApiError(422, "Write their website address first.");
     await limitAi(this.cache, me.user.id);
-    const { score, local_score } = await this.site.audit(row.website, "en", false);
+    const { score, local_score } = await this.site.score(row.website);
     await this.db.competitors.update({ where: { id }, data: { site_score: score, local_score, checked_at: new Date() } });
     return this.records.get("competitors", id, me);
   }

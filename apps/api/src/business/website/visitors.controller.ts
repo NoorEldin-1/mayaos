@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Req, Res } from "@nestjs/
 import type { sites } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { Public } from "../../auth/context";
+import { Machine } from "../../auth/context";
 import { Db } from "../../common/db";
 import { ApiError, found } from "../../common/http";
 import { Cache } from "../../common/redis";
@@ -20,8 +20,8 @@ const TRACKER = `(function(){var s=document.currentScript;if(!s)return;var id=s.
 const beacon = z.object({ site: z.uuid(), path: z.string().max(2048).nullish(), referrer: z.string().max(2048).nullish(), event: z.enum(["pageview", "conversion"]).nullish() });
 const form = z.object({ name: z.string().min(1).max(255), phone: z.string().max(50).nullish(), email: z.email().max(255).nullish(), message: z.string().max(3000).nullish(), website: z.string().nullish() });
 
-/** Sites of businesses, as their visitors see them. */
-@Public()
+/** Sites of businesses, as their visitors see them. Who is signed in here does not matter, so a plain form and a foreign site can write too. */
+@Machine()
 @Controller()
 export class SiteVisitorsController {
   constructor(private readonly db: Db, private readonly publisher: SitePublisher, private readonly leads: LeadsService, private readonly events: Events, private readonly cache: Cache, private readonly platform: PlatformService) {}

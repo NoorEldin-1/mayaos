@@ -22,7 +22,7 @@ export class MonitorService {
 
   async check(row: site_monitors): Promise<site_monitors> {
     const host = new URL(row.url).host;
-    const result = await this.site.audit(row.url, "en", false).then((audit) => ({ audit, problem: null }), (e: Error) => ({ audit: null, problem: cut(e.message, 300) }));
+    const result = await this.site.score(row.url).then((audit) => ({ audit, problem: null }), (e: Error) => ({ audit: null, problem: cut(e.message, 300) }));
     if (!result.audit) {
       // One slow minute is not a failure: the next hourly look decides, and only then is it told.
       const again = Boolean(row.problem);
