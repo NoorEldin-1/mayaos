@@ -1,0 +1,25 @@
+CREATE TABLE "marketing_plans" (
+  "id" TEXT NOT NULL,
+  "organization_id" TEXT NOT NULL,
+  "user_id" TEXT,
+  "name" TEXT NOT NULL,
+  "topic" TEXT NOT NULL,
+  "objective" TEXT NOT NULL,
+  "platforms" JSONB NOT NULL,
+  "frequency" TEXT NOT NULL,
+  "duration_days" INTEGER NOT NULL,
+  "tone" TEXT,
+  "visual_style" TEXT,
+  "pillar_ids" JSONB NOT NULL DEFAULT '[]',
+  "brief" JSONB NOT NULL DEFAULT '{}',
+  "status" TEXT NOT NULL DEFAULT 'ready',
+  "error" TEXT,
+  "starts_on" DATE NOT NULL,
+  "posts_target" INTEGER NOT NULL DEFAULT 0,
+  "prompt_id" TEXT,
+  "prompt_version" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "marketing_plans_pkey" PRIMARY KEY ("id")
+);
+CREATE INDEX "marketing_plans_organization_id_created_at_idx" ON "marketing_plans"("organization_id", "created_at");

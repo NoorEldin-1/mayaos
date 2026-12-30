@@ -8,7 +8,7 @@ import { Db } from "../../common/db";
 import { cut } from "../../common/http";
 import { PublishQueue } from "../../posts/publish.queue";
 import { Channels } from "./channels.service";
-import { type Ask, ContentWriter, lineage, type Picture, type Who } from "./writer.service";
+import { type Ask, ContentWriter, lineage, type Picture, type Slide, type Who } from "./writer.service";
 
 export type JobKind = "image" | "carousel" | "batch";
 type Item = { platform: string; topic: string; pillar_id: string | null; post_id?: string; ok?: boolean };
@@ -150,16 +150,21 @@ export class ContentJobs {
         lineage: lineage(null, { aspect_ratio: made.aspect_ratio, image_style: made.style }, await this.version(who.org)),
       },
     });
-    // Saved after each one, so that a stop in the middle keeps the pictures that were paid for. A slide without one stays as words.
+    await this.drawSlides(who, post.id, made);
+    return { id: post.id, slides: made.slides.length, error: null };
+  }
+
+  /** Saved after each one, so that a stop in the middle keeps the pictures that were paid for. A slide without one stays as words. */
+  async drawSlides(who: Who, postId: string, made: { slides: Slide[]; topic: string; look: string }): Promise<number> {
     const pictures: Picture[] = [];
     for (const slide of made.slides) {
       const picture = await this.writer.slidePicture(who, slide, made.topic, made.look);
       if (!picture) continue;
       pictures.push(picture);
       slide.image_url = picture.url;
-      await this.db.posts.updateMany({ where: { id: post.id, state: { not: "PUBLISHED" } }, data: { image: pictures as Prisma.InputJsonValue, slides: made.slides as unknown as Prisma.InputJsonValue } });
+      await this.db.posts.updateMany({ where: { id: postId, state: { not: "PUBLISHED" } }, data: { image: pictures as Prisma.InputJsonValue, slides: made.slides as unknown as Prisma.InputJsonValue } });
     }
-    return { id: post.id, slides: made.slides.length, error: null };
+    return pictures.length;
   }
 
   /* ── Small things ───────────────────────────────────────────────────── */

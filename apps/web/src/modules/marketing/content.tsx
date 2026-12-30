@@ -53,7 +53,7 @@ function CopyDialog({ item, channels, onDone }: { item: Row; channels: Row[]; on
     );
 }
 
-function EditDialog({ item, onDone }: { item: Row; onDone: () => void }) {
+export function EditDialog({ item, onDone }: { item: Row; onDone: () => void }) {
     const { data, error, reload } = useApi<Row>('/api/marketing/compose');
     return data ? <Editor mode="manual" info={data} item={item} onDone={onDone} /> : <Loading error={error} reload={reload} />;
 }

@@ -10,7 +10,6 @@ import {
 import AppLayout from '@components/Layout/AppLayout';
 import PageHeader from '@components/UI/PageHeader';
 import Tabs from '@components/UI/Tabs';
-import StrategyPanel from '@components/Strategy/StrategyPanel';
 import MetaAdsManagerPanel from '@components/Ads/MetaAdsManagerPanel';
 import TikTokAdsManagerPanel from '@components/Ads/TikTokAdsManagerPanel';
 import LinkedInAdsManagerPanel from '@components/Ads/LinkedInAdsManagerPanel';
@@ -28,6 +27,7 @@ import Compose from '@/modules/marketing/compose';
 import { Content, Timeline } from '@/modules/marketing/content';
 import Emails from '@/modules/marketing/emails';
 import Overview from '@/modules/marketing/overview';
+import Planning from '@/modules/marketing/planning';
 import Reports from '@/modules/marketing/reports';
 
 type Tab =
@@ -58,7 +58,7 @@ const TABS: { key: Tab; labelKey: string; icon: IconComp }[] = [
     { key: 'timeline',      labelKey: 'mkt.tab.timeline',      icon: Rss },
     { key: 'media',         labelKey: 'app.media',             icon: ImageIcon },
     { key: 'campaigns',     labelKey: 'mkt.tab.campaigns',     icon: Megaphone },
-    { key: 'strategy',      labelKey: 'app.strategy',          icon: Target },
+    { key: 'strategy',      labelKey: 'mkt.tab.planning',      icon: Target },
     { key: 'meta-ads',      labelKey: 'app.adsManager',        icon: MetaIcon },
     { key: 'tiktok-ads',    labelKey: 'app.tiktokAdsManager',  icon: TikTokIcon },
     { key: 'linkedin-ads',  labelKey: 'app.linkedinAdsManager', icon: LinkedInIcon },
@@ -150,7 +150,7 @@ export default function Marketing() {
             {tab === 'email'         && <Emails />}
             {tab === 'reports'       && <Reports />}
             {tab === 'compose'       && <Compose />}
-            {tab === 'strategy'      && <StrategyPanel />}
+            {tab === 'strategy'      && <Planning />}
             {tab === 'meta-ads'      && <MetaAdsManagerPanel />}
             {tab === 'tiktok-ads'    && <TikTokAdsManagerPanel />}
             {tab === 'linkedin-ads'  && <LinkedInAdsManagerPanel />}

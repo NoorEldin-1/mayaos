@@ -170,7 +170,7 @@ test("making content: the AI writes, another version is chosen, a picture is dra
   await go(page, "/marketing#content");
   await field(page, "Status").selectOption("QUEUE");
   await expect(post(page, "Did you hear? Coffee on Fridays")).toContainText("#fresh #friday");
-  await expect(post(page, "Did you hear? Coffee on Fridays")).toContainText("Facebook");
+  await expect(post(page, "Did you hear? Coffee on Fridays")).toContainText("Page market");
   await page.screenshot({ path: "screens/content_list.png", fullPage: true });
 });
 
@@ -249,4 +249,65 @@ test("making content: in Arabic on a phone", async ({ open }) => {
   await expect(page.getByLabel("النص", { exact: true })).toHaveValue(/قهوة الجمعة/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: "screens/content_phone.png", fullPage: true });
+});
+
+test("planning: a plan from the first idea to the calendar", async ({ open }) => {
+  const page = await open("plan");
+  page.allowed.add(422);
+  await go(page, "/marketing#strategy");
+  await expect(panel(page, "Where the posts stand")).toBeVisible();
+  await page.screenshot({ path: "screens/plan_overview.png", fullPage: true });
+  await button(page.locator("main"), "New plan").first().click();
+  const box = dialog(page);
+  await expect(button(box, "Make the plan")).toBeDisabled();
+  await fill(box, { "Name of the plan": "Morning cups", Theme: "Why the first cup of the day matters", Goal: "Engagement", "How often": "3 times a week", "For how long": "1 week", Tone: "Casual", "Look of the pictures": "Warm light" });
+  await expect(box.getByRole("checkbox", { name: "Facebook" })).toBeChecked();
+  await expect(box.getByRole("checkbox", { name: "Instagram" })).toHaveCount(0);
+  await page.screenshot({ path: "screens/plan_wizard.png" });
+  await button(box, "Make the plan").click();
+  await expect(page.getByRole("heading", { name: "Morning cups" })).toBeVisible();
+  await expect(page.locator("main")).toContainText("3 of 3 posts ready", { timeout: 60_000 });
+  const idea = page.locator("main li").filter({ hasText: "Planned idea 1" }).first();
+  await expect(idea).toContainText("Good news: Planned idea 1");
+  await page.screenshot({ path: "screens/plan_detail.png", fullPage: true });
+  await button(idea, "Edit or schedule the post").click();
+  await field(dialog(page), "Caption").fill("Words of a person");
+  await button(dialog(page), "Save draft").click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(idea).toContainText("Words of a person");
+  await button(page.locator("main li").filter({ hasText: "Planned idea 3" }).first(), "Delete the post").click();
+  await button(dialog(page), "Delete").click();
+  await expect(page.locator("main")).toContainText("2 of 2 posts ready");
+  await button(page.locator("main"), "Schedule").click();
+  await button(dialog(page), "Schedule").click();
+  await toast(page, "Scheduled: 2");
+  await expect(idea).toContainText("Scheduled");
+  await button(page, "Upcoming").click();
+  await button(page, "30 days").click();
+  await expect(page.locator("main")).toContainText("Planned idea 2");
+  await button(page, "Library").click();
+  await expect(panel(page, "Pillars")).toContainText("Where they come from");
+  await expect(panel(page, "Calls to action")).toContainText("Visit us");
+  await button(page, "Plans").click();
+  await button(page, "Morning cups").click();
+  await button(page, "Delete the plan").click();
+  await button(dialog(page), "Delete").click();
+  await expect(page.locator("main")).not.toContainText("Morning cups");
+  // What was scheduled stays.
+  await button(page, "Upcoming").click();
+  await button(page, "30 days").click();
+  await expect(page.locator("main")).toContainText("Planned idea 2");
+  await button(page, "Autopilot").click();
+  await expect(button(page, "New plan")).toHaveCount(0);
+});
+
+test("planning: one click, in Arabic on a phone", async ({ open }) => {
+  const page = await open("plan-staff", { lang: "ar", ...PHONE });
+  await go(page, "/marketing#strategy");
+  await page.getByRole("button", { name: /^خطة أسبوعية/ }).click();
+  await button(dialog(page), "إنشاء الخطة").click();
+  await expect(page.getByRole("heading", { name: "خطة أسبوعية" })).toBeVisible();
+  await expect(page.locator("main")).toContainText("4 من 4 منشورات جاهزة", { timeout: 60_000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: "screens/plan_phone.png", fullPage: true });
 });

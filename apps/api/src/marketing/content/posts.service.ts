@@ -8,7 +8,7 @@ import { MediaService } from "../../media/media.service";
 import { Publisher } from "../../posts/publisher.service";
 import { Channels } from "./channels.service";
 import { ContentJobs } from "./jobs.service";
-import { cleanHashtags, NEEDS_MEDIA, platformOf, PLATFORMS, POST_TYPES, PUBLISHABLE } from "./platforms";
+import { among, cleanHashtags, NEEDS_MEDIA, platformOf, PLATFORMS, POST_TYPES, PUBLISHABLE } from "./platforms";
 import { type Ask, ContentWriter, lineage, type Who } from "./writer.service";
 
 export interface PostInput {
@@ -17,7 +17,6 @@ export interface PostInput {
 }
 const PICTURE = ["jpg", "jpeg", "png", "gif", "webp"];
 const VIDEO = ["mp4", "mov", "avi"];
-const among = (list: readonly string[], value: string | null | undefined): string | null => { const v = (value ?? "").trim().toLowerCase(); return list.includes(v) ? v : null; };
 const title = (platform: string): string => ({ x: "X", tiktok: "TikTok", linkedin: "LinkedIn", youtube: "YouTube" })[platform] ?? platform.charAt(0).toUpperCase() + platform.slice(1);
 
 /** The posts themselves: written by hand or by the AI, changed until they are live, then planned or published. */

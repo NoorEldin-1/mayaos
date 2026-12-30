@@ -3663,6 +3663,33 @@ model time_reports {
 }
 
 /// Work of the AI on marketing content that takes longer than a request.
+model marketing_plans {
+  id              String   @id @default(uuid())
+  organization_id String
+  user_id         String?
+  name            String
+  topic           String
+  objective       String
+  platforms       Json
+  frequency       String
+  duration_days   Int
+  tone            String?
+  visual_style    String?
+  pillar_ids      Json     @default("[]")
+  // What the worker needs to go on with the plan.
+  brief           Json     @default("{}")
+  status          String   @default("ready")
+  error           String?
+  starts_on       DateTime @db.Date
+  posts_target    Int      @default(0)
+  prompt_id       String?
+  prompt_version  Int?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([organization_id, created_at])
+}
+
 model marketing_jobs {
   id              String    @id @default(uuid())
   organization_id String

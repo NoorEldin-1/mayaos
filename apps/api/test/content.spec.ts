@@ -93,7 +93,7 @@ describe("making content", () => {
       expect(await h.db.posts.count({ where: { organization_id: org.id } })).toBe(0);
       await off(org.id, "marketing");
       await refused(b, "generate_content", { topic: "A chair" }, "module_disabled");
-      expect((await act(b, "no_such_action")).status).toBe(404);
+      await refused(b, "no_such_action", {}, "UNKNOWN_ACTION");
     });
 
     it("tries once more when a forbidden word was used, and then gives nothing at all", async () => {
@@ -233,6 +233,7 @@ describe("making content", () => {
 
     it("keeps what was made when the AI money runs out, and goes on past one topic that failed", async () => {
       const { b, org } = await h.signedIn();
+      await library(org.id, { forbidden_topics: ["politics"] });
       ai();
       const writer = h.app.get(ContentWriter);
       const real = writer.copy.bind(writer);
@@ -245,7 +246,6 @@ describe("making content", () => {
       expect(await status(b, started.job_id)).toMatchObject({ status: "failed", error: "quota_reached", produced: 1, posts: [{ topic: "First" }] });
       expect(await h.db.notifications.count({ where: { type: "content_failed" } })).toBe(1);
       spy.mockRestore();
-      await library(org.id, { forbidden_topics: ["politics"] });
       ai((_s: string, user: string) => ({ ...text, caption: user.includes("TOPIC: Bad") ? "Politics" : "Fine" }));
       const mixed = await done(b, "generate_batch", { items: ["Bad", "Good"] });
       await work(mixed);

@@ -7,6 +7,7 @@ export const POST_TYPES = ["post", "carousel", "image", "reel", "story", "video"
 /** The card of the integrations screen that publishes for each. */
 export const CARDS: Record<string, string> = { instagram: "instagram", facebook: "facebook", linkedin: "linkedin", x: "twitter", tiktok: "tiktok", youtube: "youtube", threads: "threads" };
 export const platformOf = (identifier: string): string | null => Object.keys(CARDS).find((p) => CARDS[p] === identifier) ?? null;
+export const among = (list: readonly string[], value: string | null | undefined): string | null => { const v = (value ?? "").trim().toLowerCase(); return list.includes(v) ? v : null; };
 /** These refuse a post that is only text. */
 export const NEEDS_MEDIA = ["instagram", "tiktok", "youtube"];
 

@@ -34,7 +34,7 @@ async function main() {
 /** An empty workspace for each heavy test file: an admin, an ordinary member, two channels and one message. */
 async function heavy() {
   const password = hashSync("correct-horse", 6);
-  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "hands", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books", "voice", "stuck", "safe", "hunt", "sheet", "depot", "till", "talk", "hub", "trade", "meet", "aid", "clock"]) {
+  for (const key of ["sell", "stock", "money", "people", "care", "web", "robots", "repute", "office", "mini", "odd", "clumsy", "fuzz", "monkey", "grow", "cash", "buy", "crew", "hands", "desk", "deed", "line", "chief", "market", "chat", "boss", "squad", "books", "voice", "stuck", "safe", "hunt", "sheet", "depot", "till", "talk", "hub", "trade", "meet", "aid", "clock", "plan"]) {
     const org = await db.organizations.create({ data: { name: `Studio ${key}` } });
     for (const [email, name, role] of [[key, `Admin ${key}`, "ADMIN"], [`${key}-staff`, `Member ${key}`, "USER"], ...(key === "till" ? [["till-manager", "Manager till", "MANAGER"]] : []), ...(key === "hub" ? [["hub-manager", "Manager hub", "MANAGER"]] : [])]) {
       const user = await db.users.create({ data: { name, email: `${email}@example.com`, password, email_verified_at: new Date(), show_welcome_screen: false, isSuperAdmin: email === "boss" } });
@@ -48,6 +48,15 @@ async function heavy() {
         await db.posts.create({ data: { id: `cmarketpost${n}`, organization_id: org.id, integration_id: page.id, state: "PUBLISHED", content: `Market post ${n}`, published_at: hours(-24 * n), metric: { create: { likes, reach: 100 * n } } } });
       }
       await db.posts.create({ data: { id: "cmarketfailed", organization_id: org.id, integration_id: page.id, state: "ERROR", content: "Never went out", error: "The page refused it" } });
+    }
+    if (key === "plan") {
+      await db.workspace_prompts.create({
+        data: {
+          organization_id: org.id, version: 1, system_marketing: "You write for a coffee house.", brand_voice_block: "Warm and short.", cta_library: ["Visit us"], caption_templates: { instagram: { template: "Hook, story, invitation" } },
+          content_pillars: [{ id: "beans", name: "Beans", description: "Where they come from", frequency_weight: 0.4 }, { id: "baristas", name: "Baristas", frequency_weight: 0.3 }, { id: "guests", name: "Guests", frequency_weight: 0.3 }],
+          content_formats: [{ name: "Single Image", weight: 0.7 }, { name: "Carousel", weight: 0.3 }], visual_styles: [{ id: "warm", name: "Warm light", description: "Morning sun" }],
+        },
+      });
     }
     const whatsapp = await card("whatsapp", `wa-${key}`);
     const mona = await db.conversations.create({

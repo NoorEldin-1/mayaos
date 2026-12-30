@@ -18,7 +18,7 @@ import { cleanHashtags, PUBLISHABLE } from "./platforms";
 
 /** Whose work it is and who asked for it. */
 export interface Who { org: string; user: string | null }
-export interface Ask { platform?: string | null; topic?: string | null; goal?: string | null; pillar_id?: string | null; cta_id?: string | null; hook_angle?: string | null }
+export interface Ask { platform?: string | null; topic?: string | null; goal?: string | null; pillar_id?: string | null; cta_id?: string | null; hook_angle?: string | null; tone?: string | null; visual_style?: string | null }
 export type Slide = { slide_number: number; title: string; key_message: string; image_prompt: string; image_url: string | null };
 export interface Origin { prompt_id: string; prompt_version: number; prompt_source: "best_performing" | "active_tenant" | "universal_default" }
 export type Picture = { id: string; url: string };
@@ -43,6 +43,11 @@ export class ContentWriter {
 
   meta(who: Who, skill: string): AiCallMeta {
     return { organizationId: who.org, userId: who.user, fn: "ai-marketing", module: "marketing", skill };
+  }
+
+  /** One question whose answer is data; null when there was none. */
+  ask(meta: AiCallMeta, system: string, user: string, options: { temperature?: number; maxTokens?: number } = {}): Promise<Record<string, unknown> | null> {
+    return this.ai.json(meta, system, user, loose, options);
   }
 
   async persona(org: string): Promise<Persona> {
@@ -102,7 +107,7 @@ export class ContentWriter {
     const platform = (ask.platform ?? "instagram").toLowerCase();
     const topic = topicOf(ask);
     const persona = await this.persona(who.org);
-    const spec = pictureRequest(persona, platform, topic, ask.pillar_id ?? null, (await this.brand.of(who.org)).primary_color, ask.hook_angle);
+    const spec = pictureRequest(persona, platform, topic, ask.pillar_id ?? null, (await this.brand.of(who.org)).primary_color, ask.hook_angle, ask.visual_style);
     const style = ask.style?.trim() || spec.visual_style || text(persona.image_base_style) || "photorealistic";
     const origin = await this.origin(who.org, "generate_image", platform, style);
     const meta = this.meta(who, "generate_image");
@@ -128,12 +133,12 @@ export class ContentWriter {
       '{"caption": "...", "hashtags": ["..."], "slides": [{"slide_number": 1, "title": "...", "key_message": "...", "image_prompt": "..."}]}',
     ].join("\n");
     const meta = this.meta(who, "generate_carousel");
-    const answer = await this.ai.json(meta, base + directives(persona) + knowledge + task, `Topic: ${topic}\nPlatform: ${platform}\nStyle: ${style}`, loose, { maxTokens: 3000, temperature: 0.5 });
+    const answer = await this.ai.json(meta, base + directives(persona) + knowledge + task, `Topic: ${topic}\nPlatform: ${platform}\nStyle: ${style}${ask.tone?.trim() ? `\nTone: ${ask.tone.trim()}` : ""}`, loose, { maxTokens: 3000, temperature: 0.5 });
     const hit = findViolation([answer?.caption, ...slidesOf(answer?.slides, count).flatMap((s) => [s.title, s.key_message])].map(text).join("\n"), forbiddenTerms(persona));
     if (hit) throw refuse("FORBIDDEN_TERM", `The AI kept using "${hit}", which your brand does not allow. Change the topic and try again.`, { term: hit, platform });
     return {
       platform, topic, style, caption: said(answer?.caption), hashtags: cleanHashtags(answer?.hashtags, AI_TAGS), slides: slidesOf(answer?.slides, count), aspect_ratio: ASPECT, ...origin, ai_failure: answer === null, ai_error: aiError(meta, answer === null),
-      look: pictureRequest(persona, platform, topic, null, (await this.brand.of(who.org)).primary_color).prompt,
+      look: pictureRequest(persona, platform, topic, null, (await this.brand.of(who.org)).primary_color, null, ask.visual_style).prompt,
     };
   }
 

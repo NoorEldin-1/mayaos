@@ -21,6 +21,7 @@ export interface Brief {
   pillar_id?: string | null;
   cta_id?: string | null;
   hook_angle?: string | null;
+  tone?: string | null;
 }
 
 /** Who the brand is goes into the instructions; what this post is about goes into the message. */
@@ -35,7 +36,7 @@ export function captionRequest(brief: Brief, persona: Persona) {
   const count = own.hashtags ?? shape.hashtags;
   const user = [
     pillarBlock(persona, brief.pillar_id),
-    `TOPIC: ${brief.topic}${angle ? `\nANGLE: ${angle}` : ""}`,
+    `TOPIC: ${brief.topic}${angle ? `\nANGLE: ${angle}` : ""}${brief.tone?.trim() ? `\nTONE OF THIS POST: ${brief.tone.trim()}` : ""}`,
     `STRUCTURE (follow this shape${/<[^>]+>/.test(own.template) ? "; words between < and > say what to write there and are never printed" : ""}):\n${own.template || shape.structure}\n\nHASHTAG COUNT: ${count}\nEMOJI: ${own.emoji ?? shape.emoji}\nMAX CHARACTERS: ${limit}`,
     cta && `CTA (use this exact text): ${cta.text}${cta.context ? `\nCONTEXT: ${cta.context}` : ""}`,
     pool.tags.length ? `HASHTAGS: choose ${count} from this list only, without '#'. Do not invent hashtags.\n${pool.tags.join(" · ")}` : `HASHTAGS: ${count} relevant to the topic, without '#'.`,

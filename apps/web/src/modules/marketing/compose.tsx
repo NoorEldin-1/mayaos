@@ -21,11 +21,11 @@ const VIDEO = /\.(mp4|mov|avi)(\?|$)/i;
 const PICTURE = /\.(jpe?g|png|gif|webp)(\?|$)/i;
 const TAGS_MAX = 30;
 
-const marketing = (action: string, input: object = {}) => post('/api/app/marketing/run', { action, input });
+export const marketing = (action: string, input: object = {}) => post('/api/app/marketing/run', { action, input });
 const tomorrow = (): string => { const d = new Date(Date.now() + 86_400_000); d.setHours(10, 0, 0, 0); return localMoment(d.toISOString()); };
 
 /** Words the job left behind when it stopped. */
-const why = (tr: (en: string, ar: string) => string, error: string | null): string =>
+export const why = (tr: (en: string, ar: string) => string, error: string | null): string =>
     error === 'quota_reached' ? tr('The AI limit was reached. What was ready is kept.', 'تم الوصول إلى حد الذكاء الاصطناعي. ما اكتمل محفوظ.')
         : error === 'FORBIDDEN_TERM' ? tr('The AI kept using words your brand does not allow. Change the topic.', 'استخدم الذكاء الاصطناعي كلمات لا تسمح بها علامتك. غيّر الموضوع.')
             : aiNote(tr, { ai_error: error });
@@ -52,7 +52,7 @@ function useJob(onDone: (job: Row) => void) {
     return { start: setId, running: id !== null, job };
 }
 
-function Choice({ label, value, options, onChange, disabled }: { label: string; value: string; options: readonly Option[]; onChange: (v: string) => void; disabled?: boolean }) {
+export function Choice({ label, value, options, onChange, disabled }: { label: string; value: string; options: readonly Option[]; onChange: (v: string) => void; disabled?: boolean }) {
     const { say } = useWords();
     const id = useId();
     return (
@@ -163,7 +163,7 @@ export function Editor({ info, mode, item, onDone }: { info: Row; mode: 'ai' | '
     const [tags, setTags] = useState<string[]>(item?.hashtags ?? []);
     const [variations, setVariations] = useState<string[]>(item?.variations ?? []);
     const [files, setFiles] = useState<Row[]>(item?.image ?? []);
-    const [at, setAt] = useState<string>(() => (item?.state === 'QUEUE' && item.published_at ? localMoment(item.published_at) : tomorrow()));
+    const [at, setAt] = useState<string>(() => (item?.published_at && Date.parse(item.published_at) > Date.now() ? localMoment(item.published_at) : tomorrow()));
     // Once it is saved, the next click changes the same draft instead of making another.
     const [id, setId] = useState<string | null>(item?.id ?? null);
     const [dirty, setDirty] = useState(false);
@@ -327,7 +327,7 @@ function Bulk({ batch, info, onDone }: { batch?: boolean; info: Row; onDone: () 
 }
 
 /** The marks that go on every picture the AI makes. */
-function Branding({ brand, onSaved }: { brand: Row; onSaved: () => void }) {
+export function Branding({ brand, onSaved }: { brand: Row; onSaved: () => void }) {
     const { tr } = useWords();
     const { busy, run, notice } = useRun();
     const input = useRef<HTMLInputElement>(null);

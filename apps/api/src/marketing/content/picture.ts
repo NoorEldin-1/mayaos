@@ -27,9 +27,11 @@ function medium(s: string): "photo" | "drawn" | null {
 }
 const clash = (a: string, b: string): boolean => { const [x, y] = [medium(a), medium(b)]; return x !== null && y !== null && x !== y; };
 
-/** One style, made for this pillar if there is one, and not a photograph for a brand that draws. */
-function styleFor(persona: Persona, pillar: string | null) {
+/** One style: the one that was asked for, else one made for this pillar, and not a photograph for a brand that draws. */
+function styleFor(persona: Persona, pillar: string | null, wanted: string | null) {
   const all = rowsOf(persona.visual_styles);
+  const asked = wanted ? all.find((s) => [text(s.id), text(s.name)].some((k) => k.toLowerCase() === wanted.trim().toLowerCase())) : undefined;
+  if (asked) return { style: asked, matched: true, medium_conflict: clash(text(persona.image_base_style), directionOf(asked)) };
   const made = pillar ? all.filter((s) => isPillar(persona, pillar, strings(s.best_for_pillars))) : [];
   const pool = made.length ? made : all;
   const base = text(persona.image_base_style);
@@ -51,10 +53,10 @@ function about(topic: string, angle: string | null | undefined): string {
  * The words for one picture: the subject first, because models hear the first words best, and what to avoid last.
  * Each property has one source. The style only says how it is made; the template of the channel owns the scene and the light, and the palette the colours.
  */
-export function pictureRequest(persona: Persona, platform: string, topic: string, pillar: string | null, brandColor: string | null = null, angle: string | null = null) {
+export function pictureRequest(persona: Persona, platform: string, topic: string, pillar: string | null, brandColor: string | null = null, angle: string | null = null, wanted: string | null = null) {
   const entry = templateOf(persona, "image_templates", platform);
   const field = (key: string): string => (typeof entry === "string" ? (key === "composition" ? entry : "") : text(entry?.[key]));
-  const { style, matched, medium_conflict } = styleFor(persona, pillar);
+  const { style, matched, medium_conflict } = styleFor(persona, pillar, wanted);
   const [foreground, mood, layout] = [field("foreground"), field("mood"), field("text_overlay")];
   const palette = text(style?.color_palette) || (brandColor ? `anchored on ${brandColor}` : "");
   const room = ROOM.test(layout) ? "lower fifth of the frame kept simple and uncluttered" : "";

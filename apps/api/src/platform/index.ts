@@ -6,6 +6,8 @@ import { Channels } from "../marketing/content/channels.service";
 import { ContentActions } from "../marketing/content/content.actions";
 import { ContentController } from "../marketing/content/content.controller";
 import { ContentJobs } from "../marketing/content/jobs.service";
+import { BestHours } from "../marketing/content/hours.service";
+import { ContentPlans } from "../marketing/content/plans.service";
 import { ContentPosts } from "../marketing/content/posts.service";
 import { ContentWriter } from "../marketing/content/writer.service";
 import { MarketingNumbers } from "../marketing/numbers.service";
@@ -18,4 +20,4 @@ import { PublicPlatformController } from "./public-platform.controller";
 import { StatusService } from "./status.service";
 
 export const platformControllers = [MarketingController, ContentController, EmailController, EmailLinksController, CampaignLinkController, InboxAiController, PlatformController, PublicPlatformController];
-export const platformProviders = [PlatformService, StatusService, MarketingNumbers, ReportsService, Channels, BrandService, ContentWriter, ContentJobs, ContentPosts, ContentActions, EmailCampaigns, InboxAi];
+export const platformProviders = [PlatformService, StatusService, MarketingNumbers, ReportsService, Channels, BrandService, ContentWriter, ContentJobs, ContentPosts, BestHours, ContentPlans, ContentActions, EmailCampaigns, InboxAi];

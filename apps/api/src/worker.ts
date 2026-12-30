@@ -24,6 +24,7 @@ import { PageInsightsService } from "./insights/page-insights.service";
 import { UpkeepService } from "./insights/upkeep.service";
 import { MetaGrantCheck } from "./integrations/meta/grant-check";
 import { ContentJobs } from "./marketing/content/jobs.service";
+import { ContentPlans } from "./marketing/content/plans.service";
 import { EmailCampaigns } from "./marketing/email.service";
 import { InboundService } from "./messaging/inbound.service";
 import { InboxAi } from "./messaging/inbox-ai.service";
@@ -52,6 +53,7 @@ async function main(): Promise<void> {
     "ai-image": (job) => strategy.makeImage(job.data.id),
     "draft-media": (job) => strategy.attachMedia(job.data),
     "marketing-content": (job) => app.get(ContentJobs).run(job.data.id),
+    "marketing-plan": (job) => app.get(ContentPlans).run(job.data.id, job.data.scope),
     "strategy-plan": (job) => strategy.execute(job.data.id),
     "strategy-review": (job) => strategy.execute(job.data.id),
     "strategy-weekly": () => strategy.startWeekly(),
@@ -93,6 +95,7 @@ async function main(): Promise<void> {
     "strategy-plan": (job, reason) => strategy.runFailed(job.data.id, reason),
     "strategy-review": (job, reason) => strategy.runFailed(job.data.id, reason),
     "marketing-content": (job, reason) => app.get(ContentJobs).lost(job.data.id, reason),
+    "marketing-plan": (job) => app.get(ContentPlans).lost(job.data.id),
     "knowledge-index": (job) => app.get(KnowledgeService).failed(job.data.type, job.data.id),
     "prompt-part": (job, reason) => app.get(PromptLibrary).lost(job.data.jobId, job.data.part, reason),
     "prompt-assemble": (job, reason) => app.get(PromptLibrary).assembleFailed(job.data.jobId, reason),
