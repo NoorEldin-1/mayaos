@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -463,7 +464,7 @@ describe("ad campaigns", () => {
   });
 
   describe("boosting a post", () => {
-    const post = (organization_id: string, over: object = {}) => h.db.posts.create({ data: { organization_id, topic: "Star", content: "Our best day", state: "PUBLISHED", platform: "facebook", release_id: "5_77", ...over } as never });
+    const post = (organization_id: string, over: object = {}) => h.db.posts.create({ data: { id: randomUUID(), organization_id, topic: "Star", content: "Our best day", state: "PUBLISHED", platform: "facebook", release_id: "5_77", ...over } as never });
 
     it("shows the very same post for some days", async () => {
       const { b, org } = await ready();
