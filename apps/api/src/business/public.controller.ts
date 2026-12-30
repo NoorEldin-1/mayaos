@@ -82,6 +82,10 @@ export class PublicController {
   /** For the head of the page; reading it is not a visit. */
   @Get("site/:slug/meta")
   async meta(@Param("slug") slug: string) {
+    // A page that became a site keeps its address and leads there.
+    const old = await this.db.site_pages.findFirst({ where: { slug }, select: { id: true } });
+    const site = old && (await this.db.sites.findFirst({ where: { page_id: old.id, status: "live" }, select: { slug: true, name: true } }));
+    if (site) return { title: site.name, description: "", moved: `/w/${site.slug}` };
     const { title, content } = found(await this.db.site_pages.findFirst({ where: { slug, published: true } }));
     const { description, tagline } = content as { description?: string; tagline?: string };
     return { title, description: description || tagline || "" };

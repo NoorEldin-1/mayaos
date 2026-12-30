@@ -3,6 +3,8 @@
 import { Check, Copy, ExternalLink, Globe, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { PageExtras, PageStats, Watch } from './watch';
+import Build from './website/build';
+import { Domains, Visitors } from './website/domains';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
@@ -10,6 +12,7 @@ import { Back, Badge, Empty, inputClass, Loading, patch, post, Records, Row, Sec
 
 /** What each check means and how to fix it. */
 export const CHECKS: Record<string, { name: Words; fix: Words }> = {
+    answers: { name: ['The page opens without an error', 'الصفحة تفتح دون خطأ'], fix: ['Visitors get an error here. Fix this before anything else.', 'يظهر خطأ للزوار هنا. أصلحه قبل أي شيء آخر.'] },
     https: { name: ['Secure address (https)', 'عنوان آمن (https)'], fix: ['Turn on an SSL certificate at your host.', 'فعّل شهادة SSL عند مزود الاستضافة.'] },
     title: { name: ['Page title of 10–65 letters', 'عنوان الصفحة من 10 إلى 65 حرفًا'], fix: ['Write a title that says what you do and where.', 'اكتب عنوانًا يوضح ما تقدمه وأين.'] },
     description: { name: ['Description of 50–170 letters', 'وصف من 50 إلى 170 حرفًا'], fix: ['Add a meta description; Google shows it under your title.', 'أضف وصف meta، فهو يظهر تحت عنوانك في جوجل.'] },
@@ -134,6 +137,8 @@ function Editor({ row, onBack }: { row: Row; onBack: () => void }) {
                     {published && <><ShareLink path={`/s/${row.slug}`} /><a href={`/s/${row.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-body-sm font-medium underline underline-offset-2">{tr('Open the page', 'فتح الصفحة')}<ExternalLink size={14} /></a></>}
                     <Button className="w-full" loading={busy === 'save'} onClick={() => save()}>{tr('Save', 'حفظ')}</Button>
                     <Button className="w-full" variant="secondary" loading={busy === 'publish'} onClick={() => save(!published)}>{published ? tr('Take it down', 'إيقاف النشر') : tr('Publish', 'نشر')}</Button>
+                    <Button className="w-full" variant="ghost" loading={busy === 'convert'} onClick={() => void run('convert', () => post(`/api/website/pages/${row.id}/convert`)).then((r) => { if (r) window.location.assign(`/website?site=${r.id}#build`); })}>{tr('Open it in the site builder', 'افتحها في باني المواقع')}</Button>
+                    <p className="text-xs text-carbon-500">{tr('The page stays as it is. Once the site is published, this address opens the site.', 'تبقى الصفحة كما هي، وبعد نشر الموقع يفتح هذا العنوان الموقع.')}</p>
                 </Panel>
                 <PageStats id={row.id} />
                 </div>
@@ -172,8 +177,8 @@ function Pages() {
 
 export default function Website() {
     return (
-        <Section module="website" tabs={[{ key: 'check', label: ['Check my site', 'فحص الموقع'] }, { key: 'pages', label: ['My pages', 'صفحاتي'] }, { key: 'watch', label: ['Watching', 'المراقبة'] }]}>
-            {(tab) => (tab === 'pages' ? <Pages /> : tab === 'watch' ? <Watch /> : <Audit />)}
+        <Section module="website" tabs={[{ key: 'check', label: ['Check my site', 'فحص الموقع'] }, { key: 'build', label: ['Site builder', 'باني المواقع'] }, { key: 'pages', label: ['My pages', 'صفحاتي'] }, { key: 'domains', label: ['Domains', 'الدومينات'] }, { key: 'visitors', label: ['Visitors', 'الزوار'] }, { key: 'watch', label: ['Watching', 'المراقبة'] }]}>
+            {(tab) => (tab === 'build' ? <Build /> : tab === 'pages' ? <Pages /> : tab === 'domains' ? <Domains /> : tab === 'visitors' ? <Visitors /> : tab === 'watch' ? <Watch /> : <Audit />)}
         </Section>
     );
 }

@@ -25,8 +25,7 @@ describe("the tools of the agent", () => {
 
   test("every tool of the reference has its name here, and its action is here or pending", () => {
     const here = new Set(h.app.get(ActionRegistry).keys());
-    // They come with the builder of websites, which the list of actions does not name.
-    const later = new Set<string>([...(parity.pending as string[]), "Website:build", "Website:publish"]);
+    const later = new Set<string>(parity.pending as string[]);
     expect(Object.keys(TOOLS).filter((id) => !id.startsWith("step.")).sort()).toEqual(Object.keys(theirs).sort());
     expect(Object.entries(TOOLS).filter(([, t]) => !t.client && !here.has(t.action!) && !later.has(t.action!)).map(([id, t]) => `${id} ${t.action}`)).toEqual([]);
   });

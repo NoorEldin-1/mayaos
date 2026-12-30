@@ -25,6 +25,7 @@ import { CalendarSync } from "./business/time/sync.service";
 import { PageInsightsService } from "./insights/page-insights.service";
 import { UpkeepService } from "./insights/upkeep.service";
 import { MetaGrantCheck } from "./integrations/meta/grant-check";
+import { SiteBuilder } from "./business/website/builder.service";
 import { ContentJobs } from "./marketing/content/jobs.service";
 import { AdCare } from "./ads/campaigns/care.service";
 import { ContentPlans } from "./marketing/content/plans.service";
@@ -59,6 +60,7 @@ async function main(): Promise<void> {
     "draft-media": (job) => strategy.attachMedia(job.data),
     "marketing-content": (job) => app.get(ContentJobs).run(job.data.id),
     "marketing-plan": (job) => app.get(ContentPlans).run(job.data.id, job.data.scope),
+    "site-images": (job) => app.get(SiteBuilder).paint(job.data.id, job.data.user),
     "ads-results": (job) => app.get(Cache).withLock(`ads-results:${job.data?.id ?? "all"}`, 1800, () => app.get(AdCare).results(job.data?.id)),
     "ads-optimize": () => app.get(Cache).withLock("ads-optimize", 3600, () => app.get(AdCare).optimize()),
     "ads-learn": () => app.get(Cache).withLock("ads-learn", 3600, () => app.get(AdCare).learn()),
@@ -114,6 +116,7 @@ async function main(): Promise<void> {
     "strategy-review": (job, reason) => strategy.runFailed(job.data.id, reason),
     "marketing-content": (job, reason) => app.get(ContentJobs).lost(job.data.id, reason),
     "marketing-plan": (job) => app.get(ContentPlans).lost(job.data.id),
+    "site-images": (job) => app.get(SiteBuilder).lost(job.data.id),
     "knowledge-index": (job) => app.get(KnowledgeService).failed(job.data.type, job.data.id),
     "prompt-part": (job, reason) => app.get(PromptLibrary).lost(job.data.jobId, job.data.part, reason),
     "prompt-assemble": (job, reason) => app.get(PromptLibrary).assembleFailed(job.data.jobId, reason),

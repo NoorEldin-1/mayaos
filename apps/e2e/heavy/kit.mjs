@@ -32,7 +32,8 @@ export const test = base.extend({
     const start = async (options, lang) => {
       const context = await browser.newContext({ ...OPTIONS, ...options });
       contexts.push(context);
-      await context.addInitScript((l) => location.protocol === "http:" && localStorage.setItem("kha.lang", l), lang);
+      // The published sites of clients have no storage at all.
+      await context.addInitScript((l) => { try { if (location.protocol === "http:") localStorage.setItem("kha.lang", l); } catch { /* nothing to remember there */ } }, lang);
       return context;
     };
     await use(async (who, { lang = "en", ip, ...options } = {}) => {

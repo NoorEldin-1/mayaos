@@ -61,7 +61,7 @@ export class PlatformController {
   async tenant(@Param("id") id: string) {
     const org = await this.org(id);
     const own = { organization_id: id };
-    const [members, channels, posts, contacts, usage, payments, last, spent] = await Promise.all([
+    const [members, channels, posts, contacts, usage, payments, last, spent, site] = await Promise.all([
       this.db.user_organizations.findMany({ where: own, orderBy: { created_at: "asc" }, take: 100, include: { user: { select: { id: true, name: true, email: true, deleted_at: true, ai_monthly_cap: true } } } }),
       this.db.integrations.findMany({ where: { ...own }, orderBy: { created_at: "asc" }, take: 100, select: { id: true, name: true, identifier: true, disabled: true } }),
       this.db.posts.count({ where: own }), this.db.crm_contacts.count({ where: own }),
@@ -69,10 +69,11 @@ export class PlatformController {
       this.db.subscriptions.findMany({ where: own, orderBy: { created_at: "desc" }, take: 20, select: { id: true, identifier: true, type: true, period: true, status: true, created_at: true, next_cycle: true } }),
       this.db.activity_log.findFirst({ where: own, orderBy: { created_at: "desc" }, select: { created_at: true } }),
       this.db.ai_usage.groupBy({ by: ["user_id"], where: { ...own, created_at: { gte: monthStart() } }, _sum: { cost: true } }),
+      this.db.workspace_modules.findUnique({ where: { organization_id_module: { organization_id: id, module: "website" } }, select: { settings: true } }),
     ]);
     return {
       ...pick(org, ["id", "name", "website", "subscription_tier", "subscription_expires_at", "suspended_at", "suspended_reason", "admin_note", "ai_cap", "ai_enabled", "ai_daily_cap", "ai_bonus", "ai_rate_limit", "created_at"]),
-      members: members.map((m) => ({ ...m.user, role: m.role, disabled: m.disabled || Boolean(m.user.deleted_at), ai_spent: Number(spent.find((s) => s.user_id === m.user_id)?._sum.cost ?? 0) })), channels, posts, contacts, usage, payments, last_activity: last?.created_at ?? null,
+      members: members.map((m) => ({ ...m.user, role: m.role, disabled: m.disabled || Boolean(m.user.deleted_at), ai_spent: Number(spent.find((s) => s.user_id === m.user_id)?._sum.cost ?? 0) })), channels, posts, contacts, usage, payments, website_access: site?.settings ?? {}, last_activity: last?.created_at ?? null,
       public_channels: channels.filter((c) => !NON_ORGANIC.includes(c.identifier)).length,
     };
   }
@@ -104,6 +105,20 @@ export class PlatformController {
     if (!(await this.db.user_organizations.count({ where: { organization_id: id, user_id: userId } }))) throw new ApiError(403, "This person is not a member of the workspace.");
     const person = await this.db.users.update({ where: { id: userId }, data: { ai_monthly_cap }, select: { email: true } });
     await this.platform.log(admin, "updated", "tenants", id, org.name, { person: person.email, ai_monthly_cap });
+    return this.tenant(id);
+  }
+
+  /** Which parts of the website section one workspace has, and what its builder may spend in a month. Empty means: what the platform says. */
+  @Put("tenants/:id/website")
+  async website(@Param("id") id: string, @Body() body: unknown, @User() admin: users) {
+    const part = z.boolean().nullable();
+    const own = parse(z.object({ builder: part, hosting: part, analytics: part, monthly_usd_cap: dollars }).partial(), body);
+    const org = await this.org(id);
+    const at = { organization_id_module: { organization_id: id, module: "website" } };
+    const old = (await this.db.workspace_modules.findUnique({ where: at }))?.settings as Row | null;
+    const settings = { ...(old ?? {}), ...own };
+    await this.db.workspace_modules.upsert({ where: at, create: { organization_id: id, module: "website", settings }, update: { settings } });
+    await this.platform.log(admin, "updated", "tenants", id, org.name, { website: own });
     return this.tenant(id);
   }
 
@@ -188,7 +203,7 @@ export class PlatformController {
     const data = parse(
       z.object({
         registration_open: z.boolean(), maintenance: z.boolean(), maintenance_message: z.string().max(500).nullable(), support_email: z.email("The email field must be a valid email address.").max(255).nullable(),
-        send_enabled: z.boolean(), ai_enabled: z.boolean(), agent_enabled: z.boolean(), text_model: model, reasoning_model: model, image_model: model, feature_models: z.partialRecord(z.enum(FEATURES), z.string().max(100)),
+        send_enabled: z.boolean(), ai_enabled: z.boolean(), agent_enabled: z.boolean(), website_builder: z.boolean(), website_hosting: z.boolean(), website_analytics: z.boolean(), website_monthly_usd: dollars, text_model: model, reasoning_model: model, image_model: model, feature_models: z.partialRecord(z.enum(FEATURES), z.string().max(100)),
         ai_emergency_stop: z.boolean(), ai_global_daily_usd: dollars, ai_rate_limit_per_min: perMinute, module_caps: z.partialRecord(z.enum(MODULE_KEYS), z.coerce.number().min(0).max(1e6)),
         ai_auto_switch: z.boolean(), ai_auto_switch_at: z.coerce.number().int().min(1).max(100), ai_economy_text_model: model, ai_economy_image_model: model, ai_markup: z.coerce.number().min(0).max(100),
       }).partial(),

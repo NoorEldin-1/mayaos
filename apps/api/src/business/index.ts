@@ -127,12 +127,21 @@ import { PurchasingService } from "./warehouse/purchasing.service";
 import { ShipmentsService } from "./warehouse/shipments.service";
 import { WarehouseActions } from "./warehouse/warehouse.actions";
 import { WarehouseAi } from "./warehouse/warehouse-ai.service";
+import { SiteAccess } from "./website/access.service";
+import { SiteBuilder } from "./website/builder.service";
+import { SiteDomains } from "./website/domains.service";
+import { HostingController } from "./website/hosting.controller";
+import { HostingerClient } from "./website/hostinger.service";
+import { SitePublisher } from "./website/publish.service";
+import { SitesController } from "./website/sites.controller";
+import { SiteVisitorsController } from "./website/visitors.controller";
+import { WebsiteActions } from "./website/website.actions";
 import { WebsiteController } from "./website.controller";
 
 export const businessControllers = [
   RunController, IntelController,
   RecordsController, CatalogController, SalesController, PurchasingController, StockController, FinanceController, CollectionsController, HrController, PeopleController, TimeController, CalendarController, ProjectsController, LegalController, ContractsController, SupportController, CallsController,
-  WebsiteController, PublicController, SharedLinksController, ReputationController, AutomationsController, AutomationWebhookController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
+  WebsiteController, SitesController, HostingController, SiteVisitorsController, PublicController, SharedLinksController, ReputationController, AutomationsController, AutomationWebhookController, AgentController, OperationsController, MeetingsController, KnowledgeController, OnboardingController,
 ];
 export const businessProviders = [
   ActionRegistry,
@@ -145,6 +154,7 @@ export const businessProviders = [
   EmployeeAccess, RosterService, TeamTasks, LeaveService, TeamReporter, TeamInsights, ReferralsService, HrActions,
   TimeSettingsStore, CalendarEvents, CalendarSync, TimePlanner, CalendarReview, CalendarReminders, CalendarDashboard, TimeTracking, TimeActions,
   BusinessReporter, IntelActions, CommandCenter,
+  SiteAccess, SiteBuilder, SitePublisher, SiteDomains, HostingerClient, WebsiteActions,
   ConnectorActions, AgentMemory, AgentCatalog, AgentSteps,
   UsageMeter, Events, RecordsService, BillingService, QuotesService, PeopleService, ContractsService, SupportService, AppointmentsService, CallsService, SiteService, MonitorService, ReputationService, AutomationsService, Toolbox, FlowRuns, Flows, FlowAi, AutomationRules, AutomationActions, OperationsService, RemindersService, KnowledgeService, AgentGrounding, WorkspacePrompts, PromptLibrary, OnboardingService,
 ];

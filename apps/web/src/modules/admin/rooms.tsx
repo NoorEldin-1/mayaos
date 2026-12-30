@@ -69,6 +69,8 @@ function ModelChoice() {
                 fields={[
                     { name: 'ai_enabled', label: ['AI is on for everyone', 'الذكاء الاصطناعي يعمل للجميع'], type: 'switch', hint: data.server.ai_key ? undefined : ['The server has no AI key, so nothing answers yet.', 'لا يوجد مفتاح ذكاء اصطناعي على الخادم، لذلك لا شيء يجيب بعد.'] },
                     { name: 'agent_enabled', label: ['The AI agent is open for everyone', 'وكيل الذكاء الاصطناعي متاح للجميع'], type: 'switch' },
+                    { name: 'website_builder', label: ['The website builder is open for everyone', 'باني المواقع متاح للجميع'], type: 'switch' }, { name: 'website_hosting', label: ['Sites can be published', 'يمكن نشر المواقع'], type: 'switch' }, { name: 'website_analytics', label: ['Visitors of sites are counted', 'يُحسب زوار المواقع'], type: 'switch' },
+                    { name: 'website_monthly_usd', label: ['Dollars a month for the builder, all workspaces together', 'ميزانية الباني الشهرية بالدولار لكل المساحات معا'], type: 'number', half: true },
                     { name: 'text_model', label: ['Texts', 'النصوص'], type: 'select', options: options('text', data.server.text_model), half: true }, { name: 'reasoning_model', label: ['Harder thinking', 'التفكير الأعمق'], type: 'select', options: options('text', data.server.reasoning_model), half: true },
                     { name: 'image_model', label: ['Images', 'الصور'], type: 'select', options: options('image', data.server.image_model), half: true },
                 ]}

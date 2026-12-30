@@ -11,6 +11,22 @@ const ANSWERS = [
   ["Write a business report", () => ({ executive_summary: "A quiet start.", highlights: ["The first deal is there"], risks: ["One deal carries everything"], recommendations: ["Find a second one"] })],
   ["You are the adviser of this business", (_d, _raw, system) => `The open deals are worth ${/"pipeline_value":(\d+)/.exec(system)?.[1]}.`],
   // One step that exists and one that the AI made up.
+  // A site: its outline, then its words, then one change to them.
+  ["You plan websites", (d, _raw, system) => (/ in Arabic/.test(system)
+    ? { name: "محمصة النيل", tagline: "قهوة طازجة للمكاتب", brand: { primary: "#115e59", accent: "#b45309", font: "Cairo" }, tone: "ودود وبسيط", pages: [{ title: "الرئيسية", slug: "home", nav_label: "الرئيسية", purpose: "يعرف الزائر ما نقدمه", sections: [{ type: "hero", summary: "ترحيب" }, { type: "faq", summary: "أسئلة عن التوصيل" }, { type: "contact", summary: "نموذج تواصل" }] }] }
+    : { name: "Nile Roasters", tagline: "Fresh coffee for offices", brand: { primary: "#115e59", accent: "#b45309", font: "Manrope" }, tone: "warm and plain", pages: [{ title: "Home", slug: "home", nav_label: "Home", purpose: "Says what we do", sections: [{ type: "hero", summary: `Opens with ${d.description.slice(0, 40)}` }, { type: "features", summary: "What we roast" }, { type: "faq", summary: "Delivery questions" }, { type: "contact", summary: "A form to write to us" }] }] })],
+  ["You are an expert website designer", (d, _raw, system) => {
+    const ar = / in Arabic/.test(system);
+    const full = {
+      hero: { type: "hero", variant: "split", heading: ar ? "قهوة طازجة لمكتبك" : "Fresh coffee for your office", subheading: ar ? "نحمصها كل صباح" : "Roasted every morning", cta: { label: ar ? "اطلب الآن" : "Order now", href: "#contact" }, image_prompt: "Coffee beans on a wooden table" },
+      features: { type: "features", heading: "What we roast", items: [{ icon: "star", title: "House beans", body: "Dark and round" }, { icon: "truck", title: "Delivery", body: "Before nine" }] },
+      faq: { type: "faq", heading: ar ? "أسئلة" : "Questions", items: [{ question: ar ? "هل توصلون؟" : "Do you deliver?", answer: ar ? "نعم كل صباح" : "Every morning" }] },
+      contact: { type: "contact", heading: ar ? "راسلنا" : "Write to us", cta: { label: ar ? "إرسال" : "Send it" } },
+    };
+    const wanted = d.starter?.pages?.[0]?.sections?.map((s) => s.type).filter((t) => full[t]) ?? Object.keys(full);
+    return { name: ar ? "محمصة النيل" : "Nile Roasters", brand: { primary: "#115e59", accent: "#b45309", font: ar ? "Cairo" : "Manrope" }, pages: [{ title: ar ? "الرئيسية" : "Home", slug: "home", nav_label: ar ? "الرئيسية" : "Home", sections: wanted.map((t) => full[t]) }] };
+  }],
+  ["You edit websites", (d) => ({ name: d.name, brand: d.brand, pages: d.pages.map((p, i) => (i ? p : { ...p, sections: p.sections.map((s) => (s.type === "hero" ? { ...s, heading: /title (.+)/.exec(d.instruction)?.[1] ?? "Sharper words" } : s)) })), note: "I changed the title." })],
   ["You design automations for a business platform", () => ({ graph: { nodes: [{ key: "trigger", type: "trigger" }, { key: "tell", type: "action", tool: "step.notify", inputs: { text: "New task: {{trigger.task_title}}" } }, { key: "pay", type: "action", tool: "bank.transfer", inputs: {} }], edges: [{ source: "trigger", target: "tell" }, { source: "tell", target: "pay" }] } })],
   ["You configure ONE step of an automation", (_d, raw) => ({ inputs: { task_title: `Call about: ${raw}`, task_priority: "high", made_up: "x" } })],
   ["Given a weekly content theme", (_d, raw) => ({ topics: [1, 2, 3].map((n) => `${/Theme: (.*)/.exec(raw)?.[1]}, day ${n}`) })],

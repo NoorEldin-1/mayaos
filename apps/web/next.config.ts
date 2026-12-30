@@ -16,6 +16,9 @@ const API_PATHS = [
   "/data-deletion/:provider/callback",
   "/go/:code",
   "/e/:token/:place",
+  "/w/:slug",
+  "/website/track",
+  "/website/track.js",
 ];
 
 const config: NextConfig = {

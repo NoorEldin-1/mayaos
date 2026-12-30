@@ -42,10 +42,9 @@ export class SiteService {
     const started = Date.now();
     const page = await safeFetch(wanted, { headers: { "User-Agent": "Mozilla/5.0 (compatible; MayaOS-SiteCheck/1.0)", Accept: "text/html" } }, 5 * 1024 * 1024).catch((e: Error) => {
       if (e instanceof ApiError) throw e;
-      throw new ApiError(422, "The website did not answer. Check the address.");
+      throw new ApiError(422, "The website did not answer. Check the address.", { reason_code: "FETCH_FAILED" });
     });
     const elapsed = Date.now() - started;
-    if (page.status >= 400) throw new ApiError(422, `The website answered with an error (${page.status}).`);
     const html = page.body.toString("utf8");
     const origin = new URL(page.url).origin;
     const exists = async (path: string, test: RegExp) => safeFetch(origin + path, {}, 2 * 1024 * 1024).then((r) => r.status === 200 && test.test(r.body.toString("utf8").slice(0, 5000)), () => false);
@@ -60,6 +59,8 @@ export class SiteService {
     const schema = /application\/ld\+json/i.test(html);
     const check = (group: Check["group"], key: string, ok: boolean, weight: number, value?: string | number): Check => ({ group, key, ok, weight, ...(value === undefined ? {} : { value: String(value) }) });
     const checks = [
+      // Only there when it is wrong: a page that answers with an error still says something about the site.
+      ...(page.status >= 400 ? [check("seo", "answers", false, 40, page.status)] : []),
       check("seo", "https", page.url.startsWith("https:"), 12),
       check("seo", "title", title.length >= 10 && title.length <= 65, 14, cut(title, 120)),
       check("seo", "description", description.length >= 50 && description.length <= 170, 12, cut(description, 200)),

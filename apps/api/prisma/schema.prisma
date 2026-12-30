@@ -3872,3 +3872,94 @@ model marketing_jobs {
 
   @@index([organization_id, created_at])
 }
+
+/// A whole site of several pages. "live" is what visitors see: later changes wait until it is published again.
+model sites {
+  id              String    @id @default(uuid())
+  organization_id String
+  user_id         String?
+  name            String
+  slug            String    @unique
+  language        String    @default("ar")
+  status          String    @default("draft")
+  source          String    @default("ai")
+  template_key    String?
+  page_id         String?   @unique
+  structure       Json
+  brand           Json?
+  last_prompt     String?
+  live            Json?
+  published_url   String?
+  published_at    DateTime?
+  images_state    String?
+  images_left     Int       @default(0)
+  images_error    String?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  @@index([organization_id, updated_at])
+}
+
+/// The site after every change, for "undo".
+model site_versions {
+  id              String   @id @default(uuid())
+  number          Int      @default(autoincrement())
+  organization_id String
+  site_id         String
+  user_id         String?
+  source          String
+  label           String?
+  name            String
+  structure       Json
+  brand           Json?
+  created_at      DateTime @default(now())
+
+  @@index([site_id, number])
+}
+
+model site_messages {
+  id              String   @id @default(uuid())
+  number          Int      @default(autoincrement())
+  organization_id String
+  site_id         String
+  role            String
+  content         String
+  created_at      DateTime @default(now())
+
+  @@index([site_id, number])
+}
+
+model site_domains {
+  id              String    @id @default(uuid())
+  organization_id String
+  site_id         String?
+  domain          String
+  status          String    @default("verifying")
+  token           String
+  method          String?
+  /// { applied, previous, restored }: what the domain had before stays here.
+  dns_records     Json?
+  ssl_status      String?
+  verified_at     DateTime?
+  last_checked_at DateTime?
+  created_at      DateTime  @default(now())
+
+  @@unique([organization_id, domain])
+  @@index([domain])
+  @@index([site_id])
+}
+
+/// Who came is only a code that changes every day.
+model site_visits {
+  id              String   @id @default(uuid())
+  organization_id String
+  site_id         String?
+  domain_id       String?
+  path            String
+  referrer        String?
+  visitor         String
+  event           String   @default("pageview")
+  created_at      DateTime @default(now())
+
+  @@index([organization_id, created_at])
+}
