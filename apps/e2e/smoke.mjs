@@ -1,5 +1,5 @@
 // Opens every screen in English and Arabic, on a desktop and a small phone, and fails on anything broken.
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const BASE = "http://localhost:3000";
@@ -16,6 +16,7 @@ const PRIVATE = [
 ];
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 360, height: 640 } };
 const problems = [];
+const controls = {};
 
 async function visit(page, where, path) {
   const report = (text) => problems.push(`${where} ${path}: ${text}`);
@@ -33,6 +34,10 @@ async function visit(page, where, path) {
       const root = document.documentElement;
       return { extra: Math.max(...[root, ...[...document.querySelectorAll("main")].filter((e) => getComputedStyle(e).overflowX !== "clip")].map((e) => e.scrollWidth - e.clientWidth)), text: document.body.innerText.trim().length, at: location.pathname };
     });
+    // What a person can press, open or fill here: compared with the run before the redesign.
+    controls[path] ??= new Set();
+    for (const name of await page.evaluate(() => [...document.querySelectorAll('button, a[href], [role="tab"], [role="switch"], [role="checkbox"], [role="combobox"], input, select, textarea')]
+      .filter((e) => e.getClientRects().length).map((e) => (e.getAttribute("aria-label") || e.labels?.[0]?.innerText || e.innerText || e.placeholder || e.title || e.name || "").replace(/\s+/g, " ").replace(/\d[\d.,:]*/g, "#").trim().slice(0, 80)).filter(Boolean))) controls[path].add(`${where} ${name}`);
     if (at !== path.split(/[?#]/)[0]) report(`ended at ${at}`);
     if (text < 40) report("the page is empty");
     if (extra > 1) report(`${extra}px wider than the screen`);
@@ -78,6 +83,7 @@ for (const [i, r] of (await Promise.allSettled(runs.map((r) => run(browser, ...r
   if (r.status === "rejected") problems.push(`${runs[i].join("-")}: ${r.reason.message.slice(0, 400)}`);
 }
 await browser.close();
+await writeFile("screens/controls.json", JSON.stringify(controls, (k, v) => (v instanceof Set ? [...v].sort() : v)));
 for (const p of [...new Set(problems)]) console.log(`PROBLEM ${p}`);
 console.log(problems.length ? `${problems.length} problems` : "Every screen is fine.");
 process.exit(problems.length ? 1 : 0);
