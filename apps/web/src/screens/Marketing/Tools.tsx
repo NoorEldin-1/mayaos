@@ -40,7 +40,7 @@ export default function Tools() {
                                 href={t.href}
                                 target={t.external ? '_blank' : undefined}
                                 rel={t.external ? 'noopener noreferrer' : undefined}
-                                className="group flex flex-col gap-3 rounded-2xl border border-carbon-200 bg-card p-6 text-start shadow-card transition-all hover:-translate-y-0.5 hover:border-carbon-300 hover:shadow-card-hover"
+                                className="group flex flex-col gap-3 rounded-2xl border border-carbon-200 bg-card p-6 text-start transition-colors hover:border-carbon-300"
                             >
                                 <h3 className="text-body-lg font-semibold text-carbon-900">{t.title}</h3>
                                 <p className="flex-1 text-body-sm leading-relaxed text-carbon-500">{t.blurb}</p>

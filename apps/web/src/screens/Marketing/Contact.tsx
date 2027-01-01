@@ -42,7 +42,7 @@ export default function Contact() {
             <Container className="max-w-5xl pb-16 pt-6">
                 <div className="grid gap-5 sm:grid-cols-2">
                     {channels.map(c => {
-                        const cls = 'group flex h-full flex-col rounded-2xl border border-carbon-200 bg-card p-6 text-start shadow-card transition-all hover:-translate-y-0.5 hover:border-carbon-300 hover:shadow-card-hover';
+                        const cls = 'group flex h-full flex-col rounded-2xl border border-carbon-200 bg-card p-6 text-start transition-colors hover:border-carbon-300';
                         const inner = (
                             <>
                                 <IconTile icon={c.icon} accent={c.accent} />

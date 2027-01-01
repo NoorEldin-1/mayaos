@@ -63,7 +63,7 @@ ${form.message}`
                         </ul>
                     </div>
 
-                    <SiteCard className="h-fit p-7 shadow-card-hover">
+                    <SiteCard className="h-fit p-7">
                         <form onSubmit={submit} className="flex flex-col gap-4 text-start">
                             <div>
                                 <h3 className="font-display text-h4 text-carbon-900">{t('enterprise.form.title')}</h3>
@@ -104,7 +104,7 @@ ${form.message}`
 
                             <button
                                 type="submit"
-                                className="mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-pulse-600 px-5 text-body font-semibold text-white shadow-card transition-all hover:shadow-cta hover:bg-pulse-700 active:translate-y-px"
+                                className="mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-pulse-600 px-5 text-body font-semibold text-white transition-all hover:shadow-cta hover:bg-pulse-700 active:translate-y-px"
                             >
                                 <Send size={16} className="rtl:-scale-x-100" />
                                 {sent ? t('enterprise.form.sending') : t('enterprise.form.cta')}

@@ -4,11 +4,12 @@ import { Assist } from '@components/Controls';
 import AgentDock from '@components/Layout/AgentDock';
 import RecordingPill from '@components/Layout/RecordingPill';
 import { AskHost } from '@components/UI/Ask';
+import { ABOUT_MAYAOS } from '@/lib/brand';
 import { PageRoot } from '@/lib/inertia';
 import '@/styles/app.scss';
 
 const NAME = 'MayaOS';
-const DESCRIPTION = 'MayaOS is the AI marketing workspace to plan, create, publish and measure your social media across 10+ networks.';
+const DESCRIPTION = ABOUT_MAYAOS;
 const FONTS =
     'https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap';
 

@@ -22,13 +22,13 @@ export default function Docs() {
     return (
         <MarketingLayout title={title} description={about}>
             <MarketingHero eyebrow={title} title={tr('How do I do that?', 'كيف أفعل ذلك؟')} subtitle={about}>
-                <div className="relative mx-auto mt-8 max-w-xl">
+                <div className="relative mt-8 max-w-xl">
                     <Search size={16} aria-hidden className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-carbon-400" />
                     <input type="search" dir="auto" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={tr('Search the guides', 'ابحث في الأدلة')} placeholder={tr('Search the guides', 'ابحث في الأدلة')} className={cn(inputClass, 'h-12 ps-11')} />
                 </div>
             </MarketingHero>
             <Container className="pb-20 pt-8">
-                <div role="group" aria-label={tr('Kinds of guides', 'أنواع الأدلة')} className="flex flex-wrap justify-center gap-2">
+                <div role="group" aria-label={tr('Kinds of guides', 'أنواع الأدلة')} className="flex flex-wrap gap-2">
                     {[['', tr('All', 'الكل')] as const, ...GROUPS.map(([key]) => [key, label(GROUPS, key)] as const)].map(([key, name]) => (
                         <button key={key} type="button" aria-pressed={group === key} onClick={() => setGroup(key)} className={cn('min-h-10 rounded-full border px-4 text-body-sm transition-colors', group === key ? 'border-carbon-900 bg-carbon-900 text-carbon-0' : 'border-carbon-200 bg-card text-carbon-600 hover:text-carbon-900')}>
                             {name} <span className="tabular-nums opacity-60">{num(key ? GUIDES.filter((g) => g.group === key).length : GUIDES.length)}</span>
@@ -38,7 +38,7 @@ export default function Docs() {
                 {shown.length === 0 && <p role="status" className="mt-10 rounded-2xl border border-dashed border-carbon-200 p-10 text-center text-body-sm text-carbon-500">{tr('No guide has these words.', 'لا يوجد دليل بهذه الكلمات.')}</p>}
                 <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map((g) => (
                     <li key={g.slug} className="min-w-0">
-                        <Link href={`/docs/${g.slug}`} className="flex h-full flex-col rounded-2xl border border-carbon-200 bg-card p-6 text-start shadow-card transition-colors hover:border-carbon-400">
+                        <Link href={`/docs/${g.slug}`} className="flex h-full flex-col rounded-2xl border border-carbon-200 bg-card p-6 text-start transition-colors hover:border-carbon-400">
                             <span><Tag>{label(GROUPS, g.group)}</Tag></span>
                             <h2 className="mt-4 font-display text-h4 text-carbon-900">{say(g.title)}</h2>
                             <p className="mt-1.5 text-body-sm leading-relaxed text-carbon-500">{say(g.about)}</p>

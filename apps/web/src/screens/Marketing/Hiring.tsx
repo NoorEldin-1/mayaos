@@ -61,7 +61,7 @@ export default function Hiring() {
                             <a
                                 key={r.title}
                                 href="mailto:careers@kha-marketing.maya-os.com" // brand-ok
-                                className="group flex flex-col gap-4 rounded-2xl border border-carbon-200 bg-card p-5 text-start shadow-card transition-all hover:border-carbon-300 hover:shadow-card-hover sm:flex-row sm:items-center sm:justify-between"
+                                className="group flex flex-col gap-4 rounded-2xl border border-carbon-200 bg-card p-5 text-start transition-colors hover:border-carbon-300 sm:flex-row sm:items-center sm:justify-between"
                             >
                                 <div>
                                     <h3 className="flex items-center gap-1.5 font-semibold text-carbon-900 transition-colors group-hover:text-brand">

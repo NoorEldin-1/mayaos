@@ -50,7 +50,7 @@ export default function Pricing() {
                             onClick={() => setCycle(c)}
                             className={cn(
                                 'h-9 rounded-full px-5 text-body-sm font-medium transition-all',
-                                cycle === c ? 'bg-card text-carbon-900 shadow-sidebar-card' : 'text-carbon-500 hover:text-carbon-900',
+                                cycle === c ? 'bg-card text-carbon-900' : 'text-carbon-500 hover:text-carbon-900',
                             )}
                         >
                             {t(`pricing.cycle.${c}`)}
@@ -72,8 +72,8 @@ export default function Pricing() {
                             className={cn(
                                 'relative flex flex-col rounded-2xl border bg-card p-7 text-start',
                                 p.highlight
-                                    ? 'border-transparent shadow-card-hover ring-2 ring-pulse-500'
-                                    : 'border-carbon-200 shadow-card',
+                                    ? 'border-transparent ring-2 ring-pulse-500'
+                                    : 'border-carbon-200',
                             )}
                         >
                             {p.highlight && (
@@ -122,7 +122,7 @@ export default function Pricing() {
 
             <section className="mx-auto w-full max-w-3xl px-5 pb-24 lg:px-8">
                 <h2 className="text-center font-display text-h2 text-carbon-900">{t('pricing.faq.title')}</h2>
-                <div className="mt-8 divide-y divide-carbon-200 rounded-2xl border border-carbon-200 bg-card shadow-card">
+                <div className="mt-8 divide-y divide-carbon-200 rounded-2xl border border-carbon-200 bg-card">
                     {FAQS.map(qKey => (
                         <details key={qKey} className="group px-5 sm:px-6">
                             <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-start text-body font-semibold text-carbon-900 [&::-webkit-details-marker]:hidden">

@@ -3,6 +3,7 @@
 /** Pages a business shares with its own customers. No sign-in and no app shell. */
 import { CheckCircle2, ChevronDown, Mic, Phone, PhoneOff, Search, Send } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import Loops from '@components/Brand/Loops';
 import Button from '@components/UI/Button';
 import ThemeLangSwitcher from '@components/UI/ThemeLangSwitcher';
 import { Head } from '@/lib/inertia';
@@ -15,13 +16,13 @@ import { useVoice } from './voice';
 
 export function Frame({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
     return (
-        <div className="min-h-dvh bg-carbon-0 text-carbon-900 [overflow-wrap:anywhere]">
+        <div className="flex min-h-dvh flex-col bg-carbon-50 text-carbon-900 [overflow-wrap:anywhere] print:bg-white">
             <Head title={title} />
-            <header className="border-b border-carbon-100">
+            <header className="border-b border-carbon-200 bg-carbon-0">
                 <div className={cn('mx-auto flex h-16 items-center justify-between gap-4 px-4 sm:px-6', wide ? 'max-w-4xl' : 'max-w-2xl')}><span dir="auto" className="min-w-0 truncate font-display text-lg font-bold">{title}</span><ThemeLangSwitcher /></div>
             </header>
-            <main className={cn('mx-auto px-4 py-8 sm:px-6 sm:py-12', wide ? 'max-w-4xl' : 'max-w-2xl')}>{children}</main>
-            <footer className="border-t border-carbon-100 py-6 text-center text-xs text-carbon-500">MayaOS</footer>
+            <main className={cn('mx-auto w-full flex-1 px-4 py-8 sm:px-6 sm:py-12', wide ? 'max-w-4xl' : 'max-w-2xl')}>{children}</main>
+            <footer className="flex items-center justify-center gap-2 border-t border-carbon-200 py-6 text-xs text-carbon-500"><Loops size={16} />MayaOS</footer>
         </div>
     );
 }

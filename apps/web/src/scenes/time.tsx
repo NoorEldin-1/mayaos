@@ -47,7 +47,7 @@ export function DayScene({ entries, names, children }: { entries: Row[]; /** Sev
                             {Array.from({ length: 24 }, (_, h) => <line key={h} x1={h % 6 ? 84 : 80} x2={88} transform={`rotate(${(h / 24) * 360 - 90})`} stroke="rgb(var(--carbon-300))" strokeWidth={h % 6 ? 1.4 : 2.4} strokeLinecap="round" />)}
                             {[0, 6, 12, 18].map((h) => { const [x, y] = point(h / 24, 95).split(' '); return <text key={h} x={x} y={y} textAnchor="middle" dominantBaseline="central" className="fill-carbon-500 text-[8px]">{h}</text>; })}
                             {[70, 58, 46].map((r, k) => (k === 0 || mine.some((m) => m.lane === k)) && <circle key={r} r={r} fill="none" stroke="rgb(var(--carbon-200))" strokeWidth={8} />)}
-                            {mine.map((m) => <path key={m.e.id} d={arc(m.from, Math.min(m.to, m.from + 0.9999), 70 - m.lane * 12)} fill="none" stroke={m.e.id === item?.id ? LINE[3] : LINE[m.i % 3]} strokeWidth={m.e.id === item?.id ? 10 : 8} className="cursor-pointer" onClick={() => pick(m.e)} />)}
+                            {mine.map((m) => <path key={m.e.id} d={arc(m.from, Math.min(m.to, m.from + 0.9999), 70 - m.lane * 12)} fill="none" stroke={m.e.id === item?.id ? LINE[3] : LINE[m.i % 3]} strokeWidth={m.e.id === item?.id ? 10 : 8} className="cursor-pointer" onClick={() => pick({ id: m.e.id })} />)}
                         </svg>
                         <div className="absolute inset-0 m-auto flex size-28 flex-col items-center justify-center text-center">
                             <p className="font-display text-2xl font-semibold tabular-nums text-carbon-900">{hours(total)}</p>

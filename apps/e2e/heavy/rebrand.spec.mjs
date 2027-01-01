@@ -267,3 +267,31 @@ test("people, time, law, growth and the machine room draw their own work too", a
   await page.getByRole("option", { name: "Drawn project" }).click();
   await expect(project).toHaveValue("Drawn project");
 });
+
+test("the home page shows a working example, and one call at its end", async ({ open }) => {
+  const page = await open(null, { ip: "10.47.0.1" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "One workspace for every AI manager" })).toBeVisible();
+  const example = page.locator("#preview");
+  await expect(example.getByText("Example", { exact: true })).toBeVisible();
+  await example.getByRole("button", { name: /^Finance/ }).click();
+  await example.getByRole("button", { name: /^Invoice 1043/ }).click();
+  await expect(example).toContainText("Paid invoices leave the list of what is owed.");
+  await page.locator("#how").scrollIntoViewIfNeeded();
+  await expect(page.locator("#how li")).toHaveCount(3);
+  const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect((await page.request.get(picture)).status()).toBe(200);
+  const phone = await open(null, { ip: "10.47.0.2", lang: "ar", ...PHONE });
+  for (const path of ["/", "/features", "/login", "/register"]) {
+    await phone.goto(path);
+    await expect(phone.locator("h1").first()).toBeVisible();
+    expect(await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+  }
+});
+
+test("the kinds of work are on the features page", async ({ open }) => {
+  const page = await open(null, { ip: "10.47.0.3" });
+  await page.goto("/features");
+  await page.getByRole("tab", { name: "Developers" }).click();
+  await expect(page.getByRole("tabpanel")).toContainText("REST API");
+});

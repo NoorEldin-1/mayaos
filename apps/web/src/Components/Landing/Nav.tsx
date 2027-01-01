@@ -55,7 +55,7 @@ export default function Nav() {
                 className={cn(
                     'fixed inset-x-0 top-0 z-[100] transition-all duration-300',
                     scrolled
-                        ? 'border-b border-carbon-200 bg-card/80 backdrop-blur-xl backdrop-saturate-150'
+                        ? 'border-b border-carbon-200 bg-carbon-50/90 backdrop-blur-xl'
                         : 'border-b border-transparent',
                 )}
             >
@@ -100,7 +100,7 @@ export default function Nav() {
                                     </button>
                                     {open && (
                                         <div className="absolute start-0 top-full w-56 pt-2">
-                                            <div className="animate-in fade-in-0 zoom-in-95 rounded-2xl border border-carbon-200 bg-card p-2 shadow-card-hover duration-150">
+                                            <div className="animate-in fade-in-0 zoom-in-95 rounded-2xl border border-carbon-200 bg-card p-2 duration-150">
                                                 {g.items.map(it => (
                                                     <Link
                                                         key={it.href}
@@ -179,7 +179,7 @@ export default function Nav() {
                         ))}
                         {NAV_GROUPS.map(g => (
                             <div key={g.labelKey} className="mt-2">
-                                <p className="px-3 pb-1 pt-2 font-mono text-caption font-semibold uppercase tracking-[1.4px] text-carbon-400">
+                                <p className="px-3 pb-1 pt-2 text-caption font-semibold text-carbon-400">
                                     {t(g.labelKey)}
                                 </p>
                                 {g.items.map(it => (

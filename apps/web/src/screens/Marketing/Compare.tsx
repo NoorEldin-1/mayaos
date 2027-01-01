@@ -50,11 +50,11 @@ export default function Compare() {
 
             <div dir="ltr">
                 <Container className="max-w-5xl pb-24 pt-4">
-                    <div className="overflow-x-auto rounded-2xl border border-carbon-200 bg-card shadow-card">
+                    <div className="overflow-x-auto rounded-2xl border border-carbon-200 bg-card">
                         <table className="w-full min-w-[640px] text-body-sm">
                             <thead>
                                 <tr className="border-b border-carbon-200 bg-carbon-50">
-                                    <th className="w-1/3 p-4 text-start font-mono text-caption font-semibold uppercase tracking-[1.2px] text-carbon-400">Feature</th>
+                                    <th className="w-1/3 p-4 text-start text-caption font-semibold text-carbon-400">Feature</th>
                                     <th className="p-4 text-center font-display text-body font-bold text-carbon-900">
                                         <span className="text-carbon-900">MayaOS</span>
                                     </th>

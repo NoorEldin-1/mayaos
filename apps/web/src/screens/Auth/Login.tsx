@@ -7,7 +7,7 @@ import AuthLayout from '@components/Brand/AuthLayout';
 import InputField from '@components/Brand/InputField';
 import PrimaryButton from '@components/Brand/PrimaryButton';
 import SocialLogins from '@components/Brand/SocialLogins';
-import { AuthAlert, AuthHeading, AuthLink } from '@components/Brand/authParts';
+import { AuthAlert, AuthHeading, AuthLink, isEmail } from '@components/Brand/authParts';
 import { PageProps } from '@/Types';
 import { useTranslation } from '@hooks/useTranslation';
 import { BRAND } from '@/lib/brand';
@@ -33,7 +33,7 @@ export default function Login() {
     };
 
     return (
-        <AuthLayout>
+        <AuthLayout lit={Number(isEmail(data.email)) + Number(data.password !== '') + Number(processing)}>
             <Head title={t('auth.signIn')} />
 
             <AuthHeading title={t('auth.welcomeBack')} brand={BRAND} subtitle={t('auth.signInSub')} />
@@ -78,7 +78,6 @@ export default function Login() {
                         type="checkbox"
                         checked={data.remember}
                         onChange={e => setData('remember', e.target.checked)}
-                        
                     />
                     {t('auth.remember')}
                 </label>

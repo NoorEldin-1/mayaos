@@ -114,8 +114,6 @@ const en: Dict = {
 
     // ───── Testimonials wall ─────
 
-    // ───── AuthLayout right banner ─────
-
     // ───── Marquee testimonials (auth pages) ─────
 
 
@@ -159,7 +157,6 @@ const en: Dict = {
     'auth.otpSendBtn':     'Send Verification Code',
     'auth.otpSentTo':      'We sent a 6-digit code to',
     'auth.otpCode':        'Verification Code',
-    'auth.otpCodePh':      '6-digit code',
     'auth.otpVerifyBtn':   'Verify & Create Account',
     'auth.otpResend':      'Resend code',
     'auth.otpResendIn':    'Resend in',
@@ -807,21 +804,12 @@ const en: Dict = {
     'kha.nav.how': 'How it works',
     'kha.nav.faq': 'FAQ',
     'kha.nav.start': 'Get started',
-    'kha.hero.eyebrow': 'AI-powered social media marketing',
-    'kha.hero.title.1': 'Grow every channel from',
-    'kha.hero.title.2': 'one smart workspace',
-    'kha.hero.subtitle': 'MayaOS plans, writes, designs and publishes your posts across 10+ social networks — then shows you exactly what is working.',
+    'kha.hero.eyebrow': 'The AI operating system for your business',
+    'kha.hero.title.1': 'One workspace for',
+    'kha.hero.title.2': 'every AI manager',
+    'kha.hero.subtitle': 'MayaOS brings customer conversations, AI managers and the tools of your company into one workspace.',
     'kha.hero.cta': 'Create your free account',
     'kha.hero.secondary': 'See how it works',
-    'kha.hero.point.1': 'Free to start',
-    'kha.hero.point.2': 'English & Arabic',
-    'kha.hero.point.3': 'Cancel anytime',
-    'kha.mock.week': 'This week',
-    'kha.mock.scheduled': 'scheduled',
-    'kha.mock.aiTitle': 'AI writer',
-    'kha.mock.aiText': 'Drafted 3 captions and 2 images for your summer launch.',
-    'kha.mock.reach': 'Reach',
-    'kha.mock.growth': '+38% this month',
     'kha.channels.title': 'Publish everywhere your audience is',
     'kha.stats.1.value': '10+',
     'kha.stats.1.label': 'Social networks connected',
@@ -850,20 +838,17 @@ const en: Dict = {
     'kha.faq.title': 'Questions? We have answers.',
     'kha.faq.contact': 'Still need help? Our team replies within one business day.',
     'kha.faq.email': 'Email support',
-    'kha.cta.title': 'Ready to grow with MayaOS?',
-    'kha.cta.subtitle': 'Create your account in under a minute and publish your first post today.',
+    'kha.cta.title': 'Bring your work into one place',
+    'kha.cta.subtitle': 'Create a workspace, invite your team and connect the accounts you already use.',
     'kha.cta.button': 'Get started free',
-    'kha.footer.tagline': 'The AI marketing workspace to plan, create, publish and measure your social media.',
+    'kha.footer.tagline': 'Customer conversations, AI managers and the tools of your company in one workspace.',
     'kha.footer.product': 'Product',
     'kha.footer.company': 'Company',
     'kha.footer.legal': 'Legal',
     'kha.footer.contact': 'Contact',
     'kha.footer.dataDeletion': 'Data deletion',
-    'kha.auth.title': 'Your social media, finally in one place.',
-    'kha.auth.subtitle': 'Plan, create with AI, publish and measure — across every channel.',
-    'kha.auth.point.1': 'AI agent that writes and designs your posts',
-    'kha.auth.point.2': 'Visual calendar with automatic publishing',
-    'kha.auth.point.3': 'Analytics for every network in one dashboard',
+    'kha.auth.title': 'Your whole business, around one core.',
+    'kha.auth.subtitle': 'Customer conversations, AI managers and the tools of your company in one workspace.',
 };
 
 const ar: Dict = {
@@ -977,8 +962,6 @@ const ar: Dict = {
 
     // ───── Testimonials wall ─────
 
-    // ───── AuthLayout right banner ─────
-
     // ───── Marquee testimonials (auth pages) ─────
 
 
@@ -1022,7 +1005,6 @@ const ar: Dict = {
     'auth.otpSendBtn':     'إرسال رمز التحقق',
     'auth.otpSentTo':      'أرسلنا رمزًا من 6 أرقام إلى',
     'auth.otpCode':        'رمز التحقق',
-    'auth.otpCodePh':      'رمز من 6 أرقام',
     'auth.otpVerifyBtn':   'تحقق وأنشئ الحساب',
     'auth.otpResend':      'إعادة إرسال الرمز',
     'auth.otpResendIn':    'إعادة الإرسال خلال',
@@ -1670,21 +1652,12 @@ const ar: Dict = {
     'kha.nav.how': 'كيف يعمل',
     'kha.nav.faq': 'الأسئلة الشائعة',
     'kha.nav.start': 'ابدأ الآن',
-    'kha.hero.eyebrow': 'تسويق سوشيال ميديا مدعوم بالذكاء الاصطناعي',
-    'kha.hero.title.1': 'نمِّ كل قنواتك من',
-    'kha.hero.title.2': 'مساحة عمل ذكية واحدة',
-    'kha.hero.subtitle': 'MayaOS يخطط ويكتب ويصمم وينشر منشوراتك على أكثر من 10 شبكات تواصل — ثم يوضح لك بالضبط ما الذي ينجح.',
+    'kha.hero.eyebrow': 'نظام التشغيل الذكي لأعمالك',
+    'kha.hero.title.1': 'مساحة عمل واحدة',
+    'kha.hero.title.2': 'لكل مدير ذكاء اصطناعي',
+    'kha.hero.subtitle': 'يجمع MayaOS محادثات العملاء ومديري الذكاء الاصطناعي وأدوات شركتك في مساحة عمل واحدة.',
     'kha.hero.cta': 'أنشئ حسابك المجاني',
     'kha.hero.secondary': 'شاهد كيف يعمل',
-    'kha.hero.point.1': 'ابدأ مجاناً',
-    'kha.hero.point.2': 'العربية والإنجليزية',
-    'kha.hero.point.3': 'إلغاء في أي وقت',
-    'kha.mock.week': 'هذا الأسبوع',
-    'kha.mock.scheduled': 'مجدول',
-    'kha.mock.aiTitle': 'كاتب الذكاء الاصطناعي',
-    'kha.mock.aiText': 'كتب 3 تعليقات وصورتين لإطلاق حملة الصيف.',
-    'kha.mock.reach': 'الوصول',
-    'kha.mock.growth': '+38% هذا الشهر',
     'kha.channels.title': 'انشر في كل مكان يتواجد فيه جمهورك',
     'kha.stats.1.value': '+10',
     'kha.stats.1.label': 'شبكات تواصل مربوطة',
@@ -1713,20 +1686,17 @@ const ar: Dict = {
     'kha.faq.title': 'لديك أسئلة؟ لدينا الإجابات.',
     'kha.faq.contact': 'ما زلت تحتاج مساعدة؟ يرد فريقنا خلال يوم عمل واحد.',
     'kha.faq.email': 'راسل الدعم',
-    'kha.cta.title': 'جاهز للنمو مع MayaOS؟',
-    'kha.cta.subtitle': 'أنشئ حسابك في أقل من دقيقة وانشر أول منشور اليوم.',
+    'kha.cta.title': 'اجمع عملك في مكان واحد',
+    'kha.cta.subtitle': 'أنشئ مساحة عمل، وادعُ فريقك، واربط الحسابات التي تستخدمها.',
     'kha.cta.button': 'ابدأ مجاناً',
-    'kha.footer.tagline': 'مساحة التسويق الذكية لتخطيط وإنشاء ونشر وقياس محتوى السوشيال ميديا.',
+    'kha.footer.tagline': 'محادثات العملاء ومديرو الذكاء الاصطناعي وأدوات شركتك في مساحة عمل واحدة.',
     'kha.footer.product': 'المنتج',
     'kha.footer.company': 'الشركة',
     'kha.footer.legal': 'قانوني',
     'kha.footer.contact': 'التواصل',
     'kha.footer.dataDeletion': 'حذف البيانات',
-    'kha.auth.title': 'كل حساباتك على السوشيال ميديا، أخيراً في مكان واحد.',
-    'kha.auth.subtitle': 'خطط، أنشئ بالذكاء الاصطناعي، انشر وقِس — على كل القنوات.',
-    'kha.auth.point.1': 'وكيل ذكاء اصطناعي يكتب ويصمم منشوراتك',
-    'kha.auth.point.2': 'تقويم مرئي مع نشر تلقائي',
-    'kha.auth.point.3': 'تحليلات لكل شبكة في لوحة واحدة',
+    'kha.auth.title': 'كل أعمالك حول قلب واحد.',
+    'kha.auth.subtitle': 'محادثات العملاء ومديرو الذكاء الاصطناعي وأدوات شركتك في مساحة عمل واحدة.',
 };
 
 // New UI strings (i18n/ui.ts) are layered on top; a key there wins over one here.

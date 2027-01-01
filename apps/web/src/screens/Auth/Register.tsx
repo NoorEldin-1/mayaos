@@ -4,10 +4,11 @@ import { Head, useForm, usePage } from '@/lib/inertia';
 import { FormEventHandler, useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Mail } from 'lucide-react';
 import AuthLayout from '@components/Brand/AuthLayout';
+import CodeInput from '@components/Brand/CodeInput';
 import InputField from '@components/Brand/InputField';
 import PrimaryButton from '@components/Brand/PrimaryButton';
 import SocialLogins from '@components/Brand/SocialLogins';
-import { AuthAlert, AuthHeading, AuthLink, authLinkButtonCls } from '@components/Brand/authParts';
+import { AuthAlert, AuthHeading, AuthLink, authLinkButtonCls, isEmail } from '@components/Brand/authParts';
 import { PageProps } from '@/Types';
 import { useTranslation } from '@hooks/useTranslation';
 import { useThemeStore } from '@stores/useThemeStore';
@@ -67,7 +68,7 @@ export default function Register() {
     const Back = isRtl ? ArrowRight : ArrowLeft;
 
     return (
-        <AuthLayout>
+        <AuthLayout lit={Number(isEmail(data.email)) + Number(step === 'code') + Number(data.code.length === 6)}>
             <Head title={t('auth.signUp')} />
 
             {step === 'email' ? (
@@ -121,21 +122,7 @@ export default function Register() {
                     />
 
                     <form onSubmit={submit} className="mt-8 space-y-4">
-                        <InputField
-                            label={t('auth.otpCode')}
-                            name="code"
-                            type="text"
-                            inputMode="numeric"
-                            placeholder={t('auth.otpCodePh')}
-                            value={data.code}
-                            onChange={e => setData('code', e.target.value.replace(/\D/g, '').slice(0, 6))}
-                            error={errors.code || errors.email}
-                            autoComplete="one-time-code"
-                            maxLength={6}
-                            autoFocus
-                            required
-                            className="[&_input]:text-center [&_input]:font-mono [&_input]:text-lg [&_input]:tracking-[0.5em] [&_input::placeholder]:font-sans [&_input::placeholder]:text-body-sm [&_input::placeholder]:tracking-normal"
-                        />
+                        <CodeInput label={t('auth.otpCode')} name="code" value={data.code} onChange={v => setData('code', v)} error={errors.code || errors.email} autoComplete="one-time-code" autoFocus required />
 
                         {flash?.error && <AuthAlert tone="error">{flash.error}</AuthAlert>}
 

@@ -315,3 +315,11 @@ summary:not(.list-none) {
     details[open] > &::before { transform: rotate(45deg); }
     details[open] > &:dir(rtl)::before { transform: rotate(-45deg); }
 }
+
+/* What the browser fills in by itself keeps the colours of the page. */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill {
+    -webkit-text-fill-color: rgb(var(--carbon-900));
+    caret-color: rgb(var(--carbon-900));
+    box-shadow: 0 0 0 1000px hsl(var(--card)) inset;
+    transition: background-color 9999s;
+}

@@ -5,6 +5,7 @@ import { ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Head, sendOn, useForm, usePage } from '@/lib/inertia';
 import AuthLayout from '@components/Brand/AuthLayout';
+import CodeInput from '@components/Brand/CodeInput';
 import InputField from '@components/Brand/InputField';
 import PrimaryButton from '@components/Brand/PrimaryButton';
 import { AuthAlert, AuthHeading, AuthLink, authLinkButtonCls } from '@components/Brand/authParts';
@@ -39,7 +40,7 @@ export default function TwoFactorChallenge() {
     const title = tr('Two-factor authentication', 'التحقق بخطوتين');
 
     return (
-        <AuthLayout>
+        <AuthLayout lit={processing ? 3 : 1 + Number(data.code.length === 6 || data.recovery_code !== '')}>
             <Head title={title} />
             <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-carbon-100 text-carbon-700"><ShieldCheck size={22} /></span>
             <AuthHeading title={title} subtitle={recovery ? tr('Enter one of your emergency recovery codes.', 'اكتب أحد أكواد الاسترجاع.') : tr('Enter the code from your authenticator app.', 'اكتب الكود من تطبيق المصادقة.')} />
@@ -48,7 +49,7 @@ export default function TwoFactorChallenge() {
                 {recovery ? (
                     <InputField key="recovery" label={tr('Recovery code', 'كود الاسترجاع')} name="recovery_code" type="text" dir="ltr" autoComplete="off" autoFocus required value={data.recovery_code} onChange={(e) => setData('recovery_code', e.target.value)} error={error} />
                 ) : (
-                    <InputField key="code" label={tr('Code', 'الكود')} name="code" type="text" dir="ltr" inputMode="numeric" autoComplete="one-time-code" placeholder="123456" maxLength={7} autoFocus required value={data.code} onChange={(e) => setData('code', e.target.value)} error={error} />
+                    <CodeInput key="code" label={tr('Code', 'الكود')} name="code" autoComplete="one-time-code" autoFocus required value={data.code} onChange={(v) => setData('code', v)} error={error} />
                 )}
                 <PrimaryButton type="submit" size="md" loading={processing} className="w-full">{tr('Verify', 'تحقق')}</PrimaryButton>
             </form>

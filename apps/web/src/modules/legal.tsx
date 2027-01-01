@@ -12,6 +12,7 @@ import { ContractLife, Dates, Templates } from './contract';
 import Ask from './legal/ask';
 import Check from './legal/check';
 import { legal, Verdict } from './legal/parts';
+import { useSettings } from './shared';
 import { Back, Badge, Field, inputClass, isoToday, Loading, Option, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useRun, useWords } from './kit';
 
 export const KINDS: readonly Option[] = [

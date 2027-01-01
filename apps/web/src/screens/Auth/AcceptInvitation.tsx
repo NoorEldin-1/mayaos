@@ -54,10 +54,10 @@ export default function AcceptInvitation({ token }: InvitationProps) {
     const strong = (v: string) => <strong className="font-semibold text-carbon-900">{v}</strong>;
 
     return (
-        <AuthLayout>
+        <AuthLayout lit={working ? 3 : invite ? 2 : 1}>
             <Head title={t('invite.head')} />
 
-            <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-600 text-white shadow-card">
+            <span className="mb-6 grid size-12 place-items-center rounded-2xl border border-carbon-200 bg-card text-brand">
                 <Users size={22} />
             </span>
             <AuthHeading title={fmt(t('invite.join'), { org: invite?.organization?.name ?? t('invite.team') })} />

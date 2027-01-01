@@ -30,7 +30,7 @@ export default function VerifyEmail({ email }: VerifyEmailProps) {
     const Arrow = isRtl ? ArrowLeft : ArrowRight;
 
     return (
-        <AuthLayout>
+        <AuthLayout lit={2}>
             <Head title={t('auth.verify.title')} />
 
             <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-50 text-brand dark:bg-pulse-500/15 dark:text-pulse-400">

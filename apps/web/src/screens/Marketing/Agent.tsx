@@ -58,7 +58,7 @@ export default function Agent() {
                         </div>
                         {SNIPPETS.map((s, i) => (
                             <div key={s.label} className={i > 0 ? 'border-t border-[#3E3D40]' : ''}>
-                                <p className="px-5 pt-4 font-mono text-[11px] font-semibold uppercase tracking-[1.4px] text-[#A4A1A0] sm:px-6">
+                                <p className="px-5 pt-4 text-caption font-semibold text-[#A4A1A0] sm:px-6">
                                     # {s.label}
                                 </p>
                                 <pre className="overflow-x-auto px-5 pb-4 pt-2 font-mono text-[13px] leading-relaxed text-cream sm:px-6">

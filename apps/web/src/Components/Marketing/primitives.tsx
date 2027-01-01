@@ -32,12 +32,7 @@ export function GradientText({
     return (
         <span
             className={cx(
-                'text-carbon-900',
-                // Italic glyphs slant past their advance width; WebKit clips the
-                // clipped-text background to the element box first, shaving that
-                // overhang off the last letter. Pad the box out (and cancel the
-                // layout shift with a matching negative margin) so it paints.
-                italic && 'italic pe-[0.14em] -me-[0.14em]',
+                italic ? 'text-brand' : 'text-carbon-900',
                 className,
             )}
         >
@@ -81,7 +76,7 @@ type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT: Record<ButtonVariant, string> = {
     primary:
-        'bg-pulse-600 text-white shadow-card hover:shadow-cta hover:bg-pulse-700',
+        'bg-pulse-600 text-white hover:shadow-cta hover:bg-pulse-700',
     outline:
         'border border-carbon-200 bg-card text-carbon-900 hover:border-carbon-300 hover:bg-carbon-50',
     ghost: 'text-carbon-600 hover:bg-carbon-100 hover:text-carbon-900',
@@ -144,7 +139,7 @@ export function Eyebrow({
     return (
         <p
             className={cx(
-                'font-mono text-caption font-semibold uppercase tracking-[1.6px] text-brand',
+                'text-body-sm font-semibold text-brand',
                 className,
             )}
         >
@@ -205,53 +200,11 @@ export function Section({
             id={id}
             className={cx(
                 'py-20 sm:py-24',
-                muted && 'border-y border-carbon-200 bg-carbon-50',
+                muted && 'border-y border-carbon-200 bg-carbon-0',
                 className,
             )}
         >
             <div className="mx-auto w-full max-w-6xl px-5 lg:px-8">{children}</div>
-        </section>
-    );
-}
-
-/* --------------------------------------------------------------------- hero */
-
-/** Centered page hero: eyebrow + lead line with a gradient-italic word + an
- *  optional trailing suffix + subtitle. Used by every public sub-page. */
-export function Hero({
-    eyebrow,
-    title,
-    italic,
-    suffix,
-    subtitle,
-    children,
-}: {
-    eyebrow?: string;
-    title: string;
-    italic: string;
-    suffix?: string;
-    subtitle?: ReactNode;
-    children?: ReactNode;
-}) {
-    return (
-        <section className="relative overflow-hidden">
-            <div
-                aria-hidden
-                className="pointer-events-none absolute -top-32 start-1/2 size-[560px] -translate-x-1/2 rounded-full bg-brand-gradient-tint blur-3xl"
-            />
-            <div className="relative mx-auto w-full max-w-3xl px-5 pb-4 pt-16 text-center sm:pt-24 lg:px-8">
-                {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-                <h1 className="mx-auto mt-3 max-w-2xl font-display text-4xl font-bold leading-[1.06] tracking-[-1.5px] text-carbon-900 sm:text-6xl">
-                    {title} <GradientText italic>{italic}</GradientText>
-                    {suffix ? ` ${suffix}` : ''}
-                </h1>
-                {subtitle && (
-                    <p className="mx-auto mt-5 max-w-2xl text-body-lg leading-relaxed text-carbon-500">
-                        {subtitle}
-                    </p>
-                )}
-                {children}
-            </div>
         </section>
     );
 }
@@ -320,9 +273,9 @@ export function Card({
     return (
         <div
             className={cx(
-                'rounded-2xl border border-carbon-200 bg-card shadow-card',
+                'rounded-2xl border border-carbon-200 bg-card',
                 hover &&
-                    'transition-all hover:-translate-y-0.5 hover:border-carbon-300 hover:shadow-card-hover',
+                    'transition-colors hover:border-carbon-300',
                 className,
             )}
         >
@@ -343,9 +296,9 @@ export type TileAccent =
     | 'error';
 
 const TILE: Record<TileAccent, string> = {
-    blaze: 'bg-blaze-50 text-warning dark:bg-blaze-500/15 dark:text-blaze-400',
-    pulse: 'bg-pulse-50 text-brand dark:bg-pulse-500/15 dark:text-pulse-400',
-    mixed: 'bg-pulse-600 text-white',
+    blaze: 'border border-carbon-200 bg-carbon-50 text-warning',
+    pulse: 'border border-carbon-200 bg-carbon-50 text-brand',
+    mixed: 'border border-carbon-200 bg-carbon-50 text-brand',
     success: 'bg-success-bg text-success',
     info: 'bg-info-bg text-info',
     warning: 'bg-warning-bg text-warning',
@@ -370,7 +323,7 @@ export function IconTile({
     return (
         <span
             className={cx(
-                'grid shrink-0 place-items-center shadow-sidebar-card',
+                'grid shrink-0 place-items-center',
                 box,
                 TILE[accent],
                 className,

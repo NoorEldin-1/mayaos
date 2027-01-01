@@ -4,11 +4,14 @@ import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { GradientText } from '@components/Marketing/primitives';
 import { cn } from '@/lib/utils';
 
-/** Page heading for auth screens; `brand` is shown in gradient italics after `title`. */
+/** Something that can be an address: enough to light the first loop. The API decides. */
+export const isEmail = (v: string) => /^\S+@\S+\.\S+$/.test(v);
+
+/** Page heading for auth screens; `brand` is shown in the colour of the brand after `title`. */
 export function AuthHeading({ title, brand, subtitle }: { title: ReactNode; brand?: string; subtitle?: ReactNode }) {
     return (
         <div>
-            <h1 dir="auto" className="font-display text-3xl font-bold tracking-[-1px] text-carbon-900">
+            <h1 dir="auto" className="text-balance font-display text-3xl font-semibold text-carbon-900">
                 {title}
                 {brand && <> <GradientText italic>{brand}</GradientText></>}
             </h1>
@@ -44,7 +47,7 @@ export function AuthAlert({ tone, children, className }: { tone: keyof typeof AL
     );
 }
 
-/** Pink text link used across auth screens. */
+/** Text link used across auth screens. */
 export function AuthLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
     return (
         <Link href={href} className={cn('font-semibold text-brand hover:underline dark:text-pulse-400', className)}>
