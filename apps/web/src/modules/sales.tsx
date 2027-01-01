@@ -305,7 +305,7 @@ function Pipeline({ currency, onChanged, open, setOpen, offer, summary }: { curr
                                     </h2>
                                     <ul className="scrollbar-custom max-h-[34rem] space-y-2 overflow-y-auto">
                                         {shown.map((d) => (
-                                            <li key={d.id} draggable onDragStart={(e) => e.dataTransfer.setData('text', d.id)} onClick={() => pick(d)} onFocus={() => pick(d)} className={cn('cursor-grab rounded-2xl border p-3 transition-colors', d.id === item?.id ? 'border-blaze-400 bg-carbon-100' : 'border-carbon-200 bg-card hover:border-carbon-300')}>
+                                            <li key={d.id} draggable onDragStart={(e) => e.dataTransfer.setData('text', d.id)} onClick={() => pick({ id: d.id })} onFocus={() => pick({ id: d.id })} className={cn('cursor-grab rounded-2xl border p-3 transition-colors', d.id === item?.id ? 'border-blaze-400 bg-carbon-100' : 'border-carbon-200 bg-card hover:border-carbon-300')}>
                                                 <button type="button" dir="auto" onClick={() => setOpen(d.id)} className="block w-full rounded text-start text-body-sm font-medium text-carbon-900 underline-offset-4 [overflow-wrap:anywhere] hover:underline">{d.title}</button>
                                                 <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs text-carbon-500">
                                                     <span dir="auto" className="min-w-0 truncate">{nameOf(d) ?? '—'}</span>
