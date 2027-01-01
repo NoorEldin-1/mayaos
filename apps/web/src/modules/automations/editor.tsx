@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, Select } from '@components/Controls';
 import { type Connection, useEdgesState, useNodesState } from '@xyflow/react';
 import { History, List as ListIcon, Play, RotateCcw, Sparkles, Workflow } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -182,7 +183,7 @@ export default function FlowEditor({ flow: given, onDone }: { flow: Row; onDone:
             <Back onClick={leave} />
             <div className="flex flex-wrap items-center gap-2">
                 <input dir="auto" maxLength={200} aria-label={tr('Name of the flow', 'اسم المسار')} placeholder={tr('Name of the flow', 'اسم المسار')} value={name} onChange={(e) => setName(e.target.value)} className={cn(inputClass, 'h-10 basis-56 font-semibold sm:max-w-sm sm:flex-1')} />
-                <label className="flex h-10 items-center gap-2 text-sm font-medium" title={tr('Shows what would happen. Only looks things up, and changes nothing.', 'يعرض ما سيحدث. يقرأ فقط ولا يغيّر شيئًا.')}><input type="checkbox" className="size-4 accent-pulse-600" checked={test} onChange={(e) => setTest(e.target.checked)} />{tr('Test mode', 'وضع التجربة')}</label>
+                <label className="flex h-10 items-center gap-2 text-sm font-medium" title={tr('Shows what would happen. Only looks things up, and changes nothing.', 'يعرض ما سيحدث. يقرأ فقط ولا يغيّر شيئًا.')}><Check type="checkbox" checked={test} onChange={(e) => setTest(e.target.checked)} />{tr('Test mode', 'وضع التجربة')}</label>
                 <div className="ms-auto flex flex-wrap items-center gap-2">
                     <Button variant="secondary" loading={busy === 'save'} disabled={!name.trim()} onClick={() => void save()}>{tr('Save', 'حفظ')}</Button>
                     <Button loading={busy === 'run' || going(last)} disabled={!name.trim() || nodes.length < 2} onClick={() => void start()}><Play size={15} />{test ? tr('Try it', 'جرّبه') : tr('Run once', 'شغّله مرة')}</Button>
@@ -204,10 +205,10 @@ export default function FlowEditor({ flow: given, onDone }: { flow: Row; onDone:
                 <div role="group" aria-label={tr('How it is shown', 'طريقة العرض')} className="flex rounded-lg bg-carbon-100 p-0.5">
                     {([[true, Workflow, tr('Drawing', 'رسم')], [false, ListIcon, tr('List', 'قائمة')]] as const).map(([on, Icon, text]) => <button key={text} type="button" aria-pressed={drawing === on} onClick={() => setDrawing(on)} className={cn('inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium', drawing === on ? 'bg-card text-carbon-900 shadow-card' : 'text-carbon-600')}><Icon size={13} />{text}</button>)}
                 </div>
-                <select aria-label={tr('Add a step', 'إضافة خطوة')} value="" onChange={(e) => e.target.value && add(e.target.value as NodeType)} className={cn(inputClass, 'h-8 w-auto px-2 text-xs')}>
+                <Select aria-label={tr('Add a step', 'إضافة خطوة')} value="" onChange={(e) => e.target.value && add(e.target.value as NodeType)} className={cn(inputClass, 'h-8 w-auto px-2 text-xs')}>
                     <option value="">{step ? tr('+ Add a step after this one', '+ إضافة خطوة بعد هذه') : tr('+ Add a step', '+ إضافة خطوة')}</option>
                     {(Object.keys(START) as NodeType[]).map((type) => <option key={type} value={type}>{say(NODES[type].name)}</option>)}
-                </select>
+                </Select>
             </div>
             <div className={cn('grid grid-cols-1 gap-4', drawing && 'lg:grid-cols-[minmax(0,1fr)_20rem]')}>
                 {drawing ? <FlowBoard nodes={painted} edges={wired} selected={chosen} line={line} onSelect={select} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={(c: Connection) => connect(c.source, c.target, c.sourceHandle)} onAdd={add} turn={turn} place={place} /> : (

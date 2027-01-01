@@ -36,7 +36,7 @@ export function Waiting({ item }: { item: Row }) {
         <li>
             <div className="flex items-center rounded-xl hover:bg-carbon-50">
                 <Link href={item.href} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-body-sm">
-                    <span className={cn('min-w-8 rounded-full px-2 py-0.5 text-center text-xs font-bold tabular-nums', item.level === 'high' ? 'bg-error-bg text-red-800 dark:text-red-300' : 'bg-carbon-100 text-carbon-700')}>{num(item.count)}</span>
+                    <span className={cn('min-w-8 rounded-full px-2 py-0.5 text-center text-xs font-bold tabular-nums', item.level === 'high' ? 'bg-error-bg text-error' : 'bg-carbon-100 text-carbon-700')}>{num(item.count)}</span>
                     <span className="min-w-0 flex-1 text-carbon-900">{name}</span>
                     <ChevronRight size={16} className="shrink-0 text-carbon-400 rtl:-scale-x-100" />
                 </Link>

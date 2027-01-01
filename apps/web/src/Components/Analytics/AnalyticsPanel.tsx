@@ -60,19 +60,19 @@ export default function AnalyticsPanel() {
                 {
                     label: t('analytics.daily'),
                     data: counts,
-                    backgroundColor: 'rgba(232, 28, 140, 0.85)',     // pulse-500
-                    hoverBackgroundColor: 'rgba(245, 146, 30, 1)',   // blaze-500
+                    backgroundColor: dark ? '#827F80' : '#8C8889',
+                    hoverBackgroundColor: '#FFB42D',
                     borderRadius: 6,
                     borderSkipped: false,
                     maxBarThickness: 28,
                 },
             ],
         };
-    }, [data, t]);
+    }, [data, t, dark]);
 
-    const grid  = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
-    const axis  = dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
-    const tick  = dark ? '#8f8f8f' : '#737373';
+    const grid  = dark ? 'rgb(255 250 245 / .07)' : 'rgb(20 19 24 / .07)';
+    const axis  = dark ? 'rgb(255 250 245 / .12)' : 'rgb(20 19 24 / .12)';
+    const tick  = dark ? '#A4A1A0' : '#605C5F';
 
     const chartOptions = useMemo<ChartOptions<'bar'>>(() => ({
         responsive: true,
@@ -80,9 +80,9 @@ export default function AnalyticsPanel() {
         plugins: {
             legend: { display: false },
             tooltip: {
-                backgroundColor: 'rgba(23, 23, 23, 0.95)',
-                titleColor:  '#fff',
-                bodyColor:   '#e5e5e5',
+                backgroundColor: '#242228',
+                titleColor:  '#FFFAF5',
+                bodyColor:   '#D5D0CD',
                 borderWidth: 0,
                 cornerRadius: 10,
                 padding: 10,

@@ -57,7 +57,7 @@ export default function AcceptInvitation({ token }: InvitationProps) {
         <AuthLayout>
             <Head title={t('invite.head')} />
 
-            <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-brand-gradient text-white shadow-card">
+            <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-600 text-white shadow-card">
                 <Users size={22} />
             </span>
             <AuthHeading title={fmt(t('invite.join'), { org: invite?.organization?.name ?? t('invite.team') })} />
@@ -77,7 +77,7 @@ export default function AcceptInvitation({ token }: InvitationProps) {
                         {fmt(t('invite.invitedYou'), {
                             inviter: invite.inviter?.name ?? t('invite.aTeammate'),
                             org:     strong(invite.organization.name),
-                            role:    <strong className="font-semibold text-pulse-600 dark:text-pulse-400">{ROLES.find(([v]) => v === invite.role)?.[1][lang === 'ar' ? 1 : 0] ?? invite.role}</strong>,
+                            role:    <strong className="font-semibold text-brand">{ROLES.find(([v]) => v === invite.role)?.[1][lang === 'ar' ? 1 : 0] ?? invite.role}</strong>,
                         })}
                     </p>
                     <div className="rounded-xl border border-carbon-200 bg-carbon-50 px-4 py-3 text-body-sm text-carbon-500">

@@ -1,3 +1,5 @@
+import { DateInput, NumberInput, Select } from '@components/Controls';
+import { askFirst } from '@components/UI/Ask';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { ExternalLink, Plus, RefreshCw, Sparkles } from 'lucide-react';
@@ -113,7 +115,7 @@ const OBJECTIVE_LABELS: Record<string, string> = {
 const OBJECTIVES = ['REACH', 'ENGAGEMENTS', 'WEBSITE_CLICKS', 'VIDEO_VIEWS'];
 
 const STATUS_STYLE: Record<string, string> = {
-    ACTIVE: 'bg-success-bg text-emerald-700 dark:text-success',
+    ACTIVE: 'bg-success-bg text-success',
     PAUSED: 'bg-warning-bg text-warning dark:text-warning',
     DRAFT:  'bg-carbon-100 text-carbon-500',
 };
@@ -290,7 +292,7 @@ export default function TwitterAdsManagerPanel() {
     const [removing, setRemoving] = useState<string | null>(null);
 
     const remove = async (c: RemoteCampaign) => {
-        if (!confirm(`X doesn't let apps delete campaigns. "${c.name}" will be PAUSED on X so it stops spending; you can then delete it at ads.x.com. Continue?`)) return;
+        if (!(await askFirst({ title: `Pause "${c.name}"?`, text: "X doesn't let apps delete campaigns. It will be PAUSED on X so it stops spending; you can then delete it at ads.x.com.", action: 'Pause' }))) return;
         setRemoving(c.id);
         setError(null);
         try {
@@ -564,7 +566,7 @@ export default function TwitterAdsManagerPanel() {
                                 </div>
                                 <div className="text-[13px] text-carbon-900 mt-[6px]">Showing campaigns for</div>
                             </div>
-                            <select
+                            <Select
                                 className={`${input} max-w-[380px]`}
                                 value={selected ?? ''}
                                 onChange={(e) => selectAccount(e.target.value)}
@@ -575,7 +577,7 @@ export default function TwitterAdsManagerPanel() {
                                         {a.name} ({a.id}){a.currency ? ` · ${a.currency}` : ''}{a.timezone ? ` · ${a.timezone}` : ''}{a.disabled ? ' — disabled' : ''}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </div>
                     </div>
                 )}
@@ -616,13 +618,13 @@ export default function TwitterAdsManagerPanel() {
                                     </label>
                                     <label className="flex flex-col gap-[6px]">
                                         <span className={label}>Objective</span>
-                                        <select className={input} value={draft.objective} onChange={(e) => setDraft({ ...draft, objective: e.target.value })}>
+                                        <Select className={input} value={draft.objective} onChange={(e) => setDraft({ ...draft, objective: e.target.value })}>
                                             {OBJECTIVES.map((o) => <option key={o} value={o}>{OBJECTIVE_LABELS[o]}</option>)}
-                                        </select>
+                                        </Select>
                                     </label>
                                     <label className="flex flex-col gap-[6px]">
                                         <span className={label}>Daily budget{currency ? ` (${currency})` : ''}</span>
-                                        <input className={input} type="number" min={1} value={draft.daily_budget} onChange={(e) => setDraft({ ...draft, daily_budget: Number(e.target.value) })} />
+                                        <NumberInput className={input} min={1} value={draft.daily_budget} onChange={(e) => setDraft({ ...draft, daily_budget: Number(e.target.value) })} />
                                     </label>
                                     <label className="flex flex-col gap-[6px]">
                                         <span className={label}>Countries (names, comma separated — empty = worldwide)</span>
@@ -672,14 +674,14 @@ export default function TwitterAdsManagerPanel() {
 
                             <label className="flex flex-col gap-[6px]">
                                 <span className={label}>Objective</span>
-                                <select className={input} value={form.objective} onChange={(e) => patch({ objective: e.target.value })}>
+                                <Select className={input} value={form.objective} onChange={(e) => patch({ objective: e.target.value })}>
                                     {OBJECTIVES.map((o) => <option key={o} value={o}>{OBJECTIVE_LABELS[o]}</option>)}
-                                </select>
+                                </Select>
                             </label>
 
                             <label className="flex flex-col gap-[6px] md:col-span-2">
                                 <span className={label}>Funding instrument</span>
-                                <select
+                                <Select
                                     className={input}
                                     value={form.funding_instrument_id}
                                     onChange={(e) => patch({ funding_instrument_id: e.target.value })}
@@ -692,27 +694,27 @@ export default function TwitterAdsManagerPanel() {
                                             {f.name}{f.type ? ` · ${f.type.replace(/_/g, ' ').toLowerCase()}` : ''}{f.currency ? ` · ${f.currency}` : ''}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </label>
 
                             <label className="flex flex-col gap-[6px]">
                                 <span className={label}>Daily budget{currency ? ` (${currency})` : ''}</span>
-                                <input className={input} type="number" min={1} step="0.01" value={form.daily_budget} onChange={(e) => patch({ daily_budget: e.target.value })} />
+                                <NumberInput className={input} min={1} step="0.01" value={form.daily_budget} onChange={(e) => patch({ daily_budget: e.target.value })} />
                             </label>
 
                             <label className="flex flex-col gap-[6px]">
                                 <span className={label}>Total budget{currency ? ` (${currency})` : ''} — optional</span>
-                                <input className={input} type="number" min={1} step="0.01" value={form.total_budget} onChange={(e) => patch({ total_budget: e.target.value })} placeholder="No cap" />
+                                <NumberInput className={input} min={1} step="0.01" value={form.total_budget} onChange={(e) => patch({ total_budget: e.target.value })} placeholder="No cap" />
                             </label>
 
                             <label className="flex flex-col gap-[6px]">
                                 <span className={label}>Start date — optional (default: now)</span>
-                                <input className={input} type="date" value={form.start_date} onChange={(e) => patch({ start_date: e.target.value })} />
+                                <DateInput className={input} type="date" value={form.start_date} onChange={(e) => patch({ start_date: e.target.value })} />
                             </label>
 
                             <label className="flex flex-col gap-[6px]">
                                 <span className={label}>End date — optional</span>
-                                <input className={input} type="date" value={form.end_date} min={form.start_date || undefined} onChange={(e) => patch({ end_date: e.target.value })} />
+                                <DateInput className={input} type="date" value={form.end_date} min={form.start_date || undefined} onChange={(e) => patch({ end_date: e.target.value })} />
                             </label>
                         </div>
 
@@ -767,7 +769,7 @@ export default function TwitterAdsManagerPanel() {
                         {needsPost ? (
                             <div className="flex flex-col gap-[6px]">
                                 <span className={label}>Post to promote</span>
-                                <select
+                                <Select
                                     className={input}
                                     value={form.tweet_id}
                                     onChange={(e) => patch({ tweet_id: e.target.value, tweet_url: e.target.value ? '' : form.tweet_url })}
@@ -779,7 +781,7 @@ export default function TwitterAdsManagerPanel() {
                                             {p.created_at ? `${p.created_at.slice(0, 10)} — ` : ''}{(p.text || `Post ${p.id}`).replace(/\s+/g, ' ').slice(0, 110)}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                                 <span className="text-[12px] text-carbon-500">or paste a post URL</span>
                                 <input
                                     className={input}

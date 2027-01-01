@@ -1,6 +1,7 @@
 'use client';
 
 /** Appointments, opening hours and what the calls say; and booking or a call back on the public call page. */
+import { Check, DateInput, Select } from '@components/Controls';
 import axios from 'axios';
 import { CalendarPlus, CheckCheck, PhoneIncoming } from 'lucide-react';
 import { useState } from 'react';
@@ -78,26 +79,26 @@ export function CallTimes({ settings, reload }: { settings: Row; reload: () => v
     const [minutes, setMinutes] = useState(String(settings.booking_minutes ?? ''));
     const set = (d: number, value: [string, string] | null) => setHours({ ...hours, [d]: value });
     const save = () => void run('hours', () => axios.put('/api/business-settings', { call_hours: hours, booking_minutes: minutes ? Number(minutes) : null }), tr('Saved.', 'تم الحفظ.')).then(reload);
-    const time = (name: string, value: string, onChange: (v: string) => void) => <input type="time" required aria-label={name} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-9 w-auto min-w-0 flex-1 px-2')} />;
+    const time = (name: string, value: string, onChange: (v: string) => void) => <DateInput type="time" required aria-label={name} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-9 w-auto min-w-0 flex-1 px-2')} />;
     return (
         <Panel title={tr('Opening hours and booking', 'مواعيد العمل والحجز')} sub={tr(`Local time: ${settings.timezone}`, `التوقيت المحلي: ${settings.timezone}`)}>
             <form className="space-y-4 text-body-sm" onSubmit={(e) => { e.preventDefault(); save(); }}>
-                <label className="flex items-center gap-2.5 font-medium"><input type="checkbox" className="size-4 accent-carbon-900" checked={!hours} onChange={(e) => setHours(e.target.checked ? null : Object.fromEntries([0, 1, 2, 3, 4].map((d) => [d, ['09:00', '17:00']])))} />{tr('Answers day and night', 'يرد ليلًا ونهارًا')}</label>
+                <label className="flex items-center gap-2.5 font-medium"><Check type="checkbox" checked={!hours} onChange={(e) => setHours(e.target.checked ? null : Object.fromEntries([0, 1, 2, 3, 4].map((d) => [d, ['09:00', '17:00']])))} />{tr('Answers day and night', 'يرد ليلًا ونهارًا')}</label>
                 {hours && (
                     <ul className="space-y-2">
                         {DAYS.map((name, d) => (
                             <li key={d} className="flex min-h-9 flex-wrap items-center gap-2">
-                                <label className="flex w-28 shrink-0 items-center gap-2"><input type="checkbox" className="size-4 accent-carbon-900" checked={Boolean(hours[d])} onChange={(e) => set(d, e.target.checked ? ['09:00', '17:00'] : null)} />{say(name)}</label>
+                                <label className="flex w-28 shrink-0 items-center gap-2"><Check type="checkbox" checked={Boolean(hours[d])} onChange={(e) => set(d, e.target.checked ? ['09:00', '17:00'] : null)} />{say(name)}</label>
                                 {hours[d] ? <span className="flex min-w-0 flex-1 basis-48 items-center gap-1.5">{time(`${say(name)}: ${tr('opens', 'يفتح')}`, hours[d][0], (v) => set(d, [v, hours[d][1]]))}<span aria-hidden>–</span>{time(`${say(name)}: ${tr('closes', 'يغلق')}`, hours[d][1], (v) => set(d, [hours[d][0], v]))}</span> : <span className="text-carbon-500">{tr('Closed', 'مغلق')}</span>}
                             </li>
                         ))}
                     </ul>
                 )}
                 <label className="block space-y-1.5 font-medium">{tr('Booking', 'الحجز')}
-                    <select value={minutes} onChange={(e) => setMinutes(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
+                    <Select value={minutes} onChange={(e) => setMinutes(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
                         <option value="">{tr('No booking', 'بدون حجز')}</option>
                         {[15, 20, 30, 45, 60, 90, 120].map((n) => <option key={n} value={n}>{tr(`Appointments of ${n} minutes`, `مواعيد مدتها ${n} دقيقة`)}</option>)}
-                    </select>
+                    </Select>
                 </label>
                 <p className="text-xs text-carbon-500">{tr('When closed, visitors leave their number and it becomes a task for the team.', 'خارج المواعيد يترك الزائر رقمه، فيتحول إلى مهمة للفريق.')}</p>
                 <div className="flex justify-end"><Button type="submit" loading={busy === 'hours'}>{tr('Save the hours', 'حفظ المواعيد')}</Button></div>
@@ -143,7 +144,7 @@ function Times({ slots, value, onChange, show }: { slots: Row[]; value: string; 
     const [day, setDay] = useState(days[0]);
     return (
         <div className="space-y-3">
-            <select aria-label={tr('Day', 'اليوم')} value={day} onChange={(e) => { setDay(e.target.value); onChange(''); }} className={cn(inputClass, 'h-11')}>{days.map((d) => <option key={d} value={d}>{show(slots.find((s) => s.label.startsWith(d))!.at, { weekday: 'long', day: 'numeric', month: 'long' })}</option>)}</select>
+            <Select aria-label={tr('Day', 'اليوم')} value={day} onChange={(e) => { setDay(e.target.value); onChange(''); }} className={cn(inputClass, 'h-11')}>{days.map((d) => <option key={d} value={d}>{show(slots.find((s) => s.label.startsWith(d))!.at, { weekday: 'long', day: 'numeric', month: 'long' })}</option>)}</Select>
             <div role="group" aria-label={tr('Free times', 'الأوقات المتاحة')} className="grid max-h-52 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
                 {slots.filter((s) => s.label.startsWith(day)).map((s) => <button key={s.at} type="button" aria-pressed={value === s.at} onClick={() => onChange(s.at)} className={cn('h-10 rounded-lg border text-sm font-medium tabular-nums', value === s.at ? 'border-carbon-900 bg-carbon-900 text-carbon-0' : 'border-carbon-200 hover:bg-carbon-50')}>{show(s.at, { timeStyle: 'short' })}</button>)}
             </div>

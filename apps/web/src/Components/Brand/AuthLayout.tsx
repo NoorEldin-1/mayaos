@@ -27,7 +27,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
     return (
         <div className="min-h-screen bg-card text-carbon-900 lg:grid lg:grid-cols-[46%_54%]">
             {/* ───── Brand panel ───── */}
-            <aside className="relative hidden overflow-hidden bg-brand-gradient p-10 lg:flex lg:flex-col xl:p-12">
+            <aside className="relative hidden overflow-hidden bg-pulse-600 p-10 lg:flex lg:flex-col xl:p-12">
                 <div aria-hidden className="pointer-events-none absolute -top-24 -start-24 size-[420px] rounded-full bg-white/15 blur-3xl" />
                 <div aria-hidden className="pointer-events-none absolute -bottom-32 -end-16 size-[380px] rounded-full bg-white/10 blur-3xl" />
 

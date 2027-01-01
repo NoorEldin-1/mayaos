@@ -8,7 +8,7 @@ import { IconTile, type TileAccent } from '@components/Marketing/primitives';
 import { useTranslation } from '@hooks/useTranslation';
 import { SUPPORT_EMAIL } from '@/lib/brand';
 
-const CAREERS_EMAIL = 'careers@kha-marketing.maya-os.com';
+const CAREERS_EMAIL = 'careers@kha-marketing.maya-os.com'; // brand-ok: the address in use
 
 interface Channel {
     icon:    LucideIcon;
@@ -48,7 +48,7 @@ export default function Contact() {
                                 <IconTile icon={c.icon} accent={c.accent} />
                                 <h2 className="mt-5 font-display text-h4 text-carbon-900">{c.title}</h2>
                                 <p className="mt-2 flex-1 text-body-sm leading-relaxed text-carbon-500">{c.body}</p>
-                                <span className="mt-5 inline-flex items-center gap-1.5 text-body-sm font-semibold text-carbon-900 transition-colors group-hover:text-pulse-600">
+                                <span className="mt-5 inline-flex items-center gap-1.5 text-body-sm font-semibold text-carbon-900 transition-colors group-hover:text-brand">
                                     {c.mail ? <bdi dir="ltr" className="break-all">{c.action}</bdi> : c.action}
                                     <ArrowRight size={15} className="shrink-0 rtl:-scale-x-100" />
                                 </span>
@@ -62,7 +62,7 @@ export default function Contact() {
 
                 <p className="mt-10 text-center text-body-sm text-carbon-500">
                     {t('site.contact.faq')}{' '}
-                    <a href="/#faq" className="font-semibold text-carbon-900 underline underline-offset-4 hover:text-pulse-600">
+                    <a href="/#faq" className="font-semibold text-carbon-900 underline underline-offset-4 hover:text-brand">
                         {t('site.contact.faqLink')}
                     </a>
                 </p>

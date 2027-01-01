@@ -1,6 +1,7 @@
 'use client';
 
 /** Late invoices, one case each: who to talk to first, what was said, and what was agreed. */
+import { Select } from '@components/Controls';
 import { HandCoins } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -168,7 +169,7 @@ export function Collections() {
                 <KpiCard accent="neutral" label={tr('Won back in 30 days', 'تم تحصيله في 30 يومًا')} value={won ? money(won.recovered_total, won.currency) : '…'} hint={won ? tr(`${num(Object.values(won.by_channel as Record<string, number>).reduce((a, b) => a + b, 0))} reminders`, `${num(Object.values(won.by_channel as Record<string, number>).reduce((a, b) => a + b, 0))} تذكيرًا`) : undefined} />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-                <select aria-label={tr('Status', 'الحالة')} value={status} onChange={(e) => setStatus(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('Open cases', 'قضايا مفتوحة')}</option><option value="all">{tr('All cases', 'كل القضايا')}</option>{STATUS.map(([v]) => <option key={v} value={v}>{label(STATUS, v)}</option>)}</select>
+                <Select aria-label={tr('Status', 'الحالة')} value={status} onChange={(e) => setStatus(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('Open cases', 'قضايا مفتوحة')}</option><option value="all">{tr('All cases', 'كل القضايا')}</option>{STATUS.map(([v]) => <option key={v} value={v}>{label(STATUS, v)}</option>)}</Select>
                 <Button variant={first ? 'primary' : 'secondary'} aria-pressed={first} onClick={() => setFirst(!first)}>{tr('Best first', 'الأهم أولًا')}</Button>
                 <Button variant="secondary" loading={busy === 'portfolio'} onClick={() => void analyse()}>{tr('Analyse all debts', 'تحليل كل الديون')}</Button>
             </div>

@@ -1,6 +1,7 @@
 'use client';
 
 /** What makes a team answer faster and better: ready replies, answer times, ratings and missing articles. */
+import { Select } from '@components/Controls';
 import { Merge, PenLine, Star, Tag, X } from 'lucide-react';
 import axios from 'axios';
 import { useState } from 'react';
@@ -26,10 +27,10 @@ export function ReadyReplies({ ticket, onPick }: { ticket: Row; onPick: (text: s
     const { data } = useApi<Row>('/api/records/macros?all=1');
     if (!data?.data.length) return null;
     return (
-        <select aria-label={tr('Ready replies', 'الردود الجاهزة')} value="" onChange={(e) => { const m = data.data.find((x: Row) => x.id === e.target.value); if (m) onPick(m.body.replace(/\{\{\s*name\s*\}\}/g, () => ticket.contact_name ?? '').trim()); }} className={cn(inputClass, 'h-10')}>
+        <Select aria-label={tr('Ready replies', 'الردود الجاهزة')} value="" onChange={(e) => { const m = data.data.find((x: Row) => x.id === e.target.value); if (m) onPick(m.body.replace(/\{\{\s*name\s*\}\}/g, () => ticket.contact_name ?? '').trim()); }} className={cn(inputClass, 'h-10')}>
             <option value="">{tr('Ready replies…', 'الردود الجاهزة…')}</option>
             {data.data.map((m: Row) => <option key={m.id} value={m.id}>{m.title}</option>)}
-        </select>
+        </Select>
     );
 }
 

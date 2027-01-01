@@ -1,6 +1,7 @@
 'use client';
 
 /** People who may buy: the list, and the page of one of them. */
+import { Select } from '@components/Controls';
 import { ArrowRightLeft, FileText, MessageCircle, Sparkles, Trash2, Upload } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -219,7 +220,7 @@ function Lead({ id, onBack, onChanged, offer, openDeal }: { id: string; onBack: 
 
 export function Choice({ name, options, value, onChange }: { name: string; options: readonly Option[]; value: string; onChange: (value: string) => void }) {
     const { say } = useWords();
-    return <select aria-label={name} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>;
+    return <Select aria-label={name} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>;
 }
 
 export function CopyText({ text }: { text: string }) {

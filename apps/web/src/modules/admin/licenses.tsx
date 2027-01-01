@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, Select } from '@components/Controls';
 import axios from 'axios';
 import { Copy, Download } from 'lucide-react';
 import { useState } from 'react';
@@ -25,7 +26,7 @@ const EVENTS: readonly Option[] = [
 export function SectionPicker({ value, onChange }: { value: unknown; onChange: (v: string[]) => void }) {
     const { say } = useWords();
     const chosen = Array.isArray(value) ? (value as string[]) : [];
-    return <div className="grid max-h-56 grid-cols-1 gap-x-4 gap-y-2 overflow-y-auto rounded-lg border border-carbon-200 p-3 sm:grid-cols-2">{SECTIONS.map(([key, words]) => <label key={key} className="flex items-center gap-2 text-body-sm font-normal"><input type="checkbox" className="size-4 accent-carbon-900" checked={chosen.includes(key)} onChange={(e) => onChange(e.target.checked ? [...chosen, key] : chosen.filter((k) => k !== key))} />{say(words)}</label>)}</div>;
+    return <div className="grid max-h-56 grid-cols-1 gap-x-4 gap-y-2 overflow-y-auto rounded-lg border border-carbon-200 p-3 sm:grid-cols-2">{SECTIONS.map(([key, words]) => <label key={key} className="flex items-center gap-2 text-body-sm font-normal"><Check type="checkbox" checked={chosen.includes(key)} onChange={(e) => onChange(e.target.checked ? [...chosen, key] : chosen.filter((k) => k !== key))} />{say(words)}</label>)}</div>;
 }
 
 /** What a plan and the exception of a workspace both can say. Each count is a field of its own on screen. */
@@ -105,7 +106,7 @@ export function LicensePanel({ id }: { id: string }) {
             <Panel title={tr('Sections of this workspace', 'أقسام هذه المساحة')}>
                 <ul className="divide-y divide-carbon-100">{data.modules.map((m: Row) => (
                     <li key={m.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 text-body-sm">
-                        <label className="flex min-w-0 flex-1 basis-44 items-center gap-2.5 font-medium"><input type="checkbox" className="size-4 accent-carbon-900" checked={m.enabled} disabled={busy === m.key} onChange={(e) => { const enabled = e.target.checked; void run(m.key, () => axios.put(`${url}/modules/${m.key}`, { enabled }).then((r) => r.data as Row)).then((r) => r && setData(r)); }} />{label(SECTIONS, m.key)}</label>
+                        <label className="flex min-w-0 flex-1 basis-44 items-center gap-2.5 font-medium"><Check type="checkbox" checked={m.enabled} disabled={busy === m.key} onChange={(e) => { const enabled = e.target.checked; void run(m.key, () => axios.put(`${url}/modules/${m.key}`, { enabled }).then((r) => r.data as Row)).then((r) => r && setData(r)); }} />{label(SECTIONS, m.key)}</label>
                         {!m.included && <Badge tone="warn">{tr('Not in the plan', 'ليس في الباقة')}</Badge>}
                         <span className="text-xs tabular-nums text-carbon-500">{usd(m.spent)}{(m.monthly_usd_cap ?? m.plan_usd) ? ` / ${usd(m.monthly_usd_cap ?? m.plan_usd)}` : ''}{m.meter && ` · ${num(m.meter.used)}${m.meter.limit === null ? '' : ` / ${num(m.meter.limit)}`}`}{m.overage > 0 && <b className="text-error"> +{usd(m.overage)}</b>}</span>
                         <Button size="sm" variant="ghost" aria-label={`${tr('Budget', 'الميزانية')}: ${label(SECTIONS, m.key)}`} onClick={() => section(m)}>{tr('Budget', 'الميزانية')}</Button>
@@ -145,7 +146,7 @@ export default function Licenses() {
             {data && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{FILTERS.slice(1).map(([key, words]) => <KpiCard key={key} accent="neutral" label={say(words)} value={num(data.stats[key])} />)}</div>}
             <div className="flex flex-wrap gap-2">
                 <SearchBox value={typed} onChange={setTyped} label={tr('Workspace name', 'اسم مساحة العمل')} />
-                <select aria-label={tr('State', 'الحالة')} value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}>{FILTERS.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select>
+                <Select aria-label={tr('State', 'الحالة')} value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}>{FILTERS.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select>
                 <Button variant="secondary" onClick={() => dialogs.open(tr('If the plans decided', 'لو حكمت الباقات'), <Audit />)}>{tr('Who would lose what', 'من سيفقد ماذا')}</Button>
             </div>
             {!data ? <Loading error={error} reload={reload} /> : !data.data.length ? <Empty text={tr('No workspace matches.', 'لا توجد مساحة عمل مطابقة.')} /> : (
@@ -205,7 +206,7 @@ export function LicenseKeys() {
             {data && !data.enabled && <p role="note" className="rounded-xl bg-carbon-100 px-4 py-3 text-body-sm">{tr('Keys can be made, but nobody can activate one until LICENSING_KEYS_ENABLED=true on the server.', 'يمكن إنشاء المفاتيح، لكن لا يمكن تفعيلها قبل ضبط LICENSING_KEYS_ENABLED=true على الخادم.')}</p>}
             <div className="flex flex-wrap gap-2">
                 <SearchBox value={typed} onChange={setTyped} label={tr('Beginning of a key, email or reference', 'بداية المفتاح أو بريد أو مرجع')} />
-                <select aria-label={tr('State', 'الحالة')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('State: all', 'الحالة: الكل')}</option>{KEY_STATUS.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select>
+                <Select aria-label={tr('State', 'الحالة')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('State: all', 'الحالة: الكل')}</option>{KEY_STATUS.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select>
                 <Button onClick={issue}>{tr('Make keys', 'إنشاء مفاتيح')}</Button>
             </div>
             {!data ? <Loading error={error} reload={reload} /> : !data.data.length ? <Empty text={tr('No keys yet.', 'لا توجد مفاتيح بعد.')} /> : (

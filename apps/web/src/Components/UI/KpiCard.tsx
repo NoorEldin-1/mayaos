@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils';
 export type KpiAccent = 'blaze' | 'pulse' | 'success' | 'info' | 'warning' | 'error' | 'neutral';
 
 const ACCENT: Record<KpiAccent, string> = {
-    blaze:   'bg-blaze-50 text-blaze-600 dark:bg-blaze-500/15 dark:text-blaze-400',
-    pulse:   'bg-pulse-50 text-pulse-600 dark:bg-pulse-500/15 dark:text-pulse-400',
+    blaze:   'bg-blaze-50 text-warning dark:bg-blaze-500/15 dark:text-blaze-400',
+    pulse:   'bg-pulse-50 text-brand dark:bg-pulse-500/15 dark:text-pulse-400',
     success: 'bg-success-bg text-success',
     info:    'bg-info-bg text-info',
     warning: 'bg-warning-bg text-warning',

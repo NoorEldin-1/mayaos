@@ -1,5 +1,6 @@
 'use client';
 
+import { FileDrop } from '@components/Controls';
 import axios from 'axios';
 import { FileUp, Link2, Plus, RotateCw, Search, Settings2, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -45,7 +46,7 @@ function Library({ data, reload }: { data: Row; reload: () => void }) {
     const upload = () => {
         let file: File | null = null;
         dialogs.form(tr('Upload a law', 'رفع قانون'), {
-            fields: [{ name: 'file', label: ['File', 'الملف'], type: 'custom', required: true, hint: ['PDF, Word or text, up to 50 MB.', 'PDF أو Word أو ملف نصي، حتى 50 ميجابايت.'], render: (_v, set) => <input type="file" accept=".pdf,.doc,.docx,.txt" aria-label={tr('File', 'الملف')} onChange={(e) => { file = e.target.files?.[0] ?? null; set(file?.name ?? ''); }} className={cn(inputClass, 'py-2')} /> }, ...what],
+            fields: [{ name: 'file', label: ['File', 'الملف'], type: 'custom', required: true, hint: ['PDF, Word or text, up to 50 MB.', 'PDF أو Word أو ملف نصي، حتى 50 ميجابايت.'], render: (_v, set) => <FileDrop accept=".pdf,.doc,.docx,.txt" aria-label={tr('File', 'الملف')} onFiles={([f]) => { file = f ?? null; set(f?.name ?? ''); }} /> }, ...what],
             submit: tr('Upload', 'رفع'),
             save: ({ file: _name, ...rest }) => {
                 const form = new FormData();

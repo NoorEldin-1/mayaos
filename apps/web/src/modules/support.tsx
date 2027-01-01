@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { AlertTriangle, Clock, LifeBuoy, Sparkles, UserX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -21,10 +22,10 @@ function Channel({ value, onChange }: { value: string; onChange: (value: unknown
     const { tr, say, label } = useWords();
     const known = DESK_CHANNELS.some(([v]) => v === value);
     return (
-        <select aria-label={tr('Channel', 'القناة')} value={value ?? ''} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>
+        <Select aria-label={tr('Channel', 'القناة')} value={value ?? ''} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>
             {!known && <option value={value ?? ''}>{value ? label(TICKET_CHANNELS, value) : tr('Opened by the team', 'فتحها الفريق')}</option>}
             {DESK_CHANNELS.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}
-        </select>
+        </Select>
     );
 }
 const CHANNEL: Field = { name: 'channel', label: ['Channel', 'القناة'], type: 'custom', half: true, render: (value, onChange) => <Channel value={value} onChange={onChange} /> };

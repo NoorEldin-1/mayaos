@@ -33,7 +33,7 @@ export default function VerifyEmail({ email }: VerifyEmailProps) {
         <AuthLayout>
             <Head title={t('auth.verify.title')} />
 
-            <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-50 text-pulse-600 dark:bg-pulse-500/15 dark:text-pulse-400">
+            <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-50 text-brand dark:bg-pulse-500/15 dark:text-pulse-400">
                 <MailCheck size={22} />
             </span>
             <AuthHeading

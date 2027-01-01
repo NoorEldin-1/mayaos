@@ -1,7 +1,8 @@
 'use client';
 
+import { FileDrop, Select } from '@components/Controls';
 import { AlertTriangle, Lightbulb, MessageSquareWarning, RefreshCw, Smile, Sparkles, Star, Upload } from 'lucide-react';
-import { ChangeEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
@@ -37,7 +38,7 @@ function Overview() {
     const read = data.moods.positive + data.moods.neutral + data.moods.negative;
     return (
         <div className="space-y-5">
-            {data.crisis && <p role="alert" className="flex items-start gap-3 rounded-2xl border border-error-border bg-error-bg p-4 text-body-sm text-red-900 dark:text-red-200"><AlertTriangle size={18} className="mt-0.5 shrink-0" />{tr('Negative feedback rose sharply this week. Read the negative reviews first and answer them.', 'ارتفعت الآراء السلبية بشدة هذا الأسبوع. ابدأ بقراءة الآراء السلبية والرد عليها.')}</p>}
+            {data.crisis && <p role="alert" className="flex items-start gap-3 rounded-2xl border border-error-border bg-error-bg p-4 text-body-sm text-error"><AlertTriangle size={18} className="mt-0.5 shrink-0" />{tr('Negative feedback rose sharply this week. Read the negative reviews first and answer them.', 'ارتفعت الآراء السلبية بشدة هذا الأسبوع. ابدأ بقراءة الآراء السلبية والرد عليها.')}</p>}
             <div className="flex justify-end">{refresh}</div>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <KpiCard accent="neutral" icon={Star} label={tr('Average stars', 'متوسط النجوم')} value={data.average ?? '—'} />
@@ -77,7 +78,7 @@ function Review({ id, onBack }: { id: string; onBack: () => void }) {
                     <label className="block space-y-1.5 text-sm font-medium">{tr('Reply', 'الرد')}<textarea dir="auto" rows={5} value={reply} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
                     <p className="text-xs text-carbon-500">{tr('Copy the reply to where the review was written, then mark it as answered. MayaOS does not post it for you.', 'انسخ الرد إلى المكان الذي كُتب فيه التقييم، ثم علّم عليه كمُجاب. لا ينشره MayaOS نيابة عنك.')}</p>
                     <div className="flex flex-wrap items-center justify-end gap-2">
-                        <select aria-label={tr('Style', 'الأسلوب')} value={type} onChange={(e) => setType(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{REPLIES.map(([key, name]) => <option key={key} value={key}>{say(name)}</option>)}</select>
+                        <Select aria-label={tr('Style', 'الأسلوب')} value={type} onChange={(e) => setType(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{REPLIES.map(([key, name]) => <option key={key} value={key}>{say(name)}</option>)}</Select>
                         <Button variant="ghost" loading={busy === 'suggest'} onClick={() => void run('suggest', () => reputation('generate_response', { mention_id: id, response_type: type, language: lang })).then((r) => { if (r?.response) setText(r.response); else if (r) notice(tr('The AI did not answer. Try again in a minute.', 'لم يرد الذكاء الاصطناعي. حاول مرة أخرى بعد دقيقة.'), false); })}><Sparkles size={16} />{tr('Suggest a reply', 'اقترح ردًا')}</Button>
                         <Button variant="secondary" disabled={!reply} onClick={() => void run('copy', () => navigator.clipboard.writeText(reply), tr('Copied.', 'تم النسخ.'))}>{tr('Copy', 'نسخ')}</Button>
                         <Button loading={busy === 'save'} onClick={() => void run('save', () => patch(`/api/records/reviews/${id}`, { reply: reply || null, replied: !data.replied })).then(reload)}>{data.replied ? tr('Mark as not answered', 'تعليم كغير مُجاب') : tr('Mark as answered', 'تعليم كمُجاب')}</Button>
@@ -100,7 +101,7 @@ function Reviews({ first, onTaken }: { first: string | null; onTaken: () => void
         dialogs.form(tr('Import reviews', 'استيراد التقييمات'), {
             fields: [
                 { name: 'source', label: ['Where they are from', 'مصدرها'], type: 'select', options: PLACES },
-                { name: 'csv', label: ['CSV file with columns date, author, rating, text', 'ملف CSV بأعمدة: التاريخ، الاسم، التقييم، النص'], type: 'custom', render: (_v, set) => <input required type="file" accept=".csv,text/csv" aria-label={tr('CSV file', 'ملف CSV')} onChange={(e: ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (f) void readCsv(f).then(set); }} className="w-full text-sm" /> },
+                { name: 'csv', label: ['CSV file with columns date, author, rating, text', 'ملف CSV بأعمدة: التاريخ، الاسم، التقييم، النص'], type: 'custom', render: (_v, set) => <FileDrop required accept=".csv,text/csv" aria-label={tr('CSV file', 'ملف CSV')} onFiles={([f]) => { if (f) void readCsv(f).then(set); else set(''); }} /> },
             ],
             submit: tr('Import', 'استيراد'), save: (body) => post('/api/reputation/import', body), onDone: (r: Row) => { notice(tr(`${r.imported} reviews added.`, `أُضيف ${r.imported} تقييم.`)); reload(); },
         });

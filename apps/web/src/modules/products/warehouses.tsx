@@ -1,6 +1,7 @@
 'use client';
 
 /** The places goods lie in, and what is in each of them. */
+import { Select } from '@components/Controls';
 import { Boxes, PackageX, Search, TriangleAlert, Warehouse } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import KpiCard from '@components/UI/KpiCard';
@@ -57,7 +58,7 @@ function Inside({ id, onBack }: { id: string; onBack: () => void }) {
                 <div className="space-y-4">
                     <div className="flex flex-wrap gap-2">
                         <div className="relative min-w-0 flex-1 basis-48"><Search size={16} aria-hidden className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-carbon-400" /><input type="search" dir="auto" aria-label={tr('Search this warehouse', 'بحث في المستودع')} placeholder={tr('Product, code or bin', 'المنتج أو الكود أو الرف')} value={typed} onChange={(e) => setTyped(e.target.value)} className={cn(inputClass, 'h-10 ps-9')} /></div>
-                        <select aria-label={tr('Stock state', 'حالة المخزون')} value={state} onChange={(e) => { setState(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('Any state', 'كل الحالات')}</option>{STATES.map((s) => <option key={s} value={s}>{own('stockStatus', s)}</option>)}</select>
+                        <Select aria-label={tr('Stock state', 'حالة المخزون')} value={state} onChange={(e) => { setState(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('Any state', 'كل الحالات')}</option>{STATES.map((s) => <option key={s} value={s}>{own('stockStatus', s)}</option>)}</Select>
                     </div>
                     {!data.items.length ? <Empty text={q || state ? tr('Nothing matches your search.', 'لا توجد نتائج مطابقة.') : tr('Nothing is kept here yet.', 'لا يوجد شيء هنا بعد.')} /> : (
                         <>

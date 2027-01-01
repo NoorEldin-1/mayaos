@@ -45,23 +45,23 @@ export default function Agent() {
 
             <div dir="ltr">
                 <Container size="md" className="max-w-4xl pb-12 pt-4">
-                    <div className="overflow-hidden rounded-2xl border border-[#26262b] bg-[#111113] shadow-modal">
-                        <div className="flex items-center gap-3 border-b border-[#26262b] px-4 py-3">
+                    <div className="overflow-hidden rounded-2xl border border-[#3E3D40] bg-ink shadow-modal">
+                        <div className="flex items-center gap-3 border-b border-[#3E3D40] px-4 py-3">
                             <div className="flex items-center gap-1.5">
-                                <span className="size-2.5 rounded-full bg-[#f87171]" />
-                                <span className="size-2.5 rounded-full bg-[#fbbf24]" />
-                                <span className="size-2.5 rounded-full bg-[#34d399]" />
+                                <span className="size-2.5 rounded-full bg-blaze-500" />
+                                <span className="size-2.5 rounded-full bg-blaze-400" />
+                                <span className="size-2.5 rounded-full bg-pulse-500" />
                             </div>
-                            <span className="flex items-center gap-1.5 font-mono text-caption text-[#8b8b93]">
+                            <span className="flex items-center gap-1.5 font-mono text-caption text-[#A4A1A0]">
                                 <Terminal size={13} /> terminal
                             </span>
                         </div>
                         {SNIPPETS.map((s, i) => (
-                            <div key={s.label} className={i > 0 ? 'border-t border-[#26262b]' : ''}>
-                                <p className="px-5 pt-4 font-mono text-[11px] font-semibold uppercase tracking-[1.4px] text-[#8b8b93] sm:px-6">
+                            <div key={s.label} className={i > 0 ? 'border-t border-[#3E3D40]' : ''}>
+                                <p className="px-5 pt-4 font-mono text-[11px] font-semibold uppercase tracking-[1.4px] text-[#A4A1A0] sm:px-6">
                                     # {s.label}
                                 </p>
-                                <pre className="overflow-x-auto px-5 pb-4 pt-2 font-mono text-[13px] leading-relaxed text-[#e7e7ea] sm:px-6">
+                                <pre className="overflow-x-auto px-5 pb-4 pt-2 font-mono text-[13px] leading-relaxed text-cream sm:px-6">
                                     <span className="select-none text-pulse-400">$ </span>{s.code}
                                 </pre>
                             </div>

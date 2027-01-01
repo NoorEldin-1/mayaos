@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from '@components/Controls';
 import axios from 'axios';
 import { AlertTriangle, CalendarCheck2, CalendarDays, CalendarPlus, ChevronDown, FileText, ImageIcon, Images, Layers, Pencil, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
 import { ReactNode, useEffect, useId, useState } from 'react';
@@ -58,7 +59,7 @@ function Checks({ title, options, picked, onChange, hint }: { title: string; opt
             <div className="flex flex-wrap gap-2">
                 {options.map(([id, name]) => (
                     <label key={id} className={cn('flex max-w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-body-sm', picked.includes(id) ? 'border-carbon-900 text-carbon-900' : 'border-carbon-200 text-carbon-600')}>
-                        <input type="checkbox" checked={picked.includes(id)} onChange={() => onChange(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])} className="size-4 shrink-0 accent-pulse-600" /><bdi className="min-w-0 truncate">{name}</bdi>
+                        <Check type="checkbox" checked={picked.includes(id)} onChange={() => onChange(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])} className="shrink-0" /><bdi className="min-w-0 truncate">{name}</bdi>
                     </label>
                 ))}
             </div>
@@ -99,7 +100,7 @@ function Wizard({ info, onStarted }: { info: Row; onStarted: (id: string) => voi
                 {info.library.styles.length > 0 && <Choice label={tr('Look of the pictures', 'أسلوب الصور')} value={form.visual_style} options={[['', ['Fits each post', 'يناسب كل منشور']], ...info.library.styles.map((s: Row) => [s.id, [s.name, s.name]] as Option)]} onChange={set('visual_style')} />}
             </div>
             {info.library.pillars.length > 0 && <Checks title={tr('Pillars', 'المحاور')} options={info.library.pillars.map((p: Row) => [p.id, p.name])} picked={pillars} onChange={setPillars} hint={tr('Choose none to use all of them.', 'اترك الكل فارغًا لاستخدامها جميعًا.')} />}
-            <label className="flex cursor-pointer items-start gap-2 text-body-sm text-carbon-700"><input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-pulse-600" />{tr('Schedule everything when all posts are ready. They are then published without another question.', 'جدولة الكل عند اكتمال جميع المنشورات. ستُنشر بعدها دون سؤال آخر.')}</label>
+            <label className="flex cursor-pointer items-start gap-2 text-body-sm text-carbon-700"><Check type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} className="mt-0.5 shrink-0" />{tr('Schedule everything when all posts are ready. They are then published without another question.', 'جدولة الكل عند اكتمال جميع المنشورات. ستُنشر بعدها دون سؤال آخر.')}</label>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-carbon-100 pt-4">
                 <p className="text-xs text-carbon-500">{tr(`About ${num(COUNT[form.frequency] * WEEKS[form.duration])} posts, each with words and a picture. It takes several minutes.`, `نحو ${num(COUNT[form.frequency] * WEEKS[form.duration])} منشورات، لكل منها نص وصورة. يستغرق ذلك عدة دقائق.`)}</p>
                 <Button type="submit" disabled={!ready} loading={busy === 'go'}><Sparkles size={16} />{tr('Make the plan', 'إنشاء الخطة')}</Button>
@@ -383,7 +384,7 @@ export default function Planning() {
             </div>
             {area !== 'autopilot' && area !== 'library' && !info.has_library && <SetUp />}
             {area !== 'autopilot' && !info.connected.length && <p role="note" className="rounded-lg bg-carbon-100 px-3 py-2 text-body-sm text-carbon-700">{tr('Connect a social account first. Posts are only made for channels that are connected.', 'اربط حساب تواصل اجتماعي أولًا. تُنشأ المنشورات للقنوات المربوطة فقط.')} <Link href="/integrations" className="font-medium underline underline-offset-4">{tr('Open Integrations', 'فتح التكاملات')}</Link></p>}
-            {area !== 'autopilot' && !info.ai_ready && <p role="note" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-orange-800 dark:text-orange-300">{tr('No AI service is set up yet, so plans cannot be made.', 'لم يتم إعداد خدمة ذكاء اصطناعي بعد، لذلك لا يمكن إنشاء الخطط.')}</p>}
+            {area !== 'autopilot' && !info.ai_ready && <p role="note" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{tr('No AI service is set up yet, so plans cannot be made.', 'لم يتم إعداد خدمة ذكاء اصطناعي بعد، لذلك لا يمكن إنشاء الخطط.')}</p>}
             {area === 'overview' && <Overview info={info} onQuick={quick} onOpen={setArea} />}
             {area === 'plans' && <Plans info={info} open={plan} onOpen={setPlan} onNew={can ? make : () => setArea('library')} reload={reload} />}
             {area === 'upcoming' && <Upcoming info={info} onNew={can ? make : () => setArea('library')} reload={reload} />}

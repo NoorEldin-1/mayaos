@@ -1,6 +1,7 @@
 'use client';
 
 /** The whole workspace on one page: the numbers, what waits for a decision, every section, and the agent to ask. */
+import { Select } from '@components/Controls';
 import { ArrowRight, AudioLines, Check, CheckCircle2, ChevronDown, FileText, Lightbulb, MessageCircleQuestion, RefreshCw, RotateCw, Send, Sparkles, X } from 'lucide-react';
 import { FormEvent, ReactNode, useState } from 'react';
 import { channelName } from '@components/Inbox/parts';
@@ -80,8 +81,8 @@ const Lines = ({ items }: { items: string[] }) => <ul className="list-disc space
 /** Why there is less than expected, or nothing. */
 function Note({ r }: { r: Row }) {
     const { tr, num } = useWords();
-    if (r.ai_error === 'unfounded_numbers') return <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-orange-800 dark:text-orange-300">{tr('The answer held numbers that are not in your data, so it is not shown.', 'احتوى الرد على أرقام ليست في بياناتك، لذلك لم يُعرض.')}</p>;
-    if (r.ai_failure) return <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-orange-800 dark:text-orange-300">{aiNote(tr, r)} {tr('Here is what your numbers say.', 'هذا ما تقوله أرقامك.')}</p>;
+    if (r.ai_error === 'unfounded_numbers') return <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{tr('The answer held numbers that are not in your data, so it is not shown.', 'احتوى الرد على أرقام ليست في بياناتك، لذلك لم يُعرض.')}</p>;
+    if (r.ai_failure) return <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{aiNote(tr, r)} {tr('Here is what your numbers say.', 'هذا ما تقوله أرقامك.')}</p>;
     return r.left_out > 0 ? <p className="text-xs text-carbon-500">{tr(`Sentences left out because their numbers are not in your data: ${num(r.left_out)}`, `جمل حُذفت لأن أرقامها ليست في بياناتك: ${num(r.left_out)}`)}</p> : null;
 }
 
@@ -117,7 +118,7 @@ function Console({ data }: { data: Row }) {
             <p className="text-pretty text-body-sm text-carbon-600">{say(about.about)}</p>
             <form onSubmit={(e) => { e.preventDefault(); go(); }} className="space-y-3">
                 {work === 'ask' && <textarea dir="auto" rows={3} maxLength={2000} value={question} onChange={(e) => setQuestion(e.target.value)} aria-label={tr('Your question', 'سؤالك')} placeholder={tr('For example: what needs my attention today?', 'مثال: ما الذي يحتاج انتباهي اليوم؟')} className={cn(inputClass, 'resize-y py-2')} />}
-                {work === 'report' && <select aria-label={tr('Kind of report', 'نوع التقرير')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{KINDS.map(([v, name]) => <option key={v} value={v}>{say(name)}</option>)}</select>}
+                {work === 'report' && <Select aria-label={tr('Kind of report', 'نوع التقرير')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{KINDS.map(([v, name]) => <option key={v} value={v}>{say(name)}</option>)}</Select>}
                 <Button type="submit" loading={busy === 'work'} disabled={work === 'ask' && question.trim().length < 6}>{work === 'ask' ? tr('Ask', 'اسأل') : r ? tr('Write it again', 'أعد كتابته') : tr('Write it', 'اكتبه')}</Button>
             </form>
             {r && (

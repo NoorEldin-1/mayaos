@@ -1,5 +1,6 @@
 'use client';
 
+import { DateInput, Select } from '@components/Controls';
 import axios from 'axios';
 import { Pencil, Zap } from 'lucide-react';
 import { useState } from 'react';
@@ -93,7 +94,7 @@ function ModelChoice() {
             >
                 <details>
                     <summary className="cursor-pointer text-body-sm font-medium">{tr('Another model for one section', 'نموذج مختلف لقسم معين')}</summary>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">{data.features.map((f: string) => <label key={f} className="block space-y-1.5 text-sm font-medium">{label(FEATURES, f)}<select value={features[f] ?? ''} onChange={(e) => setOwn({ ...features, [f]: e.target.value })} className={cn(inputClass, 'h-10 font-normal')}><option value="">{tr('Same as texts', 'مثل النصوص')}</option>{options('text', '').slice(1).map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select></label>)}</div>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">{data.features.map((f: string) => <label key={f} className="block space-y-1.5 text-sm font-medium">{label(FEATURES, f)}<Select value={features[f] ?? ''} onChange={(e) => setOwn({ ...features, [f]: e.target.value })} className={cn(inputClass, 'h-10 font-normal')}><option value="">{tr('Same as texts', 'مثل النصوص')}</option>{options('text', '').slice(1).map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select></label>)}</div>
                 </details>
             </Form>
         </Panel>
@@ -209,7 +210,7 @@ export function AiUse() {
     return (
         <div className="space-y-5">
             <Tabs tabs={[{ key: 'all', label: tr('Everything', 'الكل') }, { key: 'engines', label: tr('Sections', 'الأقسام') }, { key: 'website', label: tr('Website builder', 'باني المواقع') }]} active={scope} onChange={setScope} ariaLabel={tr('What is counted', 'ما الذي يُحسب')} />
-            <input type="month" aria-label={tr('Month', 'الشهر')} value={month} max={isoToday().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} />
+            <DateInput type="month" aria-label={tr('Month', 'الشهر')} value={month} max={isoToday().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} />
             {!data ? <Loading error={error} reload={reload} /> : <>
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <KpiCard accent="neutral" label={tr('Estimated cost', 'التكلفة التقديرية')} value={<span dir="ltr" className="text-2xl">{usd(data.total.cost)}</span>} hint={tr(`${usd(data.previous.cost)} the month before`, `${usd(data.previous.cost)} الشهر السابق`)} />
@@ -300,7 +301,7 @@ export function AuditLog() {
     const plain = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
     return (
         <div className="space-y-4">
-            <div className="flex flex-wrap gap-2"><SearchBox value={typed} onChange={setTyped} label={tr('Email or name', 'بريد أو اسم')} /><select aria-label={tr('Where', 'أين')} value={entity} onChange={(e) => { setEntity(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('Everything', 'الكل')}</option>{ENTITIES.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select></div>
+            <div className="flex flex-wrap gap-2"><SearchBox value={typed} onChange={setTyped} label={tr('Email or name', 'بريد أو اسم')} /><Select aria-label={tr('Where', 'أين')} value={entity} onChange={(e) => { setEntity(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('Everything', 'الكل')}</option>{ENTITIES.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select></div>
             {!data ? <Loading error={error} reload={reload} /> : !data.data.length ? <Empty text={tr('Everything platform admins do is kept here. Nothing yet.', 'يُحفظ هنا كل ما يفعله مديرو المنصة. لا يوجد شيء بعد.')} /> : (
                 <ul className="divide-y divide-carbon-100 rounded-2xl border border-carbon-200 bg-card">{data.data.map((l: Row) => (
                     <li key={l.id} className="px-4 py-3 text-body-sm">

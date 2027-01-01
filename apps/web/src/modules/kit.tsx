@@ -1,8 +1,9 @@
 'use client';
 
 /** The parts every business section is built from. */
+import { Check, DateInput, NumberInput, Select, type Changed } from '@components/Controls';
 import axios from 'axios';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Download, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check as Tick, ChevronLeft, ChevronRight, Copy, Download, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { FormEvent, ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import AppLayout from '@components/Layout/AppLayout';
 import { SectionUsage } from '@components/Layout/UsageGauge';
@@ -179,10 +180,10 @@ export function Loading({ error, reload }: { error?: string | null; reload?: () 
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info';
 const TONES: Record<Tone, string> = {
     neutral: 'bg-carbon-100 text-carbon-700',
-    good: 'bg-success-bg text-green-800 dark:text-green-300',
-    warn: 'bg-warning-bg text-orange-800 dark:text-orange-300',
-    bad: 'bg-error-bg text-red-800 dark:text-red-300',
-    info: 'bg-info-bg text-blue-800 dark:text-blue-300',
+    good: 'bg-success-bg text-success',
+    warn: 'bg-warning-bg text-warning',
+    bad: 'bg-error-bg text-error',
+    info: 'bg-info-bg text-info',
 };
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
     return <span className={cn('inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', TONES[tone])}>{children}</span>;
@@ -276,7 +277,7 @@ export function ShareLink({ path }: { path: string }) {
                 type="button" size="sm" variant="secondary" aria-label={tr('Copy link', 'نسخ الرابط')}
                 onClick={() => void navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
             >
-                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? <Tick size={14} /> : <Copy size={14} />}
             </Button>
         </div>
     );
@@ -328,12 +329,12 @@ export function Picker({ from, value, onChange, id, label, required, filter }: {
     const rows: Row[] = from === 'member' ? (data?.members ?? []).filter((m: Row) => !m.disabled).map((m: Row) => m.user) : (data?.data ?? []);
     const shown = filter ? rows.filter((r) => filter(r) || r.id === value) : rows;
     return (
-        <select id={id} aria-label={label} required={required} value={value} onChange={(e) => onChange(e.target.value, rows.find((r) => r.id === e.target.value))} className={cn(inputClass, 'h-10')}>
+        <Select id={id} aria-label={label} required={required} value={value} onChange={(e) => onChange(e.target.value, rows.find((r) => r.id === e.target.value))} className={cn(inputClass, 'h-10')}>
             <option value="">{data ? tr('None', 'بدون') : tr('Loading…', 'جارٍ التحميل…')}</option>
             {/* Keeps the choice until the list arrives. */}
             {value && !rows.some((r) => r.id === value) && <option value={value}>…</option>}
             {shown.map((r) => <option key={r.id} value={r.id}>{r.name ?? r.title}{r.company ? ` · ${r.company}` : ''}</option>)}
-        </select>
+        </Select>
     );
 }
 
@@ -347,7 +348,7 @@ export function FieldBox({ field, value, onChange, error, all = {} }: { field: F
         return (
             <div className="space-y-1 sm:col-span-2">
                 <label htmlFor={id} className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-carbon-800">
-                    <input {...common} required={false} type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} className="size-4 shrink-0 accent-pulse-600" />
+                    <Check {...common} required={false} type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} className="shrink-0" />
                     {label}
                 </label>
                 {note}
@@ -356,13 +357,16 @@ export function FieldBox({ field, value, onChange, error, all = {} }: { field: F
     }
     let control: ReactNode;
     if (field.type === 'custom') control = field.render!(value, onChange, all);
-    else if (field.type === 'select') control = <select {...common} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>{field.options!.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>;
+    else if (field.type === 'select') control = <Select {...common} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>{field.options!.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>;
     else if (field.type === 'ref' || field.type === 'member') control = <Picker id={id} from={field.type === 'member' ? 'member' : field.from!} required={field.required} value={value ?? ''} onChange={(v) => onChange(v)} />;
     else if (field.type === 'textarea') control = <textarea {...common} dir="auto" rows={field.rows ?? 4} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2 leading-relaxed')} />;
     else {
         const type = field.type === 'moment' ? 'datetime-local' : (field.type ?? 'text');
         const latin = ['email', 'tel', 'url', 'password'].includes(type);
-        control = <input {...common} type={type} autoComplete={type === 'password' ? 'new-password' : undefined} dir={latin ? 'ltr' : type === 'text' ? 'auto' : undefined} step={type === 'number' ? (field.step ?? 'any') : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', latin && 'rtl:text-right')} />;
+        const own = { ...common, value, onChange: (e: Changed) => onChange(e.target.value), className: cn(inputClass, 'h-10') };
+        if (type === 'date' || type === 'time' || type === 'datetime-local' || type === 'month') control = <DateInput {...own} type={type} />;
+        else if (type === 'number') control = <NumberInput {...own} step={field.step ?? 'any'} />;
+        else control = <input {...common} type={type} autoComplete={type === 'password' ? 'new-password' : undefined} dir={latin ? 'ltr' : type === 'text' ? 'auto' : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', latin && 'rtl:text-right')} />;
     }
     return (
         <div className={cn('min-w-0 space-y-1.5', !field.half && 'sm:col-span-2')}>
@@ -413,7 +417,7 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
                 {asked.map((f) => <FieldBox key={f.name} field={f} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
             </div>
             {children}
-            {errors.form && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{errors.form}</p>}
+            {errors.form && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{errors.form}</p>}
             <div className="flex flex-wrap justify-end gap-2">
                 {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{tr('Cancel', 'إلغاء')}</Button>}
                 <Button type="submit" loading={busy}>{submit ?? tr('Save', 'حفظ')}</Button>
@@ -459,10 +463,10 @@ export function useDialogs() {
         form: (title: string, props: Parameters<typeof Form>[0]) =>
             open(title, <Form {...props} onCancel={close} onDone={(r) => { close(); props.onDone?.(r); }} />),
         confirm: (title: string, text: string, action: string, work: () => Promise<unknown>, onDone: () => void) =>
-            open(title, <Confirm text={text} action={action} work={work} onDone={onDone} />),
+            open(title, <Confirm text={text} action={action} work={work} onDone={onDone} />, 'ask'),
         remove: (what: string | (() => Promise<unknown>), label: string, onDone: () => void) => {
             const name = label || tr('this item', 'هذا العنصر');
-            open(tr('Delete', 'حذف'), <Confirm text={tr(`Delete “${name}”? This cannot be undone.`, `هل تريد حذف «${name}»؟ لا يمكن التراجع عن ذلك.`)} action={tr('Delete', 'حذف')} work={() => (typeof what === 'string' ? axios.delete(what) : what())} onDone={onDone} />);
+            open(tr('Delete', 'حذف'), <Confirm text={tr(`Delete “${name}”? This cannot be undone.`, `هل تريد حذف «${name}»؟ لا يمكن التراجع عن ذلك.`)} action={tr('Delete', 'حذف')} work={() => (typeof what === 'string' ? axios.delete(what) : what())} onDone={onDone} />, 'ask');
         },
     };
 }
@@ -586,10 +590,10 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
                     <input type="search" dir="auto" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={tr('Search', 'بحث')} placeholder={tr('Search', 'بحث')} className={cn(inputClass, 'h-10 ps-9')} />
                 </div>
                 {filters.map((f) => (
-                    <select key={f.name} aria-label={say(f.label)} value={picked[f.name] ?? ''} onChange={(e) => { setPicked((s) => ({ ...s, [f.name]: e.target.value })); setPage(1); }} className={cn(inputClass, 'h-10 w-auto max-w-44')}>
+                    <Select key={f.name} aria-label={say(f.label)} value={picked[f.name] ?? ''} onChange={(e) => { setPicked((s) => ({ ...s, [f.name]: e.target.value })); setPage(1); }} className={cn(inputClass, 'h-10 w-auto max-w-44')}>
                         <option value="">{say(f.label)}: {tr('all', 'الكل')}</option>
                         {f.options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
-                    </select>
+                    </Select>
                 ))}
                 {fields.length > 0 && rows.length > 0 && (
                     <Button variant="secondary" loading={busy === 'csv'} aria-label={tr('Export as CSV', 'تصدير CSV')} title={tr('Export as CSV', 'تصدير CSV')} className="px-3" onClick={() => void run('csv', () => exportCsv(base, resource, paramsFor(typed.trim()), fields.filter((f) => f.type !== 'custom'), fields.filter((f) => f.type !== 'custom').map((f) => say(f.label))))}>

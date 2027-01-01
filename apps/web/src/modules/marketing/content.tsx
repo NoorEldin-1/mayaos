@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, Select } from '@components/Controls';
 import axios from 'axios';
 import { BarChart3, ChevronLeft, ChevronRight, Copy, ExternalLink, ImageIcon, Pencil, RefreshCw, Rocket, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -72,7 +73,7 @@ function CopyDialog({ item, channels, onDone }: { item: Row; channels: Row[]; on
             <p className="text-body-sm text-carbon-600">{tr('A draft is made for every channel you choose. Nothing is published.', 'تُنشأ مسودة لكل قناة تختارها. لن يُنشر شيء.')}</p>
             <fieldset className="max-h-72 space-y-1 overflow-y-auto">
                 <legend className="sr-only">{tr('Channels', 'القنوات')}</legend>
-                {channels.map((c) => <label key={c.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-carbon-50"><input type="checkbox" checked={picked.includes(c.id)} onChange={() => flip(c.id)} className="size-4 accent-pulse-600" /><bdi className="min-w-0 truncate">{c.name}</bdi></label>)}
+                {channels.map((c) => <label key={c.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-carbon-50"><Check type="checkbox" checked={picked.includes(c.id)} onChange={() => flip(c.id)} /><bdi className="min-w-0 truncate">{c.name}</bdi></label>)}
             </fieldset>
             <div className="flex justify-end">
                 <Button loading={busy === 'copy'} onClick={() => void run('copy', () => post(`/api/marketing/content/${item.id}/copy`, { integration_ids: picked }), tr('Drafts are ready', 'المسودات جاهزة')).then((r) => r && onDone())}><Copy size={16} />{tr('Make drafts', 'إنشاء المسودات')}</Button>
@@ -116,36 +117,36 @@ export function Content() {
                     <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-carbon-400" aria-hidden />
                     <input type="search" dir="auto" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={tr('Search posts', 'بحث في المنشورات')} placeholder={tr('Search posts', 'بحث في المنشورات')} className={cn(inputClass, 'h-10 ps-9')} />
                 </div>
-                <select aria-label={tr('Status', 'الحالة')} value={filter.state} onChange={(e) => set({ state: e.target.value })} className={select}>
+                <Select aria-label={tr('Status', 'الحالة')} value={filter.state} onChange={(e) => set({ state: e.target.value })} className={select}>
                     <option value="">{tr('Status: all', 'الحالة: الكل')}{data ? ` (${num(total)})` : ''}</option>
                     {STATES.map(([v, text]) => <option key={v} value={v}>{say(text)}{data ? ` (${num(data.states[v] ?? 0)})` : ''}</option>)}
-                </select>
-                <select aria-label={tr('Channel', 'القناة')} value={filter.channel} onChange={(e) => set({ channel: e.target.value })} className={select}>
+                </Select>
+                <Select aria-label={tr('Channel', 'القناة')} value={filter.channel} onChange={(e) => set({ channel: e.target.value })} className={select}>
                     <option value="">{tr('Channel: all', 'القناة: الكل')}</option>
                     {channels.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     <option value="none">{tr('Without a channel', 'بلا قناة')}</option>
-                </select>
+                </Select>
                 {campaigns.length > 0 && (
-                    <select aria-label={tr('Campaign', 'الحملة')} value={filter.campaign} onChange={(e) => set({ campaign: e.target.value })} className={select}>
+                    <Select aria-label={tr('Campaign', 'الحملة')} value={filter.campaign} onChange={(e) => set({ campaign: e.target.value })} className={select}>
                         <option value="">{tr('Campaign: all', 'الحملة: الكل')}</option>
                         {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                         <option value="none">{tr('Without a campaign', 'بلا حملة')}</option>
-                    </select>
+                    </Select>
                 )}
-                <select aria-label={tr('Order', 'الترتيب')} value={filter.sort} onChange={(e) => set({ sort: e.target.value })} className={select}>
+                <Select aria-label={tr('Order', 'الترتيب')} value={filter.sort} onChange={(e) => set({ sort: e.target.value })} className={select}>
                     {SORTS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
-                </select>
+                </Select>
             </div>
 
             {picked.length > 0 && (
                 <div role="region" aria-label={tr('Chosen posts', 'المنشورات المختارة')} className="flex flex-wrap items-center gap-2 rounded-xl border border-carbon-200 bg-card p-3">
                     <span className="me-auto text-body-sm font-medium">{tr(`${num(picked.length)} chosen`, `${num(picked.length)} مختارة`)}</span>
                     {campaigns.length > 0 && (
-                        <select aria-label={tr('Put in a campaign', 'إضافة إلى حملة')} value="" onChange={(e) => void bulk({ action: 'campaign', campaign_id: e.target.value === 'none' ? null : e.target.value }, tr('Saved', 'تم الحفظ'))} className={cn(inputClass, 'h-8 w-auto max-w-44 text-xs')}>
+                        <Select aria-label={tr('Put in a campaign', 'إضافة إلى حملة')} value="" onChange={(e) => void bulk({ action: 'campaign', campaign_id: e.target.value === 'none' ? null : e.target.value }, tr('Saved', 'تم الحفظ'))} className={cn(inputClass, 'h-8 w-auto max-w-44 text-xs')}>
                             <option value="" disabled>{tr('Put in a campaign', 'إضافة إلى حملة')}</option>
                             {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                             <option value="none">{tr('Take out of its campaign', 'إخراج من الحملة')}</option>
-                        </select>
+                        </Select>
                     )}
                     <Button size="sm" variant="secondary" loading={busy === 'bulk'} onClick={() => void bulk({ action: 'draft' }, tr('Moved to drafts', 'نُقلت إلى المسودات'))}>{tr('Back to drafts', 'إرجاع إلى المسودات')}</Button>
                     <Button size="sm" variant="secondary" onClick={() => dialogs.confirm(tr('Delete posts', 'حذف المنشورات'), tr(`Delete ${num(picked.length)} posts from MayaOS? Posts that are already on the networks stay there.`, `هل تريد حذف ${num(picked.length)} منشورات من MayaOS؟ ما نُشر على الشبكات يبقى عليها.`), tr('Delete', 'حذف'), () => post('/api/marketing/content/bulk', { ids: picked, action: 'delete' }), () => { setPicked([]); reload(); })}><Trash2 size={14} />{tr('Delete', 'حذف')}</Button>
@@ -158,7 +159,7 @@ export function Content() {
                 <ul className="divide-y divide-carbon-100 rounded-2xl border border-carbon-200 bg-card">
                     {rows.map((p) => (
                         <li key={p.id} className="flex items-start gap-3 p-4">
-                            <input type="checkbox" aria-label={tr('Choose this post', 'اختيار هذا المنشور')} checked={picked.includes(p.id)} onChange={() => flip(p.id)} className="mt-1 size-4 shrink-0 accent-pulse-600" />
+                            <Check type="checkbox" aria-label={tr('Choose this post', 'اختيار هذا المنشور')} checked={picked.includes(p.id)} onChange={() => flip(p.id)} className="mt-1 shrink-0" />
                             <Thumb image={p.image} className="hidden size-14 sm:flex" />
                             <div className="min-w-0 flex-1 space-y-1.5">
                                 {p.topic && <p className="truncate text-body-sm font-semibold text-carbon-900"><bdi>{p.topic}</bdi></p>}

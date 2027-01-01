@@ -109,7 +109,7 @@ test("leads: delete, old links, intelligence, and a phone in Arabic", async ({ o
   await button(d, "Let the AI read the numbers").click();
   await expect(d).toContainText("Call the hot leads first");
   await d.getByRole("tab", { name: "Write a message" }).click();
-  await field(d, "Lead").selectOption(await field(d, "Lead").locator("option", { hasText: "Mona" }).getAttribute("value"));
+  await field(d, "Lead").selectOption({ label: /Mona/ });
   await button(d, "Write the message").click();
   await expect(d).toContainText("Hello Dr. Mona Adel, shall we talk?");
   await page.keyboard.press("Escape");

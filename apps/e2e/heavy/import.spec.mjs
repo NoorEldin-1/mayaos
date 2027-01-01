@@ -1,4 +1,4 @@
-import { button, choose, csv, csvFile, dialog, expect, field, go, kpi, PHONE, row, search, test } from "./kit.mjs";
+import { button, choose, csv, csvFile, dialog, expect, field, go, kpi, PHONE, row, search, test, holds } from "./kit.mjs";
 
 const start = async (page, text, name, label = "Import a CSV") => {
   await button(page, label).click();
@@ -35,10 +35,10 @@ test("a file of products: match, check, put right, bring in, and remember", asyn
 
   await expect(dialog(page)).toContainText("goods.csv");
   await expect(dialog(page)).toContainText("3 rows");
-  await expect(pick(page, "Item name")).toHaveValue("name");
+  await holds(pick(page, "Item name"), "name");
   await expect(column(page, "Item name")).toContainText("Matched by name");
-  await expect(pick(page, "Selling price")).toHaveValue("price");
-  await expect(pick(page, "QTY")).toHaveValue("balance");
+  await holds(pick(page, "Selling price"), "price");
+  await holds(pick(page, "QTY"), "balance");
   await expect(column(page, "Internal")).toContainText("Not matched");
   await pick(page, "Item name").selectOption("");
   await expect(dialog(page)).toContainText("Still needed: Name");
@@ -57,7 +57,7 @@ test("a file of products: match, check, put right, bring in, and remember", asyn
   await pick(page, "Shade").selectOption({ label: "+ Create a new field…" });
   await expect(field(dialog(page), "Name in English")).toHaveValue("Shade");
   await button(dialog(page), "Save").click();
-  await expect(pick(page, "Shade")).toHaveValue("shade");
+  await holds(pick(page, "Shade"), "shade");
 
   // The file is not thrown away by one key.
   await page.keyboard.press("Escape");
@@ -101,7 +101,7 @@ test("a file of products goes in, and the rows to fix come back", async ({ open 
   // The same file with that row put right: the columns are remembered, and the note about the error is not one of them.
   await start(page, wrong.replace("cheap", "300"), "fixed.csv");
   await expect(column(page, "Section")).toContainText("From your last import");
-  await expect(pick(page, "Section")).toHaveValue("categoryPath");
+  await holds(pick(page, "Section"), "categoryPath");
   await expect(column(page, "import_error")).toHaveCount(0);
   await expect(column(page, "Internal")).toContainText("You left this column out last time.");
   await button(column(page, "Section"), "Forget Section").click();
@@ -129,10 +129,10 @@ test("services on a phone, in Arabic", async ({ open }) => {
   const page = await open("sheet", { lang: "ar", ...PHONE });
   await go(page, "/products#services");
   await start(page, "اسم الخدمة,السعر,النوع,المدة\nاستشارة,٥٠٠,time,45\nزيارة,300,غريب,\n", "services.csv", "استيراد CSV");
-  await expect(pick(page, "اسم الخدمة")).toHaveValue("name");
-  await expect(pick(page, "السعر")).toHaveValue("price");
-  await expect(pick(page, "النوع")).toHaveValue("type");
-  await expect(pick(page, "المدة")).toHaveValue("durationMin");
+  await holds(pick(page, "اسم الخدمة"), "name");
+  await holds(pick(page, "السعر"), "price");
+  await holds(pick(page, "النوع"), "type");
+  await holds(pick(page, "المدة"), "durationMin");
   await page.screenshot({ path: "test-results/import-map-ar.png" });
   await button(dialog(page), "مراجعة الملف").click();
   await expect(plan(page, "زيارة")).toContainText("هذا ليس نوع خدمة معروفًا.");
@@ -149,7 +149,7 @@ test("leads: skip who is here, score the new ones, start nothing", async ({ open
   const page = await open("sheet");
   await go(page, "/sales#leads");
   await start(page, "Client,Mobile,Company,Lead source,Budget\nNadia Fouad,01001112223,Lotus,referral,5000\nTarek Hosny,01009998887,Palm,website,\n", "fair.csv");
-  await expect(pick(page, "Mobile")).toHaveValue("phone");
+  await holds(pick(page, "Mobile"), "phone");
   await pick(page, "Client").selectOption("name");
   await expect(dialog(page)).toContainText("An import starts no automations");
   await field(dialog(page), "Score the new ones with AI").click();

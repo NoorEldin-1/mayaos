@@ -22,6 +22,8 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
+      - if: matrix.app == 'web'
+        run: node apps/e2e/brand-check.mjs
       - run: pnpm install --frozen-lockfile
       # The web build checks its own types.
       - if: matrix.app == 'api'
@@ -89,6 +91,10 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: '${{ matrix.part }}', path: apps/e2e/screens, retention-days: 5 }
+      # The names of everything that can be pressed, apart from the pictures: small enough to compare at once.
+      - if: always() && matrix.part == 'screens'
+        uses: actions/upload-artifact@v4
+        with: { name: controls, path: apps/e2e/screens/controls.json, retention-days: 5 }
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -1,6 +1,7 @@
 'use client';
 
 /** What goes on paper: the list somebody walks the shelves with, and a label for each box. */
+import { NumberInput } from '@components/Controls';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
@@ -51,7 +52,7 @@ export function Labels({ id, count, canChange, onDone }: { id: string; count: nu
         <div className="space-y-5">
             {canChange && (
                 <form onSubmit={(e) => { e.preventDefault(); make(); }} className="flex flex-wrap items-end gap-2">
-                    <label className="text-sm font-medium text-carbon-800">{tr('Parcels', 'عدد الطرود')}<input required type="number" min={1} max={200} step={1} value={boxes} onChange={(e) => setBoxes(e.target.value)} className={cn(inputClass, 'mt-1.5 h-10 w-28')} /></label>
+                    <label className="text-sm font-medium text-carbon-800">{tr('Parcels', 'عدد الطرود')}<NumberInput required min={1} max={200} step={1} value={boxes} onChange={(e) => setBoxes(e.target.value)} className={cn(inputClass, 'mt-1.5 h-10 w-28')} /></label>
                     <Button type="submit" variant={data.count ? 'secondary' : 'primary'} loading={busy === 'labels'}>{data.count ? tr('Make new labels', 'إنشاء ملصقات جديدة') : tr('Make labels', 'إنشاء الملصقات')}</Button>
                     {data.count > 0 && <p className="basis-full text-xs text-carbon-500">{tr('New labels end the old ones. A box that was already packed stays packed.', 'الملصقات الجديدة تُنهي القديمة. الطرد الذي غُلّف يبقى مغلّفًا.')}</p>}
                 </form>

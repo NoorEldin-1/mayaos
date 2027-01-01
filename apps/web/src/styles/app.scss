@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 /* ============================================================================
-   MayaOS design system v1.0 — Blaze / Pulse / Carbon.
-   Light is the default (:root). `html.dark` swaps the neutral ramp and the
+   MayaOS identity: ink #141318, plum #B51C68, pink #F72278, orange #FF6424, amber #FFB42D and cream.
+   Dark is what a new visitor sees; `:root` holds the light values. `html.dark` swaps the neutral ramp and the
    semantic tokens, so every component re-themes without changing classes.
    Brand accents (blaze/pulse) and semantic hues stay the same in both themes.
    Fonts (Inter, Inter Tight, JetBrains Mono, IBM Plex Sans Arabic) are loaded
@@ -13,39 +13,44 @@
 :root {
     color-scheme: light;
 
-    /* Neutral scale as RGB triples (carbon-* classes read these). */
-    --carbon-0: 255 255 255;   --carbon-50: 247 247 247;  --carbon-100: 240 240 240;
-    --carbon-200: 226 226 226; --carbon-300: 201 201 201; --carbon-400: 160 160 160;
-    --carbon-500: 115 115 115; --carbon-600: 82 82 82;    --carbon-700: 54 54 54;
-    --carbon-800: 34 34 34;    --carbon-900: 20 20 20;    --carbon-950: 10 10 10;
+    /* Neutral scale as RGB triples (carbon-* classes read these): mixes of the ink, the cream and white. */
+    --carbon-0: 255 255 255;   --carbon-50: 248 246 242;  --carbon-100: 240 237 232;
+    --carbon-200: 226 222 217; --carbon-300: 203 199 195; --carbon-400: 110 106 108;
+    --carbon-500: 96 92 95;    --carbon-600: 79 75 80;    --carbon-700: 54 51 57;
+    --carbon-800: 36 34 40;    --carbon-900: 20 19 24;    --carbon-950: 12 11 15;
 
-    /* Semantic soft tints / borders. */
-    --success-bg: 233 248 240; --success-border: 187 231 206;
-    --warning-bg: 254 247 236; --warning-border: 251 215 158;
-    --error-bg: 253 235 236;   --error-border: 248 183 220;
-    --info-bg: 239 246 255;    --info-border: 191 219 254;
+    /* Semantic soft tints, borders and inks. */
+    --success-bg: 240 237 232; --success-border: 203 199 195;
+    --warning-bg: 255 244 222; --warning-border: 255 218 150;
+    --error-bg: 255 236 228;   --error-border: 255 190 164;
+    --info-bg: 249 234 241;    --info-border: 229 180 205;
+    --state-success: 20 19 24; --state-warning: 138 84 0; --state-error: 176 58 12; --state-info: 181 28 104;
+
+    /* The two lights behind every page. */
+    --glow-a: 255 100 36;      --glow-b: 181 28 104;
+    --glass: 255 255 255;
 
     /* shadcn-style semantic tokens (HSL triples). */
-    --background: 0 0% 100%;             /* carbon-0   */
-    --foreground: 0 0% 8%;               /* carbon-900 */
+    --background: 40 30% 96%;            /* carbon-50  */
+    --foreground: 252 12% 8%;            /* carbon-900 */
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 8%;
+    --card-foreground: 252 12% 8%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 8%;
-    --primary: 327 82% 51%;              /* pulse-500  */
+    --popover-foreground: 252 12% 8%;
+    --primary: 330 73% 41%;              /* pulse-600  */
     --primary-foreground: 0 0% 100%;
-    --secondary: 328 76% 97%;            /* pulse-50   */
-    --secondary-foreground: 327 87% 42%; /* pulse-600  */
-    --muted: 0 0% 94%;                   /* carbon-100 */
-    --muted-foreground: 0 0% 45%;        /* carbon-500 */
-    --accent: 240 5% 96%;                /* nav-item active #F4F4F5 */
-    --accent-foreground: 0 0% 8%;
-    --destructive: 358 75% 59%;          /* red #E5484D */
-    --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 89%;                  /* carbon-200 */
-    --input: 0 0% 89%;
+    --secondary: 332 56% 95%;
+    --secondary-foreground: 330 73% 41%;
+    --muted: 38 21% 93%;                 /* carbon-100 */
+    --muted-foreground: 315 2% 37%;      /* carbon-500 */
+    --accent: 38 21% 93%;
+    --accent-foreground: 252 12% 8%;
+    --destructive: 18 100% 57%;          /* blaze-500  */
+    --destructive-foreground: 252 12% 8%;
+    --border: 33 13% 87%;                /* carbon-200 */
+    --input: 33 13% 87%;
     --input-background: 0 0% 100%;
-    --ring: 327 82% 51%;
+    --ring: 330 73% 41%;
     --radius: 0.75rem;
 
     /* ── Legacy tokens, now on the new palette ───────────────────────────── */
@@ -57,12 +62,12 @@
     --color-6:  rgb(var(--carbon-50));    /* page bg */
     --color-7:  rgb(var(--carbon-0));     /* sidebar bg */
     --color-8:  rgb(var(--carbon-100));   /* hover */
-    --color-9:  #E81C8C;                  /* brand (pulse-500) */
-    --color-10: #EE4BA6;                  /* brand light (pulse-400) */
-    --color-11: #16A34A;                  /* success */
-    --color-12: #E5484D;                  /* error */
-    --color-13: #EA6E0A;                  /* warning */
-    --color-14: #0C8CE9;                  /* info */
+    --color-9:  #B51C68;                  /* brand */
+    --color-10: #F7649F;                  /* brand light */
+    --color-11: rgb(var(--state-success));
+    --color-12: rgb(var(--state-error));
+    --color-13: rgb(var(--state-warning));
+    --color-14: rgb(var(--state-info));
     --color-15: #ffffff;
 
     --new-bgColor:            rgb(var(--carbon-50));
@@ -71,49 +76,52 @@
     --new-sep:                rgb(var(--carbon-300));
     --new-bgLineColor:        rgb(var(--carbon-100));
     --new-textItemBlur:       rgb(var(--carbon-500));
-    --new-btn-primary:        #E81C8C;
+    --new-btn-primary:        #B51C68;
     --new-btn-text:           #ffffff;
     --new-btn-simple:         rgb(var(--carbon-100));
-    --new-ai-btn:             #C90E75;
+    --new-ai-btn:             #B51C68;
     --new-box-hover:          rgb(var(--carbon-100));
     --new-table-border:       rgb(var(--carbon-200));
     --new-table-header:       rgb(var(--carbon-50));
-    --new-table-text-focused: #C90E75;
+    --new-table-text-focused: #B51C68;
     --new-textColor:          var(--carbon-900);
     --new-textItemFocused:    rgb(var(--carbon-0));
     --new-boxFocused:         rgb(var(--carbon-900));
     --new-blockSeparator:     rgb(var(--carbon-200));
 
-    --black-grad-color: 247, 247, 247;
+    --black-grad-color: 248, 246, 242;
 }
 
 :root.dark {
     color-scheme: dark;
 
-    --carbon-0: 10 10 10;      --carbon-50: 20 20 20;     --carbon-100: 28 28 28;
-    --carbon-200: 42 42 42;    --carbon-300: 58 58 58;    --carbon-400: 107 107 107;
-    --carbon-500: 138 138 138; --carbon-600: 168 168 168; --carbon-700: 201 201 201;
-    --carbon-800: 226 226 226; --carbon-900: 245 245 245; --carbon-950: 255 255 255;
+    --carbon-0: 26 25 30;      --carbon-50: 20 19 24;     --carbon-100: 34 33 37;
+    --carbon-200: 46 44 48;    --carbon-300: 62 61 64;    --carbon-400: 148 145 145;
+    --carbon-500: 164 161 160; --carbon-600: 185 181 179; --carbon-700: 213 208 205;
+    --carbon-800: 234 229 225; --carbon-900: 255 250 245; --carbon-950: 255 255 255;
 
-    --success-bg: 18 40 29;    --success-border: 34 74 52;
-    --warning-bg: 46 34 14;    --warning-border: 92 66 26;
-    --error-bg: 46 22 24;      --error-border: 92 44 50;
-    --info-bg: 16 32 48;       --info-border: 32 60 92;
+    --success-bg: 46 44 48;    --success-border: 62 61 64;
+    --warning-bg: 55 43 27;    --warning-border: 102 77 30;
+    --error-bg: 55 32 26;      --error-border: 114 51 28;
+    --info-bg: 49 21 38;       --info-border: 92 24 62;
+    --state-success: 255 250 245; --state-warning: 255 180 45; --state-error: 255 122 66; --state-info: 250 125 172;
 
-    --background: 0 0% 4%;               --foreground: 0 0% 96%;
-    --card: 0 0% 8%;                     --card-foreground: 0 0% 96%;
-    --popover: 0 0% 8%;                  --popover-foreground: 0 0% 96%;
-    --primary: 327 82% 55%;              --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 14%;               --secondary-foreground: 327 79% 73%;
-    --muted: 0 0% 11%;                   --muted-foreground: 0 0% 54%;
-    --accent: 0 0% 14%;                  --accent-foreground: 0 0% 96%;
-    --destructive: 358 75% 59%;          --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 16%;                  --input: 0 0% 16%;
-    --input-background: 0 0% 8%;
-    --ring: 327 82% 55%;
+    --glass: 255 250 245;
 
-    --new-table-text-focused: #F383C2;    /* pulse-300 reads better on dark */
-    --black-grad-color: 20, 20, 20;
+    --background: 252 12% 8%;            --foreground: 30 100% 98%;
+    --card: 252 9% 11%;                  --card-foreground: 30 100% 98%;
+    --popover: 252 9% 11%;               --popover-foreground: 30 100% 98%;
+    --primary: 330 73% 41%;              --primary-foreground: 0 0% 100%;
+    --secondary: 270 4% 18%;             --secondary-foreground: 337 93% 74%;
+    --muted: 255 6% 14%;                 --muted-foreground: 15 2% 64%;
+    --accent: 270 4% 18%;                --accent-foreground: 30 100% 98%;
+    --destructive: 18 100% 57%;          --destructive-foreground: 252 12% 8%;
+    --border: 270 4% 18%;                --input: 270 4% 18%;
+    --input-background: 252 9% 11%;
+    --ring: 39 100% 59%;
+
+    --new-table-text-focused: #FA7DAC;
+    --black-grad-color: 20, 19, 24;
 }
 
 /* ── Keyframes kept for existing components ───────────────────────────────── */
@@ -123,10 +131,6 @@
 @keyframes fadeIn       { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
 @layer utilities {
-    /* Thin themed scrollbar for scroll regions. */
-    .scrollbar-custom {
-        @apply scrollbar scrollbar-thin scrollbar-thumb-carbon-200 scrollbar-track-transparent;
-    }
     /* Hide the scrollbar but keep the element scrollable (tab rows). */
     .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
     .scrollbar-none::-webkit-scrollbar { display: none; }
@@ -138,10 +142,7 @@
     .black-grad-bottom { background: linear-gradient(0deg,   rgb(var(--black-grad-color)) 0%, transparent 100%); }
 
     .text-gradient-brand {
-        background: linear-gradient(135deg, #F5921E 0%, #E81C8C 100%);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
+        color: rgb(var(--carbon-900));
     }
 }
 
@@ -187,7 +188,7 @@
         [tabindex]:not([tabindex="-1"])):focus-visible {
         outline: 2px solid transparent;
         outline-offset: 2px;
-        box-shadow: 0 0 0 2px hsl(var(--ring) / 0.30);
+        box-shadow: 0 0 0 2px hsl(var(--ring) / 0.75);
     }
 
     /* Smooth .15s hover/focus colour changes (no layout transitions). */
@@ -213,7 +214,7 @@
         background: hsl(var(--card));
         border: 1px solid rgb(var(--carbon-200));
         border-radius: 16px;
-        box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+        box-shadow: 0 1px 3px rgb(20 19 24 / .06);
     }
     .kha-eyebrow {
         display: inline-flex;
@@ -226,18 +227,17 @@
         font-weight: 600;
         letter-spacing: 1.5px;
         text-transform: uppercase;
-        color: #C90E75;
-        background: #FDF0F7;
-        border: 1px solid #F8B7DC;
+        color: rgb(var(--carbon-700));
+        background: rgb(var(--carbon-100));
+        border: 1px solid rgb(var(--carbon-200));
     }
     .kha-eyebrow::before {
         content: '';
         width: 6px;
         height: 6px;
         border-radius: 999px;
-        background: linear-gradient(135deg, #F5921E, #E81C8C);
+        background: #FF6424;
     }
-    :root.dark .kha-eyebrow { color: #F383C2; background: rgba(232, 28, 140, .12); border-color: rgba(232, 28, 140, .30); }
     .kha-grid-bg {
         background-image:
             linear-gradient(to right, rgb(var(--carbon-200) / .7) 1px, transparent 1px),
@@ -264,7 +264,26 @@
     .kha-btn-outline:hover { border-color: rgb(var(--carbon-300)); background: rgb(var(--carbon-50)); }
 }
 
-/* Brand panel used on auth screens. */
-.maya-panel {
-    background: linear-gradient(135deg, #F5921E, #E81C8C);
+/* One scrollbar for the page, windows, lists, tables and text boxes. It is still the browser's own
+   scrolling, so touch, keys and speed stay as they are. `scrollbar-color` beside the first block
+   would switch it off, so browsers that know only that one are handled apart. */
+@supports selector(::-webkit-scrollbar) {
+    *::-webkit-scrollbar { width: 10px; height: 10px; }
+    *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+    *::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 99px; background: rgb(var(--carbon-400) / .45) content-box; }
+    *:hover::-webkit-scrollbar-thumb { background-color: rgb(var(--carbon-400) / .7); }
+    *::-webkit-scrollbar-thumb:hover, *::-webkit-scrollbar-thumb:active { background-color: #B51C68; }
+    *::-webkit-scrollbar-button { display: none; }
+    .scrollbar-none::-webkit-scrollbar { display: none; }
+}
+@supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: rgb(var(--carbon-400) / .6) transparent; }
+    .scrollbar-none { scrollbar-width: none; }
+}
+/* A soft edge says that a wide table goes on. */
+.overflow-x-auto:not(.scrollbar-none, [class*='bg-']) {
+    background: linear-gradient(to right, hsl(var(--card)) 30%, transparent) 0 0 / 28px 100% no-repeat local,
+        linear-gradient(to left, hsl(var(--card)) 30%, transparent) 100% 0 / 28px 100% no-repeat local,
+        linear-gradient(to right, rgb(var(--carbon-400) / .28), transparent) 0 0 / 12px 100% no-repeat scroll,
+        linear-gradient(to left, rgb(var(--carbon-400) / .28), transparent) 100% 0 / 12px 100% no-repeat scroll;
 }

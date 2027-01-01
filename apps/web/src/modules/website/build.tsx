@@ -1,8 +1,9 @@
 'use client';
 
 /** Building a site: from words, from a few questions or from a template, with the plan before any of it is made. */
+import { Check, ColorInput, Select } from '@components/Controls';
 import axios from 'axios';
-import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, LayoutTemplate, ListChecks, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check as Tick, Copy, ExternalLink, LayoutTemplate, ListChecks, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
@@ -103,7 +104,7 @@ function SiteLanguage({ value, onChange }: { value: string; onChange: (v: string
     const { tr } = useWords();
     return (
         <label className="block space-y-1.5 text-sm font-medium">{tr('Language of the site', 'لغة الموقع')}
-            <select value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10 min-w-40 font-normal')}><option value="ar">العربية</option><option value="en">English</option></select>
+            <Select value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10 min-w-40 font-normal')}><option value="ar">العربية</option><option value="en">English</option></Select>
         </label>
     );
 }
@@ -161,7 +162,7 @@ function Templates({ rows, picked, onPick }: { rows: Row[]; picked: string | nul
         <section aria-label={tr('Templates', 'القوالب')} className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 font-display text-lg font-bold"><LayoutTemplate size={18} />{tr('Or start from a template', 'أو ابدأ من قالب')}</h2>
-                <select aria-label={tr('Kind of template', 'نوع القالب')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-9 w-auto')}><option value="">{tr('All kinds', 'كل الأنواع')}</option>{kinds.map((k) => <option key={k[0]} value={k[0]}>{say(k)}</option>)}</select>
+                <Select aria-label={tr('Kind of template', 'نوع القالب')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-9 w-auto')}><option value="">{tr('All kinds', 'كل الأنواع')}</option>{kinds.map((k) => <option key={k[0]} value={k[0]}>{say(k)}</option>)}</Select>
             </div>
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{rows.filter((r) => !kind || r.category[0] === kind).map((r) => <Template key={r.key} row={r} picked={picked === r.key} onPick={onPick} />)}</ul>
         </section>
@@ -204,7 +205,7 @@ function Template({ row, picked, onPick }: { row: Row; picked: boolean; onPick: 
             <div className="flex flex-1 flex-col gap-3 p-4">
                 <div className="flex-1"><h3 className="font-semibold">{name}</h3><p className="mt-0.5 text-body-sm text-carbon-500">{say(row.blurb)}</p></div>
                 <div className="flex gap-2">
-                    <Button size="sm" variant="secondary" aria-pressed={picked} aria-label={`${tr('Use', 'استخدم')} ${name}`} onClick={() => onPick(row.key, name)}>{picked && <Check size={14} />}{tr('Use it', 'استخدمه')}</Button>
+                    <Button size="sm" variant="secondary" aria-pressed={picked} aria-label={`${tr('Use', 'استخدم')} ${name}`} onClick={() => onPick(row.key, name)}>{picked && <Tick size={14} />}{tr('Use it', 'استخدمه')}</Button>
                     <Button size="sm" variant="ghost" loading={busy === 'look'} aria-label={`${tr('Look at', 'معاينة')} ${name}`} onClick={() => void run('look', look)}>{tr('Look at it', 'معاينة')}</Button>
                 </div>
             </div>
@@ -223,7 +224,7 @@ function Choice({ name, options, value, onChange, many = false }: { name: string
             <div className="flex flex-wrap gap-2">
                 {options.map(([v, words]) => (
                     <label key={v} className={cn('inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-body-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-carbon-900/20', on(v) ? 'border-carbon-900 bg-carbon-900 text-carbon-0' : 'border-carbon-200 bg-card hover:border-carbon-400')}>
-                        <input type={many ? 'checkbox' : 'radio'} name={name} value={v} checked={on(v)} onChange={() => onChange(v)} className="sr-only" />{on(v) && many && <Check size={13} aria-hidden />}{say(words)}
+                        <Check type={many ? 'checkbox' : 'radio'} name={name} value={v} checked={on(v)} onChange={() => onChange(v)} className="sr-only" />{on(v) && many && <Tick size={13} aria-hidden />}{say(words)}
                     </label>
                 ))}
             </div>
@@ -258,7 +259,7 @@ function Wizard({ about, language, setLanguage, onDone, onLeave }: { about: Row;
             <Choice name={tr('Style', 'الأسلوب')} options={VIBES} value={a.vibe} onChange={(vibe) => set({ vibe })} />
             <Choice name={tr('Letters', 'شكل الخط')} options={LETTERS} value={a.font_feel} onChange={(font_feel) => set({ font_feel })} />
             <div className="flex flex-wrap items-center gap-3 text-sm font-medium">
-                <label className="flex items-center gap-3">{tr('Main colour (optional)', 'اللون الأساسي (اختياري)')}<input type="color" value={a.color || '#1f2937'} onChange={(e) => set({ color: e.target.value })} className="h-10 w-14 cursor-pointer rounded-lg border border-carbon-200 bg-card p-1" /></label>
+                <label className="flex items-center gap-3">{tr('Main colour (optional)', 'اللون الأساسي (اختياري)')}<ColorInput value={a.color || '#1f2937'} onChange={(e) => set({ color: e.target.value })} className="h-10 w-14 cursor-pointer rounded-lg border border-carbon-200 bg-card p-1" /></label>
                 {a.color ? <button type="button" onClick={() => set({ color: '' })} className="underline underline-offset-2">{tr('Let the AI choose', 'اترك الاختيار للذكاء الاصطناعي')}</button> : <span className="font-normal text-carbon-500">{tr('The AI chooses one.', 'يختاره الذكاء الاصطناعي.')}</span>}
             </div>
         </>
@@ -270,7 +271,7 @@ function Wizard({ about, language, setLanguage, onDone, onLeave }: { about: Row;
             <div className="grid gap-3 sm:grid-cols-3">
                 {about.tiers.map((x: Row) => TIERS[x.key] && (
                     <label key={x.key} className={cn('cursor-pointer rounded-xl border p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-carbon-900/20', tier === x.key ? 'border-carbon-900 ring-1 ring-carbon-900' : 'border-carbon-200')}>
-                        <input type="radio" name="tier" value={x.key} checked={tier === x.key} onChange={() => setTier(x.key)} className="sr-only" />
+                        <Check type="radio" name="tier" value={x.key} checked={tier === x.key} onChange={() => setTier(x.key)} className="sr-only" />
                         <span className="block font-semibold">{say(TIERS[x.key].name)}</span><span className="mt-1 block text-body-sm text-carbon-600">{say(TIERS[x.key].blurb)}</span><span className="mt-2 block text-xs text-carbon-500">{say(TIERS[x.key].cost)}</span>
                     </label>
                 ))}
@@ -325,7 +326,7 @@ function Plan({ answer, allowance, most, pictures, setPictures, onChange, onBack
                     </section>
                 ))}
             </div>
-            {most > 0 && <label className="flex items-center gap-2.5 text-sm font-medium"><input type="checkbox" checked={pictures} onChange={(e) => setPictures(e.target.checked)} className="size-4 accent-pulse-600" />{tr('Make pictures for the site too', 'أنشئ صورًا للموقع أيضًا')}</label>}
+            {most > 0 && <label className="flex items-center gap-2.5 text-sm font-medium"><Check type="checkbox" checked={pictures} onChange={(e) => setPictures(e.target.checked)} />{tr('Make pictures for the site too', 'أنشئ صورًا للموقع أيضًا')}</label>}
             <div className="flex flex-wrap justify-between gap-3 border-t border-carbon-100 pt-5">
                 <Button variant="secondary" onClick={onBack}><ArrowLeft size={15} className="rtl:-scale-x-100" />{tr('Change the description', 'تعديل الوصف')}</Button>
                 <Button disabled={out} onClick={onBuild}><Sparkles size={16} />{tr('Approve and build', 'موافق، ابنِ الموقع')}</Button>

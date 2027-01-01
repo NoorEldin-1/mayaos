@@ -1,6 +1,7 @@
 'use client';
 
 /** The orders of customers: what was promised, to whom, and who has to act next. */
+import { Select } from '@components/Controls';
 import { ArrowDownUp, Plus, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -82,9 +83,9 @@ function List({ turn, onOpen, onChanged }: { turn: number; onOpen: (id: string) 
                     <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-carbon-400" aria-hidden />
                     <input type="search" dir="auto" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={tr('Search', 'بحث')} placeholder={tr('Order number or customer', 'رقم الطلب أو العميل')} className={cn(inputClass, 'h-10 ps-9')} />
                 </div>
-                <select aria-label={tr('Status', 'الحالة')} value={status} onChange={pick(setStatus)} className={box}><option value="">{tr('Status: all', 'الحالة: الكل')}</option>{STATUS.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select>
-                <select aria-label={tr('Payment', 'الدفع')} value={paid} onChange={pick(setPaid)} className={box}><option value="">{tr('Payment: all', 'الدفع: الكل')}</option>{PAYMENT.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select>
-                <select aria-label={tr('Sort by', 'الترتيب')} value={sort.sort} onChange={(e) => { setSort((s) => ({ ...s, sort: e.target.value })); setPage(1); }} className={box}>{SORTS.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select>
+                <Select aria-label={tr('Status', 'الحالة')} value={status} onChange={pick(setStatus)} className={box}><option value="">{tr('Status: all', 'الحالة: الكل')}</option>{STATUS.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select>
+                <Select aria-label={tr('Payment', 'الدفع')} value={paid} onChange={pick(setPaid)} className={box}><option value="">{tr('Payment: all', 'الدفع: الكل')}</option>{PAYMENT.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select>
+                <Select aria-label={tr('Sort by', 'الترتيب')} value={sort.sort} onChange={(e) => { setSort((s) => ({ ...s, sort: e.target.value })); setPage(1); }} className={box}>{SORTS.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select>
                 <Button variant="secondary" className="px-3" aria-label={sort.dir === 'desc' ? tr('Highest or newest first', 'الأعلى أو الأحدث أولًا') : tr('Lowest or oldest first', 'الأقل أو الأقدم أولًا')} title={tr('Turn the order around', 'عكس الترتيب')} onClick={() => setSort((s) => ({ ...s, dir: s.dir === 'desc' ? 'asc' : 'desc' }))}><ArrowDownUp size={16} /></Button>
                 {button}
             </div>

@@ -151,7 +151,7 @@ export default function PostDetails({ post: initial, refresh = true }: Props) {
                     href={post.release_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-pulse-600 font-medium border-b border-current leading-tight hover:opacity-80"
+                    className="inline-flex items-center gap-1 text-brand font-medium border-b border-current leading-tight hover:opacity-80"
                 >
                     {platform ? t('post.viewLiveOn').replace('{platform}', platform) : t('post.viewLive')}
                     <span aria-hidden="true">↗</span>

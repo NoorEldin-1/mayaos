@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import axios from 'axios';
 import { Banknote, Link2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -139,7 +140,7 @@ export function Reports() {
     return (
         <div className="space-y-5">
             <div className="flex justify-end">
-                <select aria-label={tr('Year', 'السنة')} value={year} onChange={(e) => setYear(Number(e.target.value))} className={cn(inputClass, 'h-10 w-auto')}>{Array.from({ length: 5 }, (_, i) => now - i).map((y) => <option key={y} value={y}>{y}</option>)}</select>
+                <Select aria-label={tr('Year', 'السنة')} value={year} onChange={(e) => setYear(Number(e.target.value))} className={cn(inputClass, 'h-10 w-auto')}>{Array.from({ length: 5 }, (_, i) => now - i).map((y) => <option key={y} value={y}>{y}</option>)}</Select>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <KpiCard accent="neutral" label={tr('Income', 'الدخل')} value={cash(data.income)} hint={tr('Payments received', 'الدفعات المستلمة')} />

@@ -1,6 +1,7 @@
 'use client';
 
 /** A site being built: said in words on one side, or changed by hand, with the site itself beside it. */
+import { Check, ColorInput, Select } from '@components/Controls';
 import axios from 'axios';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, EyeOff, ExternalLink, Globe, ImagePlus, Monitor, Palette, Pencil, Plus, Send, Smartphone, Sparkles, Tablet, Trash2, Undo2, X } from 'lucide-react';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
@@ -222,7 +223,7 @@ function Inspector({ section, busy, saving, first, last, onSave, onMove, onRemov
                 <div className="max-h-[52vh] space-y-4 overflow-y-auto p-4">
                     {section.hidden && <p className="rounded-lg bg-carbon-50 p-3 text-body-sm">{tr('Visitors do not see this section.', 'لا يرى الزوار هذا القسم.')}</p>}
                     {texts.map((k) => <label key={k} className={label}>{say(TEXTS[k].name)}{TEXTS[k].long ? <textarea dir="auto" rows={k === 'body' ? 5 : 2} maxLength={2000} value={draft[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} className={area} /> : <input dir="auto" maxLength={500} value={draft[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} className={cn(inputClass, 'h-10 font-normal')} />}</label>)}
-                    {variants && <label className={label}>{tr('Layout', 'الترتيب')}<select value={draft.variant ?? variants[0][0]} onChange={(e) => set({ variant: e.target.value })} className={cn(inputClass, 'h-10 font-normal')}>{variants.map(([v, words]) => <option key={v} value={v}>{say(words)}</option>)}</select></label>}
+                    {variants && <label className={label}>{tr('Layout', 'الترتيب')}<Select value={draft.variant ?? variants[0][0]} onChange={(e) => set({ variant: e.target.value })} className={cn(inputClass, 'h-10 font-normal')}>{variants.map(([v, words]) => <option key={v} value={v}>{say(words)}</option>)}</Select></label>}
                     {points && <label className={label}>{tr('List, one per line', 'قائمة، عنصر في كل سطر')}<textarea dir="auto" rows={3} value={points.join('\n')} onChange={(e) => set({ items: e.target.value.split('\n') })} className={area} /></label>}
                     {['hero', 'about', 'cta', 'contact'].includes(type) && (
                         <div className="grid grid-cols-2 gap-2">
@@ -230,7 +231,7 @@ function Inspector({ section, busy, saving, first, last, onSave, onMove, onRemov
                             {type !== 'contact' && <label className={label}>{tr('Its link', 'رابطه')}<input dir="ltr" maxLength={400} placeholder="#contact" value={button(draft.cta).href} onChange={(e) => set({ cta: { ...button(draft.cta), href: e.target.value } })} className={cn(inputClass, 'h-10 font-normal')} /></label>}
                         </div>
                     )}
-                    {type === 'contact' && <label className="flex items-center gap-2.5 text-sm font-medium"><input type="checkbox" checked={draft.form !== false} onChange={(e) => set({ form: e.target.checked })} className="size-4 accent-pulse-600" />{tr('Contact form (answers become leads in Sales)', 'نموذج تواصل (الردود تصبح عملاء محتملين في المبيعات)')}</label>}
+                    {type === 'contact' && <label className="flex items-center gap-2.5 text-sm font-medium"><Check type="checkbox" checked={draft.form !== false} onChange={(e) => set({ form: e.target.checked })} />{tr('Contact form (answers become leads in Sales)', 'نموذج تواصل (الردود تصبح عملاء محتملين في المبيعات)')}</label>}
                     {type === 'products' && <p className="text-body-sm text-carbon-600">{tr('Shows what is active in Products & Services, with its price.', 'يعرض ما هو مفعّل في المنتجات والخدمات مع سعره.')}</p>}
                     {parts && (
                         <div className="space-y-3">
@@ -269,8 +270,8 @@ function Brand({ brand, name, fonts, busy, onSave }: { brand: Row; name: string;
     return (
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); onSave({ ...draft, font: draft.font || null }); }} className="flex flex-wrap items-end gap-4 rounded-xl border border-carbon-200 bg-card p-4">
             <label className={cn(label, 'min-w-0 flex-1 basis-48')}>{tr('Name of the site', 'اسم الموقع')}<input dir="auto" required maxLength={120} value={draft.name} onChange={(e) => set({ name: e.target.value })} className={cn(inputClass, 'h-10 font-normal')} /></label>
-            {([['primary', tr('Main colour', 'اللون الأساسي')], ['accent', tr('Second colour', 'اللون الثاني')]] as const).map(([key, text]) => <label key={key} className={label}>{text}<input type="color" value={draft[key]} onChange={(e) => set({ [key]: e.target.value })} className="block h-10 w-14 cursor-pointer rounded-lg border border-carbon-200 bg-card p-1" /></label>)}
-            <label className={label}>{tr('Font', 'الخط')}<select dir="ltr" value={draft.font} onChange={(e) => set({ font: e.target.value })} className={cn(inputClass, 'h-10 w-48 font-normal')}>{!draft.font && <option value="">{tr('Automatic', 'تلقائي')}</option>}{fonts.map((f) => <option key={f}>{f}</option>)}</select></label>
+            {([['primary', tr('Main colour', 'اللون الأساسي')], ['accent', tr('Second colour', 'اللون الثاني')]] as const).map(([key, text]) => <label key={key} className={label}>{text}<ColorInput value={draft[key]} onChange={(e) => set({ [key]: e.target.value })} className="block h-10 w-14 cursor-pointer rounded-lg border border-carbon-200 bg-card p-1" /></label>)}
+            <label className={label}>{tr('Font', 'الخط')}<Select dir="ltr" value={draft.font} onChange={(e) => set({ font: e.target.value })} className={cn(inputClass, 'h-10 w-48 font-normal')}>{!draft.font && <option value="">{tr('Automatic', 'تلقائي')}</option>}{fonts.map((f) => <option key={f}>{f}</option>)}</Select></label>
             <Button type="submit" loading={busy}>{tr('Apply', 'تطبيق')}</Button>
         </form>
     );
@@ -302,7 +303,7 @@ function Publish({ site, onDone }: { site: Row; onDone: (site: Row) => void }) {
                 {live && address.trim() !== site.slug && <span className="block text-xs font-normal text-error">{tr('The old address will stop working.', 'سيتوقف العنوان القديم عن العمل.')}</span>}
             </label>
             <label className="block space-y-1.5 text-sm font-medium">{tr('Your own domain', 'دومين خاص بك')}
-                <select aria-label={tr('Your own domain', 'دومين خاص بك')} value={domain} onChange={(e) => setDomain(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}><option value="">{tr('None', 'بدون')}</option>{domains.map((d) => <option key={d.id} value={d.domain}>{d.domain}</option>)}</select>
+                <Select aria-label={tr('Your own domain', 'دومين خاص بك')} value={domain} onChange={(e) => setDomain(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}><option value="">{tr('None', 'بدون')}</option>{domains.map((d) => <option key={d.id} value={d.domain}>{d.domain}</option>)}</Select>
                 {!domains.length && <span className="block text-xs font-normal text-carbon-500">{tr('Connect a domain in the Domains tab first.', 'اربط دومينًا من تبويب الدومينات أولًا.')}</span>}
             </label>
             <div className="flex flex-wrap justify-end gap-2">

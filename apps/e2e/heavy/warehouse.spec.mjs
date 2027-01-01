@@ -1,5 +1,5 @@
 // A day in the warehouse: goods in and out, places, shipments, what the autopilot buys, and what the AI says.
-import { api, button, choose, day, depot, dialog, expect, field, go, kpi, panel, row, shownDay, submit, test, toast } from "./kit.mjs";
+import { api, button, choose, day, depot, dialog, expect, field, go, kpi, panel, row, shownDay, submit, test, toast, offers } from "./kit.mjs";
 
 const shut = (page) => button(dialog(page), "Close").last().click();
 const stock = async (page, sku) => (await depot(page, "inventory_list", { search: sku })).items[0].quantity;
@@ -135,7 +135,7 @@ test("one variation is bought, not the whole product", async ({ open }) => {
   await button(page, "New purchase").first().click();
   await field(dialog(page), "Product").selectOption({ label: "Chair" });
   const forms = field(dialog(page), "Variation");
-  await expect(forms.locator("option")).toHaveCount(3);
+  await offers(forms, 3);
   await forms.selectOption({ index: 1 });
   await submit(page, { Quantity: "7", "Unit cost": "100" });
   await expect(row(page, "7 × Chair (")).toContainText("700");

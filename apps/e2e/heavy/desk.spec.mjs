@@ -1,4 +1,4 @@
-import { api, button, dialog, expect, go, kpi, panel, PHONE, row, submit, test, toast } from "./kit.mjs";
+import { api, button, dialog, expect, go, kpi, panel, PHONE, row, submit, test, toast, holds } from "./kit.mjs";
 
 const select = (page, name) => page.getByRole("combobox", { name, exact: true });
 const answer = (page) => page.locator("main [aria-live=polite]").filter({ visible: true });
@@ -46,7 +46,7 @@ test("what a customer said elsewhere, solving, and the rating", async ({ open })
   await page.getByLabel("What the customer said").fill("This is unacceptable");
   await button(page, "Record it").click();
   await expect(panel(page, "How soon")).toContainText("Critical");
-  await expect(page.locator("main label", { hasText: "Status" }).locator("select")).toHaveValue("escalated");
+  await holds(page.locator("main label", { hasText: "Status" }).getByRole("combobox"), "escalated");
   await select(page, "Rating").selectOption({ label: "4: good" });
   await button(page, "Solve").click();
   await toast(page, "The ticket is solved.");
@@ -108,7 +108,7 @@ test("the rules of support: an admin changes them, others read them", async ({ o
   await button(page, "Undo changes").click();
   await expect(page.getByLabel("Support is on")).toBeChecked();
   await page.reload();
-  await expect(page.getByLabel("Who answers")).toHaveValue("semi_auto");
+  await holds(page.getByLabel("Who answers"), "semi_auto");
   await expect(page.getByLabel("Close solved tickets after (hours)")).toHaveValue("24");
   await expect(page.getByLabel("Telegram")).not.toBeChecked();
   await page.screenshot({ path: "screens/desk_settings.png", fullPage: true });

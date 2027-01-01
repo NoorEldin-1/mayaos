@@ -1,6 +1,7 @@
 'use client';
 
 /** Every item with its stock: in, out, moved, corrected and set aside. */
+import { Select } from '@components/Controls';
 import { CalendarClock, PackagePlus, Search } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -114,8 +115,8 @@ export function Items() {
                     <Search size={16} className="pointer-events-none absolute inset-y-0 start-3 my-auto text-carbon-400" />
                     <input type="search" aria-label={tr('Search by name or code', 'ابحث بالاسم أو الكود')} placeholder={tr('Search by name or code', 'ابحث بالاسم أو الكود')} value={q} onChange={(e) => first(setQ)(e.target.value)} className={cn(inputClass, 'h-10 ps-9')} />
                 </div>
-                <select aria-label={tr('State', 'الحالة')} value={status} onChange={(e) => first(setStatus)(e.target.value)} className={select}><option value="">{tr('Any state', 'كل الحالات')}</option>{STATUSES.map((s) => <option key={s} value={s}>{own('stockStatus', s)}</option>)}</select>
-                <select aria-label={tr('Warehouse', 'المستودع')} value={warehouse} onChange={(e) => first(setWarehouse)(e.target.value)} className={select}><option value="">{tr('Any warehouse', 'كل المستودعات')}</option>{(options.warehouses ?? []).map((w: Row) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
+                <Select aria-label={tr('State', 'الحالة')} value={status} onChange={(e) => first(setStatus)(e.target.value)} className={select}><option value="">{tr('Any state', 'كل الحالات')}</option>{STATUSES.map((s) => <option key={s} value={s}>{own('stockStatus', s)}</option>)}</Select>
+                <Select aria-label={tr('Warehouse', 'المستودع')} value={warehouse} onChange={(e) => first(setWarehouse)(e.target.value)} className={select}><option value="">{tr('Any warehouse', 'كل المستودعات')}</option>{(options.warehouses ?? []).map((w: Row) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select>
                 <Button variant="secondary" onClick={() => { dialogs.open(tr('What expires', 'ما تنتهي صلاحيته'), <Expiry />); }}><CalendarClock size={16} />{tr('Check expiry', 'فحص الصلاحية')}</Button>
                 <Button onClick={forms.create}><PackagePlus size={16} />{tr('New item', 'صنف جديد')}</Button>
             </div>

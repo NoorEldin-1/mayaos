@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useWindow } from '@components/UI/Window';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, usePage } from '@/lib/inertia';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import Logo from '@components/Brand/Logo';
@@ -150,9 +151,7 @@ export default function Nav() {
             <div className="h-16" aria-hidden />
 
             {/* mobile sheet */}
-            {mobileOpen && (
-                <div className="fixed inset-0 z-[110] lg:hidden" role="dialog" aria-modal="true">
-                    <div className="absolute inset-0 bg-carbon-900/40 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+            {mobileOpen && <MobileMenu onLeave={() => setMobileOpen(false)}>
                     <div className="absolute inset-y-0 end-0 flex w-80 max-w-[85vw] flex-col gap-1 overflow-y-auto border-s border-carbon-200 bg-card p-6 shadow-modal animate-in slide-in-from-right rtl:slide-in-from-left duration-200">
                         <div className="mb-2 flex items-center justify-between">
                             <Logo size="sm" href="/" />
@@ -201,8 +200,19 @@ export default function Nav() {
                             <MarketingButton href="/register" full>{t('kha.nav.start')}</MarketingButton>
                         </div>
                     </div>
-                </div>
-            )}
+            </MobileMenu>}
         </>
+    );
+}
+
+function MobileMenu({ onLeave, children }: { onLeave: () => void; children: ReactNode }) {
+    const { lang } = useTranslation();
+    const box = useRef<HTMLDivElement>(null);
+    useWindow(box, { onLeave, onGone: onLeave });
+    return (
+        <div ref={box} tabIndex={-1} className="fixed inset-0 z-[110] outline-none lg:hidden" role="dialog" aria-modal="true" aria-label={lang === 'ar' ? 'القائمة' : 'Menu'}>
+            <div className="absolute inset-0 bg-ink/60 backdrop-blur-[3px]" onClick={onLeave} />
+            {children}
+        </div>
     );
 }

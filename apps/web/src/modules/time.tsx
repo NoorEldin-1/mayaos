@@ -1,5 +1,6 @@
 'use client';
 
+import { DateInput } from '@components/Controls';
 import { ChevronLeft, ChevronRight, Copy, Play, Plus, Square, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -91,8 +92,8 @@ function Timer() {
                 )}
             </Panel>
             <div className="flex flex-wrap items-center gap-2 text-body-sm text-carbon-600">
-                <label className="flex items-center gap-2">{tr('From', 'من')}<input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} /></label>
-                <label className="flex items-center gap-2">{tr('To', 'إلى')}<input type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} /></label>
+                <label className="flex items-center gap-2">{tr('From', 'من')}<DateInput type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} /></label>
+                <label className="flex items-center gap-2">{tr('To', 'إلى')}<DateInput type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} /></label>
                 <span className="flex flex-wrap gap-2 sm:ms-auto">{manager && <LoadButton />}<Button variant="secondary" onClick={length}>{tr('Log hours', 'تسجيل ساعات')}</Button><Button variant="secondary" onClick={add}><Plus size={16} />{tr('Add by hand', 'إضافة يدوية')}</Button></span>
             </div>
             {!list.data ? <Loading error={list.error} reload={list.reload} /> : !list.data.entries.length ? <Empty text={tr('No time in these days. Start the timer when you begin working.', 'لا يوجد وقت مسجل في هذه الأيام. شغّل المؤقت عند بدء العمل.')} /> : (

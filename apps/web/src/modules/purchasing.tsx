@@ -1,6 +1,7 @@
 'use client';
 
 /** Buying, moving and counting stock, and what the sales say about it. */
+import { NumberInput } from '@components/Controls';
 import { ArrowLeftRight, ClipboardList, PackageCheck, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -49,7 +50,7 @@ export function Purchases({ currency, onStock }: { currency: string; onStock: ()
             fields: [
                 { name: 'items', label: ['Products', 'المنتجات'], type: 'custom', render: (v, set) => (
                     <ul className="space-y-2">{open.map((i: Row) => (
-                        <li key={keyOf(i)} className="flex items-center justify-between gap-3 text-body-sm"><span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{i.name}<span className="block text-xs text-carbon-500">{tr(`${i.quantity - i.received} expected`, `المنتظر ${i.quantity - i.received}`)}</span></span><input type="number" min={0} max={i.quantity - i.received} step={1} aria-label={`${tr('Arrived', 'وصل')} ${i.name}`} value={v[keyOf(i)]} onChange={(e) => set({ ...v, [keyOf(i)]: e.target.value })} className={cn(inputClass, 'h-10 w-24 shrink-0')} /></li>
+                        <li key={keyOf(i)} className="flex items-center justify-between gap-3 text-body-sm"><span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{i.name}<span className="block text-xs text-carbon-500">{tr(`${i.quantity - i.received} expected`, `المنتظر ${i.quantity - i.received}`)}</span></span><NumberInput min={0} max={i.quantity - i.received} step={1} aria-label={`${tr('Arrived', 'وصل')} ${i.name}`} value={v[keyOf(i)]} onChange={(e) => set({ ...v, [keyOf(i)]: e.target.value })} className={cn(inputClass, 'h-10 w-24 shrink-0')} /></li>
                     ))}</ul>
                 ) },
                 { name: 'expense', label: ['Write its cost in the expenses', 'تسجيل تكلفته في المصروفات'], type: 'switch' },
@@ -114,7 +115,7 @@ export function StockTools({ goods, places, at, onDone }: { goods: Row[]; places
             fields: [
                 { name: 'warehouse_id', label: ['Warehouse', 'المستودع'], type: 'select', options: names(places) },
                 { name: 'counts', label: ['What you counted', 'ما عددته'], type: 'custom', render: (v, set, all) => (
-                    <ul className="max-h-80 space-y-2 overflow-y-auto">{goods.map((g) => <li key={g.id} className="flex items-center justify-between gap-3 text-body-sm"><span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{g.name}<span className="block text-xs text-carbon-500">{tr(`${at(g.id, all.warehouse_id)} in the books`, `المسجل ${at(g.id, all.warehouse_id)}`)}</span></span><input type="number" min={0} step={1} aria-label={`${tr('Counted', 'العدد')} ${g.name}`} value={v[g.id] ?? ''} onChange={(e) => set({ ...v, [g.id]: e.target.value })} className={cn(inputClass, 'h-10 w-24 shrink-0')} /></li>)}</ul>
+                    <ul className="max-h-80 space-y-2 overflow-y-auto">{goods.map((g) => <li key={g.id} className="flex items-center justify-between gap-3 text-body-sm"><span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{g.name}<span className="block text-xs text-carbon-500">{tr(`${at(g.id, all.warehouse_id)} in the books`, `المسجل ${at(g.id, all.warehouse_id)}`)}</span></span><NumberInput min={0} step={1} aria-label={`${tr('Counted', 'العدد')} ${g.name}`} value={v[g.id] ?? ''} onChange={(e) => set({ ...v, [g.id]: e.target.value })} className={cn(inputClass, 'h-10 w-24 shrink-0')} /></li>)}</ul>
                 ) },
             ],
             save: (body) => post<Row>('/api/stock/count', { warehouse_id: body.warehouse_id, counts: Object.entries(body.counts as Row).filter(([, n]) => n !== '').map(([product_id, n]) => ({ ...unit(product_id), counted: Number(n) })) }),
@@ -150,7 +151,7 @@ export function Insights({ go }: { go: (tab: string) => void }) {
                 {!data.reorder.length ? <p className="text-body-sm text-carbon-500">{tr('Nothing is about to run out.', 'لا يوجد ما يوشك على النفاد.')}</p> : (
                     <table className="w-full text-body-sm tabular-nums">
                         <thead><tr className="text-xs text-carbon-500"><th scope="col" className="pb-2 text-start font-medium">{tr('Product', 'المنتج')}</th><th scope="col" className="px-2 pb-2 text-end font-medium">{tr('In stock', 'المتاح')}</th><th scope="col" className="px-2 pb-2 text-end font-medium">{tr('Sold in 30 days', 'المباع في 30 يومًا')}</th><th scope="col" className="px-2 pb-2 text-end font-medium">{tr('Days left', 'يكفي أيام')}</th><th scope="col" className="pb-2 text-end font-medium">{tr('Order', 'اطلب')}</th></tr></thead>
-                        <tbody>{data.reorder.map((r: Row) => <tr key={r.id} className="border-t border-carbon-100"><th scope="row" className="min-w-32 max-w-60 py-2 text-start font-medium"><span dir="auto" className="[overflow-wrap:anywhere]">{r.name}</span>{r.supplier && <span dir="auto" className="block text-xs font-normal text-carbon-500">{r.supplier}</span>}</th><td className="px-2 py-2 text-end">{num(r.stock)}{r.incoming > 0 && <span className="text-carbon-500"> +{num(r.incoming)}</span>}</td><td className="px-2 py-2 text-end">{num(r.sold_month)}</td><td className="px-2 py-2 text-end">{r.days_left === null ? '—' : num(r.days_left)}</td><td className="py-2 text-end"><input type="number" min={0} step={1} aria-label={`${tr('Order', 'اطلب')} ${r.name}`} value={wanted[r.id] ?? r.quantity} onChange={(e) => setWanted((w) => ({ ...w, [r.id]: e.target.value }))} className={cn(inputClass, 'ms-auto h-9 w-20 text-end')} /></td></tr>)}</tbody>
+                        <tbody>{data.reorder.map((r: Row) => <tr key={r.id} className="border-t border-carbon-100"><th scope="row" className="min-w-32 max-w-60 py-2 text-start font-medium"><span dir="auto" className="[overflow-wrap:anywhere]">{r.name}</span>{r.supplier && <span dir="auto" className="block text-xs font-normal text-carbon-500">{r.supplier}</span>}</th><td className="px-2 py-2 text-end">{num(r.stock)}{r.incoming > 0 && <span className="text-carbon-500"> +{num(r.incoming)}</span>}</td><td className="px-2 py-2 text-end">{num(r.sold_month)}</td><td className="px-2 py-2 text-end">{r.days_left === null ? '—' : num(r.days_left)}</td><td className="py-2 text-end"><NumberInput min={0} step={1} aria-label={`${tr('Order', 'اطلب')} ${r.name}`} value={wanted[r.id] ?? r.quantity} onChange={(e) => setWanted((w) => ({ ...w, [r.id]: e.target.value }))} className={cn(inputClass, 'ms-auto h-9 w-20 text-end')} /></td></tr>)}</tbody>
                     </table>
                 )}
             </Panel>

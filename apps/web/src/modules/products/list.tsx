@@ -1,6 +1,7 @@
 'use client';
 
 /** The list of products, of services and of warehouses: one way to search, filter, sort, choose, change and export. */
+import { Check, Select } from '@components/Controls';
 import { ArrowDownUp, Download, Plus, Search, SlidersHorizontal, Upload } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -223,7 +224,7 @@ export function CatalogList({ noun, defs, cells, hide = [], sorts, start, hint, 
                 </div>
                 {filters.length > 0 && <Button variant="secondary" aria-expanded={filtering} onClick={() => setFiltering(!filtering)}><SlidersHorizontal size={16} />{tr('Filters', 'فلاتر')}{chosen.length > 0 && <span className="tabular-nums">({chosen.length})</span>}</Button>}
                 <div className="flex">
-                    <select aria-label={tr('Sort by', 'ترتيب حسب')} value={sort.sort} onChange={(e) => { setSort({ ...sort, sort: e.target.value }); setPage(1); }} className={cn(inputClass, 'h-10 w-auto rounded-e-none')}>{sorts.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+                    <Select aria-label={tr('Sort by', 'ترتيب حسب')} value={sort.sort} onChange={(e) => { setSort({ ...sort, sort: e.target.value }); setPage(1); }} className={cn(inputClass, 'h-10 w-auto rounded-e-none')}>{sorts.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>
                     <Button variant="secondary" className="rounded-s-none border-s-0 px-2.5" aria-label={sort.dir === 'asc' ? tr('Smallest first', 'الأصغر أولًا') : tr('Largest first', 'الأكبر أولًا')} title={sort.dir === 'asc' ? tr('Smallest first', 'الأصغر أولًا') : tr('Largest first', 'الأكبر أولًا')} onClick={() => { setSort({ ...sort, dir: sort.dir === 'asc' ? 'desc' : 'asc' }); setPage(1); }}><ArrowDownUp size={16} className={cn(sort.dir === 'asc' && '-scale-y-100')} /></Button>
                 </div>
                 <Button variant="secondary" className="px-3" disabled={!rows.length} loading={busy === 'csv'} aria-label={tr('Export as CSV', 'تصدير CSV')} title={tr('Export as CSV', 'تصدير CSV')} onClick={() => void save()}><Download size={16} /></Button>
@@ -237,12 +238,12 @@ export function CatalogList({ noun, defs, cells, hide = [], sorts, start, hint, 
                         <div key={f.key} className="min-w-0 space-y-1.5">
                             <label className="block space-y-1.5 text-xs font-medium text-carbon-600">
                                 <span>{f.label}</span>
-                                <select aria-label={f.label} value={picked[f.key] ?? ''} onChange={(e) => setFilter(f.key, e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
+                                <Select aria-label={f.label} value={picked[f.key] ?? ''} onChange={(e) => setFilter(f.key, e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
                                     <option value="">{tr('All', 'الكل')}</option>
                                     {f.options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
-                                </select>
+                                </Select>
                             </label>
-                            {f.key === 'categoryId' && picked.categoryId && <label className="flex items-center gap-2 text-xs text-carbon-600"><input type="checkbox" className="size-3.5 accent-pulse-600" checked={deep} onChange={(e) => { setDeep(e.target.checked); setPage(1); }} />{tr('Include subcategories', 'مع التصنيفات الفرعية')}</label>}
+                            {f.key === 'categoryId' && picked.categoryId && <label className="flex items-center gap-2 text-xs text-carbon-600"><Check type="checkbox" checked={deep} onChange={(e) => { setDeep(e.target.checked); setPage(1); }} />{tr('Include subcategories', 'مع التصنيفات الفرعية')}</label>}
                         </div>
                     ))}
                 </div>

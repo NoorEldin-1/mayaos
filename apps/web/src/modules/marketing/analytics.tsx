@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import AnalyticsPanel from '@components/Analytics/AnalyticsPanel';
@@ -40,7 +41,7 @@ export default function Analytics() {
         <div className="space-y-5">
             <AnalyticsPanel />
             <div className="flex flex-wrap items-center gap-2">
-                <select aria-label={tr('Period', 'الفترة')} value={days} onChange={(e) => setDays(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{WINDOWS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+                <Select aria-label={tr('Period', 'الفترة')} value={days} onChange={(e) => setDays(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{WINDOWS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>
                 {nets.length > 0 && <Button variant="secondary" className="ms-auto" loading={busy === 'sync'} onClick={sync}><RefreshCw size={16} />{tr('Read the numbers now', 'قراءة الأرقام الآن')}</Button>}
             </div>
             {cards && !nets.length && <Empty text={tr('Connect your pages in Integrations and their numbers show up here.', 'اربط صفحاتك من التكاملات لتظهر أرقامها هنا.')} action={<Link href="/integrations" className="text-body-sm font-semibold underline">{tr('Integrations', 'التكاملات')}</Link>} />}

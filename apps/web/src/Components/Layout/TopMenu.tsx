@@ -46,7 +46,7 @@ export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuCl
                         <Building2 size={15} className="shrink-0 text-carbon-400" />
                         <span dir="auto" className="truncate font-medium text-carbon-900">{organization.name}</span>
                         {organization.subscription_tier && (
-                            <span className="shrink-0 rounded-full bg-pulse-50 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-pulse-600 dark:bg-pulse-500/10 dark:text-pulse-300">
+                            <span className="shrink-0 rounded-full bg-pulse-50 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-brand dark:bg-pulse-500/10 dark:text-pulse-300">
                                 {organization.subscription_tier}
                             </span>
                         )}
@@ -85,7 +85,7 @@ export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuCl
                         >
                             {auth.picture
                                 ? <img src={auth.picture} alt="" width={28} height={28} className="size-7 shrink-0 rounded-full object-cover" />
-                                : <span className="flex size-7 items-center justify-center rounded-full bg-brand-gradient text-xs font-semibold text-white">{user.name?.charAt(0).toUpperCase() || 'U'}</span>}
+                                : <span className="flex size-7 items-center justify-center rounded-full bg-pulse-600 text-xs font-semibold text-white">{user.name?.charAt(0).toUpperCase() || 'U'}</span>}
                             <span dir="auto" className="hidden max-w-[160px] truncate font-medium sm:inline">{user.name}</span>
                             <ChevronDown size={15} className="text-carbon-400" />
                         </button>

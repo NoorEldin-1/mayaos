@@ -234,7 +234,7 @@ export function CallPage({ slug }: { slug: string }) {
                 {data.open && !on && <Button size="lg" className="mt-8 h-14 rounded-full px-8 text-body" loading={state === 'starting'} onClick={() => void start()}><Phone size={18} />{state === 'ended' ? tr('Call again', 'اتصل مرة أخرى') : tr('Start the call', 'ابدأ المكالمة')}</Button>}
             </div>
             {!on && <VisitorChoices slug={slug} data={data} />}
-            {problem && <p role="alert" className="mt-6 rounded-lg bg-error-bg px-4 py-3 text-body-sm text-red-800 dark:text-red-300">{problem}</p>}
+            {problem && <p role="alert" className="mt-6 rounded-lg bg-error-bg px-4 py-3 text-body-sm text-error">{problem}</p>}
             {turns.length > 0 && (
                 <div aria-live="polite" className="mt-8 max-h-[45dvh] space-y-3 overflow-y-auto rounded-2xl border border-carbon-200 p-4">
                     {turns.map((t, i) => <p key={i} dir="auto" className={cn('w-fit max-w-[85%] rounded-2xl px-4 py-2.5 text-body-sm', t.from === 'caller' ? 'ms-auto bg-carbon-900 text-carbon-0' : 'bg-carbon-100')}>{t.text}</p>)}

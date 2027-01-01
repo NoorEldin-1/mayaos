@@ -37,7 +37,7 @@ export default function FeatureShowcase({ showHeading = true }: { showHeading?: 
                         <div key={row.key} className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
                             <div className={cn('text-start', i % 2 === 1 && 'lg:order-2')}>
                                 <IconTile icon={row.icon} accent={i === 1 ? 'mixed' : i === 2 ? 'blaze' : 'pulse'} />
-                                <p className="mt-5 font-mono text-caption font-semibold uppercase tracking-[1.4px] text-pulse-600 dark:text-pulse-400">
+                                <p className="mt-5 font-mono text-caption font-semibold uppercase tracking-[1.4px] text-brand">
                                     {t(`features.${row.key}.eyebrow`)}
                                 </p>
                                 <h3 className="mt-2 font-display text-[28px] font-bold leading-tight tracking-[-0.6px] text-carbon-900">
@@ -48,7 +48,7 @@ export default function FeatureShowcase({ showHeading = true }: { showHeading?: 
                                 </p>
                                 <Link
                                     href="/register"
-                                    className="group mt-6 inline-flex items-center gap-2 text-body font-semibold text-carbon-900 transition-colors hover:text-pulse-600"
+                                    className="group mt-6 inline-flex items-center gap-2 text-body font-semibold text-carbon-900 transition-colors hover:text-brand"
                                 >
                                     {t('kha.features.learn')}
                                     <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
@@ -119,7 +119,7 @@ function AiVisual() {
                 </div>
                 <div className="rounded-2xl border border-pulse-500/30 bg-card p-4 shadow-card w-[88%]">
                     <div className="flex items-center gap-2 mb-3">
-                        <span className="w-7 h-7 rounded-lg bg-brand-gradient text-white flex items-center justify-center"><Sparkles size={14} /></span>
+                        <span className="w-7 h-7 rounded-lg bg-pulse-600 text-white flex items-center justify-center"><Sparkles size={14} /></span>
                         <span className="h-2 w-20 rounded-full bg-pulse-500/40" />
                     </div>
                     <span className="block h-2 rounded-full bg-carbon-200 w-full" />
@@ -141,7 +141,7 @@ function AnalyticsVisual() {
         <Frame>
             <div className="rounded-2xl border border-carbon-200 bg-card p-5 shadow-card">
                 <div className="grid grid-cols-3 gap-3 mb-5">
-                    {['#F5921E', '#E81C8C', '#16A34A'].map(c => (
+                    {['#FF6424', '#F72278', '#FFB42D'].map(c => (
                         <div key={c} className="rounded-xl bg-carbon-50 p-3">
                             <span className="block w-8 h-1.5 rounded-full mb-2" style={{ background: c }} />
                             <span className="block h-3 w-12 rounded bg-carbon-200" />
@@ -151,12 +151,12 @@ function AnalyticsVisual() {
                 <svg viewBox="0 0 280 80" className="w-full h-[120px]" preserveAspectRatio="none">
                     <defs>
                         <linearGradient id="kha-area" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0" stopColor="#E81C8C" stopOpacity="0.35" />
-                            <stop offset="1" stopColor="#F5921E" stopOpacity="0" />
+                            <stop offset="0" stopColor="#F72278" stopOpacity="0.35" />
+                            <stop offset="1" stopColor="#FF6424" stopOpacity="0" />
                         </linearGradient>
                     </defs>
                     <polygon points={`0,80 ${points} 280,80`} fill="url(#kha-area)" />
-                    <polyline points={points} fill="none" stroke="#E81C8C" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+                    <polyline points={points} fill="none" stroke="#F72278" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
                 </svg>
             </div>
         </Frame>

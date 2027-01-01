@@ -73,7 +73,7 @@ const H2 = 'font-display text-h3 text-carbon-900';
 
 function Code({ children }: { children: string }) {
     return (
-        <pre className="overflow-x-auto rounded-xl border border-[#26262b] bg-[#111113] p-4 font-mono text-[13px] leading-relaxed text-[#e7e7ea]">
+        <pre className="overflow-x-auto rounded-xl border border-[#3E3D40] bg-ink p-4 font-mono text-[13px] leading-relaxed text-cream">
             {children}
         </pre>
     );
@@ -82,7 +82,7 @@ function Code({ children }: { children: string }) {
 export default function DocsApi() {
     const { t, lang } = useTranslation();
     // The API answers on whichever host the visitor is on.
-    const [origin, setOrigin] = useState('https://kha-marketing.maya-os.com');
+    const [origin, setOrigin] = useState('https://maya-os.com');
     useEffect(() => { setOrigin(window.location.origin); }, []);
     const base = `${origin}/api/v1`;
     // Written by the API from its own actions, so nothing here can be out of date.
@@ -116,7 +116,7 @@ export default function DocsApi() {
                                     ['Call the API', 'Start with GET /me to check the token and see which organization it operates on.'],
                                 ].map(([h, b], i) => (
                                     <SiteCard key={h} className="p-5">
-                                        <span className="font-mono text-caption font-semibold text-pulse-600 dark:text-pulse-400">0{i + 1}</span>
+                                        <span className="font-mono text-caption font-semibold text-brand">0{i + 1}</span>
                                         <h3 className="mt-2 font-semibold text-carbon-900">{h}</h3>
                                         <p className="mt-1 text-body-sm leading-relaxed text-carbon-500">{b}</p>
                                     </SiteCard>

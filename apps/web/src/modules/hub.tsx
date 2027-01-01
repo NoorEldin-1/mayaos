@@ -1,7 +1,8 @@
 'use client';
 
 /** What the AI wants to do and may not do alone: the approvals, what was decided, the numbers and the settings. */
-import { Check, CheckCircle2, Clock, Gauge, ListChecks, Plug, RotateCcw, ShieldCheck, Undo2, X } from 'lucide-react';
+import { Check, NumberInput, Range } from '@components/Controls';
+import { Check as Tick, CheckCircle2, Clock, Gauge, ListChecks, Plug, RotateCcw, ShieldCheck, Undo2, X } from 'lucide-react';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { channelName } from '@components/Inbox/parts';
 import Button from '@components/UI/Button';
@@ -144,7 +145,7 @@ export function Approvals({ data, error, reload }: Hub) {
                                 </div>
                                 {manager && (
                                     <div className="flex shrink-0 gap-2 sm:flex-col">
-                                        <Button size="sm" aria-label={`${tr('Approve', 'موافقة')}: ${item.title ?? ''}`} loading={busy === `approve:${item.id}`} disabled={busy !== null} onClick={() => approve(item)}><Check size={14} />{tr('Approve', 'موافقة')}</Button>
+                                        <Button size="sm" aria-label={`${tr('Approve', 'موافقة')}: ${item.title ?? ''}`} loading={busy === `approve:${item.id}`} disabled={busy !== null} onClick={() => approve(item)}><Tick size={14} />{tr('Approve', 'موافقة')}</Button>
                                         <Button size="sm" variant="secondary" aria-label={`${tr('Reject', 'رفض')}: ${item.title ?? ''}`} disabled={busy !== null} onClick={() => reject(item)}><X size={14} />{tr('Reject', 'رفض')}</Button>
                                     </div>
                                 )}
@@ -211,7 +212,7 @@ export function HubToday({ data, go }: { data: Row | null; go: (tab: string) => 
         <>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <KpiCard accent={stats.in_queue ? 'warning' : 'neutral'} icon={ShieldCheck} label={tr('Waiting for approval', 'بانتظار الموافقة')} value={num(stats.in_queue)} />
-                <KpiCard accent="neutral" icon={Check} label={tr('Approved', 'نسبة الموافقة')} value={`${num(stats.approval_rate)}%`} hint={tr(`${num(stats.decisions)} decisions`, `${num(stats.decisions)} قرار`)} />
+                <KpiCard accent="neutral" icon={Tick} label={tr('Approved', 'نسبة الموافقة')} value={`${num(stats.approval_rate)}%`} hint={tr(`${num(stats.decisions)} decisions`, `${num(stats.decisions)} قرار`)} />
                 <KpiCard accent="neutral" icon={Gauge} label={tr('Done by itself', 'تم تلقائيًا')} value={`${num(stats.automation_rate)}%`} hint={tr('Of the messages in 30 days', 'من رسائل آخر 30 يومًا')} />
                 <KpiCard accent="neutral" icon={ListChecks} label={tr('Open tasks', 'مهام مفتوحة')} value={num(stats.tasks_active)} hint={tr(`${num(stats.tasks_done)} finished`, `${num(stats.tasks_done)} منتهية`)} href="/time#tasks" />
             </div>
@@ -325,7 +326,7 @@ const KEYS = ['is_enabled', 'ops_mode', 'auto_execute', 'auto_reply_enabled', 'c
 function Switch({ name, hint, on, onChange }: { name: string; hint: string; on: boolean; onChange: (on: boolean) => void }) {
     return (
         <label className="flex cursor-pointer items-start gap-3">
-            <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-pulse-600" />
+            <Check type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 shrink-0" />
             <span className="min-w-0"><span className="block text-sm font-medium text-carbon-800">{name}</span><span className="block text-pretty text-xs text-carbon-500">{hint}</span></span>
         </label>
     );
@@ -372,7 +373,7 @@ function SettingsForm({ saved, onSaved }: { saved: Row; onSaved: (settings: Row)
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                                 {MODES.map(([key, en, ar, hintEn, hintAr]) => (
                                     <label key={key} className={cn('cursor-pointer rounded-xl border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/30', s.ops_mode === key ? 'border-carbon-900 bg-carbon-50' : 'border-carbon-200 hover:border-carbon-300')}>
-                                        <input type="radio" name="ops_mode" value={key} checked={s.ops_mode === key} onChange={() => set({ ops_mode: key })} className="sr-only" />
+                                        <Check type="radio" name="ops_mode" value={key} checked={s.ops_mode === key} onChange={() => set({ ops_mode: key })} className="sr-only" />
                                         <span className="block text-sm font-medium">{lang === 'ar' ? ar : en}</span><span className="mt-0.5 block text-xs text-carbon-500">{lang === 'ar' ? hintAr : hintEn}</span>
                                     </label>
                                 ))}
@@ -383,21 +384,21 @@ function SettingsForm({ saved, onSaved }: { saved: Row; onSaved: (settings: Row)
                         <Switch name={tr('Take orders in the chat', 'استقبال الطلبات في المحادثة')} hint={tr('It collects the details and places the order after the customer confirms the summary.', 'يجمع التفاصيل ويسجل الطلب بعد أن يؤكد العميل الملخص.')} on={s.chat_orders_enabled} onChange={(chat_orders_enabled) => set({ chat_orders_enabled })} />
                         <div className={cn(s.ops_mode !== 'balanced' && 'opacity-60')}>
                             <label htmlFor="hub-sure" className="mb-1.5 flex justify-between text-sm font-medium text-carbon-800">{tr('How sure it must be', 'درجة التأكد المطلوبة')}<span className="tabular-nums">{num(Math.round(s.confidence_threshold * 100))}%</span></label>
-                            <input id="hub-sure" type="range" min={0} max={100} disabled={s.ops_mode !== 'balanced'} value={Math.round(s.confidence_threshold * 100)} onChange={(e) => set({ confidence_threshold: Number(e.target.value) / 100 })} className="w-full accent-carbon-900" />
+                            <Range id="hub-sure" min={0} max={100} disabled={s.ops_mode !== 'balanced'} value={Math.round(s.confidence_threshold * 100)} onChange={(e) => set({ confidence_threshold: Number(e.target.value) / 100 })} className="w-full" />
                             <p className="text-pretty text-xs text-carbon-500">{s.ops_mode === 'balanced' ? tr('Below this, it waits for a person.', 'أقل من ذلك ينتظر موظفًا.') : tr('Only for Balanced. Lenient uses 50% and Strict 90%.', 'للوضع المتوازن فقط. المتساهل 50% والصارم 90%.')}</p>
                         </div>
                     </div>
                 </Panel>
                 <Panel title={tr('Where it listens', 'أين يستمع')} sub={tr('WhatsApp, Messenger and Instagram start on. A mailbox holds much that is not from customers.', 'يبدأ واتساب وماسنجر وإنستجرام مفعّلين. البريد فيه رسائل كثيرة ليست من عملاء.')}>
                     <div className="flex flex-wrap gap-x-5 gap-y-3">
-                        {CHANNELS.map((c) => <label key={c} className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-pulse-600" checked={channels.includes(c)} onChange={() => set({ enabled_channels: channels.includes(c) ? channels.filter((x) => x !== c) : [...channels, c] })} />{channelName(c, lang)}</label>)}
+                        {CHANNELS.map((c) => <label key={c} className="flex items-center gap-2 text-sm"><Check type="checkbox" checked={channels.includes(c)} onChange={() => set({ enabled_channels: channels.includes(c) ? channels.filter((x) => x !== c) : [...channels, c] })} />{channelName(c, lang)}</label>)}
                     </div>
                     <p className="mt-4 flex items-start gap-2 text-pretty text-xs text-carbon-500"><Plug size={14} className="mt-px shrink-0" /><span>{tr('Tone, opening hours and what it should know are set in the inbox, under AI Agent.', 'الأسلوب وساعات العمل وما يجب أن يعرفه تُضبط من صندوق الوارد، من وكيل الذكاء الاصطناعي.')} <Link href="/inbox" className="font-medium underline underline-offset-2">{tr('Open the inbox', 'فتح صندوق الوارد')}</Link></span></p>
                 </Panel>
             </div>
             <Panel title={tr('Limits', 'الحدود')} sub={tr('They stop a conversation that runs in circles, and words that must never leave.', 'توقف المحادثة التي تدور في حلقة، والكلام الذي لا يجب أن يخرج.')}>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {LIMITS.map(([key, en, ar, min, max]) => <label key={key} className="flex flex-col justify-between gap-1.5 text-sm font-medium text-carbon-800">{lang === 'ar' ? ar : en}<input type="number" required min={min} max={max} step={1} value={s[key]} onChange={(e) => set({ [key]: e.target.value === '' ? '' : Number(e.target.value) })} className={cn(inputClass, 'h-10 font-normal tabular-nums')} /></label>)}
+                    {LIMITS.map(([key, en, ar, min, max]) => <label key={key} className="flex flex-col justify-between gap-1.5 text-sm font-medium text-carbon-800">{lang === 'ar' ? ar : en}<NumberInput required min={min} max={max} step={1} value={s[key]} onChange={(e) => set({ [key]: e.target.value === '' ? '' : Number(e.target.value) })} className={cn(inputClass, 'h-10 font-normal tabular-nums')} /></label>)}
                 </div>
                 <label className="mt-4 block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Words that must not be in a reply, one on each line', 'كلمات ممنوعة في الرد، كلمة في كل سطر')}<textarea dir="auto" rows={3} value={words.join('\n')} onChange={(e) => set({ blocked_reply_patterns: e.target.value.split('\n') })} className={cn(inputClass, 'py-2 font-normal')} /></label>
                 <p className="mt-1.5 text-xs text-carbon-500">{tr('Card numbers, national numbers and secret keys are always held back.', 'أرقام البطاقات والأرقام القومية والمفاتيح السرية ممنوعة دائمًا.')}</p>

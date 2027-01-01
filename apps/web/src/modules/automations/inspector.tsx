@@ -1,6 +1,7 @@
 'use client';
 
-import { Check, Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Check, DateInput, NumberInput, Select } from '@components/Controls';
+import { Check as Tick, Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { AGGREGATES, type FlowNode, type NodeResult } from '@shared/flows';
 import Button from '@components/UI/Button';
@@ -36,7 +37,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
         <Labelled label={label}>{(id) => (
             <div className="flex gap-1.5">
                 <input id={id} readOnly dir="ltr" value={value} onFocus={(e) => e.target.select()} className={cn(small, 'font-mono text-xs')} />
-                <Button type="button" size="sm" variant="secondary" className="h-9" aria-label={`${tr('Copy', 'نسخ')}: ${label}`} onClick={() => void navigator.clipboard.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>{copied ? <Check size={14} /> : <Copy size={14} />}</Button>
+                <Button type="button" size="sm" variant="secondary" className="h-9" aria-label={`${tr('Copy', 'نسخ')}: ${label}`} onClick={() => void navigator.clipboard.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>{copied ? <Tick size={14} /> : <Copy size={14} />}</Button>
             </div>
         )}</Labelled>
     );
@@ -50,30 +51,30 @@ function StartFields({ node, board, hook, onConfig }: { node: FlowNode; board: B
     const saved = tr('Save the flow to get this.', 'احفظ المسار للحصول عليه.');
     return (
         <div className="space-y-3">
-            <Labelled label={tr('Starts', 'يبدأ')}>{(id) => <select id={id} value={kind} onChange={(e) => onConfig({ trigger_type: e.target.value })} className={small}>{TRIGGER_KINDS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>}</Labelled>
+            <Labelled label={tr('Starts', 'يبدأ')}>{(id) => <Select id={id} value={kind} onChange={(e) => onConfig({ trigger_type: e.target.value })} className={small}>{TRIGGER_KINDS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>}</Labelled>
             {kind === 'scheduled' && (
                 <>
-                    <Labelled label={tr('How often', 'كل متى')}>{(id) => <select id={id} value={frequency} onChange={(e) => onConfig({ frequency: e.target.value })} className={small}>{FREQUENCY.filter(([v]) => board.frequencies.includes(v)).map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>}</Labelled>
-                    {frequency === 'weekly' && <Labelled label={tr('Day', 'اليوم')}>{(id) => <select id={id} value={String(config.day_of_week ?? 1)} onChange={(e) => onConfig({ day_of_week: Number(e.target.value) })} className={small}>{DAYS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>}</Labelled>}
-                    {frequency === 'monthly' && <Labelled label={tr('Day of the month', 'اليوم من الشهر')} hint={tr('In a shorter month, its last day.', 'في الشهر الأقصر يكون آخر يوم فيه.')}>{(id) => <input id={id} type="number" min={1} max={31} value={config.day_of_month ?? 1} onChange={(e) => onConfig({ day_of_month: e.target.value === '' ? '' : Number(e.target.value) })} className={small} />}</Labelled>}
+                    <Labelled label={tr('How often', 'كل متى')}>{(id) => <Select id={id} value={frequency} onChange={(e) => onConfig({ frequency: e.target.value })} className={small}>{FREQUENCY.filter(([v]) => board.frequencies.includes(v)).map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>}</Labelled>
+                    {frequency === 'weekly' && <Labelled label={tr('Day', 'اليوم')}>{(id) => <Select id={id} value={String(config.day_of_week ?? 1)} onChange={(e) => onConfig({ day_of_week: Number(e.target.value) })} className={small}>{DAYS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>}</Labelled>}
+                    {frequency === 'monthly' && <Labelled label={tr('Day of the month', 'اليوم من الشهر')} hint={tr('In a shorter month, its last day.', 'في الشهر الأقصر يكون آخر يوم فيه.')}>{(id) => <NumberInput id={id} min={1} max={31} value={config.day_of_month ?? 1} onChange={(e) => onConfig({ day_of_month: e.target.value === '' ? '' : Number(e.target.value) })} className={small} />}</Labelled>}
                     {frequency !== 'hourly' && (
                         <>
-                            <Labelled label={tr('Time', 'الساعة')}>{(id) => <input id={id} type="time" value={config.time ?? '09:00'} onChange={(e) => onConfig({ time: e.target.value || '09:00' })} className={small} />}</Labelled>
-                            <Labelled label={tr('Time zone', 'المنطقة الزمنية')}>{(id) => <select id={id} dir="ltr" value={config.timezone ?? board.timezone} onChange={(e) => onConfig({ timezone: e.target.value })} className={small}>{[...new Set([board.timezone, 'UTC', ...(config.timezone ? [String(config.timezone)] : []), ...Intl.supportedValuesOf('timeZone')])].map((z) => <option key={z} value={z}>{z}</option>)}</select>}</Labelled>
+                            <Labelled label={tr('Time', 'الساعة')}>{(id) => <DateInput id={id} type="time" value={config.time ?? '09:00'} onChange={(e) => onConfig({ time: e.target.value || '09:00' })} className={small} />}</Labelled>
+                            <Labelled label={tr('Time zone', 'المنطقة الزمنية')}>{(id) => <Select id={id} dir="ltr" value={config.timezone ?? board.timezone} onChange={(e) => onConfig({ timezone: e.target.value })} className={small}>{[...new Set([board.timezone, 'UTC', ...(config.timezone ? [String(config.timezone)] : []), ...Intl.supportedValuesOf('timeZone')])].map((z) => <option key={z} value={z}>{z}</option>)}</Select>}</Labelled>
                         </>
                     )}
                 </>
             )}
             {kind === 'event' && (
                 <Labelled label={tr('What happens', 'ما الذي يحدث')} hint={tr('What it brings can be used in the next steps.', 'يمكن استخدام بياناته في الخطوات التالية.')}>
-                    {(id) => <select id={id} value={config.event ?? ''} onChange={(e) => onConfig({ event: e.target.value })} className={small}><option value="">{tr('Choose what happens', 'اختر الحدث')}</option>{board.events.map((e) => <option key={e.key} value={e.key}>{say(e.label)}</option>)}</select>}
+                    {(id) => <Select id={id} value={config.event ?? ''} onChange={(e) => onConfig({ event: e.target.value })} className={small}><option value="">{tr('Choose what happens', 'اختر الحدث')}</option>{board.events.map((e) => <option key={e.key} value={e.key}>{say(e.label)}</option>)}</Select>}
                 </Labelled>
             )}
             {kind === 'webhook' && (
                 <>
                     {hook.url ? <CopyRow label={tr('Address to call', 'العنوان المطلوب استدعاؤه')} value={hook.url} /> : <p className="text-xs text-carbon-500">{tr('Address to call', 'العنوان المطلوب استدعاؤه')}: {saved}</p>}
                     <p className="text-xs text-carbon-500">{tr('Send a POST with JSON. A field called name is {{trigger.name}} in the steps.', 'أرسل طلب POST بصيغة JSON. الحقل name يصبح {{trigger.name}} في الخطوات.')}</p>
-                    <label className="flex items-center gap-2.5 text-xs font-medium text-carbon-800"><input type="checkbox" className="size-4 accent-pulse-600" checked={hook.signed} onChange={(e) => hook.onSigned(e.target.checked)} />{tr('Accept signed calls only', 'قبول الطلبات الموقّعة فقط')}</label>
+                    <label className="flex items-center gap-2.5 text-xs font-medium text-carbon-800"><Check type="checkbox" checked={hook.signed} onChange={(e) => hook.onSigned(e.target.checked)} />{tr('Accept signed calls only', 'قبول الطلبات الموقّعة فقط')}</label>
                     {hook.signed && (hook.secret ? <CopyRow label={tr('Secret to sign with', 'المفتاح السري للتوقيع')} value={hook.secret} /> : <p className="text-xs text-carbon-500">{tr('Secret to sign with', 'المفتاح السري للتوقيع')}: {saved}</p>)}
                     {hook.signed && <p dir="ltr" className="text-start font-mono text-[11px] text-carbon-500">X-Signature-256: sha256=HMAC-SHA256(body, secret)</p>}
                 </>
@@ -90,19 +91,19 @@ function Input({ field, tool, value, tokens, onChange }: { field: FlowTool['fiel
     const taken = MARK.test(text);
     const name = Object.hasOwn(FIELD_NAMES, field.name) ? say(FIELD_NAMES[field.name]) : field.name.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
     const insert = tokens.length > 0 && (
-        <select aria-label={`${tr('Take from a step', 'أخذ من خطوة')}: ${name}`} value="" onChange={(e) => e.target.value && onChange(field.type === 'long' && text && !taken ? `${text}${e.target.value}` : e.target.value)} className="h-7 max-w-32 rounded-md border border-carbon-200 bg-card px-1.5 text-[11px] text-carbon-600">
+        <Select aria-label={`${tr('Take from a step', 'أخذ من خطوة')}: ${name}`} value="" onChange={(e) => e.target.value && onChange(field.type === 'long' && text && !taken ? `${text}${e.target.value}` : e.target.value)} className="h-7 max-w-32 rounded-md border border-carbon-200 bg-card px-1.5 text-[11px] text-carbon-600">
             <option value="">{tr('From a step…', 'من خطوة…')}</option>
             {tokens.map((t) => <option key={t.token} value={t.token}>{t.label}</option>)}
-        </select>
+        </Select>
     );
     return (
         <Labelled label={name} needed={field.needed} action={insert} hint={field.type === 'list' ? tr('Separate them with commas.', 'افصل بينها بفاصلة.') : field.type === 'secret' ? tr('Leave empty to use the connected app. Kept encrypted.', 'اتركه فارغًا لاستخدام التطبيق المربوط. يُحفظ مشفّرًا.') : field.type === 'object' ? tr('As JSON, for example {"Name": "{{trigger.name}}"}', 'بصيغة JSON، مثل {"Name": "{{trigger.name}}"}') : undefined}>
             {(id) => {
                 if (taken) return <div className="flex gap-1"><input id={id} readOnly dir="ltr" value={tokens.find((t) => t.token === text.trim())?.label ?? text} title={text} className={cn(small, 'bg-carbon-50')} /><Button type="button" size="sm" variant="ghost" className="h-9 px-2" aria-label={`${tr('Clear', 'مسح')}: ${name}`} onClick={() => onChange('')}><Trash2 size={14} /></Button></div>;
                 if (tool === 'step.task' && field.name === 'assignee_id') return <Picker id={id} from="member" value={text} onChange={(v) => onChange(v)} />;
-                if (channels) return <select id={id} value={text} onChange={(e) => onChange(e.target.value)} className={small}><option value="">{tr('Choose a channel', 'اختر قناة')}</option>{channels.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.identifier}</option>)}</select>;
-                if (field.options) return <select id={id} value={text} onChange={(e) => onChange(e.target.value)} className={small}><option value="">{tr('Not set', 'غير محدد')}</option>{field.options.map((o) => <option key={o} value={o}>{o}</option>)}</select>;
-                if (field.type === 'flag') return <select id={id} value={text} onChange={(e) => onChange(e.target.value === '' ? '' : e.target.value === 'true')} className={small}><option value="">{tr('Not set', 'غير محدد')}</option><option value="true">{tr('Yes', 'نعم')}</option><option value="false">{tr('No', 'لا')}</option></select>;
+                if (channels) return <Select id={id} value={text} onChange={(e) => onChange(e.target.value)} className={small}><option value="">{tr('Choose a channel', 'اختر قناة')}</option>{channels.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.identifier}</option>)}</Select>;
+                if (field.options) return <Select id={id} value={text} onChange={(e) => onChange(e.target.value)} className={small}><option value="">{tr('Not set', 'غير محدد')}</option>{field.options.map((o) => <option key={o} value={o}>{o}</option>)}</Select>;
+                if (field.type === 'flag') return <Select id={id} value={text} onChange={(e) => onChange(e.target.value === '' ? '' : e.target.value === 'true')} className={small}><option value="">{tr('Not set', 'غير محدد')}</option><option value="true">{tr('Yes', 'نعم')}</option><option value="false">{tr('No', 'لا')}</option></Select>;
                 if (field.type === 'long' || field.type === 'object') return <textarea id={id} dir="auto" rows={3} value={text} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'px-2.5 py-2 text-[13px] leading-relaxed')} />;
                 if (field.type === 'secret') return <input id={id} dir="ltr" type="password" autoComplete="new-password" value={text} onChange={(e) => onChange(e.target.value)} className={small} />;
                 return <input id={id} dir="auto" inputMode={field.type === 'number' ? 'decimal' : undefined} value={text} onChange={(e) => onChange(e.target.value)} className={small} />;
@@ -125,15 +126,15 @@ function ActionFields({ node, board, tokens, thinking, onNode, onAsk }: { node: 
     const ask = async () => { if (hint.trim() && (await onAsk(hint.trim()))) setHint(''); };
     return (
         <div className="space-y-3">
-            <Labelled label={tr('Section', 'القسم')}>{(id) => <select id={id} value={module} onChange={(e) => setModule(e.target.value)} className={small}><option value="">{tr('Choose a section', 'اختر قسمًا')}</option>{modules.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>}</Labelled>
+            <Labelled label={tr('Section', 'القسم')}>{(id) => <Select id={id} value={module} onChange={(e) => setModule(e.target.value)} className={small}><option value="">{tr('Choose a section', 'اختر قسمًا')}</option>{modules.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>}</Labelled>
             <Labelled label={tr('Action', 'الإجراء')}>{(id) => (
-                <select id={id} value={node.tool ?? ''} disabled={!module} onChange={(e) => onNode({ tool: e.target.value || undefined, inputs: {} })} className={small}>
+                <Select id={id} value={node.tool ?? ''} disabled={!module} onChange={(e) => onNode({ tool: e.target.value || undefined, inputs: {} })} className={small}>
                     <option value="">{tr('Choose an action', 'اختر إجراءً')}</option>
                     {board.tools.filter((t) => t.module === module || t.id === node.tool).map((t) => <option key={t.id} value={t.id}>{t.label[lang === 'ar' ? 1 : 0]}</option>)}
-                </select>
+                </Select>
             )}</Labelled>
             {node.tool && !tool && <p className="text-xs text-error">{tr('This action is not available now. Its section may be switched off.', 'هذا الإجراء غير متاح الآن. ربما أُوقف قسمه.')}</p>}
-            {tool && tool.risk !== 'safe' && <p className="rounded-lg bg-warning-bg px-2.5 py-2 text-xs text-orange-800 dark:text-orange-300">{tr('This one sends, spends or cannot be undone. Try the flow in test mode first.', 'هذا الإجراء يرسل أو ينفق أو لا يمكن التراجع عنه. جرّب المسار في وضع التجربة أولًا.')}</p>}
+            {tool && tool.risk !== 'safe' && <p className="rounded-lg bg-warning-bg px-2.5 py-2 text-xs text-warning">{tr('This one sends, spends or cannot be undone. Try the flow in test mode first.', 'هذا الإجراء يرسل أو ينفق أو لا يمكن التراجع عنه. جرّب المسار في وضع التجربة أولًا.')}</p>}
             {tool && tool.fields.length > 0 && (
                 <div className="flex gap-1.5">
                     <input dir="auto" maxLength={4000} aria-label={tr('Describe this step', 'صف هذه الخطوة')} placeholder={tr('Describe this step', 'صف هذه الخطوة')} value={hint} onChange={(e) => setHint(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void ask(); } }} className={small} />
@@ -201,7 +202,7 @@ function LoopFields({ node, tokens, onConfig }: { node: FlowNode; tokens: Token[
     return (
         <div className="space-y-3">
             <Labelled label={tr('The list', 'القائمة')} needed>{(id) => <><input id={id} dir="ltr" list={`${id}-tokens`} placeholder="{{nodes.n1.records}}" value={String(config.source ?? '')} onChange={(e) => onConfig({ source: e.target.value })} className={cn(small, 'font-mono')} /><datalist id={`${id}-tokens`}>{tokens.map((t) => <option key={t.token} value={t.token}>{t.label}</option>)}</datalist></>}</Labelled>
-            <Labelled label={tr('At most (items)', 'الحد الأقصى (عنصر)')}>{(id) => <input id={id} type="number" min={1} max={1000} value={config.max ?? 1000} onChange={(e) => onConfig({ max: e.target.value === '' ? '' : Number(e.target.value) })} className={small} />}</Labelled>
+            <Labelled label={tr('At most (items)', 'الحد الأقصى (عنصر)')}>{(id) => <NumberInput id={id} min={1} max={1000} value={config.max ?? 1000} onChange={(e) => onConfig({ max: e.target.value === '' ? '' : Number(e.target.value) })} className={small} />}</Labelled>
         </div>
     );
 }
@@ -213,7 +214,7 @@ function GatherFields({ node, onConfig }: { node: FlowNode; onConfig: (part: Row
     const box = (name: string, label: string, hint?: string, usual = '') => <Labelled label={label} hint={hint}>{(id) => <input id={id} dir="ltr" value={String(config[name] ?? usual)} onChange={(e) => onConfig({ [name]: e.target.value })} className={cn(small, 'font-mono')} />}</Labelled>;
     return (
         <div className="space-y-3">
-            <Labelled label={tr('Make of them', 'اجعلها')}>{(id) => <select id={id} value={mode} onChange={(e) => onConfig({ mode: e.target.value })} className={small}>{AGGREGATES.map((m) => <option key={m} value={m}>{say(MODES[m])}</option>)}</select>}</Labelled>
+            <Labelled label={tr('Make of them', 'اجعلها')}>{(id) => <Select id={id} value={mode} onChange={(e) => onConfig({ mode: e.target.value })} className={small}>{AGGREGATES.map((m) => <option key={m} value={m}>{say(MODES[m])}</option>)}</Select>}</Labelled>
             {!['merge', 'group_by'].includes(mode) && box('field', tr('Field of each result', 'الحقل من كل نتيجة'), tr('Empty takes all of it.', 'اتركه فارغًا لأخذها كاملة.'))}
             {mode === 'join' && box('separator', tr('Between them', 'الفاصل بينها'), undefined, ', ')}
             {mode === 'group_by' && box('key', tr('Field to group by', 'الحقل الذي تُجمع حسبه'))}
@@ -246,10 +247,10 @@ function Lines({ step, nodes, edges, tokens, onEdge, onConnect, onDisconnect }: 
                     );
                 })}
                 {ways.length > 0 && (
-                    <select aria-label={tr('Add a line from', 'إضافة خط من')} value="" onChange={(e) => { const w = ways[Number(e.target.value)]; if (e.target.value !== '' && w) onConnect(w.source, w.branch); }} className={small}>
+                    <Select aria-label={tr('Add a line from', 'إضافة خط من')} value="" onChange={(e) => { const w = ways[Number(e.target.value)]; if (e.target.value !== '' && w) onConnect(w.source, w.branch); }} className={small}>
                         <option value="">{tr('+ After another step', '+ بعد خطوة أخرى')}</option>
                         {ways.map((w, i) => <option key={`${w.source}.${w.branch ?? ''}`} value={i}>{w.label}</option>)}
-                    </select>
+                    </Select>
                 )}
             </div>
         </fieldset>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Window } from '@components/UI/Window';
 import { useEffect, useState } from 'react';
 import { Head } from '@/lib/inertia';
 import axios from 'axios';
@@ -281,7 +282,7 @@ export default function Billing() {
                                         <ul className="mb-6 flex flex-1 flex-col gap-2.5 border-t border-carbon-100 pt-5 text-[13px]">
                                             {features(limits).map(f => (
                                                 <li key={f} className="flex items-start gap-2 text-carbon-700">
-                                                    <Check size={15} strokeWidth={2.5} className="mt-[1px] shrink-0 text-pulse-500" />
+                                                    <Check size={15} strokeWidth={2.5} className="mt-[1px] shrink-0 text-brand" />
                                                     <span>{f}</span>
                                                 </li>
                                             ))}
@@ -293,7 +294,7 @@ export default function Billing() {
                                             className={cn(
                                                 'h-10 rounded-lg text-[13px] font-semibold transition disabled:opacity-60',
                                                 isCurrent
-                                                    ? 'cursor-default bg-pulse-500/10 text-pulse-600'
+                                                    ? 'cursor-default bg-pulse-500/10 text-brand'
                                                     : isDowngrade
                                                         ? 'border border-carbon-200 text-carbon-600 hover:bg-carbon-50 hover:text-carbon-900'
                                                         : 'bg-carbon-900 text-carbon-0 hover:bg-carbon-800',
@@ -332,7 +333,7 @@ export default function Billing() {
                                 </div>
                                 <div>
                                     <p className="mb-1 font-semibold text-carbon-900">{t('billing.faq.q4')}</p>
-                                    <p><a href="/enterprise" className="font-medium text-pulse-600 hover:underline">{t('billing.faq.a4.link')}</a> {t('billing.faq.a4.before')}</p>
+                                    <p><a href="/enterprise" className="font-medium text-brand hover:underline">{t('billing.faq.a4.link')}</a> {t('billing.faq.a4.before')}</p>
                                 </div>
                             </div>
                         </section>
@@ -374,16 +375,7 @@ function GatewayModal({
     const { t } = useTranslation();
     const [allowed, setAllowed] = useState(false);
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-carbon-950/50 p-4 backdrop-blur-sm"
-            onClick={(e) => e.target === e.currentTarget && onClose()}
-        >
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="gateway-title"
-                className="relative w-full max-w-md rounded-2xl border border-carbon-200 bg-card p-6 shadow-modal"
-            >
+        <Window soft onLeave={onClose} aria-labelledby="gateway-title" className="max-w-md overflow-y-auto p-6">
                 <button
                     onClick={onClose}
                     aria-label={t('common.close')}
@@ -418,8 +410,7 @@ function GatewayModal({
                 </div>
 
                 <p className="mt-4 text-center text-[11px] text-carbon-500">{t('billing.gw.redirect')}</p>
-            </div>
-        </div>
+        </Window>
     );
 }
 
@@ -442,7 +433,7 @@ function GatewayOption({
             disabled={disabled}
             className="group flex w-full items-center gap-3.5 rounded-xl border border-carbon-200 bg-card px-4 py-3.5 text-start transition-all hover:border-carbon-300 hover:shadow-card disabled:pointer-events-none disabled:opacity-50"
         >
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-pulse-500/10 text-pulse-600">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-pulse-500/10 text-brand">
                 {icon}
             </span>
             <span className="flex-1">

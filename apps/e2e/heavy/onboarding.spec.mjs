@@ -1,5 +1,5 @@
 // The first setup: all ten steps, leaving and coming back, an AI that breaks, and what can be changed afterwards.
-import { api, button, expect, fill, go, PHONE, test, toast } from "./kit.mjs";
+import { api, button, expect, fill, go, PHONE, test, toast, holds } from "./kit.mjs";
 
 const title = (page, name) => expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
 const next = (page) => button(page, "Continue").click();
@@ -23,10 +23,15 @@ async function answerAll(page) {
     for (const q of await page.locator('main [data-question]').all()) {
       for (const radios of await q.getByRole("radiogroup").all()) await radios.locator("label").first().click();
       for (const many of await q.locator('[role="group"]').all()) await many.getByRole("button").first().click();
-      for (const list of await q.locator("select").all()) await list.selectOption({ index: 1 });
-      const color = q.locator('input[type="color"]').first();
-      if (await color.count()) await color.fill("#112233");
-      for (const text of await q.locator("input:not([type]), input[type=text], textarea").all()) await text.fill("Warm");
+      for (const list of await q.getByRole("combobox").all()) await list.selectOption({ index: 1 });
+      const color = q.locator('button[data-kind="color"]').first();
+      if (await color.count()) {
+        await color.click();
+        await page.getByLabel("Code", { exact: true }).fill("#112233");
+        await page.keyboard.press("Enter");
+        await holds(color, "#112233");
+      }
+      for (const text of await q.locator("input:not([type], [data-kind], [aria-hidden]), input[type=text]:not([data-kind], [aria-hidden]), textarea").all()) await text.fill("Warm");
     }
   }
 }

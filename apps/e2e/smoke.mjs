@@ -23,7 +23,9 @@ async function visit(page, where, path) {
   const onError = (e) => report(`crash: ${e.message.slice(0, 300)}`);
   const onConsole = (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && report(`console: ${m.text().slice(0, 300)}`);
   const onResponse = (r) => r.url().startsWith(BASE) && r.status() >= 400 && report(`${r.status()} ${r.request().method()} ${r.url().slice(BASE.length)}`);
-  page.on("pageerror", onError).on("console", onConsole).on("response", onResponse);
+  // The browser's own messages are never shown, but for leaving a page with work on it.
+  const onDialog = (d) => { if (d.type() !== "beforeunload") report(`a message of the browser: ${d.type()}`); void d.accept(); };
+  page.on("pageerror", onError).on("console", onConsole).on("response", onResponse).on("dialog", onDialog);
   try {
     // A change of the #part alone does not load the page again.
     if (path.includes("#")) await page.goto("about:blank");
@@ -38,6 +40,10 @@ async function visit(page, where, path) {
     controls[path] ??= new Set();
     for (const name of await page.evaluate(() => [...document.querySelectorAll('button, a[href], [role="tab"], [role="switch"], [role="checkbox"], [role="combobox"], input, select, textarea')]
       .filter((e) => e.getClientRects().length).map((e) => (e.getAttribute("aria-label") || e.labels?.[0]?.innerText || e.innerText || e.placeholder || e.title || e.name || "").replace(/\s+/g, " ").replace(/\d[\d.,:]*/g, "#").trim().slice(0, 80)).filter(Boolean))) controls[path].add(`${where} ${name}`);
+    // Every control is our own: what the browser draws by itself is a fault.
+    const native = await page.evaluate(() => [...document.querySelectorAll("select, input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week], input[type=number], input[type=checkbox], input[type=radio], input[type=color], input[type=range], input[type=file]")]
+      .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).opacity !== "0" && !e.closest("[aria-hidden=true]"); }).map((e) => e.outerHTML.slice(0, 80)));
+    if (native.length) report(`${native.length} native controls: ${native[0]}`);
     if (at !== path.split(/[?#]/)[0]) report(`ended at ${at}`);
     if (text < 40) report("the page is empty");
     if (extra > 1) report(`${extra}px wider than the screen`);
@@ -45,7 +51,7 @@ async function visit(page, where, path) {
   } catch (e) {
     report(e.message.slice(0, 300));
   } finally {
-    page.off("pageerror", onError).off("console", onConsole).off("response", onResponse);
+    page.off("pageerror", onError).off("console", onConsole).off("response", onResponse).off("dialog", onDialog);
   }
 }
 
@@ -61,11 +67,12 @@ async function bluesky(page, where) {
   await page.screenshot({ path: `screens/${where}_bluesky.jpg`, type: "jpeg", quality: 55 });
 }
 
-async function run(browser, size, lang) {
+async function run(browser, size, lang, theme) {
   const context = await browser.newContext({ viewport: SIZES[size], isMobile: size === "phone" });
-  await context.addInitScript((l) => location.protocol === "http:" && localStorage.setItem("kha.lang", l), lang);
+  await context.addInitScript(([l, t]) => { if (location.protocol !== "http:") return; localStorage.setItem("kha.lang", l); if (t === "light") localStorage.setItem("kha.theme", t); }, [lang, theme]);
   const page = await context.newPage();
-  const where = `${size}-${lang}`;
+  // Dark is what opens by itself, so only the light one is named.
+  const where = `${size}-${lang}${theme === "light" ? "-light" : ""}`;
   for (const path of PUBLIC) await visit(page, where, path);
   await page.fill('input[name="email"]', "owner@example.com");
   await page.fill('input[name="password"]', "correct-horse");
@@ -78,7 +85,7 @@ async function run(browser, size, lang) {
 
 await mkdir("screens", { recursive: true });
 const browser = await chromium.launch();
-const runs = Object.keys(SIZES).flatMap((size) => ["en", "ar"].map((lang) => [size, lang]));
+const runs = [...Object.keys(SIZES).flatMap((size) => ["en", "ar"].map((lang) => [size, lang, "dark"])), ["desktop", "en", "light"], ["phone", "ar", "light"]];
 for (const [i, r] of (await Promise.allSettled(runs.map((r) => run(browser, ...r)))).entries()) {
   if (r.status === "rejected") problems.push(`${runs[i].join("-")}: ${r.reason.message.slice(0, 400)}`);
 }

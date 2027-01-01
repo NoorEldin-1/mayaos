@@ -1,6 +1,7 @@
 'use client';
 
-import { Check, Copy, ExternalLink, Globe, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Check } from '@components/Controls';
+import { Check as Tick, Copy, ExternalLink, Globe, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { PageExtras, PageStats, Watch } from './watch';
 import Build from './website/build';
@@ -40,7 +41,7 @@ export function Checks({ checks }: { checks: Row[] }) {
         <ul className="divide-y divide-carbon-100">
             {sorted.map((c) => (
                 <li key={c.key} className="flex items-start gap-3 py-3 text-body-sm first:pt-0 last:pb-0">
-                    <span className={cn('mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full', c.ok ? 'bg-success-bg text-success' : 'bg-error-bg text-error')}>{c.ok ? <Check size={12} aria-label={tr('Passed', 'سليم')} /> : <X size={12} aria-label={tr('To fix', 'يحتاج إصلاحًا')} />}</span>
+                    <span className={cn('mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full', c.ok ? 'bg-success-bg text-success' : 'bg-error-bg text-error')}>{c.ok ? <Tick size={12} aria-label={tr('Passed', 'سليم')} /> : <X size={12} aria-label={tr('To fix', 'يحتاج إصلاحًا')} />}</span>
                     <div className="min-w-0"><p className="font-medium text-carbon-900">{CHECKS[c.key] ? say(CHECKS[c.key].name) : c.key}</p>{!c.ok && CHECKS[c.key] && <p className="text-carbon-600">{say(CHECKS[c.key].fix)}</p>}{c.value && <p dir="auto" className="truncate text-xs text-carbon-500">{c.value}</p>}</div>
                 </li>
             ))}
@@ -129,7 +130,7 @@ function Editor({ row, onBack }: { row: Row; onBack: () => void }) {
                     ))}
                     <Button variant="secondary" size="sm" onClick={() => set({ sections: [...content.sections, { heading: tr('New section', 'قسم جديد'), body: '', items: [] }] })}><Plus size={14} />{tr('Add a section', 'إضافة قسم')}</Button>
                     <PageExtras content={content} set={set} />
-                    <label className="flex items-center gap-2.5 text-sm font-medium"><input type="checkbox" className="size-4 accent-pulse-600" checked={Boolean(content.form)} onChange={(e) => set({ form: e.target.checked })} />{tr('Contact form (answers become leads in Sales)', 'نموذج تواصل (الردود تصبح عملاء محتملين في المبيعات)')}</label>
+                    <label className="flex items-center gap-2.5 text-sm font-medium"><Check type="checkbox" checked={Boolean(content.form)} onChange={(e) => set({ form: e.target.checked })} />{tr('Contact form (answers become leads in Sales)', 'نموذج تواصل (الردود تصبح عملاء محتملين في المبيعات)')}</label>
                     {content.form && <label className="block space-y-1.5 text-sm font-medium">{tr('Button text', 'نص الزر')}<input dir="auto" value={content.cta ?? ''} onChange={(e) => set({ cta: e.target.value })} className={cn(inputClass, 'h-10 font-normal')} /></label>}
                 </Panel>
                 <div className="space-y-5">

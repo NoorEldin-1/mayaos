@@ -35,7 +35,7 @@ function Body() {
     });
     return (
         <div className="space-y-5">
-            {share >= 0.8 && <p role="alert" className="rounded-xl bg-error-bg px-4 py-3 text-body-sm text-red-800 dark:text-red-300">{share >= 1 ? tr('This month’s limit is used up, so the AI has stopped. Raise the limit below to go on.', 'انتهى حد هذا الشهر فتوقف الذكاء الاصطناعي. ارفع الحد بالأسفل للمتابعة.') : tr(`${num(share * 100)}% of this month’s limit is used.`, `استُخدم ${num(share * 100)}% من حد هذا الشهر.`)}</p>}
+            {share >= 0.8 && <p role="alert" className="rounded-xl bg-error-bg px-4 py-3 text-body-sm text-error">{share >= 1 ? tr('This month’s limit is used up, so the AI has stopped. Raise the limit below to go on.', 'انتهى حد هذا الشهر فتوقف الذكاء الاصطناعي. ارفع الحد بالأسفل للمتابعة.') : tr(`${num(share * 100)}% of this month’s limit is used.`, `استُخدم ${num(share * 100)}% من حد هذا الشهر.`)}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Tabs className="mb-0 min-w-56 flex-1" ariaLabel={tr('Period', 'الفترة')} active={days} onChange={setDays} tabs={(['7', '30', '90'] as const).map((d) => ({ key: d, label: tr(`${d} days`, `${d} يومًا`) }))} />
                 <Button size="sm" variant="secondary" loading={busy === 'csv'} onClick={save}><Download size={14} />{tr('Save as CSV', 'حفظ CSV')}</Button>

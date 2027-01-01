@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { Mail, Plus, Send, Sparkles, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -56,11 +57,11 @@ function AudiencePanel({ value, onChange, campaigns, segments }: { value: Row; o
         <Panel title={tr('Who gets it', 'من يستلمها')} sub={tr('From your customers in Sales. Nothing chosen means everyone.', 'من عملائك في المبيعات. عدم الاختيار يعني الجميع.')}>
             <div className="space-y-5">
                 <label className="block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Send to', 'إرسال إلى')}
-                    <select aria-label={tr('Send to', 'إرسال إلى')} value={kind} onChange={(e) => pick(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
+                    <Select aria-label={tr('Send to', 'إرسال إلى')} value={kind} onChange={(e) => pick(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
                         <option value="">{tr('Everyone in Sales, or some of them', 'كل من في المبيعات أو بعضهم')}</option>
                         {GROUPS.map(([v, text]) => <option key={v} value={v}>{say(text)} ({num(segments[v] ?? 0)})</option>)}
                         <option value="one">{tr('One email address', 'عنوان بريد واحد')}</option>
-                    </select>
+                    </Select>
                 </label>
                 {kind === 'one' && (
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -73,7 +74,7 @@ function AudiencePanel({ value, onChange, campaigns, segments }: { value: Row; o
                 <Choices title={tr('Where they came from', 'مصدرهم')} options={SOURCES} value={value.source ?? []} onChange={(source) => onChange({ ...value, source })} />
                 {campaigns.length > 0 && (
                     <label className="block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Came through a campaign', 'جاؤوا من حملة')}
-                        <select value={value.campaign_id ?? ''} onChange={(e) => onChange({ ...value, campaign_id: e.target.value || null })} className={cn(inputClass, 'h-10 font-normal')}><option value="">{tr('Any', 'أي حملة')}</option>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                        <Select value={value.campaign_id ?? ''} onChange={(e) => onChange({ ...value, campaign_id: e.target.value || null })} className={cn(inputClass, 'h-10 font-normal')}><option value="">{tr('Any', 'أي حملة')}</option>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
                     </label>
                 )}
                 </>}

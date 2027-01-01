@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from '@components/Controls';
 import { Plus, Trash2 } from 'lucide-react';
 import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
@@ -14,7 +15,7 @@ export function Steps({ value, onChange }: { value: Row[] | ''; onChange: (steps
         <div className="space-y-2">
             {steps.map((s, i) => (
                 <div key={i} className="flex items-center gap-2">
-                    <input type="checkbox" checked={Boolean(s.done)} onChange={(e) => set(i, { done: e.target.checked })} aria-label={`${tr('Step done', 'تمت الخطوة')} ${i + 1}`} className="size-5 shrink-0 accent-carbon-900" />
+                    <Check type="checkbox" checked={Boolean(s.done)} onChange={(e) => set(i, { done: e.target.checked })} aria-label={`${tr('Step done', 'تمت الخطوة')} ${i + 1}`} className="shrink-0" />
                     <input required dir="auto" maxLength={255} value={s.title} onChange={(e) => set(i, { title: e.target.value })} aria-label={`${tr('Step', 'الخطوة')} ${i + 1}`} className={cn(inputClass, 'h-10 min-w-0', s.done && 'text-carbon-500 line-through')} />
                     <Button type="button" variant="ghost" className="px-2.5" aria-label={`${tr('Remove step', 'حذف الخطوة')} ${i + 1}`} onClick={() => onChange(steps.filter((_, n) => n !== i))}><Trash2 size={16} /></Button>
                 </div>

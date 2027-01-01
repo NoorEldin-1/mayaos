@@ -1,6 +1,7 @@
 'use client';
 
 /** Taking an order, or changing one: the same questions both times. */
+import { NumberInput, Select } from '@components/Controls';
 import { cloneElement, FormEvent, ReactElement, ReactNode, useId, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
@@ -85,11 +86,11 @@ export function OrderForm({ order, onDone }: { order?: Row; onDone: (order: Row)
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {!order && (
                         <Label text={tr('Customer', 'العميل')} need wide={who !== NEW}>
-                            <select required value={who} onChange={(e) => pick(e.target.value)} className={input}>
+                            <Select required value={who} onChange={(e) => pick(e.target.value)} className={input}>
                                 <option value="">{people ? tr('Choose a customer', 'اختر عميلًا') : tr('Loading…', 'جارٍ التحميل…')}</option>
                                 <option value={NEW}>{tr('+ New customer', '+ عميل جديد')}</option>
                                 {(people?.data ?? []).map((c: Row) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                            </select>
+                            </Select>
                         </Label>
                     )}
                     {(order || who === NEW) && <Label text={tr('Customer name', 'اسم العميل')} need wide={Boolean(order)} hint={order ? tr('Changes this order only, not the record of the customer.', 'يتغيّر في هذا الطلب فقط، وليس في سجل العميل.') : undefined}><input required dir="auto" maxLength={255} value={v.name} onChange={(e) => set({ name: e.target.value })} className={input} /></Label>}
@@ -111,17 +112,17 @@ export function OrderForm({ order, onDone }: { order?: Row; onDone: (order: Row)
             </Part>
             <Part title={tr('Payment and delivery', 'الدفع والتوصيل')}>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Label text={tr('Tax %', 'الضريبة %')} hint={tr('On every item of this order.', 'على كل بنود الطلب.')}><input type="number" min={0} max={100} step="0.001" disabled={invoiced} value={v.taxRate} onChange={(e) => set({ taxRate: e.target.value })} className={input} /></Label>
-                    <Label text={tr('Payment method', 'طريقة الدفع')}><select value={v.paymentMethod} onChange={(e) => set({ paymentMethod: e.target.value })} className={input}>{METHOD.map(([value, w]) => <option key={value} value={value}>{w[lang === 'ar' ? 1 : 0]}</option>)}</select></Label>
+                    <Label text={tr('Tax %', 'الضريبة %')} hint={tr('On every item of this order.', 'على كل بنود الطلب.')}><NumberInput min={0} max={100} step="0.001" disabled={invoiced} value={v.taxRate} onChange={(e) => set({ taxRate: e.target.value })} className={input} /></Label>
+                    <Label text={tr('Payment method', 'طريقة الدفع')}><Select value={v.paymentMethod} onChange={(e) => set({ paymentMethod: e.target.value })} className={input}>{METHOD.map(([value, w]) => <option key={value} value={value}>{w[lang === 'ar' ? 1 : 0]}</option>)}</Select></Label>
                     {places.length > 0 && options.profile?.sellsPhysical !== false && (
                         <Label text={tr('Send from', 'الصرف من')} wide hint={tr('Stock leaves this warehouse first. It is on the picking list and the labels.', 'يُصرف المخزون من هذا المستودع أولًا، ويظهر في قائمة التجهيز والملصقات.')}>
-                            <select value={v.warehouseId} onChange={(e) => set({ warehouseId: e.target.value })} className={input}><option value="">{tr('Not set', 'غير محدد')}</option>{places.map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select>
+                            <Select value={v.warehouseId} onChange={(e) => set({ warehouseId: e.target.value })} className={input}><option value="">{tr('Not set', 'غير محدد')}</option>{places.map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</Select>
                         </Label>
                     )}
                     <Label text={tr('Notes', 'ملاحظات')} wide hint={tr('Anything the warehouse or the driver should know.', 'ما يجب أن يعرفه المستودع أو المندوب.')}><textarea dir="auto" rows={2} maxLength={5000} value={v.notes} onChange={(e) => set({ notes: e.target.value })} className={cn(inputClass, 'py-2')} /></Label>
                 </div>
             </Part>
-            {problem && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{problem}</p>}
+            {problem && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{problem}</p>}
             <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="ghost" onClick={leave}>{tr('Cancel', 'إلغاء')}</Button>
                 <Button type="submit" loading={busy}>{order ? tr('Save changes', 'حفظ التعديلات') : tr('Place order', 'تسجيل الطلب')}</Button>

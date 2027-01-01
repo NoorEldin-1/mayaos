@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { Plus, Trash2 } from 'lucide-react';
 import type { FlowCondition, Operator } from '@shared/flows';
 import Button from '@components/UI/Button';
@@ -46,7 +47,7 @@ function Checks({ group, tokens, depth, onChange }: { group: Group; tokens: Toke
     const list = `flow-tokens-${depth}`;
     return (
         <div className="space-y-2">
-            {(group.rules.length > 1 || group.op !== 'and') && <select aria-label={tr('How the checks are joined', 'طريقة جمع الشروط')} value={group.op} onChange={(e) => onChange({ ...group, op: e.target.value as Group['op'] })} className={small}>{GROUPS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>}
+            {(group.rules.length > 1 || group.op !== 'and') && <Select aria-label={tr('How the checks are joined', 'طريقة جمع الشروط')} value={group.op} onChange={(e) => onChange({ ...group, op: e.target.value as Group['op'] })} className={small}>{GROUPS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>}
             {tokens.length > 0 && <datalist id={list}>{tokens.map((t) => <option key={t.token} value={t.token}>{t.label}</option>)}</datalist>}
             {group.rules.map((given, i) => {
                 const rule = asRule(given);
@@ -58,7 +59,7 @@ function Checks({ group, tokens, depth, onChange }: { group: Group; tokens: Toke
                         <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5">
                             <input dir="auto" list={tokens.length ? list : undefined} aria-label={tr('What to look at', 'ما يُفحص')} placeholder={tokens[0]?.token ?? 'amount'} value={rule.field} onChange={(e) => put(i, { ...rule, field: e.target.value })} className={cn(small, 'font-mono')} />
                             <div className="flex gap-1.5">
-                                <select aria-label={tr('Comparison', 'المقارنة')} value={rule.operator} onChange={(e) => put(i, { ...rule, operator: e.target.value as Operator })} className={small}>{OPERATORS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+                                <Select aria-label={tr('Comparison', 'المقارنة')} value={rule.operator} onChange={(e) => put(i, { ...rule, operator: e.target.value as Operator })} className={small}>{OPERATORS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>
                                 {!NO_VALUE.includes(rule.operator) && <input dir="auto" aria-label={tr('Value', 'القيمة')} placeholder={tr('Value', 'القيمة')} value={String(rule.value ?? '')} onChange={(e) => put(i, { ...rule, value: e.target.value })} className={small} />}
                             </div>
                         </div>

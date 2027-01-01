@@ -16,7 +16,7 @@ export default function CtaBand({ title, subtitle, primary, secondary }: Props) 
 
     return (
         <section className="px-5 pb-24 lg:px-8">
-            <div className="relative mx-auto w-full max-w-6xl overflow-hidden rounded-3xl bg-brand-gradient px-6 py-16 text-center shadow-cta sm:py-20">
+            <div className="relative mx-auto w-full max-w-6xl overflow-hidden rounded-3xl bg-pulse-600 px-6 py-16 text-center shadow-cta sm:py-20">
                 <div aria-hidden className="pointer-events-none absolute -top-24 start-1/2 size-[420px] -translate-x-1/2 rounded-full bg-white opacity-15 blur-3xl rtl:translate-x-1/2" />
                 <div className="relative">
                     <h2 className="mx-auto max-w-2xl text-balance font-display text-3xl font-bold leading-tight tracking-[-1px] text-white sm:text-[40px]">
@@ -30,7 +30,7 @@ export default function CtaBand({ title, subtitle, primary, secondary }: Props) 
                             variant="outline"
                             icon={<Sparkles size={18} />}
                             trailingIcon={<ArrowRight size={16} className="rtl:-scale-x-100" />}
-                            className="border-transparent bg-white text-[#111113] hover:bg-white/90 hover:border-transparent"
+                            className="border-transparent bg-white text-ink hover:bg-white/90 hover:border-transparent"
                         >
                             {main.label}
                         </MarketingButton>

@@ -22,7 +22,7 @@ test("editor: every step, order, variables, refusals, and a run that does it all
   await go(page, "/smart-automations");
   await button(page, "Empty automation").click();
   await label(page, "Name").locator("input").first().fill("Everything");
-  await label(page, "When").locator("select").selectOption({ label: "Only when I press Run" });
+  await label(page, "When").getByRole("combobox").selectOption({ label: "Only when I press Run" });
   await expect(button(page, "Save")).toBeDisabled();
   await addStep(page, "Notify the admins");
   await step(page, "1. Notify the admins").getByLabel("Message", { exact: true }).fill("Finished: ");
@@ -36,10 +36,10 @@ test("editor: every step, order, variables, refusals, and a run that does it all
   await page.getByLabel("Describe the picture").fill("A cup, {{ai_text}}");
   await addStep(page, "Create a post");
   await page.getByLabel("Channel").selectOption({ label: "Page robots · facebook" });
-  await label(page, "Use the picture made before").locator("input").check();
+  await label(page, "Use the picture made before").getByRole("checkbox").check();
   await addStep(page, "Create a task");
   await step(page, "5. Create a task").getByLabel("Task").fill("Check the post");
-  await label(page, "Assigned to").locator("select").selectOption({ label: "Member robots" });
+  await label(page, "Assigned to").getByRole("combobox").selectOption({ label: "Member robots" });
   await label(page, "Due after (days)").locator("input").fill("2");
   await addStep(page, "Save as a contact");
   await addStep(page, "Open a ticket");
@@ -65,7 +65,7 @@ test("editor: every step, order, variables, refusals, and a run that does it all
   await expect(row(page, "Everything")).toContainText("1 done");
   await button(page, "Edit: Everything").click();
   await expect(step(page, "4. Create a post")).toBeVisible();
-  await expect(label(page, "Use the picture made before").locator("input")).toBeChecked();
+  await expect(label(page, "Use the picture made before").getByRole("checkbox")).toBeChecked();
   await button(page, "Back").click();
 });
 
@@ -77,7 +77,7 @@ test("examples open ready to save", async ({ open }) => {
     await expect(label(page, "Name").locator("input").first()).toHaveValue(name);
     if (name.startsWith("Weekly")) await page.getByLabel("Channel").selectOption({ index: 1 });
     // Off, so that they do not mix with the next test.
-    await label(page, "Turned on").locator("input").uncheck();
+    await label(page, "Turned on").getByRole("checkbox").uncheck();
     await save(page);
     await expect(row(page, name).first()).toContainText("Off");
   }
@@ -96,9 +96,9 @@ test("every trigger starts its automation", async ({ open }) => {
   for (const [trigger, name] of [...Object.entries(triggers), ["At a set time", "schedule next"]]) {
     await button(page, "Empty automation").click();
     await label(page, "Name").locator("input").first().fill(`On ${name}`);
-    await label(page, "When").locator("select").first().selectOption({ label: trigger });
+    await label(page, "When").getByRole("combobox").first().selectOption({ label: trigger });
     if (name === "message") await label(page, "Only if the message has one of these words").locator("input").fill("price, سعر");
-    if (hours[name]) await label(page, "Hour").locator("select").selectOption({ label: `${hours[name]}:00` });
+    if (hours[name]) await label(page, "Hour").getByRole("combobox").selectOption({ label: `${hours[name]}:00` });
     await addStep(page, "Notify the admins");
     await page.getByLabel("Message", { exact: true }).fill(`${name.split(" ")[0]} from {{name}}`);
     await save(page);
@@ -133,7 +133,7 @@ test("a failed run says why, is repeated on request, and an automation that is o
   await go(page, "/smart-automations");
   await button(page, "Empty automation").click();
   await label(page, "Name").locator("input").first().fill("Answer leads");
-  await label(page, "When").locator("select").selectOption({ label: "A new lead arrives" });
+  await label(page, "When").getByRole("combobox").selectOption({ label: "A new lead arrives" });
   await addStep(page, "Reply to the customer");
   await page.getByLabel("Reply text").fill("Hello {{name}}");
   await save(page);

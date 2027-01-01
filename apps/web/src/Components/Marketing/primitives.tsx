@@ -32,7 +32,7 @@ export function GradientText({
     return (
         <span
             className={cx(
-                'bg-brand-gradient bg-clip-text text-transparent',
+                'text-carbon-900',
                 // Italic glyphs slant past their advance width; WebKit clips the
                 // clipped-text background to the element box first, shaving that
                 // overhang off the last letter. Pad the box out (and cancel the
@@ -81,7 +81,7 @@ type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT: Record<ButtonVariant, string> = {
     primary:
-        'bg-brand-gradient text-white shadow-card hover:shadow-cta hover:brightness-[1.03]',
+        'bg-pulse-600 text-white shadow-card hover:shadow-cta hover:bg-pulse-700',
     outline:
         'border border-carbon-200 bg-card text-carbon-900 hover:border-carbon-300 hover:bg-carbon-50',
     ghost: 'text-carbon-600 hover:bg-carbon-100 hover:text-carbon-900',
@@ -144,7 +144,7 @@ export function Eyebrow({
     return (
         <p
             className={cx(
-                'font-mono text-caption font-semibold uppercase tracking-[1.6px] text-pulse-600 dark:text-pulse-400',
+                'font-mono text-caption font-semibold uppercase tracking-[1.6px] text-brand',
                 className,
             )}
         >
@@ -273,8 +273,8 @@ const BADGE_TONE: Record<BadgeTone, string> = {
     warning: 'border-warning-border bg-warning-bg text-warning',
     error: 'border-error-border bg-error-bg text-error',
     info: 'border-info-border bg-info-bg text-info',
-    blaze: 'border-blaze-200 bg-blaze-50 text-blaze-600 dark:border-blaze-500/30 dark:bg-blaze-500/15 dark:text-blaze-400',
-    pulse: 'border-pulse-200 bg-pulse-50 text-pulse-600 dark:border-pulse-500/30 dark:bg-pulse-500/15 dark:text-pulse-400',
+    blaze: 'border-blaze-200 bg-blaze-50 text-warning dark:border-blaze-500/30 dark:bg-blaze-500/15 dark:text-blaze-400',
+    pulse: 'border-pulse-200 bg-pulse-50 text-brand dark:border-pulse-500/30 dark:bg-pulse-500/15 dark:text-pulse-400',
 };
 
 export function Badge({
@@ -343,9 +343,9 @@ export type TileAccent =
     | 'error';
 
 const TILE: Record<TileAccent, string> = {
-    blaze: 'bg-blaze-50 text-blaze-600 dark:bg-blaze-500/15 dark:text-blaze-400',
-    pulse: 'bg-pulse-50 text-pulse-600 dark:bg-pulse-500/15 dark:text-pulse-400',
-    mixed: 'bg-brand-gradient text-white',
+    blaze: 'bg-blaze-50 text-warning dark:bg-blaze-500/15 dark:text-blaze-400',
+    pulse: 'bg-pulse-50 text-brand dark:bg-pulse-500/15 dark:text-pulse-400',
+    mixed: 'bg-pulse-600 text-white',
     success: 'bg-success-bg text-success',
     info: 'bg-info-bg text-info',
     warning: 'bg-warning-bg text-warning',

@@ -1,3 +1,4 @@
+import { Select } from '@components/Controls';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import clsx from 'clsx';
@@ -256,7 +257,7 @@ export default function TikTokOptions({ integrationId, value, onChange, onReadyC
                 <label className="block text-caption font-semibold text-carbon-600">
                     Who can view this post <span className="text-error">*</span>
                 </label>
-                <select
+                <Select
                     value={value.privacy_level}
                     onChange={(e) => set('privacy_level', e.target.value)}
                     className="h-10 w-full px-3 rounded-lg border border-carbon-200 bg-card text-carbon-900 text-sm outline-none focus:border-carbon-300 focus:ring-2 focus:ring-pulse-500/15"
@@ -271,7 +272,7 @@ export default function TikTokOptions({ integrationId, value, onChange, onReadyC
                             </option>
                         );
                     })}
-                </select>
+                </Select>
                 {tooLong && (
                     <p className="text-[11px] text-error">
                         This video is {Math.ceil(longestVideo!)} seconds long. This TikTok account can post
@@ -377,7 +378,7 @@ export default function TikTokOptions({ integrationId, value, onChange, onReadyC
                             href="https://www.tiktok.com/legal/page/global/bc-policy/en"
                             target="_blank"
                             rel="noreferrer noopener"
-                            className="text-pulse-600 underline"
+                            className="text-brand underline"
                         >
                             Branded Content Policy
                         </a>{' '}
@@ -388,7 +389,7 @@ export default function TikTokOptions({ integrationId, value, onChange, onReadyC
                     href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en"
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="text-pulse-600 underline"
+                    className="text-brand underline"
                 >
                     Music Usage Confirmation
                 </a>

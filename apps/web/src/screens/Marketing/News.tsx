@@ -28,11 +28,11 @@ export default function News() {
                         <li key={r.id} className="relative">
                             <span
                                 aria-hidden
-                                className={`absolute -start-[31px] top-7 size-3 rounded-full ring-4 ring-card sm:-start-[39px] ${i === 0 ? 'bg-brand-gradient' : 'bg-carbon-300'}`}
+                                className={`absolute -start-[31px] top-7 size-3 rounded-full ring-4 ring-card sm:-start-[39px] ${i === 0 ? 'bg-pulse-600' : 'bg-carbon-300'}`}
                             />
                             <article className="rounded-2xl border border-carbon-200 bg-card p-6 text-start shadow-card sm:p-7">
                                 <div className="flex flex-wrap items-center gap-3">
-                                    <span className="rounded-full bg-brand-gradient px-2.5 py-0.5 font-mono text-caption font-semibold text-white" dir="ltr">
+                                    <span className="rounded-full bg-pulse-600 px-2.5 py-0.5 font-mono text-caption font-semibold text-white" dir="ltr">
                                         v{t(`news.release.${r.id}.version`)}
                                     </span>
                                     <span className="text-caption text-carbon-500">{t(`news.release.${r.id}.date`)}</span>

@@ -1,6 +1,7 @@
 'use client';
 
 /** Projects with their hours, the week as a sheet, and tasks as a board. */
+import { DateInput, Select } from '@components/Controls';
 import { FileText, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -106,7 +107,7 @@ export function Board({ status, people, onOpen }: { status: readonly Option[]; p
                                 <li key={t.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', t.id)} className="rounded-xl border border-carbon-200 bg-card p-3 text-body-sm">
                                     <button type="button" dir="auto" onClick={() => onOpen(t, reload)} className="block w-full rounded text-start font-medium [overflow-wrap:anywhere] hover:underline">{t.title}</button>
                                     <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-carbon-500">{t.due_at && <span className={cn(t.status !== 'done' && new Date(t.due_at) < new Date() && 'font-semibold text-error')}>{moment(t.due_at)}</span>}{t.assignee_id && <span dir="auto">{people.find((m) => m.user.id === t.assignee_id)?.user.name}</span>}{t.checklist.length > 0 && <span className="tabular-nums">{stepsDone(t.checklist)}</span>}</p>
-                                    <select aria-label={`${tr('Move', 'نقل')} ${t.title}`} value={t.status} onChange={(e) => move(t.id, e.target.value)} className="mt-2 h-8 rounded-lg border border-carbon-200 bg-card px-2 text-xs">{status.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+                                    <Select aria-label={`${tr('Move', 'نقل')} ${t.title}`} value={t.status} onChange={(e) => move(t.id, e.target.value)} className="mt-2 h-8 rounded-lg border border-carbon-200 bg-card px-2 text-xs">{status.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>
                                 </li>
                             ))}
                         </ul>
@@ -136,4 +137,4 @@ function Comments({ id, people }: { id: string; people: Row[] }) {
     );
 }
 
-export const monthInput = (value: string, onChange: (v: string) => void, name: string) => <input type="month" aria-label={name} value={value} onChange={(e) => e.target.value && onChange(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} />;
+export const monthInput = (value: string, onChange: (v: string) => void, name: string) => <DateInput type="month" aria-label={name} value={value} onChange={(e) => e.target.value && onChange(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} />;

@@ -1,6 +1,7 @@
 'use client';
 
 /** One product in several forms: what it differs by, and each combination with its own code, price and stock. */
+import { Select } from '@components/Controls';
 import { Download, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -148,8 +149,8 @@ export function Variations({ product: opened, onBack }: { product: Row; onBack: 
                 <div className="space-y-4">
                     <div className="flex flex-wrap items-center gap-2">
                         <div className="relative min-w-0 flex-1 basis-48"><Search size={16} aria-hidden className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-carbon-400" /><input type="search" dir="auto" aria-label={tr('Search variations', 'بحث في الأشكال')} placeholder={tr('Code, barcode or value', 'الكود أو الباركود أو القيمة')} value={typed} onChange={(e) => setTyped(e.target.value)} className={cn(inputClass, 'h-10 ps-9')} /></div>
-                        <select aria-label={tr('Status', 'الحالة')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={cn(inputClass, select)}><option value="">{tr('Any status', 'كل الحالات')}</option>{STATUS.map(([v]) => <option key={v} value={v}>{own('status', v)}</option>)}</select>
-                        <select aria-label={tr('Stock state', 'حالة المخزون')} value={state} onChange={(e) => { setState(e.target.value); setPage(1); }} className={cn(inputClass, select)}><option value="">{tr('Any stock', 'كل المخزون')}</option>{STATES.map((s) => <option key={s} value={s}>{own('stockStatus', s)}</option>)}</select>
+                        <Select aria-label={tr('Status', 'الحالة')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={cn(inputClass, select)}><option value="">{tr('Any status', 'كل الحالات')}</option>{STATUS.map(([v]) => <option key={v} value={v}>{own('status', v)}</option>)}</Select>
+                        <Select aria-label={tr('Stock state', 'حالة المخزون')} value={state} onChange={(e) => { setState(e.target.value); setPage(1); }} className={cn(inputClass, select)}><option value="">{tr('Any stock', 'كل المخزون')}</option>{STATES.map((s) => <option key={s} value={s}>{own('stockStatus', s)}</option>)}</Select>
                         <Button variant="secondary" className="px-3" disabled={!rows.length} loading={busy === 'csv'} aria-label={tr('Export as CSV', 'تصدير CSV')} onClick={() => void save()}><Download size={16} /></Button>
                         {all.length > 1 && <Button variant="secondary" onClick={applyAll}>{tr('Apply to all', 'تطبيق على الكل')}</Button>}
                     </div>

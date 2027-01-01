@@ -158,9 +158,9 @@ test("timer: start, survive a reload, stop, by hand, refuse, totals, delete", as
   await expect(panel(page, "Hours by project")).toContainText("2:31");
   await expect(panel(page, "Hours by project")).toContainText("Charged to clients: 2:30");
   await expect(panel(page, "Hours by person")).toContainText("Admin people");
-  await page.locator('input[type="date"]').first().fill(day());
+  await page.locator('main input[data-kind="date"]').first().fill(day());
   await expect(row(page, "Meeting")).toHaveCount(0);
-  await page.locator('input[type="date"]').first().fill(day(-3));
+  await page.locator('main input[data-kind="date"]').first().fill(day(-3));
   await button(row(page, "Meeting"), "Delete entry").click();
   await button(dialog(page), "Delete").click();
   await expect(row(page, "Meeting")).toHaveCount(0);

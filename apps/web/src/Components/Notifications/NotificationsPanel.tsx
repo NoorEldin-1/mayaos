@@ -54,7 +54,7 @@ export default function NotificationsPanel() {
                     <h2 className="flex items-center gap-2 text-body font-bold text-carbon-900">
                         {t('notif.title')}
                         {unread > 0 && (
-                            <span className="rounded-full bg-pulse-500 px-2 py-0.5 text-[11px] font-semibold text-white">
+                            <span className="rounded-full bg-pulse-600 px-2 py-0.5 text-[11px] font-semibold text-white">
                                 {t('notif.new').replace(':count', String(unread))}
                             </span>
                         )}

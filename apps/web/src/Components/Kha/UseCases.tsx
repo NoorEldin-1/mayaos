@@ -41,7 +41,7 @@ export default function UseCases() {
                                         : 'border-transparent text-carbon-500 hover:bg-card/60 hover:text-carbon-900',
                                 )}
                             >
-                                <Icon size={18} className={on ? 'text-pulse-500' : ''} />
+                                <Icon size={18} className={on ? 'text-brand' : ''} />
                                 {t(`personas.${tab.key}.title`)}
                             </button>
                         );
@@ -49,7 +49,7 @@ export default function UseCases() {
                 </div>
 
                 <div role="tabpanel" className="rounded-2xl border border-carbon-200 bg-card p-7 text-start shadow-card sm:p-9">
-                    <span className="grid size-12 place-items-center rounded-xl bg-brand-gradient text-white shadow-sidebar-card">
+                    <span className="grid size-12 place-items-center rounded-xl bg-pulse-600 text-white shadow-sidebar-card">
                         <Current size={22} strokeWidth={1.9} />
                     </span>
                     <h3 className="mt-6 font-display text-h3 tracking-[-0.5px] text-carbon-900">{t(`personas.${active}.title`)}</h3>

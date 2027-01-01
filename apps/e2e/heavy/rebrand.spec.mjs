@@ -1,0 +1,154 @@
+// Our own controls and windows: by mouse, by keyboard alone, from right to left, on a phone and inside a window.
+import { api, button, choices, day, dialog, expect, field, go, holds, PHONE, row, test } from "./kit.mjs";
+
+const deal = async (page, add = "Add a deal") => {
+  await go(page, "/sales");
+  await button(page, add).first().click();
+  await expect(dialog(page)).toBeVisible();
+  return dialog(page);
+};
+
+test("a list: mouse, keys, letters, and Escape closes the list before the window", async ({ open }) => {
+  const page = await open("rebrand");
+  const d = await deal(page);
+  const stage = field(d, "Stage");
+  await stage.click();
+  const list = await choices(stage);
+  await expect(list).toBeVisible();
+  await expect(list.getByRole("option", { selected: true })).toHaveCount(1);
+  await list.getByRole("option", { name: "Proposal" }).click();
+  await expect(stage).toHaveText("Proposal");
+  await expect(stage).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(stage).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const second = await stage.getAttribute("data-value");
+  await page.keyboard.press("Space");
+  await expect(list.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(d).toBeVisible();
+  await holds(stage, second);
+  await page.keyboard.press("w");
+  await page.keyboard.press("Enter");
+  await expect(stage).toHaveText("Won");
+});
+
+test("a date: typed, picked, moved by keys, emptied", async ({ open }) => {
+  const page = await open("rebrand");
+  const d = await deal(page);
+  const date = field(d, "Expected close");
+  await date.fill("15/03/2027");
+  await holds(date, "2027-03-15");
+  await date.press("ArrowDown");
+  const calendar = page.getByRole("group", { name: "Choose a date" });
+  await expect(calendar).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("Enter");
+  await holds(date, "2027-04-16");
+  await expect(calendar).toHaveCount(0);
+  await date.fill("2027-02-31");
+  await holds(date, "");
+  await date.fill("");
+  await holds(date, "");
+  await date.fill(day(3));
+  await holds(date, day(3));
+});
+
+test("a number takes Arabic digits and keeps what was typed", async ({ open }) => {
+  const page = await open("rebrand");
+  const d = await deal(page);
+  const value = field(d, "Value");
+  await value.fill("١٢٥٠٫٥");
+  await holds(value, "1250.5");
+  await value.press("ArrowUp");
+  await holds(value, "1251.5");
+  await field(d, "Deal").fill("Rebrand numbers");
+  await d.locator('button[type="submit"]').click();
+  await expect(d).toBeHidden();
+  await expect(page.locator("main")).toContainText("1,251.5");
+});
+
+test("a form that is not finished says so in our words, in both languages", async ({ open }) => {
+  for (const [lang, add, words] of [["en", "Add a deal", "This field is required."], ["ar", "إضافة صفقة", "هذه الخانة مطلوبة."]]) {
+    const page = await open("rebrand", { lang });
+    const d = await deal(page, add);
+    await d.locator('button[type="submit"]').click();
+    await expect(page.locator('[role="alert"][popover]')).toHaveText(words);
+    await expect(field(d, lang === "en" ? "Deal" : "الصفقة")).toBeFocused();
+    await page.keyboard.type("x");
+    await expect(page.locator('[role="alert"][popover]')).toHaveCount(0);
+    await page.close();
+  }
+});
+
+test("on a phone in Arabic a list is a sheet of large rows that fits", async ({ open }) => {
+  const page = await open("rebrand", { ...PHONE, lang: "ar" });
+  const d = await deal(page, "إضافة صفقة");
+  const stage = field(d, "المرحلة");
+  await stage.click();
+  const list = await choices(stage);
+  const box = await list.getByRole("option").first().boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: "screens/rebrand-phone-list.jpg", type: "jpeg", quality: 60 });
+  await list.getByRole("option").nth(2).click();
+  await expect(list).toHaveCount(0);
+  const date = field(d, "الإغلاق المتوقع");
+  await date.press("ArrowDown");
+  await page.screenshot({ path: "screens/rebrand-phone-date.jpg", type: "jpeg", quality: 60 });
+  await page.keyboard.press("Escape");
+  await expect(d).toBeVisible();
+});
+
+test("a question before deleting: opens by keyboard on Cancel, sends nothing when refused and once when meant", async ({ open }) => {
+  const page = await open("rebrand");
+  await api(page, "POST", "/api/records/contacts", { name: "Rebrand contact" });
+  await go(page, "/sales#contacts");
+  const sent = [];
+  page.on("request", (r) => r.method() === "DELETE" && sent.push(r.url()));
+  const bin = button(row(page, "Rebrand contact"), "Delete Rebrand contact");
+  await bin.focus();
+  await page.keyboard.press("Enter");
+  const ask = page.locator('[role="alertdialog"][aria-modal="true"]');
+  await expect(ask).toContainText("Rebrand contact");
+  await expect(button(ask, "Cancel")).toBeFocused();
+  for (let i = 0; i < 7; i++) await page.keyboard.press("Tab");
+  expect(await ask.evaluate((e) => e.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(ask).toHaveCount(0);
+  await expect(bin).toBeFocused();
+  expect(sent).toEqual([]);
+  await page.keyboard.press("Enter");
+  await button(ask, "Delete").dblclick();
+  await expect(ask).toHaveCount(0);
+  await expect(row(page, "Rebrand contact")).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+});
+
+test("one scrollbar everywhere", async ({ open }) => {
+  const page = await open("rebrand");
+  const d = await deal(page);
+  const width = (where) => where.evaluate((e) => getComputedStyle(e, "::-webkit-scrollbar").width);
+  expect(await width(page.locator("main"))).toBe("10px");
+  expect(await width(d.locator("#window-body"))).toBe("10px");
+  expect(await width(d.locator("textarea").first())).toBe("10px");
+});
+
+test("what a button does is told in a note of our own, never in the browser's", async ({ open }) => {
+  const page = await open("rebrand");
+  await go(page, "/sales#contacts");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const one = page.locator("main [title], header [title]").filter({ visible: true }).first();
+  const handle = await one.elementHandle();
+  const words = await handle.getAttribute("title");
+  await handle.hover();
+  await expect(page.getByRole("tooltip")).toHaveText(words);
+  expect(await handle.getAttribute("title")).toBeNull();
+});

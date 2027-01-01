@@ -53,7 +53,7 @@ describe("running the platform", () => {
       const person = await h.db.hr_employees.create({ data: { organization_id, name: "Mona" } });
       await h.db.hr_papers.create({ data: { organization_id, employee_id: person.id, title: "Permit", expires_on: soon } });
       await h.db.appointments.create({ data: { organization_id, name: "Sami", starts_at: new Date(Date.now() + 3_600_000), ends_at: new Date(Date.now() + 7_200_000) } });
-      await h.db.finance_recurring.create({ data: { organization_id, title: "Care", kind: "expense", category: "Tools", amount: 20, every: "month", next_on: addDays(today(), -1) } });
+      await h.db.finance_recurring.create({ data: { organization_id, title: "Care", kind: "expense", category: "Tools", amount: 20, every: "month", anchor_day: addDays(today(), -1).getUTCDate(), next_on: addDays(today(), -1) } });
       await h.db.finance_invoices.create({ data: { organization_id, number: 1, customer_name: "Nile", items: [], subtotal: 50, total: 50, currency: "USD", status: "sent", issued_on: addDays(today(), -30), due_on: addDays(today(), -3) } });
       await h.db.marketing_strategies.create({ data: { organization_id, channels: ["x"], status: "active" } });
       await h.db.automations.create({ data: { organization_id, name: "Morning", trigger: "schedule", config: { hour: new Date().getUTCHours() }, steps: [{ type: "notify", text: "Hello" }], active: true } });

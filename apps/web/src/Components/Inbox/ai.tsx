@@ -1,6 +1,7 @@
 'use client';
 
 /** Everything in the inbox that reads or writes with AI, and the WhatsApp templates. */
+import { Check } from '@components/Controls';
 import axios from 'axios';
 import { ArrowRight, Bot, Frown, Meh, Pause, Play, Smile, Sparkles, UserRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -45,7 +46,7 @@ function ChannelBoxes({ value, onChange }: { value: Channel[] | null; onChange: 
     const on = value?.length ? value : all.slice(0, 3);
     return (
         <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {all.map((c) => <label key={c} className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-pulse-600" checked={on.includes(c)} disabled={on.length === 1 && on[0] === c} onChange={() => onChange(on.includes(c) ? on.filter((x) => x !== c) : [...on, c])} />{channelName(c, lang)}</label>)}
+            {all.map((c) => <label key={c} className="flex items-center gap-2 text-sm"><Check type="checkbox" checked={on.includes(c)} disabled={on.length === 1 && on[0] === c} onChange={() => onChange(on.includes(c) ? on.filter((x) => x !== c) : [...on, c])} />{channelName(c, lang)}</label>)}
         </div>
     );
 }

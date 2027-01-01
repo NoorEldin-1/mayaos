@@ -1,6 +1,7 @@
 'use client';
 
 /** Tasks, meetings, deadlines and events on one calendar. */
+import { Select } from '@components/Controls';
 import { AlarmClock, CalendarDays, ListChecks, LucideIcon, Video, X } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -66,8 +67,8 @@ export function TimeCalendar({ priorities, statuses }: { priorities: readonly Op
             <div role="group" aria-label={tr('Priority', 'الأولوية')} className={group}>{['urgent', 'high', 'normal', 'low'].map((p) => chip(f.priorities.includes(p), label(priorities, p), () => setF({ ...f, priorities: turned(f.priorities, p) })))}</div>
             <div role="group" aria-label={tr('Status', 'الحالة')} className={group}>{['todo', 'doing', 'done'].map((s) => chip(f.statuses.includes(s), label(statuses, s), () => setF({ ...f, statuses: turned(f.statuses, s) })))}</div>
             <div className={group}>
-                <select aria-label={tr('Person', 'الشخص')} value={f.person} onChange={(e) => setF({ ...f, person: e.target.value })} className={select}><option value="">{tr('Anyone', 'أي شخص')}</option>{people.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
-                {teams.length > 0 && <select aria-label={tr('Team', 'الفريق')} value={f.team} onChange={(e) => setF({ ...f, team: e.target.value })} className={select}><option value="">{tr('All teams', 'كل الفرق')}</option>{teams.map((t) => <option key={t} value={t}>{t}</option>)}</select>}
+                <Select aria-label={tr('Person', 'الشخص')} value={f.person} onChange={(e) => setF({ ...f, person: e.target.value })} className={select}><option value="">{tr('Anyone', 'أي شخص')}</option>{people.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Select>
+                {teams.length > 0 && <Select aria-label={tr('Team', 'الفريق')} value={f.team} onChange={(e) => setF({ ...f, team: e.target.value })} className={select}><option value="">{tr('All teams', 'كل الفرق')}</option>{teams.map((t) => <option key={t} value={t}>{t}</option>)}</Select>}
                 {active && <Button size="sm" variant="ghost" onClick={() => setF(NONE)}><X size={14} />{tr('Clear', 'مسح')}</Button>}
             </div>
         </div>

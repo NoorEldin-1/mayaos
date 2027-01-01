@@ -44,7 +44,7 @@ export default function DataDeletion() {
                     <DocSection title="Option 3 — Email request">
                         <p>
                             Send an email to{' '}
-                            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-pulse-600 underline underline-offset-4 dark:text-pulse-400">
+                            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-brand underline underline-offset-4 dark:text-pulse-400">
                                 {SUPPORT_EMAIL}
                             </a>{' '}
                             from the address associated with your account. Include the social account username you

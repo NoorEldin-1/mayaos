@@ -77,7 +77,7 @@ export default function Pricing() {
                             )}
                         >
                             {p.highlight && (
-                                <span className="absolute -top-3 start-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand-gradient px-3 py-1 text-caption font-semibold text-white rtl:translate-x-1/2">
+                                <span className="absolute -top-3 start-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-pulse-600 px-3 py-1 text-caption font-semibold text-white rtl:translate-x-1/2">
                                     {t('pricing.popular')}
                                 </span>
                             )}

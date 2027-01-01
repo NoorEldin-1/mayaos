@@ -129,7 +129,7 @@ const en: Dict = {
 
     // ───── FAQ ─────
     'faq.title':    'Frequently asked questions',
-    'faq.subtitle': "Can't find what you're looking for? Email us at support@kha-marketing.maya-os.com.",
+    'faq.subtitle': "Can't find what you're looking for? Email us at support@kha-marketing.maya-os.com.", // brand-ok: the address in use
 
     // ───── Footer ─────
     'footer.tagline':         'Open-source social media scheduling tool powered by AI agents. Self-host or use our cloud.',
@@ -733,7 +733,7 @@ const en: Dict = {
     'terms.s11.h':  '11. Changes',
     'terms.s11.p':  'We may update these terms from time to time. Material changes will be communicated by email or in-app notice at least 14 days before they take effect.',
     'terms.s12.h':  '12. Contact',
-    'terms.s12.p':  'Questions about these terms? Contact us at support@kha-marketing.maya-os.com.',
+    'terms.s12.p':  'Questions about these terms? Contact us at support@kha-marketing.maya-os.com.', // brand-ok: the address in use
 
     // ───── Privacy Policy ─────
     'privacy.head.title':         'MayaOS Privacy Policy',
@@ -755,7 +755,7 @@ const en: Dict = {
     'privacy.s6.h':  '7. Encryption & security',
     'privacy.s6.p':  'All data is encrypted in transit (TLS 1.2+) and at rest. OAuth tokens are encrypted with AES-256 using a key never exposed to application code. We run regular security reviews and have a responsible disclosure program.',
     'privacy.s7.h':  '8. Your rights',
-    'privacy.s7.p':  'You can disconnect any connected social account at any time from the Integrations page, which immediately deletes the access token we hold for that account. You can also export all your data, request deletion of your account, or correct inaccurate information from the settings page. Full data-deletion instructions are available at https://kha-marketing.maya-os.com/data-deletion-instructions. EU/UK residents have GDPR rights; California residents have CCPA rights.',
+    'privacy.s7.p':  'You can disconnect any connected social account at any time from the Integrations page, which immediately deletes the access token we hold for that account. You can also export all your data, request deletion of your account, or correct inaccurate information from the settings page. Full data-deletion instructions are available at https://kha-marketing.maya-os.com/data-deletion-instructions. EU/UK residents have GDPR rights; California residents have CCPA rights.', // brand-ok: the address in use
     'privacy.s8.h':  '9. Data retention',
     'privacy.s8.p':  'Account data is retained while your account is active. Access tokens are deleted as soon as you disconnect the account. Analytics data obtained from Meta, TikTok and other social networks is deleted when you disconnect the account (if the same social account is connected more than once in MayaOS, when its last connection is removed) or when you delete your MayaOS account; only the account name shown next to your own past posts is kept in your post history. After account deletion we permanently remove your remaining data within 30 days, except where retention is required by law (e.g. invoices for 7 years).',
     'privacy.s9.h':  '10. International transfers',
@@ -765,7 +765,7 @@ const en: Dict = {
     'privacy.s11.h': '12. Changes',
     'privacy.s11.p': 'We will notify you by email at least 14 days before any material change to this policy.',
     'privacy.s12.h': '13. Contact',
-    'privacy.s12.p': 'Privacy questions or data requests? Email us at support@kha-marketing.maya-os.com. Our Data Protection Officer is reachable at the same address.',
+    'privacy.s12.p': 'Privacy questions or data requests? Email us at support@kha-marketing.maya-os.com. Our Data Protection Officer is reachable at the same address.', // brand-ok: the address in use
     'privacy.s13.h': '3. Data from connected social accounts',
     'privacy.s13.p': 'When you connect a social account (such as TikTok, Facebook, Instagram, LinkedIn, YouTube or X), you choose which permissions to grant, and we access only what those permissions allow. For publishing, we use them to post the content you create or schedule in MayaOS. For analytics, we read your account profile information (display name, username, avatar, bio, profile link and verification status), account statistics (follower, following, likes and video counts) and performance data for your public posts and videos (views, likes, comments, shares and duration). For TikTok this uses the permissions user.info.basic, user.info.profile, user.info.stats, video.list, video.publish and video.upload. We use this data only to show your own analytics dashboard and publishing history inside your workspace. It is never sold, never used for advertising and never shared with other users. We keep daily snapshots of your account statistics so we can show growth over time. Disconnecting an account from the Integrations page immediately deletes its access tokens, and its stored analytics are deleted as described in the Data retention section. You can also revoke our access at any time from the app permissions section of the social network\'s own settings.',
 
@@ -992,7 +992,7 @@ const ar: Dict = {
 
     // ───── FAQ ─────
     'faq.title':    'الأسئلة الشائعة',
-    'faq.subtitle': 'لم تجد ما تبحث عنه؟ راسلنا على support@kha-marketing.maya-os.com.',
+    'faq.subtitle': 'لم تجد ما تبحث عنه؟ راسلنا على support@kha-marketing.maya-os.com.', // brand-ok: the address in use
 
     // ───── Footer ─────
     'footer.tagline':         'أداة جدولة سوشيال ميديا مفتوحة المصدر مدعومة بوكلاء AI. استضافة ذاتية أو سحابتنا.',
@@ -1596,7 +1596,7 @@ const ar: Dict = {
     'terms.s11.h':  '11. التغييرات',
     'terms.s11.p':  'قد نُحدّث هذه الشروط من وقت لآخر. سيتم إبلاغك بالتغييرات الجوهرية عبر البريد الإلكتروني أو إشعار داخل التطبيق قبل سريانها بـ 14 يوماً على الأقل.',
     'terms.s12.h':  '12. التواصل',
-    'terms.s12.p':  'لديك أسئلة حول هذه الشروط؟ تواصل معنا على support@kha-marketing.maya-os.com.',
+    'terms.s12.p':  'لديك أسئلة حول هذه الشروط؟ تواصل معنا على support@kha-marketing.maya-os.com.', // brand-ok: the address in use
 
     // ───── Privacy Policy ─────
     'privacy.head.title':         'سياسة الخصوصية — MayaOS',
@@ -1618,7 +1618,7 @@ const ar: Dict = {
     'privacy.s6.h':  '7. التشفير والأمان',
     'privacy.s6.p':  'كل البيانات مشفّرة أثناء النقل (TLS 1.2+) وعند التخزين. توكنات OAuth مشفّرة بـ AES-256 باستخدام مفتاح غير مُعرَّض لكود التطبيق. نُجري مراجعات أمنية دورية ولدينا برنامج إفصاح مسؤول.',
     'privacy.s7.h':  '8. حقوقك',
-    'privacy.s7.p':  'يمكنك فصل أي حساب تواصل مربوط في أي وقت من صفحة التكاملات، وهو ما يحذف فوراً التوكن الذي نحتفظ به لذلك الحساب. كما يمكنك تصدير جميع بياناتك، أو طلب حذف حسابك، أو تصحيح أي معلومات غير دقيقة من صفحة الإعدادات. تتوفر تعليمات حذف البيانات الكاملة على https://kha-marketing.maya-os.com/data-deletion-instructions. لمقيمي الاتحاد الأوروبي والمملكة المتحدة حقوق GDPR، ولمقيمي كاليفورنيا حقوق CCPA.',
+    'privacy.s7.p':  'يمكنك فصل أي حساب تواصل مربوط في أي وقت من صفحة التكاملات، وهو ما يحذف فوراً التوكن الذي نحتفظ به لذلك الحساب. كما يمكنك تصدير جميع بياناتك، أو طلب حذف حسابك، أو تصحيح أي معلومات غير دقيقة من صفحة الإعدادات. تتوفر تعليمات حذف البيانات الكاملة على https://kha-marketing.maya-os.com/data-deletion-instructions. لمقيمي الاتحاد الأوروبي والمملكة المتحدة حقوق GDPR، ولمقيمي كاليفورنيا حقوق CCPA.', // brand-ok: the address in use
     'privacy.s8.h':  '9. الاحتفاظ بالبيانات',
     'privacy.s8.p':  'يتم الاحتفاظ ببيانات الحساب طالما حسابك نشط. تُحذف التوكنات فور فصلك للحساب. أما بيانات التحليلات التي نحصل عليها من Meta وتيك توك وشبكات التواصل الأخرى فتُحذف عند فصل الحساب (وإذا كان حساب التواصل نفسه مربوطاً أكثر من مرة في MayaOS، فعند إزالة آخر ربط له) أو عند حذف حساب MayaOS الخاص بك؛ ولا نحتفظ إلا باسم الحساب الظاهر بجانب منشوراتك السابقة في سجل منشوراتك. بعد حذف الحساب، نُزيل بياناتك المتبقية بشكل دائم خلال 30 يوماً، إلا حيث يستلزم القانون الاحتفاظ بها (مثل الفواتير لـ 7 سنوات).',
     'privacy.s9.h':  '10. التحويلات الدولية',
@@ -1628,7 +1628,7 @@ const ar: Dict = {
     'privacy.s11.h': '12. التغييرات',
     'privacy.s11.p': 'سنُبلغك عبر البريد الإلكتروني قبل أي تغيير جوهري في هذه السياسة بـ 14 يوماً على الأقل.',
     'privacy.s12.h': '13. التواصل',
-    'privacy.s12.p': 'أسئلة عن الخصوصية أو طلبات بيانات؟ راسلنا على support@kha-marketing.maya-os.com. مسؤول حماية البيانات لدينا متاح على نفس العنوان.',
+    'privacy.s12.p': 'أسئلة عن الخصوصية أو طلبات بيانات؟ راسلنا على support@kha-marketing.maya-os.com. مسؤول حماية البيانات لدينا متاح على نفس العنوان.', // brand-ok: the address in use
     'privacy.s13.h': '3. البيانات من حسابات التواصل المربوطة',
     'privacy.s13.p': 'عند ربطك لحساب تواصل (مثل تيك توك أو فيسبوك أو إنستغرام أو لينكدإن أو يوتيوب أو إكس)، تختار أنت الأذونات التي تمنحها، ولا نصل إلا إلى ما تسمح به هذه الأذونات. في النشر، نستخدمها لنشر المحتوى الذي تُنشئه أو تجدوله في MayaOS. وفي التحليلات، نقرأ معلومات ملف حسابك (الاسم المعروض، اسم المستخدم، الصورة، النبذة، رابط الملف وحالة التوثيق)، وإحصاءات الحساب (أعداد المتابِعين والمتابَعين والإعجابات والفيديوهات)، وبيانات أداء منشوراتك وفيديوهاتك العامة (المشاهدات، الإعجابات، التعليقات، المشاركات والمدة). في تيك توك نستخدم لذلك الأذونات user.info.basic و user.info.profile و user.info.stats و video.list و video.publish و video.upload. نستخدم هذه البيانات فقط لعرض لوحة تحليلاتك وسجل منشوراتك داخل مساحة عملك، ولا نبيعها ولا نستخدمها للإعلانات ولا نشاركها مع مستخدمين آخرين. نحتفظ بلقطات يومية لإحصاءات حسابك لعرض النمو عبر الوقت. فصل الحساب من صفحة التكاملات يحذف توكنات الوصول الخاصة به فوراً، وتُحذف تحليلاته المخزّنة كما هو موضّح في قسم الاحتفاظ بالبيانات. ويمكنك أيضاً إلغاء وصولنا في أي وقت من قسم أذونات التطبيقات في إعدادات شبكة التواصل نفسها.',
 

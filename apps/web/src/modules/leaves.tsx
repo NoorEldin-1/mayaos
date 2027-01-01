@@ -1,6 +1,7 @@
 'use client';
 
 /** Days off: who asks, who is away, and what is left of the year. */
+import { Select } from '@components/Controls';
 import { CalendarClock, CalendarPlus, CalendarX, Hourglass, Palmtree } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -70,7 +71,7 @@ export function Leaves() {
                         <>
                             <div className="mb-4 flex flex-wrap gap-2">
                                 <input type="search" dir="auto" value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('Search', 'بحث')} placeholder={tr('Search', 'بحث')} className={cn(inputClass, 'h-10 min-w-0 flex-1 basis-40')} />
-                                <select aria-label={tr('Status', 'الحالة')} value={status} onChange={(e) => setStatus(e.target.value)} className={cn(inputClass, 'h-10 w-auto max-w-44')}><option value="">{tr('Status', 'الحالة')}: {tr('all', 'الكل')}</option>{LEAVE.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select>
+                                <Select aria-label={tr('Status', 'الحالة')} value={status} onChange={(e) => setStatus(e.target.value)} className={cn(inputClass, 'h-10 w-auto max-w-44')}><option value="">{tr('Status', 'الحالة')}: {tr('all', 'الكل')}</option>{LEAVE.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select>
                             </div>
                             {!shown.length ? <p className="text-body-sm text-carbon-500">{tr('Nothing matches your search.', 'لا توجد نتائج مطابقة.')}</p> : (
                                 <ul className="divide-y divide-carbon-100 text-body-sm">

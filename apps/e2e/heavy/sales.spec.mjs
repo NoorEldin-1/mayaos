@@ -1,4 +1,4 @@
-import { api, button, csv, dialog, expect, field, fill, go, kpi, needs, panel, remove, row, search, submit, test, toast, day, shownDay } from "./kit.mjs";
+import { api, button, csv, dialog, expect, field, fill, go, kpi, needs, panel, remove, row, search, submit, test, toast, day, shownDay, holds } from "./kit.mjs";
 
 const stage = (page, name) => page.getByRole("region", { name, exact: true });
 
@@ -110,7 +110,7 @@ test("deal page: edit, activity, advice, and what a failing AI shows", async ({ 
   await go(page, "/sales");
   await button(page, "Office coffee").click();
   await button(page, "Edit").click();
-  await expect(field(dialog(page), "Contact")).toHaveValue(/.+/);
+  await holds(field(dialog(page), "Contact"), /.+/);
   await submit(page, { Value: "15000", Notes: "They want decaf too" });
   await expect(page.getByText("EGP 15,000")).toBeVisible();
   await expect(page.getByText("They want decaf too")).toBeVisible();

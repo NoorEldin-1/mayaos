@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { Archive, ChevronLeft, ChevronRight, CircleDollarSign, Eye, Layers, Megaphone, Pencil, Play, Plus, Power, RefreshCw, Trash2, Trophy } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -218,10 +219,10 @@ export default function Ads() {
         <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-2">
                 {data.accounts.length > 0 && (
-                    <select aria-label={tr('Ad account', 'الحساب الإعلاني')} value={account} onChange={(e) => { const id = e.target.value; setAccount(id); setAt({ level: 'campaigns' }); if (id && id !== data.selected) void act('account', 'set_ad_account', { ad_account_id: id }); }} className={cn(inputClass, 'h-10 w-auto max-w-full sm:max-w-72')}>
+                    <Select aria-label={tr('Ad account', 'الحساب الإعلاني')} value={account} onChange={(e) => { const id = e.target.value; setAccount(id); setAt({ level: 'campaigns' }); if (id && id !== data.selected) void act('account', 'set_ad_account', { ad_account_id: id }); }} className={cn(inputClass, 'h-10 w-auto max-w-full sm:max-w-72')}>
                         <option value="">{tr('All ad accounts', 'كل الحسابات الإعلانية')}</option>
                         {data.accounts.map((a: Row) => <option key={a.id} value={a.id}>{`${a.name} — ${ACCOUNT_STATUS(tr, a.status)}`}</option>)}
-                    </select>
+                    </Select>
                 )}
                 {data.connected && <>
                     <Button variant="secondary" loading={busy === 'sync'} onClick={() => void act('sync', 'sync_meta', {}).then((r) => r && notice(tr(`${num(r.campaigns)} campaigns and ${num(r.ads)} ads read from Meta`, `قُرئت ${num(r.campaigns)} حملة و${num(r.ads)} إعلان من Meta`)))}><RefreshCw size={16} />{tr('Bring from Meta', 'جلب من Meta')}</Button>

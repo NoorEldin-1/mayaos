@@ -56,7 +56,7 @@ export default function Compare() {
                                 <tr className="border-b border-carbon-200 bg-carbon-50">
                                     <th className="w-1/3 p-4 text-start font-mono text-caption font-semibold uppercase tracking-[1.2px] text-carbon-400">Feature</th>
                                     <th className="p-4 text-center font-display text-body font-bold text-carbon-900">
-                                        <span className="bg-brand-gradient bg-clip-text text-transparent">MayaOS</span>
+                                        <span className="text-carbon-900">MayaOS</span>
                                     </th>
                                     <th className="p-4 text-center font-medium text-carbon-500">Buffer</th>
                                     <th className="p-4 text-center font-medium text-carbon-500">Hootsuite</th>

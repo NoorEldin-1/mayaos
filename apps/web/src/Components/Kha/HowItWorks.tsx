@@ -15,7 +15,7 @@ export default function HowItWorks() {
                 {STEPS.map((Icon, i) => (
                     <li key={i} className="relative rounded-2xl border border-carbon-200 bg-card p-6 text-start shadow-card">
                         <div className="flex items-center justify-between">
-                            <span className="grid size-11 place-items-center rounded-xl bg-brand-gradient text-white shadow-sidebar-card">
+                            <span className="grid size-11 place-items-center rounded-xl bg-pulse-600 text-white shadow-sidebar-card">
                                 <Icon size={20} strokeWidth={1.9} />
                             </span>
                             <span className="font-mono text-caption font-semibold text-carbon-400" dir="ltr">

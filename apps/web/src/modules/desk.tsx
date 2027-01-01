@@ -1,7 +1,8 @@
 'use client';
 
 /** How support is doing, what the AI can tell about its tickets, and its rules. */
-import { AlertTriangle, ArrowRightLeft, Bot, Check, Clock, Copy, Files, Gauge, LifeBuoy, Lightbulb, LucideIcon, MessageSquareText, Sparkles, Star, StickyNote, Timer } from 'lucide-react';
+import { Check, NumberInput, Select } from '@components/Controls';
+import { AlertTriangle, ArrowRightLeft, Bot, Check as Tick, Clock, Copy, Files, Gauge, LifeBuoy, Lightbulb, LucideIcon, MessageSquareText, Sparkles, Star, StickyNote, Timer } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
 import axios from 'axios';
 import Button from '@components/UI/Button';
@@ -46,7 +47,7 @@ export function useSpan() {
 export function SlaChip({ ticket, minutes }: { ticket?: Row; minutes?: number }) {
     const { tr } = useWords();
     const span = useSpan();
-    if (ticket && isDone(ticket.status)) return <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check size={13} aria-hidden />{tr('Done', 'انتهت')}</span>;
+    if (ticket && isDone(ticket.status)) return <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Tick size={13} aria-hidden />{tr('Done', 'انتهت')}</span>;
     const due = ticket ? ((ticket.first_reply_at ? null : ticket.due_at) ?? ticket.resolution_due_at) : null;
     const left = minutes ?? (due ? (new Date(due).getTime() - Date.now()) / 60_000 : null);
     if (left === null) return <span className="text-xs text-carbon-500">—</span>;
@@ -84,7 +85,7 @@ export function ToolResult({ tool, data, own, onUse }: { tool: Tool; data: Row; 
                 {data.requires_approval && <p className="rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs">{tr('This ticket is escalated. The reply must be approved before it is sent.', 'هذه التذكرة مصعّدة. يلزم اعتماد الرد قبل إرساله.')}</p>}
                 <p dir="auto" className="whitespace-pre-line rounded-xl bg-carbon-50 p-4 text-body-sm [overflow-wrap:anywhere]">{data.suggested_reply}</p>
                 {data.agent_note && <AgentNote text={data.agent_note} />}
-                <Button size="sm" variant="secondary" onClick={() => void navigator.clipboard?.writeText(data.suggested_reply).then(() => setCopied(true))}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? tr('Copied', 'تم النسخ') : tr('Copy the reply', 'نسخ الرد')}</Button>
+                <Button size="sm" variant="secondary" onClick={() => void navigator.clipboard?.writeText(data.suggested_reply).then(() => setCopied(true))}>{copied ? <Tick size={14} /> : <Copy size={14} />}{copied ? tr('Copied', 'تم النسخ') : tr('Copy the reply', 'نسخ الرد')}</Button>
                 <p className="text-xs text-carbon-500">{tr('Read it and correct it before you send it.', 'اقرأه وصححه قبل إرساله.')}</p>
             </div>
         );
@@ -167,9 +168,9 @@ export function Intelligence({ start = 'triage', ticket }: { start?: Tool; ticke
                 {TOOLS.map((t) => <button key={t.key} type="button" aria-pressed={t.key === tool} disabled={busy !== null} onClick={() => setTool(t.key)} className={cn('flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-start text-body-sm', t.key === tool ? 'border-carbon-900 bg-carbon-50 font-semibold' : 'border-carbon-200 text-carbon-600 hover:bg-carbon-50')}><t.icon size={15} className="shrink-0" aria-hidden /><span className="min-w-0">{say(t.name)}</span></button>)}
             </div>
             {it.one && tickets.length > 0 && (
-                <select aria-label={tr('Ticket to look at', 'التذكرة المطلوبة')} value={id} disabled={busy !== null} onChange={(e) => { setPicked(e.target.value); setResults((r) => ({ dupes: r.dupes, slarisk: r.slarisk })); }} className={cn(inputClass, 'h-10')}>
+                <Select aria-label={tr('Ticket to look at', 'التذكرة المطلوبة')} value={id} disabled={busy !== null} onChange={(e) => { setPicked(e.target.value); setResults((r) => ({ dupes: r.dupes, slarisk: r.slarisk })); }} className={cn(inputClass, 'h-10')}>
                     {tickets.map((t) => <option key={t.id} value={t.id}>#{t.number} {t.subject}</option>)}
-                </select>
+                </Select>
             )}
             {it.one && !tickets.length ? <p className="text-body-sm text-carbon-500">{tr('There is no ticket to look at yet.', 'لا توجد تذكرة بعد.')}</p> : (
                 <>
@@ -268,8 +269,8 @@ export function DeskSettings() {
         if (changed.is_enabled === false) return dialogs.confirm(tr('Pause support', 'إيقاف الدعم'), localize('Customers get no answers from support while it is off. Confirm that you want this.', lang), tr('Pause support', 'إيقاف الدعم'), () => support('save_settings', { settings: changed, i_understand_support_will_pause: true }), saved);
         return void run('save', () => support('save_settings', { settings: changed })).then((r) => r && saved());
     };
-    const number = (key: string, min: number, max: number, step = 1) => <input type="number" required min={min} max={max} step={step} disabled={!admin} value={draft[key]} onChange={(e) => set({ [key]: e.target.value === '' ? '' : Number(e.target.value) })} className={cn(inputClass, 'h-10 w-24 tabular-nums')} />;
-    const toggle = (key: string) => <input type="checkbox" disabled={!admin} checked={draft[key]} onChange={(e) => set({ [key]: e.target.checked })} className="size-5 shrink-0 accent-pulse-600" />;
+    const number = (key: string, min: number, max: number, step = 1) => <NumberInput required min={min} max={max} step={step} disabled={!admin} value={draft[key]} onChange={(e) => set({ [key]: e.target.value === '' ? '' : Number(e.target.value) })} className={cn(inputClass, 'h-10 w-24 tabular-nums')} />;
+    const toggle = (key: string) => <Check type="checkbox" disabled={!admin} checked={draft[key]} onChange={(e) => set({ [key]: e.target.checked })} className="shrink-0" />;
     const notes = draft.ai_instructions ?? {};
     const channels: string[] = draft.enabled_channels ?? SUPPORT_CHANNELS;
     return (
@@ -279,7 +280,7 @@ export function DeskSettings() {
                 <Panel title={tr('Automation', 'الأتمتة')} sub={tr('How much the AI does before a person steps in.', 'ما يفعله الذكاء الاصطناعي قبل تدخل الفريق.')} bodyClassName="space-y-5 p-5">
                     <Line name={tr('Support is on', 'الدعم يعمل')} hint={tr('Off: nothing is answered and no tickets are opened from messages.', 'عند الإيقاف: لا رد ولا تذاكر جديدة من الرسائل.')}>{toggle('is_enabled')}</Line>
                     <Line name={tr('Who answers', 'من يرد')} hint={tr('Automatic answers what the AI is sure of. Half automatic opens a ticket with a draft. By hand leaves everything to the team.', 'التلقائي يرد على ما هو واثق منه. نصف التلقائي يفتح تذكرة ومعها مسودة. اليدوي يترك كل شيء للفريق.')}>
-                        <select disabled={!admin} value={draft.response_mode} onChange={(e) => set({ response_mode: e.target.value })} className={cn(inputClass, 'h-10 w-auto')}>{MODES.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select>
+                        <Select disabled={!admin} value={draft.response_mode} onChange={(e) => set({ response_mode: e.target.value })} className={cn(inputClass, 'h-10 w-auto')}>{MODES.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select>
                     </Line>
                     <Line name={tr('Automatic replies in one conversation', 'الردود التلقائية في المحادثة')} hint={tr('From 1 to 20. After that a person takes over.', 'من 1 إلى 20، وبعدها يتولى الفريق.')}>{number('max_auto_replies_per_conversation', 1, 20)}</Line>
                     <Line name={tr('Close solved tickets after (hours)', 'إغلاق المحلولة بعد (ساعات)')} hint={tr('From 1 to 720. A closed ticket is not opened again by a new message.', 'من 1 إلى 720. التذكرة المغلقة لا تفتحها رسالة جديدة.')}>{number('auto_close_resolved_hours', 1, 720)}</Line>
@@ -291,7 +292,7 @@ export function DeskSettings() {
                     <Line name={tr('Questions back at most', 'أقصى عدد أسئلة توضيح')} hint={tr('From 0 to 5.', 'من 0 إلى 5.')}>{number('max_clarify_attempts', 0, 5)}</Line>
                 </Panel>
                 <Panel title={tr('Words of the AI', 'أسلوب الذكاء الاصطناعي')} bodyClassName="space-y-5 p-5">
-                    <Line name={tr('Tone', 'النبرة')}><select disabled={!admin} value={notes.reply_tone ?? 'professional'} onChange={(e) => set({ ai_instructions: { system_addendum: '', ...notes, reply_tone: e.target.value } })} className={cn(inputClass, 'h-10 w-auto')}>{TONES.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select></Line>
+                    <Line name={tr('Tone', 'النبرة')}><Select disabled={!admin} value={notes.reply_tone ?? 'professional'} onChange={(e) => set({ ai_instructions: { system_addendum: '', ...notes, reply_tone: e.target.value } })} className={cn(inputClass, 'h-10 w-auto')}>{TONES.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select></Line>
                     <label className="block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Your own instructions', 'تعليماتك الخاصة')}<textarea dir="auto" rows={4} maxLength={4000} disabled={!admin} value={notes.system_addendum ?? ''} onChange={(e) => set({ ai_instructions: { reply_tone: 'professional', ...notes, system_addendum: e.target.value } })} placeholder={tr('For example: offer a new cup before a refund.', 'مثال: اعرض كوبًا بديلًا قبل رد المبلغ.')} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
                 </Panel>
                 <Panel title={tr('Always a person', 'دائمًا إلى شخص')} sub={tr('However sure the AI is.', 'مهما كانت ثقة الذكاء الاصطناعي.')} bodyClassName="space-y-5 p-5">
@@ -303,7 +304,7 @@ export function DeskSettings() {
                     <Line name={tr('Follow up below', 'متابعة ما هو أقل من')} hint={tr('A lower score brings the ticket back to a person.', 'التقييم الأقل يعيد التذكرة إلى الفريق.')}>{number('csat_threshold', 1, 5)}</Line>
                 </Panel>
                 <Panel title={tr('Channels', 'القنوات')} sub={tr('Where support may answer by itself. On the others a person answers.', 'حيث يرد الدعم بنفسه. في غيرها يرد الفريق.')}>
-                    <div className="grid grid-cols-2 gap-3">{SUPPORT_CHANNELS.map((c) => <label key={c} className="flex items-center gap-2.5 text-sm"><input type="checkbox" disabled={!admin} checked={channels.includes(c)} onChange={(e) => set({ enabled_channels: SUPPORT_CHANNELS.filter((x) => (x === c ? e.target.checked : channels.includes(x))) })} className="size-4 accent-pulse-600" />{label(TICKET_CHANNELS, c)}</label>)}</div>
+                    <div className="grid grid-cols-2 gap-3">{SUPPORT_CHANNELS.map((c) => <label key={c} className="flex items-center gap-2.5 text-sm"><Check type="checkbox" disabled={!admin} checked={channels.includes(c)} onChange={(e) => set({ enabled_channels: SUPPORT_CHANNELS.filter((x) => (x === c ? e.target.checked : channels.includes(x))) })} />{label(TICKET_CHANNELS, c)}</label>)}</div>
                 </Panel>
                 {admin && <div className="flex flex-wrap justify-end gap-2 lg:col-span-2"><Button type="button" variant="ghost" disabled={!dirty} onClick={() => setDraft(data.settings)}>{tr('Undo changes', 'تراجع عن التغييرات')}</Button><Button type="submit" disabled={!dirty} loading={busy === 'save'}>{tr('Save changes', 'حفظ التغييرات')}</Button></div>}
             </form>
@@ -320,7 +321,7 @@ function Promised({ policy, admin, onSaved }: { policy: Row; admin: boolean; onS
     const [first, setFirst] = useState(String(policy.first_response_minutes));
     const [whole, setWhole] = useState(String(policy.resolution_minutes ?? ''));
     const name = label(PRIORITY, policy.priority);
-    const box = (text: string, value: string, change: (v: string) => void) => <label className="min-w-0 flex-1 basis-28 space-y-1 text-xs text-carbon-500">{text}<input type="number" required min={1} max={527040} step={1} disabled={!admin} aria-label={`${name}: ${text}`} value={value} onChange={(e) => change(e.target.value)} className={cn(inputClass, 'h-10 tabular-nums')} /></label>;
+    const box = (text: string, value: string, change: (v: string) => void) => <label className="min-w-0 flex-1 basis-28 space-y-1 text-xs text-carbon-500">{text}<NumberInput required min={1} max={527040} step={1} disabled={!admin} aria-label={`${name}: ${text}`} value={value} onChange={(e) => change(e.target.value)} className={cn(inputClass, 'h-10 tabular-nums')} /></label>;
     return (
         <form className="flex flex-wrap items-end gap-3 py-4" onSubmit={(e) => { e.preventDefault(); void run('save', () => support('save_sla_policy', { policy: { priority: policy.priority, first_response_target: Number(first), resolution_target: Number(whole) } })).then((r) => r && onSaved()); }}>
             <b className="w-full pb-1 text-sm sm:w-24 sm:pb-2.5">{name}</b>

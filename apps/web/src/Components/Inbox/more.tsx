@@ -1,6 +1,7 @@
 'use client';
 
 /** What the inbox does beyond answering: new messages, who the customer is, who takes care of them, and cleaning up. */
+import { Select } from '@components/Controls';
 import axios from 'axios';
 import { AlertTriangle, ChevronRight, ImageOff, Mail, MessageCircle, Send, UserRound, UsersRound } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -96,7 +97,7 @@ export function AssignSelect({ c, onChange }: { c: Conversation; onChange: (c: C
     const { data } = useApi<Row>('/api/team');
     const people = ((data?.members ?? []) as Row[]).filter((m) => !m.disabled).map((m) => m.user as Row);
     return (
-        <select
+        <Select
             aria-label={tr('Taken care of by', 'يتابعها')} value={c.assigned_to ?? ''} disabled={busy !== null}
             onChange={(e) => void run('assign', () => axios.patch(`/api/inbox/conversations/${c.id}/assign`, { user_id: e.target.value || null })).then((r) => r && onChange(r.data.conversation))}
             className="h-8 min-w-0 max-w-[60%] truncate rounded-lg border border-border bg-card px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
@@ -104,7 +105,7 @@ export function AssignSelect({ c, onChange }: { c: Conversation; onChange: (c: C
             <option value="">{tr('Nobody yet', 'لا أحد بعد')}</option>
             {c.assigned_to && !people.some((p) => p.id === c.assigned_to) && <option value={c.assigned_to}>…</option>}
             {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        </Select>
     );
 }
 
@@ -213,7 +214,7 @@ function NewWhatsApp({ onBack, onDone }: { onBack: () => void; onDone: (r: Row) 
             {chosen && (
                 <div className="space-y-3">
                     <label className="block space-y-1.5 text-sm font-medium">{tr('Template', 'القالب')}
-                        <select value={picked} onChange={(e) => { setPicked(Number(e.target.value)); setValues([]); }} className={cn(inputClass, 'h-10 font-normal')}>{usable.map((x, i) => <option key={`${x.name}-${x.language}`} value={i}>{x.name} · {x.language}</option>)}</select>
+                        <Select value={picked} onChange={(e) => { setPicked(Number(e.target.value)); setValues([]); }} className={cn(inputClass, 'h-10 font-normal')}>{usable.map((x, i) => <option key={`${x.name}-${x.language}`} value={i}>{x.name} · {x.language}</option>)}</Select>
                     </label>
                     {Array.from({ length: chosen.body_variables }, (_, i) => <label key={`${picked}-${i}`} className="block space-y-1.5 text-sm font-medium">{tr(`Blank ${num(i + 1)}`, `الفراغ ${num(i + 1)}`)}<input dir="auto" maxLength={500} value={values[i] ?? ''} onChange={(e) => setValues((s) => { const next = [...s]; next[i] = e.target.value; return next; })} className={cn(inputClass, 'h-10 font-normal')} /></label>)}
                     <p dir="auto" className="max-h-48 overflow-y-auto whitespace-pre-line rounded-xl bg-carbon-50 p-3 text-sm">{text}</p>

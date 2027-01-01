@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { useState, FormEventHandler } from 'react';
 import { Check, Send } from 'lucide-react';
 import MarketingLayout, { MarketingHero } from '@components/Landing/MarketingLayout';
@@ -75,7 +76,7 @@ ${form.message}`
 
                             <div className="flex flex-col gap-1.5">
                                 <label htmlFor="ent-size" className={LABEL}>{t('enterprise.form.size')}</label>
-                                <select
+                                <Select
                                     id="ent-size"
                                     value={form.size}
                                     onChange={e => setForm({ ...form, size: e.target.value })}
@@ -86,7 +87,7 @@ ${form.message}`
                                     <option>50-100</option>
                                     <option>100-500</option>
                                     <option>500+</option>
-                                </select>
+                                </Select>
                             </div>
 
                             <div className="flex flex-col gap-1.5">
@@ -103,7 +104,7 @@ ${form.message}`
 
                             <button
                                 type="submit"
-                                className="mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-brand-gradient px-5 text-body font-semibold text-white shadow-card transition-all hover:shadow-cta hover:brightness-[1.03] active:translate-y-px"
+                                className="mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-pulse-600 px-5 text-body font-semibold text-white shadow-card transition-all hover:shadow-cta hover:bg-pulse-700 active:translate-y-px"
                             >
                                 <Send size={16} className="rtl:-scale-x-100" />
                                 {sent ? t('enterprise.form.sending') : t('enterprise.form.cta')}

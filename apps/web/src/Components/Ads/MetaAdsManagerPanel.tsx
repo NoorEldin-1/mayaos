@@ -1,3 +1,5 @@
+import { NumberInput, Select } from '@components/Controls';
+import { askFirst } from '@components/UI/Ask';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { ExternalLink, Plus, RefreshCw, Sparkles } from 'lucide-react';
@@ -280,7 +282,7 @@ export default function MetaAdsManagerPanel() {
     const [removing, setRemoving] = useState<string | null>(null);
 
     const remove = async (c: RemoteCampaign) => {
-        if (!confirm(`Delete "${c.name}"? It will be deleted on Meta and stop delivering. This can't be undone.`)) return;
+        if (!(await askFirst({ title: `Delete "${c.name}"?`, text: "It will be deleted on Meta and stop delivering. This can't be undone.", action: 'Delete' }))) return;
         setRemoving(c.id);
         setError(null);
         try {
@@ -364,7 +366,7 @@ export default function MetaAdsManagerPanel() {
                         <div className="flex items-center justify-between gap-[12px] flex-wrap">
                             <div className="text-[13px] text-carbon-900">{t('ads.adAccount')}</div>
                             <div className="flex items-center gap-[8px]">
-                                <select
+                                <Select
                                     className={`${input} max-w-[340px]`}
                                     value={status.selected_account ?? ''}
                                     onChange={(e) => selectAccount(e.target.value)}
@@ -375,7 +377,7 @@ export default function MetaAdsManagerPanel() {
                                             {a.name} ({a.id}){a.currency ? ` · ${a.currency}` : ''}{a.disabled ? ' — disabled' : ''}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </div>
                         </div>
                         <p dir="auto" className="text-[11px] text-carbon-400 mt-[8px]">
@@ -388,7 +390,7 @@ export default function MetaAdsManagerPanel() {
                 {/* ── AI campaign drafting (Claude) ── */}
                 {status?.connected && status.selected_account && aiOpen && (
                     <div className={card}>
-                        <h2 className="mb-1 inline-flex items-center gap-2 text-body font-bold text-carbon-900"><Sparkles size={16} className="text-pulse-500" /> Draft a campaign with AI</h2>
+                        <h2 className="mb-1 inline-flex items-center gap-2 text-body font-bold text-carbon-900"><Sparkles size={16} className="text-brand" /> Draft a campaign with AI</h2>
                         <p dir="auto" className="text-[12px] text-carbon-500 mb-[12px]">
                             Describe the campaign in plain language — goal, audience, budget. The AI drafts it, you review
                             and edit, and it&apos;s created <b>paused</b> — nothing spends until you launch it.
@@ -417,16 +419,16 @@ export default function MetaAdsManagerPanel() {
                                         </label>
                                         <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                             Objective
-                                            <select className={`${input} w-[180px]`} value={draft.objective}
+                                            <Select className={`${input} w-[180px]`} value={draft.objective}
                                                 onChange={(e) => setDraft({ ...draft, objective: e.target.value })}>
                                                 {Object.entries(OBJECTIVE_LABELS).map(([v, l]) => (
                                                     <option key={v} value={v}>{l}</option>
                                                 ))}
-                                            </select>
+                                            </Select>
                                         </label>
                                         <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                             Daily budget
-                                            <input type="number" min={1} className={`${input} w-[120px]`} value={draft.daily_budget}
+                                            <NumberInput min={1} className={`${input} w-[120px]`} value={draft.daily_budget}
                                                 onChange={(e) => setDraft({ ...draft, daily_budget: Number(e.target.value) })} />
                                         </label>
                                     </div>
@@ -440,21 +442,21 @@ export default function MetaAdsManagerPanel() {
                                         <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                             Age
                                             <div className="flex items-center gap-[6px]">
-                                                <input type="number" min={18} max={65} className={`${input} w-[80px]`} value={draft.age_min}
+                                                <NumberInput min={18} max={65} className={`${input} w-[80px]`} value={draft.age_min}
                                                     onChange={(e) => setDraft({ ...draft, age_min: Number(e.target.value) })} />
                                                 <span className="text-carbon-400">–</span>
-                                                <input type="number" min={18} max={65} className={`${input} w-[80px]`} value={draft.age_max}
+                                                <NumberInput min={18} max={65} className={`${input} w-[80px]`} value={draft.age_max}
                                                     onChange={(e) => setDraft({ ...draft, age_max: Number(e.target.value) })} />
                                             </div>
                                         </label>
                                         <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                             Gender
-                                            <select className={`${input} w-[130px]`} value={draft.genders.length === 1 ? String(draft.genders[0]) : ''}
+                                            <Select className={`${input} w-[130px]`} value={draft.genders.length === 1 ? String(draft.genders[0]) : ''}
                                                 onChange={(e) => setDraft({ ...draft, genders: e.target.value ? [Number(e.target.value)] : [] })}>
                                                 <option value="">All</option>
                                                 <option value="1">Men</option>
                                                 <option value="2">Women</option>
-                                            </select>
+                                            </Select>
                                         </label>
                                         <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                             Placements
@@ -492,13 +494,13 @@ export default function MetaAdsManagerPanel() {
                                         <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                             Facebook Page
                                             {pages.length > 0 ? (
-                                                <select className={`${input} w-[220px]`} value={draft.page_id}
+                                                <Select className={`${input} w-[220px]`} value={draft.page_id}
                                                     onChange={(e) => setDraft({ ...draft, page_id: e.target.value })}>
                                                     <option value="" disabled>Select a Page…</option>
                                                     {pages.map((p) => (
                                                         <option key={p.id} value={p.id}>{p.name}</option>
                                                     ))}
-                                                </select>
+                                                </Select>
                                             ) : (
                                                 <input className={`${input} w-[220px]`} placeholder="Facebook Page ID" value={draft.page_id}
                                                     onChange={(e) => setDraft({ ...draft, page_id: e.target.value })} />

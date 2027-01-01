@@ -1,6 +1,7 @@
 'use client';
 
 /** Which column of the file is which field. Every guess is shown with its reason, and a person has the last word. */
+import { Select } from '@components/Controls';
 import { ArrowRight, CircleCheck, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Suggestion } from '@shared/column-match';
@@ -25,7 +26,7 @@ function Split({ label, value, options, onChange, result }: { label: string; val
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-carbon-600">
             <label className="flex min-w-0 flex-wrap items-center gap-2">
                 <span>{label}</span>
-                <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} className={cn(inputClass, 'h-8 w-auto max-w-full px-2 text-xs')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+                <Select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} className={cn(inputClass, 'h-8 w-auto max-w-full px-2 text-xs')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>
             </label>
             {result && <span className="min-w-0 [overflow-wrap:anywhere]"><span aria-hidden>= </span><b dir="auto" className="font-medium text-carbon-800">{result}</b></span>}
         </div>
@@ -92,14 +93,14 @@ export function MapColumns({ headers, rows, fields, required, suggestions, chose
                                     {why && <p className="mt-0.5 text-xs text-carbon-600">{say(why)}{s?.source === 'memory' && <> <button type="button" onClick={() => forget(h)} aria-label={`${tr('Forget', 'نسيان')} ${h}`} className="rounded font-medium underline underline-offset-2 hover:text-carbon-900">{tr('Forget', 'نسيان')}</button></>}</p>}
                                 </div>
                                 <ArrowRight size={14} className="hidden shrink-0 text-carbon-400 rtl:-scale-x-100 sm:block" aria-hidden />
-                                <select
+                                <Select
                                     value={key} aria-label={`${tr('Field for', 'حقل العمود')} ${h}`} className={cn(inputClass, 'h-10 basis-full sm:w-56 sm:basis-auto')}
                                     onChange={(e) => (e.target.value === NEW ? create?.(h) : choose(h, e.target.value))}
                                 >
                                     <option value="">{tr('Leave this column out', 'تجاهل هذا العمود')}</option>
                                     {groups.map((g) => <optgroup key={g.id} label={say(g.label)}>{g.fields.map((f) => <option key={f.key} value={f.key}>{f.label}{required.includes(f.key) ? ` (${tr('required', 'مطلوب')})` : ''}</option>)}</optgroup>)}
                                     {create && <option value={NEW}>{tr('+ Create a new field…', '+ إنشاء حقل جديد…')}</option>}
-                                </select>
+                                </Select>
                             </div>
                             {field?.hint && <p dir="auto" className="mt-1.5 text-xs text-carbon-500">{field.hint}</p>}
                             {key === 'categoryPath' && <Split label={tr('Levels are separated by', 'يفصل بين المستويات')} value={levels} options={LEVELS} onChange={setLevels} result={example && pathOf(example)} />}

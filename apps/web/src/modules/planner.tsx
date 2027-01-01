@@ -1,6 +1,7 @@
 'use client';
 
 /** The calendar of whoever runs the place: Google or Outlook here, free time, a planned week and what to change in it. */
+import { Check, DateInput, Select } from '@components/Controls';
 import axios from 'axios';
 import { CalendarPlus, CalendarSearch, Clock, Layers, RefreshCw, Settings2, Target, Users, Wand2 } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
@@ -108,7 +109,7 @@ function Slots({ timezone, onAdded }: { timezone: string; onAdded: () => void })
             <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run('find', () => time('suggest_free_slots', { duration_minutes: minutes, purpose, preferred_time_of_day: part, language: lang })).then((r) => r && setFound(r)); }}>
                 <label className="block space-y-1.5 text-sm font-medium text-carbon-800">{tr('What for', 'لأي غرض')}<input dir="auto" value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={300} className={cn(inputClass, 'h-10 font-normal')} /></label>
                 <fieldset><legend className="mb-1.5 text-sm font-medium text-carbon-800">{tr('How long', 'المدة')}</legend><div className="grid grid-cols-4 gap-2">{[30, 60, 90, 120].map((m) => <button key={m} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)} className={cn('h-10 rounded-lg border text-sm font-medium', minutes === m ? 'border-carbon-900 bg-carbon-900 text-carbon-0' : 'border-carbon-200 text-carbon-600')}>{tr(`${m} min`, `${m} دقيقة`)}</button>)}</div></fieldset>
-                <label className="block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Time of day', 'وقت اليوم')}<select value={part} onChange={(e) => setPart(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}><option value="any">{tr('Any', 'أي وقت')}</option><option value="morning">{tr('Morning', 'صباحًا')}</option><option value="afternoon">{tr('Afternoon', 'بعد الظهر')}</option><option value="evening">{tr('Evening', 'مساءً')}</option></select></label>
+                <label className="block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Time of day', 'وقت اليوم')}<Select value={part} onChange={(e) => setPart(e.target.value)} className={cn(inputClass, 'h-10 font-normal')}><option value="any">{tr('Any', 'أي وقت')}</option><option value="morning">{tr('Morning', 'صباحًا')}</option><option value="afternoon">{tr('Afternoon', 'بعد الظهر')}</option><option value="evening">{tr('Evening', 'مساءً')}</option></Select></label>
                 <Button type="submit" loading={busy === 'find'}>{tr('Find free time', 'ابحث عن وقت فارغ')}</Button>
             </form>
             {found && !found.slots.length && <p className="text-body-sm text-carbon-500">{tr('There is no free time of this length in the working hours of the next week.', 'لا يوجد وقت فارغ بهذه المدة ضمن ساعات العمل خلال الأسبوع القادم.')}</p>}
@@ -144,7 +145,7 @@ function WeekPlan({ id, timezone, onDone }: { id: string; timezone: string; onDo
                 <fieldset key={day}><legend className="mb-1 text-body-sm font-bold text-carbon-900">{day}</legend>
                     {plan.blocks.filter((b: Row) => at.day(b.start_at) === day).map((b: Row) => (
                         <label key={b.temp_id} className="flex min-h-10 cursor-pointer items-start gap-2.5 rounded-lg px-1 py-2 text-body-sm hover:bg-carbon-50">
-                            <input type="checkbox" checked={!left.includes(b.temp_id)} onChange={(e) => setLeft(e.target.checked ? left.filter((x) => x !== b.temp_id) : [...left, b.temp_id])} className="mt-0.5 size-4 shrink-0 accent-pulse-600" />
+                            <Check type="checkbox" checked={!left.includes(b.temp_id)} onChange={(e) => setLeft(e.target.checked ? left.filter((x) => x !== b.temp_id) : [...left, b.temp_id])} className="mt-0.5 shrink-0" />
                             <span className="min-w-0"><span dir="ltr" className="tabular-nums text-carbon-500">{at.span(b.start_at, b.end_at)}</span> · <span dir="auto" className="font-medium">{b.event_type === 'meetings_buffer' ? tr('Meetings', 'اجتماعات') : label(EVENT_TYPE, b.event_type)}</span>{b.reasoning && <span dir="auto" className="block text-xs text-carbon-500">{b.reasoning}</span>}</span>
                         </label>
                     ))}
@@ -168,8 +169,8 @@ function WorkHours({ value, onChange }: { value: Record<string, { start: string;
                 const hours = value[key];
                 return (
                     <li key={key} className="flex min-h-10 flex-wrap items-center gap-2 text-body-sm">
-                        <label className="flex w-28 items-center gap-2"><input type="checkbox" checked={Boolean(hours)} onChange={(e) => set(key, e.target.checked ? { start: '09:00', end: '17:00' } : null)} className="size-4 accent-pulse-600" />{say(words)}</label>
-                        {hours ? (['start', 'end'] as const).map((side) => <input key={side} type="time" required aria-label={`${say(words)}: ${side === 'start' ? tr('from', 'من') : tr('to', 'إلى')}`} value={hours[side]} onChange={(e) => set(key, { ...hours, [side]: e.target.value })} className={cn(inputClass, 'h-9 w-28')} />) : <span className="text-carbon-500">{tr('Off', 'عطلة')}</span>}
+                        <label className="flex w-28 items-center gap-2"><Check type="checkbox" checked={Boolean(hours)} onChange={(e) => set(key, e.target.checked ? { start: '09:00', end: '17:00' } : null)} />{say(words)}</label>
+                        {hours ? (['start', 'end'] as const).map((side) => <DateInput key={side} type="time" required aria-label={`${say(words)}: ${side === 'start' ? tr('from', 'من') : tr('to', 'إلى')}`} value={hours[side]} onChange={(e) => set(key, { ...hours, [side]: e.target.value })} className={cn(inputClass, 'h-9 w-28')} />) : <span className="text-carbon-500">{tr('Off', 'عطلة')}</span>}
                     </li>
                 );
             })}
@@ -250,7 +251,7 @@ export function Planner() {
         ? <Button key={s.provider} variant="secondary" loading={busy === s.provider} onClick={() => connect(s.provider)}>{tr('Connect', 'ربط')} {label(PROVIDER, s.provider)}</Button>
         : <p key={s.provider} className="text-body-sm text-carbon-500">{label(PROVIDER, s.provider)}: {tr('needs to be set up on the server first.', 'يحتاج إلى إعداد على الخادم أولًا.')}</p>));
     const banner = back && (
-        <p role="status" className={cn('rounded-lg px-3 py-2 text-body-sm', back === 'connected' ? 'bg-success-bg text-green-800 dark:text-green-300' : 'bg-error-bg text-red-800 dark:text-red-300')}>{back === 'connected' ? tr('Your calendar is connected. Its events are on their way.', 'تم ربط تقويمك، ويجري جلب المواعيد.') : say(FAILED[back] ?? ['The calendar could not be connected. Please try again.', 'تعذر ربط التقويم. حاول مرة أخرى.'])}</p>
+        <p role="status" className={cn('rounded-lg px-3 py-2 text-body-sm', back === 'connected' ? 'bg-success-bg text-success' : 'bg-error-bg text-error')}>{back === 'connected' ? tr('Your calendar is connected. Its events are on their way.', 'تم ربط تقويمك، ويجري جلب المواعيد.') : say(FAILED[back] ?? ['The calendar could not be connected. Please try again.', 'تعذر ربط التقويم. حاول مرة أخرى.'])}</p>
     );
     if (!linked.length) {
         return (

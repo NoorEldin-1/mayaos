@@ -8,7 +8,7 @@ export default function HeroSplit() {
     return (
         <section className="relative overflow-hidden">
             <div aria-hidden className="pointer-events-none absolute -top-32 start-1/2 size-[640px] -translate-x-1/2 rounded-full bg-brand-gradient-tint blur-3xl rtl:translate-x-1/2" />
-            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_-10%,rgba(232,28,140,0.06),transparent_55%)]" />
+            <div aria-hidden className="pointer-events-none absolute inset-0 bg-brand-radial" />
 
             <div className="relative mx-auto w-full max-w-6xl px-5 pb-16 pt-14 text-center sm:pt-20 lg:px-8">
                 <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-carbon-200 bg-card/70 px-3.5 py-1.5 backdrop-blur">
@@ -92,9 +92,9 @@ export function ProductMockup() {
                     {/* window chrome */}
                     <div className="flex items-center gap-3 border-b border-carbon-200 bg-carbon-50 px-4 py-3">
                         <div className="flex items-center gap-1.5" dir="ltr">
-                            <span className="size-2.5 rounded-full bg-[#f87171]" />
-                            <span className="size-2.5 rounded-full bg-[#fbbf24]" />
-                            <span className="size-2.5 rounded-full bg-[#34d399]" />
+                            <span className="size-2.5 rounded-full bg-blaze-500" />
+                            <span className="size-2.5 rounded-full bg-blaze-400" />
+                            <span className="size-2.5 rounded-full bg-pulse-500" />
                         </div>
                         <span className="mx-auto h-6 w-full max-w-xs rounded-md border border-carbon-200 bg-card" />
                         <span className="w-12" />
@@ -104,7 +104,7 @@ export function ProductMockup() {
                         <div className="flex flex-col rounded-xl border border-carbon-200 p-4 text-start">
                             <div className="mb-4 flex items-center justify-between gap-3">
                                 <span className="font-display text-body font-bold text-carbon-900">{t('kha.mock.week')}</span>
-                                <span className="rounded-full border border-pulse-200 bg-pulse-50 px-2.5 py-1 text-caption font-semibold text-pulse-600 dark:border-pulse-500/30 dark:bg-pulse-500/15 dark:text-pulse-400">
+                                <span className="rounded-full border border-pulse-200 bg-pulse-50 px-2.5 py-1 text-caption font-semibold text-brand dark:border-pulse-500/30 dark:bg-pulse-500/15 dark:text-pulse-400">
                                     {scheduled} {t('kha.mock.scheduled')}
                                 </span>
                             </div>
@@ -123,7 +123,7 @@ export function ProductMockup() {
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
                             <div className="rounded-xl border border-carbon-200 bg-gradient-to-br from-blaze-500/[0.07] to-pulse-500/[0.09] p-4 text-start">
                                 <div className="flex items-center gap-2 text-body-sm font-semibold text-carbon-900">
-                                    <span className="grid size-7 place-items-center rounded-lg bg-brand-gradient text-white">
+                                    <span className="grid size-7 place-items-center rounded-lg bg-pulse-600 text-white">
                                         <Sparkles size={14} />
                                     </span>
                                     {t('kha.mock.aiTitle')}

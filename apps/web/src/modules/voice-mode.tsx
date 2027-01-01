@@ -1,6 +1,7 @@
 'use client';
 
 /** A spoken conversation with the agent, hands free: it listens until a pause, answers sentence by sentence, and stops when it is spoken over. Everything can be typed as well. */
+import { useWindow } from '@components/UI/Window';
 import axios from 'axios';
 import { Mic, MicOff, Send, Square, X } from 'lucide-react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
@@ -231,19 +232,7 @@ export default function VoiceMode({ onClose }: { onClose: () => void }) {
         };
     }, []);
 
-    useEffect(() => {
-        const back = document.activeElement as HTMLElement | null;
-        box.current?.focus();
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') return words.current.onClose();
-            if (e.key !== 'Tab') return;
-            const all = [...box.current!.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], textarea, input')];
-            const at = all.indexOf(document.activeElement as HTMLElement);
-            if (e.shiftKey ? at <= 0 : at === all.length - 1) { e.preventDefault(); all.at(e.shiftKey ? -1 : 0)?.focus(); }
-        };
-        document.addEventListener('keydown', onKey);
-        return () => { document.removeEventListener('keydown', onKey); if (back?.isConnected) back.focus(); };
-    }, []);
+    useWindow(box, { onLeave: () => words.current.onClose() });
 
     const flip = () => { now.current.muted = !muted; now.current.ears?.mute(!muted); setMuted(!muted); };
     const write = (e: FormEvent) => { e.preventDefault(); if (!text.trim()) return; now.current.typed = text.trim(); setText(''); };
@@ -264,7 +253,7 @@ export default function VoiceMode({ onClose }: { onClose: () => void }) {
                     <span className={cn('size-24 rounded-full transition-[transform,background-color] duration-100 motion-reduce:transition-none', phase === 'waiting' || phase === 'starting' ? 'bg-carbon-200' : 'bg-carbon-900', phase === 'thinking' && 'animate-pulse motion-reduce:animate-none')} style={{ transform: `scale(${1 + level * 0.25})` }} />
                 </div>
                 <p role="status" className="text-body-sm font-medium text-carbon-600">{state}</p>
-                {mic !== 'on' && <p role="alert" className="max-w-md text-pretty rounded-xl bg-warning-bg px-4 py-3 text-body-sm text-orange-800 dark:text-orange-300">{mic === 'denied' ? tr('The browser does not allow the microphone here. Allow it in the settings of this page and open the conversation again.', 'المتصفح لا يسمح باستخدام الميكروفون هنا. اسمح به من إعدادات الصفحة ثم افتح المحادثة مرة أخرى.') : tr('No microphone was found on this device.', 'لم يُعثر على ميكروفون في هذا الجهاز.')}</p>}
+                {mic !== 'on' && <p role="alert" className="max-w-md text-pretty rounded-xl bg-warning-bg px-4 py-3 text-body-sm text-warning">{mic === 'denied' ? tr('The browser does not allow the microphone here. Allow it in the settings of this page and open the conversation again.', 'المتصفح لا يسمح باستخدام الميكروفون هنا. اسمح به من إعدادات الصفحة ثم افتح المحادثة مرة أخرى.') : tr('No microphone was found on this device.', 'لم يُعثر على ميكروفون في هذا الجهاز.')}</p>}
                 <div className="mb-auto w-full max-w-xl space-y-3">
                     {heard && <p dir="auto" className="text-body-sm text-carbon-500 [overflow-wrap:anywhere]">{heard}</p>}
                     {caption && <p dir="auto" className="text-pretty text-lg leading-relaxed [overflow-wrap:anywhere]">{caption}</p>}

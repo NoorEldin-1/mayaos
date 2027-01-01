@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from '@components/Controls';
 import { Bot, Plus, RotateCw, Sunrise, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -64,7 +65,7 @@ function AsksFirst({ on }: { on: boolean }) {
     const flip = () => void run('ask', () => patch('/api/agent/settings', { confirm_risky: !ask }), tr('Saved.', 'تم الحفظ.')).then((r) => r && setAsk(r.confirm_risky));
     return (
         <label className="flex items-start gap-3 rounded-xl border border-carbon-200 bg-card p-3 text-body-sm">
-            <input type="checkbox" checked={ask} disabled={busy !== null} onChange={flip} className="mt-0.5 size-4 shrink-0 accent-carbon-900" />
+            <Check type="checkbox" checked={ask} disabled={busy !== null} onChange={flip} className="mt-0.5 shrink-0" />
             <span><span className="font-medium">{tr('Ask before anything goes out or costs money', 'السؤال قبل أي إرسال أو صرف')}</span><span className="mt-1 block text-xs text-carbon-500">{tr('For everyone in the workspace. What cannot be undone always asks.', 'لكل من في مساحة العمل. ما لا يمكن التراجع عنه يسأل دائمًا.')}</span></span>
         </label>
     );

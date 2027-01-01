@@ -1,6 +1,7 @@
 'use client';
 
 /** Goods on their way in or out. The stock changes when a shipment is completed. */
+import { NumberInput, Select } from '@components/Controls';
 import { Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -32,7 +33,7 @@ function Goods({ value, onChange }: { value: Row[] | ''; onChange: (rows: Row[])
             {rows.map((r, i) => (
                 <div key={i} className="flex items-center gap-2">
                     <input required list={list} dir="auto" aria-label={tr('Item code', 'كود الصنف')} placeholder={tr('Item code', 'كود الصنف')} value={r.sku} onChange={(e) => { setQ(e.target.value); set(i, { sku: e.target.value }); }} className={cn(inputClass, 'h-10 flex-1')} />
-                    <input required type="number" min={1} step={1} aria-label={tr('Quantity', 'الكمية')} value={r.quantity} onChange={(e) => set(i, { quantity: e.target.value })} className={cn(inputClass, 'h-10 w-20')} />
+                    <NumberInput required min={1} step={1} aria-label={tr('Quantity', 'الكمية')} value={r.quantity} onChange={(e) => set(i, { quantity: e.target.value })} className={cn(inputClass, 'h-10 w-20')} />
                     <Button type="button" variant="ghost" className="px-2.5" disabled={rows.length === 1} aria-label={tr('Remove line', 'حذف البند')} onClick={() => onChange(rows.filter((_, n) => n !== i))}><Trash2 size={16} /></Button>
                 </div>
             ))}
@@ -64,8 +65,8 @@ export function Shipments() {
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-                <select aria-label={tr('Direction', 'الاتجاه')} value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={select}><option value="">{tr('In and out', 'الكل')}</option>{TYPE.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select>
-                <select aria-label={tr('State', 'الحالة')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={select}><option value="">{tr('Any state', 'كل الحالات')}</option>{STATUS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select>
+                <Select aria-label={tr('Direction', 'الاتجاه')} value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={select}><option value="">{tr('In and out', 'الكل')}</option>{TYPE.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select>
+                <Select aria-label={tr('State', 'الحالة')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={select}><option value="">{tr('Any state', 'كل الحالات')}</option>{STATUS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select>
                 <Button className="ms-auto" onClick={() => form()}><Plus size={16} />{tr('New shipment', 'شحنة جديدة')}</Button>
             </div>
             {!data ? <Loading error={error} reload={reload} /> : !data.shipments.length ? <Empty text={type || status ? tr('Nothing matches.', 'لا توجد نتائج.') : tr('No shipments yet. Follow goods on their way in or out here.', 'لا توجد شحنات بعد. تابع هنا البضاعة الواردة والصادرة.')} /> : (

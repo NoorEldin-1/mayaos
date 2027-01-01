@@ -1,5 +1,5 @@
 // The marketing page: what was published, campaigns, emails to customers and reports.
-import { api, BASE, button, day, dialog, expect, field, fill, go, kpi, panel, PHONE, remove, row, submit, test, toast } from "./kit.mjs";
+import { api, BASE, button, day, dialog, expect, field, fill, go, kpi, panel, PHONE, remove, row, submit, test, toast, offers } from "./kit.mjs";
 
 const post = (page, text) => page.locator("main li").filter({ hasText: text });
 
@@ -493,7 +493,7 @@ test("emails: a ready text, a group of customers, one address", async ({ open })
   await button(dialog(page), "Replace").click();
   await expect(field(page, "Subject")).toHaveValue(/^Welcome to/);
   const to = field(page, "Send to");
-  await expect(to.locator("option")).toHaveCount(6);
+  await offers(to, 6);
   await to.selectOption("one");
   await expect(button(page, "Save draft")).toBeDisabled();
   await field(page, "Email address").fill("one@example.com");

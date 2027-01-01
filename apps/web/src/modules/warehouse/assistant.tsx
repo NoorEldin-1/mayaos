@@ -1,6 +1,7 @@
 'use client';
 
 /** Questions about the stock, asked only on a press. The AI may warn; buying and moving stay with people. */
+import { Select } from '@components/Controls';
 import { Send, Sparkles } from 'lucide-react';
 import { FormEvent, ReactNode, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -56,7 +57,7 @@ export function Assistant() {
     const shown = (key: string, empty: string) => {
         const r = answer[key];
         if (!r) return <p className="text-body-sm text-carbon-500">{empty}</p>;
-        if (r.ai_failure) return <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-orange-800 dark:text-orange-300">{aiNote(tr, r)}</p>;
+        if (r.ai_failure) return <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{aiNote(tr, r)}</p>;
         if (r.skipped) return <p className="text-body-sm text-carbon-600">{tr('Today’s report was already sent. Look in the notifications.', 'أُرسل تقرير اليوم بالفعل. راجع الإشعارات.')}</p>;
         return <Answer r={r} />;
     };
@@ -74,7 +75,7 @@ export function Assistant() {
             </Panel>
             <Panel title={tr('Analysis', 'تحليل')} action={go('analysis', tr('Analyse', 'حلّل'), () => get('analysis', 'ai_analysis', { analysis_type: kind }))}>
                 <div className="space-y-4">
-                    <select aria-label={tr('Kind of analysis', 'نوع التحليل')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-10')}>{ANALYSES.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select>
+                    <Select aria-label={tr('Kind of analysis', 'نوع التحليل')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-10')}>{ANALYSES.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select>
                     {shown('analysis', tr('Choose a question and press Analyse.', 'اختر السؤال واضغط حلّل.'))}
                 </div>
             </Panel>

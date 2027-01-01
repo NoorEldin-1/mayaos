@@ -47,13 +47,13 @@ export function AuthAlert({ tone, children, className }: { tone: keyof typeof AL
 /** Pink text link used across auth screens. */
 export function AuthLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
     return (
-        <Link href={href} className={cn('font-semibold text-pulse-600 hover:underline dark:text-pulse-400', className)}>
+        <Link href={href} className={cn('font-semibold text-brand hover:underline dark:text-pulse-400', className)}>
             {children}
         </Link>
     );
 }
 
-export const authLinkButtonCls = 'font-semibold text-pulse-600 hover:underline disabled:opacity-60 dark:text-pulse-400';
+export const authLinkButtonCls = 'font-semibold text-brand hover:underline disabled:opacity-60 dark:text-pulse-400';
 
 /** Replace `:name` placeholders in a translated string with React nodes. */
 export function fmt(template: string, values: Record<string, ReactNode>): ReactNode {

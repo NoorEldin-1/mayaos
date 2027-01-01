@@ -112,7 +112,7 @@ export default function Register() {
                 </>
             ) : (
                 <>
-                    <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-50 text-pulse-600 dark:bg-pulse-500/15 dark:text-pulse-400">
+                    <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-50 text-brand dark:bg-pulse-500/15 dark:text-pulse-400">
                         <Mail size={22} />
                     </span>
                     <AuthHeading

@@ -1,3 +1,4 @@
+import { askFirst } from '@components/UI/Ask';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import axios from 'axios';
 import { Copy, FileText, ImagePlus, Link2, Loader2, Trash2, UploadCloud, Video } from 'lucide-react';
@@ -86,7 +87,7 @@ export default function MediaLibrary() {
     };
 
     const deleteItem = async (id: string) => {
-        if (!confirm(t('media.deleteConfirm'))) return;
+        if (!(await askFirst({ title: t('media.delete'), text: t('media.deleteConfirm'), action: t('media.delete') }))) return;
         await axios.delete(`/api/media/${id}`);
         setItems(prev => prev.filter(i => i.id !== id));
     };
@@ -143,7 +144,7 @@ export default function MediaLibrary() {
                         dragging ? 'border-pulse-500 bg-pulse-50/60 dark:bg-pulse-500/10' : 'border-carbon-200 bg-card hover:border-carbon-300',
                     )}
                 >
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-gradient text-white shadow-card">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-pulse-600 text-white shadow-card">
                         <UploadCloud size={20} />
                     </span>
                     <div>
@@ -256,7 +257,7 @@ function MediaCard({ item, onDelete, onCopy }: { item: MediaItem; onDelete: (id:
                 </button>
                 <button
                     onClick={() => onDelete(item.id)}
-                    className="grid size-7 place-items-center rounded-lg bg-error text-white hover:brightness-110"
+                    className="grid size-7 place-items-center rounded-lg bg-blaze-500 text-ink hover:brightness-110"
                     title={t('media.delete')}
                     aria-label={t('media.delete')}
                 >

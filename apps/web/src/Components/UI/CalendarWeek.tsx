@@ -37,7 +37,7 @@ export default function CalendarWeek() {
                                 </span>
                                 <span className={clsx(
                                     'inline-flex w-7 h-7 items-center justify-center rounded-full text-sm',
-                                    isToday ? 'bg-brand-gradient text-white font-semibold shadow-card' : 'text-carbon-900 font-medium',
+                                    isToday ? 'bg-pulse-600 text-white font-semibold shadow-card' : 'text-carbon-900 font-medium',
                                 )}>
                                     {d.date()}
                                 </span>

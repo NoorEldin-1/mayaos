@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from '@components/Controls';
 import axios from 'axios';
 import { ListChecks, RefreshCw, Search } from 'lucide-react';
 import { useState } from 'react';
@@ -78,7 +79,7 @@ export default function Google() {
                         <div className="space-y-5">
                         <Panel title={tr('Your Google profile', 'ملفك على جوجل')} sub={tr('Tick what is true. Google shows this only to the owner, so it cannot be read for you.', 'علّم على ما هو صحيح. جوجل يعرض هذا للمالك فقط، فلا يمكن قراءته نيابة عنك.')}>
                             <ul className="space-y-3">
-                                {[...data.items, ...data.extras].map((k: string) => <li key={k}><label className="flex items-start gap-2.5 text-body-sm"><input type="checkbox" disabled={!manager || busy === 'tick'} checked={Boolean(ticks[k] ?? data.checklist[k])} onChange={(e) => tick(k, e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-pulse-600" /><span>{say(PROFILE[k])}{data.extras.includes(k) && <span className="text-carbon-500"> · {tr('not counted', 'لا يُحسب')}</span>}</span></label></li>)}
+                                {[...data.items, ...data.extras].map((k: string) => <li key={k}><label className="flex items-start gap-2.5 text-body-sm"><Check type="checkbox" disabled={!manager || busy === 'tick'} checked={Boolean(ticks[k] ?? data.checklist[k])} onChange={(e) => tick(k, e.target.checked)} className="mt-0.5 shrink-0" /><span>{say(PROFILE[k])}{data.extras.includes(k) && <span className="text-carbon-500"> · {tr('not counted', 'لا يُحسب')}</span>}</span></label></li>)}
                             </ul>
                         </Panel>
                         {manager && <Details profile={data.profile} reload={reload} />}

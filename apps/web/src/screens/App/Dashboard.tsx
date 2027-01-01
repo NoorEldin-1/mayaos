@@ -51,7 +51,7 @@ export default function Dashboard() {
                     eyebrow={
                         <>
                             {organization?.name}
-                            {organization?.subscription_tier && <> · <span className="text-pulse-600 dark:text-pulse-400">{organization.subscription_tier}</span></>}
+                            {organization?.subscription_tier && <> · <span className="text-brand">{organization.subscription_tier}</span></>}
                         </>
                     }
                     title={<>{t('dashboard.welcome')}, {auth.user?.name} 👋</>}
@@ -153,7 +153,7 @@ function QuickAction({ href, icon: Icon, step, title, subtitle }: {
             className="group flex flex-col gap-3 rounded-xl border border-carbon-200 bg-carbon-50 p-4 transition-all hover:border-carbon-300 hover:bg-card hover:shadow-card"
         >
             <div className="flex items-center justify-between">
-                <span className="grid size-9 place-items-center rounded-xl bg-brand-gradient text-white shadow-card">
+                <span className="grid size-9 place-items-center rounded-xl bg-pulse-600 text-white shadow-card">
                     <Icon size={17} />
                 </span>
                 <span className="font-mono text-xs text-carbon-400">0{step}</span>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, Select } from '@components/Controls';
 import axios from 'axios';
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -195,7 +196,7 @@ function MoneyList({ onOpen }: { onOpen: (id: string) => void }) {
             {data && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{([[tr('Paid each month', 'الإيراد الشهري'), usd(data.stats.mrr)], [tr('AI cost this month', 'تكلفة الذكاء الاصطناعي هذا الشهر'), usd(data.stats.cost)], [tr('Left after cost', 'المتبقي بعد التكلفة'), usd(data.stats.margin)], [tr('At risk', 'تحتاج انتباهًا'), num(data.stats.at_risk)]] as const).map(([k, v]) => <KpiCard key={k} accent="neutral" label={k} value={<span dir="ltr" className="text-2xl">{v}</span>} />)}</div>}
             <div className="flex flex-wrap gap-2">
                 <SearchBox value={typed} onChange={setTyped} label={tr('Workspace name or an email', 'اسم مساحة العمل أو بريد')} />
-                <select aria-label={tr('State', 'الحالة')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('State: all', 'الحالة: الكل')}</option>{states.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select>
+                <Select aria-label={tr('State', 'الحالة')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('State: all', 'الحالة: الكل')}</option>{states.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select>
             </div>
             {!data ? <Loading error={error} reload={reload} /> : !data.data.length ? <Empty text={tr('No workspace matches.', 'لا توجد مساحة عمل مطابقة.')} /> : (
                 <ul className="divide-y divide-carbon-100 rounded-2xl border border-carbon-200 bg-card">{data.data.map((c: Row) => (
@@ -203,8 +204,8 @@ function MoneyList({ onOpen }: { onOpen: (id: string) => void }) {
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                             <button type="button" onClick={() => onOpen(c.id)} className="min-w-0 flex-1 basis-48 text-start"><bdi className="block truncate font-medium underline-offset-2 hover:underline">{c.name}</bdi><span className="block truncate text-xs text-carbon-500"><bdi>{c.owner?.email ?? '—'}</bdi> · {tr(`${num(c.seats.used)} seats`, `${num(c.seats.used)} مقعد`)}{c.seats.limit !== null && ` / ${num(c.seats.limit)}`}{c.seats.paused > 0 && ` · ${tr(`${num(c.seats.paused)} paused`, `${num(c.seats.paused)} موقوف`)}`}</span></button>
                             {c.health !== 'ok' && <Badge tone={HEALTH[c.health][0]}>{say(HEALTH[c.health][1])}</Badge>}
-                            <select aria-label={`${tr('Plan of', 'باقة')} ${c.name}`} disabled={busy === c.id} value={c.subscription_tier} onChange={(e) => plan(c, e.target.value)} className={cn(inputClass, 'h-9 w-auto')}>{!plans.some(([v]) => v === c.subscription_tier) && <option value={c.subscription_tier}>{label(plans, c.subscription_tier)}</option>}{plans.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select>
-                            <select aria-label={`${tr('State of', 'حالة')} ${c.name}`} disabled={busy === c.id} value={c.status} onChange={(e) => state(c, e.target.value)} className={cn(inputClass, 'h-9 w-auto')}>{states.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select>
+                            <Select aria-label={`${tr('Plan of', 'باقة')} ${c.name}`} disabled={busy === c.id} value={c.subscription_tier} onChange={(e) => plan(c, e.target.value)} className={cn(inputClass, 'h-9 w-auto')}>{!plans.some(([v]) => v === c.subscription_tier) && <option value={c.subscription_tier}>{label(plans, c.subscription_tier)}</option>}{plans.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select>
+                            <Select aria-label={`${tr('State of', 'حالة')} ${c.name}`} disabled={busy === c.id} value={c.status} onChange={(e) => state(c, e.target.value)} className={cn(inputClass, 'h-9 w-auto')}>{states.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs tabular-nums text-carbon-600">
                             <span>{tr('Pays', 'تدفع')} {usd(c.mrr)}</span><span>{tr('costs', 'تكلف')} {usd(c.cost)} ({tr('sold at', 'بسعر')} {usd(c.billed)})</span><span>{tr('left', 'المتبقي')} {usd(c.margin)}</span>{c.overage > 0 && <span className="text-error">{tr('above the allowance', 'فوق الحصة')} {usd(c.overage)}</span>}
@@ -235,7 +236,7 @@ function SectionGrid({ onOpen }: { onOpen: (id: string) => void }) {
                         <caption className="sr-only">{tr('Sections of each workspace', 'أقسام كل مساحة عمل')}</caption>
                         <thead><tr><th className="sticky start-0 z-10 min-w-36 bg-card px-4 py-3 text-start font-medium">{tr('Workspace', 'مساحة العمل')}</th>{data.sections.map((x: Row) => <th key={x.key} scope="col" className="w-20 min-w-20 px-1 py-3 align-bottom font-normal text-carbon-500">{label(SECTIONS, x.key)}</th>)}</tr></thead>
                         <tbody>{data.data.map((c: Row) => <tr key={c.id} className="border-t border-carbon-100"><th scope="row" className="sticky start-0 z-10 max-w-40 bg-card px-4 py-2 text-start font-medium"><button type="button" onClick={() => onOpen(c.id)} className="block w-full truncate text-start hover:underline"><bdi>{c.name}</bdi></button></th>
-                            {data.sections.map((x: Row) => { const v = c.sections[x.key]; return <td key={x.key} className="px-1 py-2 text-center"><input type="checkbox" className="size-4 accent-carbon-900" aria-label={`${label(SECTIONS, x.key)}: ${c.name}`} title={v === 'not_in_plan' || v === 'overflow_read_only' ? tr('Not in the plan', 'ليس في الباقة') : undefined} checked={v === 'allowed'} disabled={busy === `${c.id}${x.key}` || v === 'not_in_plan' || v === 'overflow_read_only'} onChange={() => flip(c, x.key)} /></td>; })}</tr>)}</tbody>
+                            {data.sections.map((x: Row) => { const v = c.sections[x.key]; return <td key={x.key} className="px-1 py-2 text-center"><Check type="checkbox" aria-label={`${label(SECTIONS, x.key)}: ${c.name}`} title={v === 'not_in_plan' || v === 'overflow_read_only' ? tr('Not in the plan', 'ليس في الباقة') : undefined} checked={v === 'allowed'} disabled={busy === `${c.id}${x.key}` || v === 'not_in_plan' || v === 'overflow_read_only'} onChange={() => flip(c, x.key)} /></td>; })}</tr>)}</tbody>
                     </table>
                 </div>
             )}
@@ -274,8 +275,8 @@ function Accounts({ onOpen }: { onOpen: (id: string) => void }) {
         <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
                 <SearchBox value={typed} onChange={setTyped} label={tr('Workspace name or an email', 'اسم مساحة العمل أو بريد')} />
-                <select aria-label={tr('Plan', 'الباقة')} value={tier} onChange={(e) => { setTier(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('Plan: all', 'الباقة: الكل')}</option>{TIERS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select>
-                <select aria-label={tr('State', 'الحالة')} value={state} onChange={(e) => { setState(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('State: all', 'الحالة: الكل')}</option><option value="active">{tr('Working', 'تعمل')}</option><option value="suspended">{tr('Suspended', 'موقوفة')}</option></select>
+                <Select aria-label={tr('Plan', 'الباقة')} value={tier} onChange={(e) => { setTier(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('Plan: all', 'الباقة: الكل')}</option>{TIERS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select>
+                <Select aria-label={tr('State', 'الحالة')} value={state} onChange={(e) => { setState(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('State: all', 'الحالة: الكل')}</option><option value="active">{tr('Working', 'تعمل')}</option><option value="suspended">{tr('Suspended', 'موقوفة')}</option></Select>
             </div>
             {!data ? <Loading error={error} reload={reload} /> : !rows.length ? <Empty text={tr('No workspace matches.', 'لا توجد مساحة عمل مطابقة.')} /> : (
                 <ul className="divide-y divide-carbon-100 rounded-2xl border border-carbon-200 bg-card">{rows.map((o) => (

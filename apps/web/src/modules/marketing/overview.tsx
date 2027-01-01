@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { ArrowUpRight, CalendarClock, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import Panel from '@components/UI/Panel';
@@ -52,9 +53,9 @@ export default function Overview() {
     };
     return (
         <div className="space-y-5">
-            <select aria-label={tr('Period', 'الفترة')} value={days} onChange={(e) => setDays(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>
+            <Select aria-label={tr('Period', 'الفترة')} value={days} onChange={(e) => setDays(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>
                 {PERIODS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
-            </select>
+            </Select>
             {!data ? <Loading error={error} reload={reload} /> : (
                 <>
                     <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">

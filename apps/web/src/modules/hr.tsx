@@ -1,5 +1,6 @@
 'use client';
 
+import { DateInput, Select } from '@components/Controls';
 import { CalendarPlus, Sparkles, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -117,9 +118,9 @@ function Hiring() {
                         { key: 'stage', label: ['Stage', 'المرحلة'], render: (r) => <Badge tone={r.stage === 'hired' ? 'good' : r.stage === 'rejected' ? 'bad' : 'neutral'}>{label(STAGES, r.stage)}</Badge> },
                     ]}
                     actions={(r, reload) => (
-                        <select aria-label={`${tr('Move', 'نقل')} ${r.name}`} value={r.stage} disabled={r.stage === 'hired'} onChange={(e) => void run(r.id, () => patch(`/api/records/candidates/${r.id}`, { stage: e.target.value })).then(reload)} className="h-8 rounded-lg border border-carbon-200 bg-card px-2 text-xs">
+                        <Select aria-label={`${tr('Move', 'نقل')} ${r.name}`} value={r.stage} disabled={r.stage === 'hired'} onChange={(e) => void run(r.id, () => patch(`/api/records/candidates/${r.id}`, { stage: e.target.value })).then(reload)} className="h-8 rounded-lg border border-carbon-200 bg-card px-2 text-xs">
                             {STAGES.filter(([v]) => v !== 'hired' || r.stage === 'hired').map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
-                        </select>
+                        </Select>
                     )}
                 />
             </>
@@ -156,7 +157,7 @@ export default function Hr() {
     const { notice } = useRun();
     const payroll = () =>
         dialogs.form(tr('Add salaries to the expenses', 'تسجيل الرواتب في المصروفات'), {
-            fields: [{ name: 'month', label: ['Month', 'الشهر'], type: 'custom', render: (v, set) => <input type="month" required aria-label={tr('Month', 'الشهر')} value={v} onChange={(e) => set(e.target.value)} className="h-10 w-full rounded-lg border border-carbon-200 bg-card px-3 text-sm" /> }],
+            fields: [{ name: 'month', label: ['Month', 'الشهر'], type: 'custom', render: (v, set) => <DateInput type="month" required aria-label={tr('Month', 'الشهر')} value={v} onChange={(e) => set(e.target.value)} className="h-10 w-full rounded-lg border border-carbon-200 bg-card px-3 text-sm" /> }],
             initial: { month: isoToday().slice(0, 7) }, submit: tr('Add', 'تسجيل'),
             save: (body) => post('/api/hr/payroll', body),
             onDone: (r: Row) => notice(tr(`${money(r.amount, r.currency)} for ${r.employees} people added to Finance.`, `سُجّل ${money(r.amount, r.currency)} لعدد ${r.employees} في المالية.`)),

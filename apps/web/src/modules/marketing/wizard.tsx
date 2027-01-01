@@ -1,7 +1,8 @@
 'use client';
 
+import { Check, DateInput, NumberInput } from '@components/Controls';
 import axios from 'axios';
-import { AlertTriangle, Check, ImageIcon, Images, RotateCw, Sparkles, Upload, X } from 'lucide-react';
+import { AlertTriangle, Check as Tick, ImageIcon, Images, RotateCw, Sparkles, Upload, X } from 'lucide-react';
 import { ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { COUNTRIES } from '@shared/countries';
 import Button from '@components/UI/Button';
@@ -44,7 +45,9 @@ export function Input({ label, value, onChange, error, hint, type = 'text', plac
             <label htmlFor={id} className="block text-sm font-medium text-carbon-800">{label}</label>
             {area
                 ? <textarea {...same} dir="auto" rows={area} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2', error && 'border-error')} />
-                : <input {...same} dir={type === 'text' ? 'auto' : 'ltr'} type={type} min={type === 'number' ? 0 : undefined} step={type === 'number' ? 'any' : undefined} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', error && 'border-error')} />}
+                : type === 'number' ? <NumberInput {...same} min={0} step="any" onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', error && 'border-error')} />
+                    : type === 'date' ? <DateInput {...same} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', error && 'border-error')} />
+                        : <input {...same} dir={type === 'text' ? 'auto' : 'ltr'} type={type} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', error && 'border-error')} />}
             {(error || hint) && <p id={`${id}-note`} className={cn('text-xs', error ? 'text-error' : 'text-carbon-500')}>{error || hint}</p>}
         </div>
     );
@@ -115,7 +118,7 @@ function Title({ children }: { children: ReactNode }) {
 function Flip({ checked, onChange, title, hint }: { checked: boolean; onChange: (v: boolean) => void; title: string; hint: string }) {
     return (
         <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-carbon-200 p-3">
-            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-pulse-600" />
+            <Check type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 shrink-0" />
             <span><span className="block text-sm font-medium text-carbon-900">{title}</span><span className="block text-xs text-carbon-500">{hint}</span></span>
         </label>
     );
@@ -247,7 +250,7 @@ export default function Wizard({ info, onClose, onMade }: { info: Row; onClose: 
                 <ol className="flex flex-wrap gap-x-5 gap-y-2" aria-label={tr('Steps', 'الخطوات')}>
                     {STEPS.map(([s, words], i) => (
                         <li key={s} aria-current={s === step ? 'step' : undefined} className={cn('flex items-center gap-2 text-body-sm', s === step ? 'font-semibold text-carbon-900' : 'text-carbon-500')}>
-                            <span className={cn('flex size-6 items-center justify-center rounded-full text-xs font-bold tabular-nums', i <= at ? 'bg-carbon-900 text-carbon-0' : 'bg-carbon-100')}>{i < at ? <Check size={13} aria-hidden /> : num(i + 1)}</span>{say(words)}
+                            <span className={cn('flex size-6 items-center justify-center rounded-full text-xs font-bold tabular-nums', i <= at ? 'bg-carbon-900 text-carbon-0' : 'bg-carbon-100')}>{i < at ? <Tick size={13} aria-hidden /> : num(i + 1)}</span>{say(words)}
                         </li>
                     ))}
                 </ol>
@@ -317,7 +320,7 @@ export default function Wizard({ info, onClose, onMade }: { info: Row; onClose: 
                         <Title>{tr('The three ads', 'الإعلانات الثلاثة')}</Title>
                         <div role="radiogroup" aria-label={tr('How to make them', 'طريقة الإعداد')} className="grid gap-2 sm:grid-cols-2">
                             {([[true, tr('Written by AI', 'بالذكاء الاصطناعي'), tr('Texts and pictures from your description.', 'نصوص وصور من وصفك.')], [false, tr('My own', 'أكتبها بنفسي'), tr('Your pictures and your words.', 'صورك وكلماتك.')]] as const).map(([v, title, hint]) => (
-                                <label key={title} className={cn('flex cursor-pointer items-start gap-2.5 rounded-lg border p-3', ai === v ? 'border-carbon-900' : 'border-carbon-200')}><input type="radio" name="how" checked={ai === v} onChange={() => setAi(v)} className="mt-0.5 size-4 accent-pulse-600" /><span><span className="block text-sm font-medium">{title}</span><span className="block text-xs text-carbon-500">{hint}</span></span></label>
+                                <label key={title} className={cn('flex cursor-pointer items-start gap-2.5 rounded-lg border p-3', ai === v ? 'border-carbon-900' : 'border-carbon-200')}><Check type="radio" name="how" checked={ai === v} onChange={() => setAi(v)} className="mt-0.5" /><span><span className="block text-sm font-medium">{title}</span><span className="block text-xs text-carbon-500">{hint}</span></span></label>
                             ))}
                         </div>
                         {ai && (

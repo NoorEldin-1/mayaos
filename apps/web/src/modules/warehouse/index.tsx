@@ -1,6 +1,7 @@
 'use client';
 
 /** The warehouse from day to day: what is there, where it lies, what is on its way, and what needs doing. */
+import { Select } from '@components/Controls';
 import { Gauge, PackagePlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -44,7 +45,7 @@ function Overview({ go }: { go: (tab: string) => void }) {
             </div>
             <Panel
                 title={tr('In and out', 'الوارد والصادر')}
-                action={<select aria-label={tr('Period', 'الفترة')} value={days} onChange={(e) => setDays(Number(e.target.value))} className="h-9 rounded-lg border border-carbon-200 bg-card px-2 text-sm">{DAYS.map((n) => <option key={n} value={n}>{tr(`${n} days`, `${n} يومًا`)}</option>)}</select>}
+                action={<Select aria-label={tr('Period', 'الفترة')} value={days} onChange={(e) => setDays(Number(e.target.value))} className="h-9 rounded-lg border border-carbon-200 bg-card px-2 text-sm">{DAYS.map((n) => <option key={n} value={n}>{tr(`${n} days`, `${n} يومًا`)}</option>)}</Select>}
             >
                 {seen.data ? <Columns title={tr('In and out by day', 'الوارد والصادر يوميًا')} series={[tr('In', 'وارد'), tr('Out', 'صادر')]} format={num} rows={seen.data.movement_series.map((m: Row) => ({ name: day(m.date), values: [m.inbound, m.outbound] }))} /> : <Loading error={seen.error} reload={seen.reload} />}
             </Panel>

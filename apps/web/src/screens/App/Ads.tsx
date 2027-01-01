@@ -1,5 +1,7 @@
 'use client';
 
+import { DateInput, NumberInput, Select } from '@components/Controls';
+import { askFirst } from '@components/UI/Ask';
 import { useEffect, useState } from 'react';
 import { Head } from '@/lib/inertia';
 import axios from 'axios';
@@ -300,12 +302,14 @@ export default function Ads() {
         // ad-set level — Meta locks them to the booking. Only the AD's delivery toggles.
         // Warn so the user knows the reservation itself stays booked.
         if (c.buying_type === 'RESERVED') {
-            const ok = confirm(
-                `"${c.name}" is a Reservation (Reach & Frequency) campaign.\n\n` +
+            const ok = await askFirst({
+                title: `${action === 'pause' ? 'Pause' : 'Resume'} "${c.name}"?`,
+                text: `"${c.name}" is a Reservation (Reach & Frequency) campaign.\n\n` +
                 `${action === 'pause' ? 'Pausing' : 'Resuming'} here only toggles the AD's delivery — ` +
                 `the reservation/booking itself stays in place (Meta doesn't allow pausing the campaign or ad set for reservations).\n\n` +
-                `Note: pausing a reservation mid-flight can reduce its guaranteed reach. Continue?`
-            );
+                `Note: pausing a reservation mid-flight can reduce its guaranteed reach.`,
+                action: action === 'pause' ? 'Pause' : 'Resume',
+            });
             if (!ok) return;
         }
         try {
@@ -324,7 +328,7 @@ export default function Ads() {
     };
 
     const remove = async (id: string) => {
-        if (!confirm('Delete this campaign? It will be removed from Meta as well.')) return;
+        if (!(await askFirst({ title: 'Delete this campaign?', text: 'It will be removed from Meta as well.', action: 'Delete' }))) return;
         await axios.delete(`/api/ads/campaigns/${id}`);
         await load();
     };
@@ -407,7 +411,7 @@ export default function Ads() {
                                 <div className="text-[13px] text-carbon-900 mt-[6px]">Ad account for new campaigns</div>
                             </div>
                             <div className="flex items-center gap-[8px]">
-                                <select
+                                <Select
                                     className={`${input} max-w-[340px]`}
                                     value={status.selected_account ?? ''}
                                     onChange={(e) => selectAccount(e.target.value)}
@@ -418,7 +422,7 @@ export default function Ads() {
                                             {a.name} ({a.id}){a.currency ? ` · ${a.currency}` : ''}{a.connection_name ? ` — via ${a.connection_name}` : ''}{a.disabled ? ' — disabled' : ''}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                                 <button className={ghost} title="Re-fetch ad accounts from all Meta connections" onClick={() => load(true)}>↻</button>
                             </div>
                         </div>
@@ -507,17 +511,17 @@ export default function Ads() {
                                 <div className="flex flex-wrap gap-[12px]">
                                     <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                         Start date
-                                        <input type="date" className={`${input} w-[180px]`} value={form.start_time}
+                                        <DateInput type="date" className={`${input} w-[180px]`} value={form.start_time}
                                             onChange={(e) => setForm({ ...form, start_time: e.target.value })} />
                                     </label>
                                     <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                         End date
-                                        <input type="date" className={`${input} w-[180px]`} value={form.end_time}
+                                        <DateInput type="date" className={`${input} w-[180px]`} value={form.end_time}
                                             onChange={(e) => setForm({ ...form, end_time: e.target.value })} />
                                     </label>
                                     <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                         Frequency cap
-                                        <input type="number" min={1} max={10} className={`${input} w-[120px]`} value={form.frequency_cap}
+                                        <NumberInput min={1} max={10} className={`${input} w-[120px]`} value={form.frequency_cap}
                                             onChange={(e) => setForm({ ...form, frequency_cap: Number(e.target.value) })} />
                                     </label>
                                 </div>
@@ -526,17 +530,17 @@ export default function Ads() {
                             <div className="flex flex-wrap gap-[12px]">
                                 <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                     {form.buying_type === 'RESERVED' ? 'Total reservation budget (major units, e.g. $)' : 'Daily budget (major units, e.g. $)'}
-                                    <input type="number" min={1} className={`${input} w-[240px]`} value={form.daily_budget}
+                                    <NumberInput min={1} className={`${input} w-[240px]`} value={form.daily_budget}
                                         onChange={(e) => setForm({ ...form, daily_budget: Number(e.target.value) })} />
                                 </label>
                                 <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                     Performance goal
-                                    <select className={`${input} w-[320px]`} value={form.optimization_goal}
+                                    <Select className={`${input} w-[320px]`} value={form.optimization_goal}
                                         onChange={(e) => setForm({ ...form, optimization_goal: e.target.value })}>
                                         {goalsFor(form.buying_type, form.objective).map((g) => (
                                             <option key={g} value={g}>{GOAL_LABELS[g] ?? g}</option>
                                         ))}
-                                    </select>
+                                    </Select>
                                 </label>
                             </div>
 
@@ -595,12 +599,12 @@ export default function Ads() {
                                 </div>
                                 <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                     Age min
-                                    <input type="number" min={13} max={65} className={`${input} w-[90px]`} value={form.age_min}
+                                    <NumberInput min={13} max={65} className={`${input} w-[90px]`} value={form.age_min}
                                         onChange={(e) => setForm({ ...form, age_min: Number(e.target.value) })} />
                                 </label>
                                 <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                     Age max
-                                    <input type="number" min={13} max={65} className={`${input} w-[90px]`} value={form.age_max}
+                                    <NumberInput min={13} max={65} className={`${input} w-[90px]`} value={form.age_max}
                                         onChange={(e) => setForm({ ...form, age_max: Number(e.target.value) })} />
                                 </label>
                             </div>
@@ -630,12 +634,12 @@ export default function Ads() {
                             {igAccounts.length > 1 ? (
                                 <div>
                                     <div className="text-[12px] text-carbon-500 mb-[8px]">Instagram account (also used for Threads)</div>
-                                    <select className={`${input} max-w-[320px]`} value={form.instagram_user_id}
+                                    <Select className={`${input} max-w-[320px]`} value={form.instagram_user_id}
                                         onChange={(e) => setForm({ ...form, instagram_user_id: e.target.value })}>
                                         {igAccounts.map((a) => (
                                             <option key={a.id} value={a.id}>@{a.username} ({a.id})</option>
                                         ))}
-                                    </select>
+                                    </Select>
                                 </div>
                             ) : igAccounts.length === 1 ? (
                                 <p className="text-[11px] text-carbon-500">

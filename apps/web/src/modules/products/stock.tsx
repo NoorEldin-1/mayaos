@@ -1,6 +1,7 @@
 'use client';
 
 /** Where goods lie, how many there are, and everything that ever moved. */
+import { Check, Select } from '@components/Controls';
 import { ArrowRight, PackagePlus } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -40,10 +41,10 @@ export function PlaceFields({ warehouse, bin, held, onChange, errors = {}, optio
             <div className="min-w-0 space-y-1.5">
                 <label className="block space-y-1.5 text-sm font-medium text-carbon-800">
                     <span>{tr('Bin', 'الرف')}</span>
-                    <select aria-label={tr('Bin', 'الرف')} aria-invalid={Boolean(errors.binId)} disabled={!warehouse} value={bin} onChange={(e) => onChange(warehouse, e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
+                    <Select aria-label={tr('Bin', 'الرف')} aria-invalid={Boolean(errors.binId)} disabled={!warehouse} value={bin} onChange={(e) => onChange(warehouse, e.target.value)} className={cn(inputClass, 'h-10 font-normal')}>
                         <option value="">{tr('Choose', 'اختر')}</option>
                         {bins.map((b) => <option key={b.id} value={b.id} disabled={!isFree(b) && b.id !== held?.bin}>{b.code}{b.capacity > 0 ? ` (${b.count}/${b.capacity})` : ''}{!isFree(b) && b.id !== held?.bin ? ` · ${b.status === 'available' || b.status === 'full' ? tr('full', 'ممتلئ') : tr('closed', 'مغلق')}` : ''}</option>)}
-                    </select>
+                    </Select>
                 </label>
                 {(errors.binId || full) && <p className="text-xs text-error">{errors.binId || tr('Every bin in this warehouse is full.', 'كل أرفف هذا المستودع ممتلئة.')}</p>}
             </div>
@@ -103,7 +104,7 @@ export function AdjustForm({ target: { noun, row, name }, onDone }: { target: Ta
                 <legend className="mb-2 text-sm font-medium text-carbon-800">{tr('Reason', 'السبب')}</legend>
                 {REASONS.map(([value, title, hint]) => (
                     <label key={value} className={cn('flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2', reason === value ? 'border-carbon-900' : 'border-carbon-200 hover:bg-carbon-50')}>
-                        <input type="radio" name="reason" aria-label={say(title)} checked={reason === value} onChange={() => { setReason(value); touch(); }} className="mt-1 accent-pulse-600" />
+                        <Check type="radio" name="reason" aria-label={say(title)} checked={reason === value} onChange={() => { setReason(value); touch(); }} className="mt-1" />
                         <span className="text-sm"><span className="font-medium text-carbon-900">{say(title)}</span><span className="block text-xs text-carbon-500">{say(hint)}</span></span>
                     </label>
                 ))}
@@ -184,10 +185,10 @@ export function Ledger({ of = {}, turn = 0 }: { of?: { id?: string; productId?: 
     if (seen !== turn) { setSeen(turn); reload(); }
     return (
         <div className="space-y-4">
-            <select aria-label={tr('Type of move', 'نوع الحركة')} value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}>
+            <Select aria-label={tr('Type of move', 'نوع الحركة')} value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto')}>
                 <option value="">{tr('All moves', 'كل الحركات')}</option>
                 {TYPES.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
-            </select>
+            </Select>
             {!data ? <Loading error={error} reload={reload} /> : !data.items.length ? <Empty text={tr('Nothing moved yet.', 'لا توجد حركات بعد.')} /> : (
                 <>
                     <Table
@@ -234,10 +235,10 @@ export function Stock({ levels, variants, reload }: { levels: Row[]; variants: R
         dialogs.form(tr('Stock in or out', 'حركة مخزون'), {
             fields: [
                 { name: 'product_id', label: ['Product', 'المنتج'], type: 'custom', render: (v, set) => (
-                    <select required aria-label={tr('Product', 'المنتج')} value={v} onChange={(e) => set(e.target.value)} className={cn(inputClass, 'h-10')}>
+                    <Select required aria-label={tr('Product', 'المنتج')} value={v} onChange={(e) => set(e.target.value)} className={cn(inputClass, 'h-10')}>
                         <option value="">{tr('Choose', 'اختر')}</option>
                         {units.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                    </select>
+                    </Select>
                 ) },
                 { name: 'warehouse_id', label: ['Warehouse', 'المستودع'], type: 'ref', from: 'warehouses', hint: ['Left empty, the first warehouse is used.', 'إذا تُرك فارغًا يُستخدم أول مستودع.'] },
                 { name: 'reason', label: ['Reason', 'السبب'], type: 'select', options: MOVE_REASONS, half: true },

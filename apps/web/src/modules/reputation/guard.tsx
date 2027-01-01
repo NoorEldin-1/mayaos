@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, Select } from '@components/Controls';
 import axios from 'axios';
 import { Eye, EyeOff, Pencil, Plus, Radar, ShieldCheck, Swords, Tag, Target } from 'lucide-react';
 import Link from 'next/link';
@@ -114,7 +115,7 @@ export default function Guard() {
                     {governance.pending_ops_intake > 0 && <p><Link href="/operations-hub#approvals" className="font-medium underline underline-offset-2">{tr(`${num(governance.pending_ops_intake)} waiting for approval`, `${num(governance.pending_ops_intake)} بانتظار الموافقة`)}</Link></p>}
                     {sword.offensive_paused_until && <p role="status" className="rounded-lg bg-warning-bg px-3 py-2">{tr(`Campaigns against competitors are paused until ${day(sword.offensive_paused_until)}: what customers say is too far from what you promise.`, `الحملات الموجهة للمنافسين متوقفة حتى ${day(sword.offensive_paused_until)}: ما يقوله العملاء بعيد جدًا عما تعد به.`)}</p>}
                     <label className="flex items-start gap-3 border-t border-carbon-100 pt-3">
-                        <input type="checkbox" className="mt-0.5 size-4 accent-pulse-600" checked={overview.background} disabled={!admin || busy !== null} onChange={(e) => { const enabled = e.target.checked; void run('background', () => axios.put('/api/reputation/guard', { enabled }), enabled ? tr('Switched on.', 'تم التشغيل.') : tr('Switched off.', 'تم الإيقاف.')).then((r) => r && reload()); }} />
+                        <Check type="checkbox" className="mt-0.5" checked={overview.background} disabled={!admin || busy !== null} onChange={(e) => { const enabled = e.target.checked; void run('background', () => axios.put('/api/reputation/guard', { enabled }), enabled ? tr('Switched on.', 'تم التشغيل.') : tr('Switched off.', 'تم الإيقاف.')).then((r) => r && reload()); }} />
                         <span><span className="font-medium text-carbon-900">{tr('Look by itself every hour', 'البحث تلقائيًا كل ساعة')}</span><span className="block text-xs text-carbon-500">{tr('Reads unhappy tickets and opinions about competitors. It uses the AI allowance of your plan.', 'يقرأ التذاكر الغاضبة والآراء عن المنافسين، ويستهلك من رصيد الذكاء الاصطناعي في باقتك.')}{!admin && ` ${tr('Only an admin can change this.', 'المدير العام فقط يمكنه تغيير ذلك.')}`}</span></span>
                     </label>
                 </div>
@@ -202,7 +203,7 @@ export default function Guard() {
                         {data.gaps.map((g: Row) => (
                             <Line
                                 key={g.id} title={g.name} aside={<span className="text-xs text-carbon-500">{tr('Weight', 'الأهمية')} {num(Math.round(g.priority_score * 100))}% · {label(ACTIONS, g.suggested_action)}</span>}
-                                end={<select aria-label={`${tr('Status', 'الحالة')}: ${g.name}`} value={g.status} disabled={busy !== null} onChange={(e) => void run(g.id, () => patch(`/api/reputation/guard/gaps/${g.id}`, { status: e.target.value }), tr('Saved.', 'تم الحفظ.')).then((r) => r && reload())} className={cn(inputClass, 'h-9 w-auto')}>{GAPS.map(([key, name]) => <option key={key} value={key}>{say(name)}</option>)}</select>}
+                                end={<Select aria-label={`${tr('Status', 'الحالة')}: ${g.name}`} value={g.status} disabled={busy !== null} onChange={(e) => void run(g.id, () => patch(`/api/reputation/guard/gaps/${g.id}`, { status: e.target.value }), tr('Saved.', 'تم الحفظ.')).then((r) => r && reload())} className={cn(inputClass, 'h-9 w-auto')}>{GAPS.map(([key, name]) => <option key={key} value={key}>{say(name)}</option>)}</Select>}
                             >
                                 {said(g.reasoning)}
                             </Line>

@@ -5,14 +5,16 @@ import { useTranslation } from '@hooks/useTranslation';
 import { useSidebarStore } from '@stores/useSidebarStore';
 import { cn } from '@/lib/utils';
 import { BRAND, BRAND_LOGO_SRC } from '@/lib/brand';
+import { Wordmark } from '@components/Brand/Logo';
 import { ADMIN_NAV_ITEM, PRIMARY_NAV, SECONDARY_NAV, type NavItem, type NavSection } from './nav';
 
 /** Mark + wordmark. Rendered by AppLayout above the scrolling nav so it stays put. */
 export function BrandLogo({ size = 28, showName = false }: { size?: number; showName?: boolean }) {
     return (
         <span dir="ltr" className="inline-flex min-w-0 items-center gap-2.5">
-            <img src={BRAND_LOGO_SRC} alt={BRAND} width={size} height={size} className="shrink-0 select-none" draggable={false} style={{ width: size, height: size }} />
-            {showName && <span className="truncate font-display text-lg font-semibold text-carbon-900">{BRAND}</span>}
+            {showName
+                ? <Wordmark className="h-[26px]" />
+                : <img src={BRAND_LOGO_SRC} alt={BRAND} width={size} height={size} className="shrink-0 select-none" draggable={false} style={{ width: size, height: size }} />}
         </span>
     );
 }
@@ -32,7 +34,7 @@ function MenuItem({ item, active, collapsed }: { item: NavItem; active: boolean;
                 'relative flex h-10 w-full items-center gap-3 rounded-md px-3 text-body-sm transition-colors',
                 collapsed && 'justify-center px-0',
                 active
-                    ? 'bg-accent font-semibold text-carbon-900 before:absolute before:-start-3 before:bottom-2 before:top-2 before:w-[3px] before:rounded-e-full before:bg-brand-gradient-v'
+                    ? 'bg-accent font-semibold text-carbon-900 before:absolute before:-start-3 before:bottom-2 before:top-2 before:w-[3px] before:rounded-e-full before:bg-blaze-400'
                     : 'font-normal text-carbon-500 hover:bg-carbon-50 hover:text-carbon-900',
             )}
         >

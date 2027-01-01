@@ -1,6 +1,7 @@
 'use client';
 
 /** Meetings: recorded, written down, planned, or brought by Zoom and Google. What was said becomes a summary and tasks. */
+import { FileDrop } from '@components/Controls';
 import axios from 'axios';
 import { AlignLeft, CalendarClock, Check, Download, FileText, ListChecks, ListTodo, Loader2, LucideIcon, Mic, MonitorUp, Presentation, Quote, Radio, RotateCcw, Trash2, TriangleAlert, Upload, Wand2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -94,7 +95,7 @@ export default function Meetings() {
             { name: 'title', label: ['Name of the meeting', 'اسم الاجتماع'] },
             {
                 name: 'audio', label: ['File', 'الملف'], type: 'custom', hint: ['MP3, M4A, WAV, OGG, WebM or MP4, up to 500 MB. Only the sound is used.', 'MP3 أو M4A أو WAV أو OGG أو WebM أو MP4 حتى 500 ميجابايت. يُستخدم الصوت فقط.'],
-                render: (_value, onChange) => <input type="file" required aria-label={tr('File', 'الملف')} accept="audio/*,video/mp4,video/webm,.m4a,.mkv" onChange={(e) => onChange(e.target.files?.[0] ?? '')} className={cn(inputClass, 'py-2 file:me-3 file:rounded-md file:border-0 file:bg-carbon-100 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-carbon-800')} />,
+                render: (_value, onChange) => <FileDrop required aria-label={tr('File', 'الملف')} accept="audio/*,video/mp4,video/webm,.m4a,.mkv" onFiles={([f]) => onChange(f ?? '')} />,
             },
         ],
         submit: tr('Upload', 'رفع'),

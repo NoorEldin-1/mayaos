@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from '@components/Controls';
 import axios from 'axios';
 import { Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -48,7 +49,7 @@ function AdsPicker({ campaign, onDone }: { campaign: Row; onDone: () => void }) 
     return (
         <div className="space-y-5">
             <fieldset className="max-h-72 space-y-1 overflow-y-auto"><legend className="mb-2 text-body-sm text-carbon-600">{tr('Choose the ad campaigns that belong here.', 'اختر الحملات الإعلانية التابعة لهذه الحملة.')}</legend>
-                {campaign.ads.map((a: Row) => <label key={a.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-carbon-50"><input type="checkbox" className="size-4 accent-pulse-600" checked={ids.includes(a.id)} onChange={() => setIds((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))} /><bdi className="min-w-0 truncate">{a.name}</bdi><span className="ms-auto text-xs text-carbon-500">{a.provider}</span></label>)}
+                {campaign.ads.map((a: Row) => <label key={a.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-carbon-50"><Check type="checkbox" checked={ids.includes(a.id)} onChange={() => setIds((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : [...s, a.id]))} /><bdi className="min-w-0 truncate">{a.name}</bdi><span className="ms-auto text-xs text-carbon-500">{a.provider}</span></label>)}
             </fieldset>
             <div className="flex justify-end"><Button loading={busy === 'ads'} onClick={() => void run('ads', () => axios.put(`/api/marketing/campaigns/${campaign.id}/ads`, { ids })).then((r) => r && onDone())}>{tr('Save', 'حفظ')}</Button></div>
         </div>

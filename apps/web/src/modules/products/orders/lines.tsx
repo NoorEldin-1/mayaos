@@ -1,6 +1,7 @@
 'use client';
 
 /** What is on an order: finding it, how many, for how much, and what goes with it. */
+import { Check, NumberInput } from '@components/Controls';
 import { ChevronLeft, ChevronRight, Search, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -118,7 +119,7 @@ function Extras({ line, currency, onChange }: { line: Line; currency: string; on
     const patch = (id: string, change: Partial<Extra>) => onChange(line.additions.map((a) => (a.additionId === id ? { ...a, ...change } : a)));
     return (
         <ul aria-label={`${tr('Add-ons of', 'إضافات')} ${line.name}`} className="w-full space-y-2 border-t border-carbon-200 pt-2">
-            {lost.map((a) => <li key={a.additionId}><label className="flex items-center gap-2 text-body-sm"><input type="checkbox" className="size-4 shrink-0 accent-pulse-600" checked onChange={() => onChange(line.additions.filter((x) => x !== a))} /><span dir="auto" className="min-w-0 flex-1 [overflow-wrap:anywhere]">{a.name}</span><span className="shrink-0 text-xs text-carbon-500">{tr('no longer offered', 'لم تعد متاحة')}</span></label></li>)}
+            {lost.map((a) => <li key={a.additionId}><label className="flex items-center gap-2 text-body-sm"><Check type="checkbox" className="shrink-0" checked onChange={() => onChange(line.additions.filter((x) => x !== a))} /><span dir="auto" className="min-w-0 flex-1 [overflow-wrap:anywhere]">{a.name}</span><span className="shrink-0 text-xs text-carbon-500">{tr('no longer offered', 'لم تعد متاحة')}</span></label></li>)}
             {offers.map((o) => {
                 const on = line.additions.find((a) => a.additionId === o.additionId);
                 const units = on ? on.qty * (on.scales ? Math.max(1, Number(line.qty)) : 1) : 0;
@@ -129,11 +130,11 @@ function Extras({ line, currency, onChange }: { line: Line; currency: string; on
                     <li key={o.additionId}>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm">
                             <label className="flex min-w-0 flex-1 items-center gap-2">
-                                <input type="checkbox" className="size-4 shrink-0 accent-pulse-600" checked={Boolean(on)} onChange={() => onChange(on ? line.additions.filter((a) => a !== on) : [...line.additions, { additionId: o.additionId, name: o.name, qty: 1, unitPrice: o.price, text: null, scales: o.scalesWithParent }])} />
+                                <Check type="checkbox" className="shrink-0" checked={Boolean(on)} onChange={() => onChange(on ? line.additions.filter((a) => a !== on) : [...line.additions, { additionId: o.additionId, name: o.name, qty: 1, unitPrice: o.price, text: null, scales: o.scalesWithParent }])} />
                                 <span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{o.name}</span>
                                 {o.required && <span className="shrink-0 text-xs text-carbon-500">({tr('required', 'مطلوبة')})</span>}
                             </label>
-                            {on && o.maxQty > 1 && <input type="number" min={1} max={o.maxQty} aria-label={`${tr('Quantity of', 'كمية')} ${o.name}`} value={on.qty} onChange={(e) => patch(o.additionId, { qty: Math.min(o.maxQty, Math.max(1, Math.trunc(Number(e.target.value)) || 1)) })} className={cn(inputClass, 'h-8 w-16')} />}
+                            {on && o.maxQty > 1 && <NumberInput min={1} max={o.maxQty} aria-label={`${tr('Quantity of', 'كمية')} ${o.name}`} value={on.qty} onChange={(e) => patch(o.additionId, { qty: Math.min(o.maxQty, Math.max(1, Math.trunc(Number(e.target.value)) || 1)) })} className={cn(inputClass, 'h-8 w-16')} />}
                             <span className="shrink-0 tabular-nums text-carbon-600">{o.price <= 0 ? tr('Free', 'مجانًا') : `+${money(on ? units * on.unitPrice : o.price, currency)}`}</span>
                         </div>
                         {asks && (
@@ -173,12 +174,12 @@ export function LineEditor({ lines, currency, onChange, failed }: { lines: Line[
                                 <span className="min-w-0"><span dir="auto" className="block text-body-sm font-medium text-carbon-900 [overflow-wrap:anywhere]">{l.name}</span>{l.sku && <Code>{l.sku}</Code>}</span>
                                 <Button type="button" variant="ghost" size="sm" className="shrink-0 px-2" aria-label={`${tr('Remove', 'حذف')} ${l.name}`} onClick={() => onChange(lines.filter((_, n) => n !== i))}><Trash2 size={15} /></Button>
                             </div>
-                            <label className={box}>{tr('Quantity', 'الكمية')}<input required type="number" min={1} step={1} aria-invalid={Boolean(problem) || undefined} value={l.qty} onChange={(e) => set(i, { qty: typed(e.target.value) })} className={cn(inputClass, 'mt-1 h-9')} /></label>
-                            <label className={box}>{tr('Unit price', 'سعر الوحدة')}<input required type="number" min={0} step="0.01" value={l.unitPrice} onChange={(e) => set(i, { unitPrice: typed(e.target.value) })} className={cn(inputClass, 'mt-1 h-9')} /></label>
-                            <label className={box}>{tr('Discount', 'الخصم')}<input type="number" min={0} step="0.01" value={l.discount} onChange={(e) => set(i, { discount: typed(e.target.value) })} className={cn(inputClass, 'mt-1 h-9')} /></label>
+                            <label className={box}>{tr('Quantity', 'الكمية')}<NumberInput required min={1} step={1} aria-invalid={Boolean(problem) || undefined} value={l.qty} onChange={(e) => set(i, { qty: typed(e.target.value) })} className={cn(inputClass, 'mt-1 h-9')} /></label>
+                            <label className={box}>{tr('Unit price', 'سعر الوحدة')}<NumberInput required min={0} step="0.01" value={l.unitPrice} onChange={(e) => set(i, { unitPrice: typed(e.target.value) })} className={cn(inputClass, 'mt-1 h-9')} /></label>
+                            <label className={box}>{tr('Discount', 'الخصم')}<NumberInput min={0} step="0.01" value={l.discount} onChange={(e) => set(i, { discount: typed(e.target.value) })} className={cn(inputClass, 'mt-1 h-9')} /></label>
                             <span className="min-w-24 flex-1 pb-2 text-end text-body-sm font-medium tabular-nums text-carbon-900">{money(Math.max(0, cents(Number(l.qty) * Number(l.unitPrice) - Number(l.discount))), currency)}</span>
                             <Extras line={l} currency={currency} onChange={(additions) => set(i, { additions })} />
-                            {problem && <p role="alert" className="w-full text-xs text-red-800 dark:text-red-300">{problem}</p>}
+                            {problem && <p role="alert" className="w-full text-xs text-error">{problem}</p>}
                         </li>
                     );
                 })}

@@ -1,6 +1,7 @@
 'use client';
 
 /** What the system may do in the warehouse by itself, and how far it may go. */
+import { Check, DateInput } from '@components/Controls';
 import { Play } from 'lucide-react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
@@ -31,7 +32,7 @@ function Modes({ value, onChange }: { value: string; onChange: (v: string) => vo
     return (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">{MODES.map(([key, name, hint]) => (
             <label key={key} className={cn('flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5', value === key ? 'border-carbon-900' : 'border-carbon-200 hover:bg-carbon-50')}>
-                <input type="radio" name="mode" aria-label={say(name)} checked={value === key} onChange={() => onChange(key)} className="mt-1 accent-pulse-600" />
+                <Check type="radio" name="mode" aria-label={say(name)} checked={value === key} onChange={() => onChange(key)} className="mt-1" />
                 <span className="text-sm"><span className="font-medium text-carbon-900">{say(name)}</span><span className="block text-xs text-carbon-500">{say(hint)}</span></span>
             </label>
         ))}</div>
@@ -39,11 +40,11 @@ function Modes({ value, onChange }: { value: string; onChange: (v: string) => vo
 }
 function Clock({ value, onChange }: { value: string; onChange: (v: string) => void }) {
     const { tr } = useWords();
-    return <input type="time" required aria-label={tr('Time of the report', 'موعد التقرير')} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')} />;
+    return <DateInput type="time" required aria-label={tr('Time of the report', 'موعد التقرير')} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')} />;
 }
 function Channels({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
     const { say } = useWords();
-    return <div className="flex min-h-10 flex-wrap items-center gap-4">{CHANNELS.map(([key, name]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.includes(key)} onChange={(e) => onChange(e.target.checked ? [...value, key] : value.filter((v) => v !== key))} className="size-4 accent-pulse-600" />{say(name)}</label>)}</div>;
+    return <div className="flex min-h-10 flex-wrap items-center gap-4">{CHANNELS.map(([key, name]) => <label key={key} className="flex items-center gap-2 text-sm"><Check type="checkbox" checked={value.includes(key)} onChange={(e) => onChange(e.target.checked ? [...value, key] : value.filter((v) => v !== key))} />{say(name)}</label>)}</div>;
 }
 
 const RESULT: readonly (readonly [string, Words])[] = [['reorder_items', ['Items put on a purchase', 'أصناف أُضيفت لأوامر شراء']], ['expiry_flagged', ['Items that expire soon', 'أصناف تقترب من الانتهاء']], ['quarantined', ['Items set aside', 'أصناف معزولة']], ['velocity_updated', ['Items whose speed was counted', 'أصناف حُسبت سرعتها']]];

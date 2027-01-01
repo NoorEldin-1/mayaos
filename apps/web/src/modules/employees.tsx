@@ -1,7 +1,8 @@
 'use client';
 
 /** The people of the team: their files, their logins, and what the AI sees in the numbers. */
-import { AlertTriangle, Banknote, CalendarOff, Check, Copy, KeyRound, ListPlus, LucideIcon, MessagesSquare, Scale, Shuffle, Sparkles, Trash2, Upload, UserCheck, Users } from 'lucide-react';
+import { Check } from '@components/Controls';
+import { AlertTriangle, Banknote, CalendarOff, Check as Tick, Copy, KeyRound, ListPlus, LucideIcon, MessagesSquare, Scale, Shuffle, Sparkles, Trash2, Upload, UserCheck, Users } from 'lucide-react';
 import axios from 'axios';
 import { useMemo, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -160,8 +161,8 @@ function Several({ onDone }: { onDone: () => void }) {
             <p className="text-body-sm text-carbon-600">{tr('Paste rows from a spreadsheet, or choose a CSV file. The first line names the columns: Name, Email, Phone, Job title, Department, Role, Status, ID. Only the name is needed.', 'ألصق صفوفًا من جدول بيانات أو اختر ملف CSV. السطر الأول لأسماء الأعمدة: الاسم، البريد، الهاتف، المسمى الوظيفي، القسم، الدور، الحالة، رقم الموظف. الاسم وحده مطلوب.')}</p>
             <textarea dir="auto" rows={8} value={text} onChange={(e) => write(e.target.value)} aria-label={tr('People', 'الموظفون')} placeholder={tr('Name\tEmail\tJob title', 'الاسم\tالبريد\tالمسمى الوظيفي')} className={cn(inputClass, 'py-2 font-mono text-xs')} />
             <input ref={file} type="file" accept=".csv,text/csv,.txt" aria-label={tr('CSV file', 'ملف CSV')} className="sr-only" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readCsv(f).then(write); }} />
-            <label className="flex items-center gap-2 text-body-sm"><input type="checkbox" checked={partial} onChange={(e) => setPartial(e.target.checked)} className="size-4 accent-carbon-900" />{tr('Add the right rows even when others have a mistake', 'إضافة الصفوف الصحيحة حتى لو كان في غيرها خطأ')}</label>
-            {bad.length > 0 && <div role="alert" className="max-h-48 overflow-y-auto rounded-lg bg-error-bg p-3 text-body-sm text-red-800 dark:text-red-300"><p className="font-semibold">{tr('Correct these rows:', 'صحّح هذه الصفوف:')}</p><ul className="mt-1 space-y-0.5">{bad.map((b) => <li key={b.index}>{num(b.index + 1)}. <span dir="auto">{people[b.index]?.name ?? '—'}</span>: {tr(...(WHY[b.reason] ?? WHY.not_an_object))}</li>)}</ul></div>}
+            <label className="flex items-center gap-2 text-body-sm"><Check type="checkbox" checked={partial} onChange={(e) => setPartial(e.target.checked)} />{tr('Add the right rows even when others have a mistake', 'إضافة الصفوف الصحيحة حتى لو كان في غيرها خطأ')}</label>
+            {bad.length > 0 && <div role="alert" className="max-h-48 overflow-y-auto rounded-lg bg-error-bg p-3 text-body-sm text-error"><p className="font-semibold">{tr('Correct these rows:', 'صحّح هذه الصفوف:')}</p><ul className="mt-1 space-y-0.5">{bad.map((b) => <li key={b.index}>{num(b.index + 1)}. <span dir="auto">{people[b.index]?.name ?? '—'}</span>: {tr(...(WHY[b.reason] ?? WHY.not_an_object))}</li>)}</ul></div>}
             {text.trim() && !people.length && <p className="text-body-sm text-error">{tr('No column is called Name.', 'لا يوجد عمود باسم "الاسم".')}</p>}
             <div className="flex flex-wrap items-center justify-between gap-2"><Button variant="secondary" onClick={() => file.current?.click()}><Upload size={16} />{tr('Choose a file', 'اختيار ملف')}</Button><Button disabled={!people.length} loading={busy === 'send'} onClick={() => void send()}>{people.length ? tr(`Add ${people.length} people`, `إضافة ${people.length} موظف`) : tr('Add', 'إضافة')}</Button></div>
         </div>
@@ -191,7 +192,7 @@ function Moves({ rows, unassigned, onDone }: { rows: Row[]; unassigned: number; 
             <p className="text-carbon-600">{tr(`${num(unassigned)} open tasks have nobody.`, `${num(unassigned)} مهمة مفتوحة بلا مسؤول.`)}</p>
             {rows.length > 0 && <ul className="divide-y divide-carbon-100">{rows.map((s, i) => (
                 <li key={i} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0 flex-1 basis-52"><p dir="auto" className="font-medium">{s.task}</p><p dir="auto" className="text-xs text-carbon-500">{s.from || tr('Nobody', 'لا أحد')} {tr('→', '←')} {s.to}</p>{s.reason && <p dir="auto" className="mt-1 text-carbon-600">{s.reason}</p>}</div>
-                    {done.includes(i) ? <Badge tone="good"><Check size={12} />{tr('Given', 'أُسندت')}</Badge> : s.task_id && s.to_employee_id ? <Button size="sm" variant="secondary" loading={busy === String(i)} onClick={() => move(s, i)}>{tr('Give it', 'إسناد')}</Button> : null}</li>
+                    {done.includes(i) ? <Badge tone="good"><Tick size={12} />{tr('Given', 'أُسندت')}</Badge> : s.task_id && s.to_employee_id ? <Button size="sm" variant="secondary" loading={busy === String(i)} onClick={() => move(s, i)}>{tr('Give it', 'إسناد')}</Button> : null}</li>
             ))}</ul>}
         </>
     );

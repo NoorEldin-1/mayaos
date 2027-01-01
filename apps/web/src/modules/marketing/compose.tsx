@@ -1,7 +1,8 @@
 'use client';
 
+import { Check, DateInput, Select } from '@components/Controls';
 import axios from 'axios';
-import { CalendarClock, Check, ImagePlus, Images, LayoutGrid, PenLine, Save, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { CalendarClock, Check as Tick, ImagePlus, Images, LayoutGrid, PenLine, Save, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import CalendarPanel from '@components/Calendar/CalendarPanel';
 import Button from '@components/UI/Button';
@@ -57,7 +58,7 @@ export function Choice({ label, value, options, onChange, disabled }: { label: s
     return (
         <div className="min-w-0 space-y-1.5">
             <label htmlFor={id} className="block text-sm font-medium text-carbon-800">{label}</label>
-            <select id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+            <Select id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>
         </div>
     );
 }
@@ -211,7 +212,7 @@ export function Editor({ info, mode, item, onDone }: { info: Row; mode: 'ai' | '
     const canSave = !working && (caption.trim() !== '' || (id !== null && files.length > 0));
     return (
         <div className="space-y-5">
-            {mode === 'ai' && !info.ai_ready && <p role="note" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-orange-800 dark:text-orange-300">{tr('No AI service is set up yet. You can still write your own post.', 'لم يتم إعداد خدمة ذكاء اصطناعي بعد. يمكنك كتابة منشورك بنفسك.')}</p>}
+            {mode === 'ai' && !info.ai_ready && <p role="note" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{tr('No AI service is set up yet. You can still write your own post.', 'لم يتم إعداد خدمة ذكاء اصطناعي بعد. يمكنك كتابة منشورك بنفسك.')}</p>}
             <div className="space-y-1.5">
                 <label htmlFor={ids.topic} className="block text-sm font-medium text-carbon-800">{mode === 'ai' ? tr("What's the post about?", 'عمّ يتحدث المنشور؟') : tr('Title', 'العنوان')}</label>
                 {mode === 'ai'
@@ -248,7 +249,7 @@ export function Editor({ info, mode, item, onDone }: { info: Row; mode: 'ai' | '
                             <legend className="mb-1.5 text-sm font-medium text-carbon-800">{tr('Other versions', 'صيغ أخرى')}</legend>
                             {variations.map((v) => (
                                 <button key={v} type="button" aria-pressed={v === caption} onClick={() => touch(setCaption)(v)} className={cn('flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-start text-body-sm transition-colors', v === caption ? 'border-carbon-900 text-carbon-900' : 'border-carbon-200 text-carbon-600 hover:border-carbon-400')}>
-                                    <Check size={16} className={cn('mt-0.5 shrink-0', v === caption ? 'text-carbon-900' : 'invisible')} aria-hidden /><span dir="auto" className="min-w-0 flex-1 whitespace-pre-line [overflow-wrap:anywhere]">{v}</span>
+                                    <Tick size={16} className={cn('mt-0.5 shrink-0', v === caption ? 'text-carbon-900' : 'invisible')} aria-hidden /><span dir="auto" className="min-w-0 flex-1 whitespace-pre-line [overflow-wrap:anywhere]">{v}</span>
                                 </button>
                             ))}
                         </fieldset>
@@ -268,7 +269,7 @@ export function Editor({ info, mode, item, onDone }: { info: Row; mode: 'ai' | '
                     <div className="flex flex-wrap items-end gap-2 border-t border-carbon-100 pt-5">
                         <div className="min-w-0 space-y-1.5">
                             <label htmlFor={ids.at} className="block text-xs font-medium text-carbon-600">{tr('Date and time', 'التاريخ والوقت')}</label>
-                            <input id={ids.at} type="datetime-local" lang={lang} value={at} onChange={(e) => setAt(e.target.value)} className={cn(inputClass, 'h-10 w-auto max-w-full')} />
+                            <DateInput id={ids.at} type="datetime-local" lang={lang} value={at} onChange={(e) => setAt(e.target.value)} className={cn(inputClass, 'h-10 w-auto max-w-full')} />
                         </div>
                         <Button disabled={!canSave || !at} loading={busy === 'schedule'} onClick={() => void finish('schedule')}><CalendarClock size={16} />{tr('Schedule', 'جدولة')}</Button>
                         <Button variant="secondary" disabled={!canSave} loading={busy === 'publish'} onClick={() => void finish('publish')}><Send size={16} className="rtl:-scale-x-100" />{tr('Publish now', 'نشر الآن')}</Button>
@@ -317,7 +318,7 @@ function Bulk({ batch, info, onDone }: { batch?: boolean; info: Row; onDone: () 
                     {batch && <Choice label={tr('How many', 'العدد')} value={count} options={[3, 5, 7, 10, 14].map((n) => [String(n), [num(n), num(n)]] as Option)} onChange={setCount} />}
                     {batch && <Choice label={tr('Kind', 'النوع')} value={kind} options={[['posts', ['Posts', 'منشورات']], ['carousels', ['Carousels', 'منشورات متعددة الصور']]]} onChange={setKind} />}
                 </div>
-                {batch && kind === 'posts' && <label className="flex cursor-pointer items-center gap-2 text-body-sm text-carbon-700"><input type="checkbox" checked={images} onChange={(e) => setImages(e.target.checked)} className="size-4 accent-pulse-600" />{tr('With a picture for each', 'مع صورة لكل منشور')}</label>}
+                {batch && kind === 'posts' && <label className="flex cursor-pointer items-center gap-2 text-body-sm text-carbon-700"><Check type="checkbox" checked={images} onChange={(e) => setImages(e.target.checked)} />{tr('With a picture for each', 'مع صورة لكل منشور')}</label>}
                 <Button type="submit" className="w-full" disabled={topic.trim().length < 3 || running} loading={busy === 'go' || running}>{batch ? <LayoutGrid size={16} /> : <Images size={16} />}{tr(...verb)}</Button>
                 {running && <p role="status" className="text-xs text-carbon-500">{batch && job?.items_count ? tr(`Ready: ${num(job.produced + job.failed)} of ${num(job.items_count)}. You can leave this page.`, `اكتمل ${num(job.produced + job.failed)} من ${num(job.items_count)}. يمكنك مغادرة الصفحة.`) : tr('Working on it. You can leave this page.', 'جارٍ العمل. يمكنك مغادرة الصفحة.')}</p>}
             </form>

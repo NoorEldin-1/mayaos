@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { CalendarClock, FileText, Gauge, Handshake, Inbox, Lightbulb, Percent, Plus, Sparkles, Target as Aim, Trophy, UserCheck, Users, Wallet } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -287,9 +288,9 @@ function Pipeline({ currency, onChanged, open, setOpen, offer, summary }: { curr
                                         </div>
                                         <div className="mt-2 flex items-center justify-between gap-2">
                                             <span className="text-xs tabular-nums text-carbon-500">{!isClosed(d) && `${Math.round(chanceOf(d) * 100)}%`}{d.expected_close ? `${isClosed(d) ? '' : ' · '}${day(d.expected_close)}` : ''}</span>
-                                            <select value={d.stage} aria-label={`${tr('Stage of', 'مرحلة')} ${d.title}`} onChange={(e) => move(d, e.target.value)} className={cn(inputClass, 'h-8 w-auto px-2 text-xs')}>
+                                            <Select value={d.stage} aria-label={`${tr('Stage of', 'مرحلة')} ${d.title}`} onChange={(e) => move(d, e.target.value)} className={cn(inputClass, 'h-8 w-auto px-2 text-xs')}>
                                                 {STAGES.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
-                                            </select>
+                                            </Select>
                                         </div>
                                     </li>
                                 ))}

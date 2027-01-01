@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from '@components/Controls';
 import { Head, useForm, usePage } from '@/lib/inertia';
 import { FormEventHandler } from 'react';
 import AuthLayout from '@components/Brand/AuthLayout';
@@ -73,11 +74,11 @@ export default function Login() {
                 />
 
                 <label className="flex w-fit cursor-pointer select-none items-center gap-2 text-body-sm text-carbon-600">
-                    <input
+                    <Check
                         type="checkbox"
                         checked={data.remember}
                         onChange={e => setData('remember', e.target.checked)}
-                        className="size-4 rounded border-carbon-300 accent-pulse-600"
+                        
                     />
                     {t('auth.remember')}
                 </label>

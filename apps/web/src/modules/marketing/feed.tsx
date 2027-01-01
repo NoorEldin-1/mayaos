@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { ExternalLink, Heart, MessageCircle, Pencil, RefreshCw, Share2, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -75,7 +76,7 @@ export default function LiveFeed() {
                 <div role="group" aria-label={tr('Network', 'الشبكة')} className="flex flex-wrap gap-1.5">
                     {NETS.map(([v, text]) => <button key={v} type="button" aria-pressed={net === v} onClick={() => setNet(v)} className={cn('h-9 rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30', net === v ? 'border-carbon-900 bg-carbon-900 text-carbon-0' : 'border-carbon-200 bg-card text-carbon-700 hover:border-carbon-400')}>{say(text)}</button>)}
                 </div>
-                {own.length > 1 && <select aria-label={tr('Account', 'الحساب')} value={integration_id ?? ''} onChange={(e) => setCard(e.target.value)} className={cn(inputClass, 'h-9 w-auto max-w-48')}>{own.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
+                {own.length > 1 && <Select aria-label={tr('Account', 'الحساب')} value={integration_id ?? ''} onChange={(e) => setCard(e.target.value)} className={cn(inputClass, 'h-9 w-auto max-w-48')}>{own.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}
                 <Button size="sm" variant="secondary" className="ms-auto" loading={known && !feed && !error} onClick={again}><RefreshCw size={14} />{tr('Refresh', 'تحديث')}</Button>
             </div>
             {net === 'facebook' && feed && feed.posts.length > 0 && !feed.canModerate && (
