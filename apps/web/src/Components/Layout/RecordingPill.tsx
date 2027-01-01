@@ -27,7 +27,7 @@ export default function RecordingPill() {
     const Icon = mode === 'mic' ? Mic : MonitorUp;
     const round = 'grid size-9 shrink-0 place-items-center rounded-full text-carbon-600 hover:bg-carbon-100 hover:text-carbon-900';
     return (
-        <section aria-label={tr('Recording', 'التسجيل')} className="fixed inset-x-4 bottom-4 z-[55] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-carbon-200 bg-card px-4 py-3 shadow-modal sm:inset-x-auto sm:end-6 sm:mx-0 sm:w-[26rem]">
+        <section aria-label={tr('Recording', 'التسجيل')} className="fixed inset-x-4 bottom-[calc(1rem+var(--ask,0px))] z-[55] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-carbon-200 bg-card px-4 py-3 shadow-modal sm:inset-x-auto sm:end-6 sm:mx-0 sm:w-[26rem]">
             {status === 'recording' && (
                 <>
                     <span className="relative flex size-2.5 shrink-0" aria-hidden><span className="absolute inset-0 animate-ping rounded-full bg-error opacity-60 motion-reduce:hidden" /><span className="size-2.5 rounded-full bg-error" /></span>

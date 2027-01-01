@@ -1,7 +1,8 @@
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePage, router } from '@/lib/inertia';
 import { X } from 'lucide-react';
-import SideMenu, { BrandLogo } from './SideMenu';
+import AskBar from './AskBar';
+import SideMenu, { BrandLogo, MenuToggle } from './SideMenu';
 import NoticeStrip from './NoticeStrip';
 import { PlanStrip } from './LockedSection';
 import TopMenu from './TopMenu';
@@ -46,8 +47,8 @@ export function useNewPassword() {
 }
 
 /**
- * MayaOS app shell: white sidebar (collapsible on desktop, a drawer below `lg`),
- * a 64px top bar, and the page in a carbon-50 scrolling main area.
+ * MayaOS app shell: the sections at the side (wide or narrow on a desktop, a drawer below `lg`),
+ * a top bar, the page between two quiet lights, and the agent to ask at the bottom.
  */
 export default function AppLayout({ children, mainClassName }: Props) {
     const page = usePage<PageProps>();
@@ -90,21 +91,22 @@ export default function AppLayout({ children, mainClassName }: Props) {
 
 
     return (
-        <div className="flex h-screen w-screen overflow-hidden bg-carbon-50 font-sans text-carbon-900">
+        <div className="app-lights flex h-[100dvh] w-screen overflow-hidden bg-carbon-50 font-sans text-carbon-900">
             <a href="#content" onClick={(e) => { e.preventDefault(); document.getElementById('content')?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-carbon-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-carbon-0">
                 {t('shell.skip')}
             </a>
             {/* ───── Desktop sidebar ───── */}
             <aside
                 className={cn(
-                    'hidden shrink-0 flex-col border-e border-carbon-200 bg-carbon-0 transition-[width] duration-200 lg:flex',
-                    collapsed ? 'w-[72px]' : 'w-60',
+                    'hidden shrink-0 flex-col border-e border-carbon-200 bg-glass transition-[width] duration-200 motion-reduce:transition-none lg:flex',
+                    collapsed ? 'w-[72px]' : 'w-[236px]',
                 )}
             >
-                <div className={cn('flex h-16 shrink-0 items-center border-b border-carbon-100', collapsed ? 'justify-center' : 'px-5')}>
-                    <BrandLogo size={28} showName={!collapsed} />
+                <div className={cn('flex shrink-0 items-center', collapsed ? 'flex-col gap-3 pb-1 pt-4' : 'h-16 justify-between pe-3 ps-5')}>
+                    <BrandLogo size={32} showName={!collapsed} />
+                    <MenuToggle />
                 </div>
-                <div ref={railRef} className="scrollbar-custom min-h-0 flex-1 overflow-y-auto pt-3">
+                <div ref={railRef} className="scrollbar-custom min-h-0 flex-1 overflow-y-auto overflow-x-hidden pt-2">
                     <SideMenu />
                 </div>
             </aside>
@@ -121,7 +123,7 @@ export default function AppLayout({ children, mainClassName }: Props) {
                             </button>
                         </div>
                         <div className="scrollbar-custom min-h-0 flex-1 overflow-y-auto pt-3">
-                            <SideMenu collapsed={false} showToggle={false} />
+                            <SideMenu collapsed={false} />
                         </div>
                     </aside>
                 </div>
@@ -132,9 +134,10 @@ export default function AppLayout({ children, mainClassName }: Props) {
                 <TopMenu onMenuClick={() => setDrawerOpen(true)} onStopImpersonating={stopImpersonating} />
                 <NoticeStrip />
                 <PlanStrip />
-                <main id="content" tabIndex={-1} className={cn('scrollbar-custom relative flex-1 outline-none overflow-y-auto bg-carbon-50 p-4 sm:p-6 lg:p-8', mainClassName)}>
+                <main id="content" tabIndex={-1} className={cn('scrollbar-custom relative flex-1 outline-none overflow-y-auto p-4 sm:p-6 lg:px-8', mainClassName)}>
                     {children}
                 </main>
+                <AskBar />
             </div>
 
             <Modal />

@@ -5,6 +5,7 @@ import { Check, DateInput, NumberInput, Select, type Changed } from '@components
 import axios from 'axios';
 import { ArrowLeft, Check as Tick, ChevronLeft, ChevronRight, Copy, Download, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { FormEvent, ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Details, Stage, usePicked, type Item } from '@components/Scene';
 import AppLayout from '@components/Layout/AppLayout';
 import { SectionUsage } from '@components/Layout/UsageGauge';
 import Button from '@components/UI/Button';
@@ -119,7 +120,7 @@ export interface Tab {
 }
 
 /** One section: title, purpose, tabs kept in the address (#tasks), and the open tab. */
-export function Section({ module, tabs = [], start, admin, actions, children }: { module: string; tabs?: Tab[]; /** Opens here whatever the address says. */ start?: string; admin?: boolean; actions?: ReactNode; children: (tab: string, go: (tab: string) => void) => ReactNode }) {
+export function Section({ module, tabs = [], start, admin, actions, wide, children }: { module: string; /** It has a scene: these tabs, or all of them, use the whole width. */ wide?: boolean | readonly string[]; tabs?: Tab[]; /** Opens here whatever the address says. */ start?: string; admin?: boolean; actions?: ReactNode; children: (tab: string, go: (tab: string) => void) => ReactNode }) {
     const { t, tr, say } = useWords();
     const isAdmin = useIsAdmin();
     const isManager = useIsManager();
@@ -142,7 +143,7 @@ export function Section({ module, tabs = [], start, admin, actions, children }: 
     return (
         <AppLayout>
             <Head title={title} />
-            <div className="mx-auto max-w-6xl break-words">
+            <div className={cn('mx-auto break-words', wide === true || (Array.isArray(wide) && wide.includes(active)) ? 'max-w-[1560px]' : 'max-w-6xl')}>
                 <PageHeader title={title} subtitle={t(`module.${module}.mission`)} actions={admin && !isAdmin ? undefined : <>{counted && <SectionUsage section={counted} />}{actions}</>} />
                 {admin && !isAdmin ? (
                     <Empty icon={<Lock size={20} />} text={tr('Only admins of this workspace can open this section.', 'هذا القسم متاح لمديري مساحة العمل فقط.')} />
@@ -212,8 +213,8 @@ export function Bars({ rows, empty, of }: { rows: { name: string; value: number;
                         <span dir="auto" className="min-w-0 truncate text-carbon-700">{r.name}</span>
                         <span className="shrink-0 font-medium tabular-nums text-carbon-900">{r.text}</span>
                     </div>
-                    <div className="h-2 rounded-e bg-carbon-100">
-                        <div className="h-2 rounded-e bg-carbon-700" style={{ width: `${r.value ? Math.min(100, Math.max((r.value / max) * 100, 1)) : 0}%` }} />
+                    <div className="h-2 rounded-full bg-carbon-200">
+                        <div className="h-2 rounded-full bg-carbon-600" style={{ width: `${r.value ? Math.min(100, Math.max((r.value / max) * 100, 1)) : 0}%` }} />
                     </div>
                 </li>
             ))}
@@ -226,7 +227,8 @@ export function Columns({ rows, series, format, title }: { rows: { name: string;
     const { tr } = useWords();
     const [at, setAt] = useState<number | null>(null);
     const max = Math.max(...rows.flatMap((r) => r.values), 1);
-    const inks = ['bg-carbon-800', 'bg-carbon-300'];
+    const [table, setTable] = useState(false);
+    const inks = ['bg-carbon-500', 'bg-carbon-300'];
     const row = at === null ? null : rows[at];
     return (
         <figure>
@@ -243,7 +245,7 @@ export function Columns({ rows, series, format, title }: { rows: { name: string;
             <div className="flex h-40 items-stretch gap-px border-b border-carbon-200 sm:gap-1" onMouseLeave={() => setAt(null)} aria-hidden>
                 {rows.map((r, i) => (
                     <div key={r.name} onMouseEnter={() => setAt(i)} onClick={() => setAt(i)} className={cn('flex min-w-0 flex-1 items-end justify-center gap-0.5 rounded-t', at === i && 'bg-carbon-50')}>
-                        {r.values.map((v, s) => <div key={series[s]} className={cn('w-full max-w-4 rounded-t', inks[s])} style={{ height: v > 0 ? `${Math.max((v / max) * 100, 1.5)}%` : 0 }} />)}
+                        {r.values.map((v, s) => <div key={series[s]} className={cn('w-full max-w-4 rounded-t', at === i && s === 0 ? 'bg-blaze-400' : inks[s])} style={{ height: v > 0 ? `${Math.max((v / max) * 100, 1.5)}%` : 0 }} />)}
                     </div>
                 ))}
             </div>
@@ -251,16 +253,16 @@ export function Columns({ rows, series, format, title }: { rows: { name: string;
                 <span>{rows[0]?.name}</span>
                 <span>{rows.at(-1)?.name}</span>
             </div>
-            <details className="mt-3 text-body-sm">
-                <summary className="cursor-pointer text-xs font-medium text-carbon-500 hover:text-carbon-900">{tr('Show as a table', 'عرض كجدول')}</summary>
-                <div className="relative mt-2 max-h-64 overflow-auto">
+            <div className="mt-3 text-body-sm">
+                <button type="button" aria-expanded={table} onClick={() => setTable(!table)} className="inline-flex items-center gap-1 rounded text-xs font-medium text-carbon-500 hover:text-carbon-900"><ChevronRight size={13} aria-hidden className={cn('transition-transform', table ? 'rotate-90' : 'rtl:-scale-x-100')} />{tr('Show as a table', 'عرض كجدول')}</button>
+                {table && <div className="relative mt-2 max-h-64 overflow-auto">
                     <table className="w-full text-start tabular-nums">
                         <caption className="sr-only">{title}</caption>
                         <thead><tr className="text-xs text-carbon-500"><td />{series.map((s) => <th key={s} scope="col" className="py-1 text-end font-medium">{s}</th>)}</tr></thead>
                         <tbody>{rows.map((r) => <tr key={r.name} className="border-t border-carbon-100"><th scope="row" className="py-1 text-start font-normal text-carbon-600">{r.name}</th>{r.values.map((v, i) => <td key={series[i]} className="py-1 text-end">{format(v)}</td>)}</tr>)}</tbody>
                     </table>
-                </div>
-            </details>
+                </div>}
+            </div>
         </figure>
     );
 }
@@ -506,6 +508,16 @@ interface ListProps {
     actions?: (row: Row, reload: () => void) => ReactNode;
     toolbar?: (reload: () => void) => ReactNode;
     onChanged?: () => void;
+    /** The same rows as a picture over the table: what is written on each, how they are drawn, and more for the panel of the one that is picked. */
+    scene?: {
+        id: string;
+        label: Words;
+        eyebrow?: Words;
+        item: (row: Row) => Partial<Item>;
+        draw: (all: { items: Item[]; rows: Row[]; picked?: string; onPick: (item: { id: string }) => void }) => ReactNode;
+        more?: (row: Row, changed: () => void) => ReactNode;
+        kpis?: ReactNode;
+    };
 }
 
 const safeCell = (value: unknown): string => {
@@ -536,7 +548,7 @@ export function saveCsv(name: string, lines: unknown[][]): void {
 }
 
 /** Search, filters, add, change, delete, export: a table on wide screens and cards on phones. */
-export function Records({ resource, base = '/api/records', columns, fields, add, empty, filters = [], query = '', defaults, write = true, save, remove, addFields, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged }: ListProps) {
+export function Records({ resource, base = '/api/records', columns, fields, add, empty, filters = [], query = '', defaults, write = true, save, remove, addFields, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged, scene }: ListProps) {
     const { tr, say, isRtl } = useWords();
     const dialogs = useDialogs();
     const { busy, run } = useRun();
@@ -581,8 +593,11 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
     const addButton = add && write && <Button onClick={() => edit()}><Plus size={16} />{say(add)}</Button>;
     const narrowed = Boolean(q || Object.values(picked).some(Boolean));
     const arrows = [<ChevronLeft key="b" size={16} />, <ChevronRight key="f" size={16} />];
+    const items: Item[] = scene ? rows.map((row) => ({ id: row.id, title: name(row), onOpen: onOpen || (write && fields.length && canEdit(row)) ? () => open(row) : undefined, ...scene.item(row) })) : [];
+    const [item, pick] = usePicked(items);
+    const chosen = rows.find((r) => r.id === item?.id);
 
-    return (
+    const body = (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-0 flex-1 basis-48">
@@ -647,5 +662,13 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
                 </>
             )}
         </div>
+    );
+    if (!scene) return body;
+    return (
+        <Stage
+            id={scene.id} label={say(scene.label)} kpis={scene.kpis} empty={rows.length ? undefined : <></>} list={body}
+            scene={scene.draw({ items, rows, picked: item?.id, onPick: pick })}
+            panel={<Details item={item} eyebrow={scene.eyebrow && say(scene.eyebrow)}>{chosen && scene.more?.(chosen, changed)}</Details>}
+        />
     );
 }

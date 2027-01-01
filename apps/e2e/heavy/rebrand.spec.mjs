@@ -109,8 +109,9 @@ test("on a phone in Arabic a list is a sheet of large rows that fits", async ({ 
 
 test("a question before deleting: opens by keyboard on Cancel, sends nothing when refused and once when meant", async ({ open }) => {
   const page = await open("rebrand");
-  await api(page, "POST", "/api/records/contacts", { name: "Rebrand contact" });
   await go(page, "/sales#contacts");
+  await api(page, "POST", "/api/records/contacts", { name: "Rebrand contact" });
+  await page.reload();
   const sent = [];
   page.on("request", (r) => r.method() === "DELETE" && sent.push(r.url()));
   const bin = button(row(page, "Rebrand contact"), "Delete Rebrand contact");
@@ -151,4 +152,50 @@ test("what a button does is told in a note of our own, never in the browser's", 
   await handle.hover();
   await expect(page.getByRole("tooltip")).toHaveText(words);
   expect(await handle.getAttribute("title")).toBeNull();
+});
+
+test("the menu: wide with names, narrow with pictures, and it stays as it was left", async ({ open }) => {
+  const page = await open("rebrand");
+  await go(page, "/dashboard");
+  const menu = page.locator("aside").first();
+  const links = menu.locator("a[href]");
+  await expect(menu).toContainText("Sales CRM");
+  const count = await links.count();
+  expect(count).toBeGreaterThan(30);
+  await button(menu, "Collapse menu").click();
+  await expect(menu).not.toContainText("Sales CRM");
+  await expect(links).toHaveCount(count);
+  await expect(menu.getByRole("link", { name: "Sales CRM" })).toBeVisible();
+  await page.reload();
+  await expect(button(menu, "Expand menu")).toHaveAttribute("aria-expanded", "false");
+  await button(menu, "Expand menu").press("Enter");
+  await expect(menu).toContainText("Sales CRM");
+});
+
+test("sections are found by name from the keyboard", async ({ open }) => {
+  const page = await open("rebrand");
+  await go(page, "/dashboard");
+  await expect(button(page, "Go to a section")).toBeVisible();
+  await page.keyboard.press("Control+KeyK");
+  const box = page.getByRole("dialog", { name: "Go to a section" });
+  await box.getByRole("combobox").fill("follow-up");
+  await expect(box.getByRole("option")).toContainText(["Follow-up"]);
+  await page.keyboard.press("Enter");
+  await expect(box).toHaveCount(0);
+  await expect(page).toHaveURL(/\/sales#follow-up$/);
+  await expect(page.getByRole("tab", { name: "Follow-up" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("a scene shows the work, says what is picked, and gives way to the list", async ({ open }) => {
+  const page = await open("rebrand");
+  await go(page, "/dashboard");
+  const scene = page.getByRole("region", { name: /^Scene: / });
+  await expect(scene).toBeVisible();
+  await expect(scene.getByRole("button", { name: /Needs you/ })).toBeVisible();
+  await api(page, "POST", "/api/records/deals", { title: "Scene deal", value: 1500, stage: "new" });
+  await page.reload();
+  await scene.getByRole("button", { name: /^Sales/ }).click();
+  await scene.getByRole("button", { name: /^Scene deal/ }).click();
+  await expect(page.getByTestId("scene-panel")).toContainText("Scene deal");
+  await expect(page.getByTestId("scene-panel")).toContainText("1,500");
 });

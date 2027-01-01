@@ -51,10 +51,10 @@ export default function KpiCard({
         </>
     );
 
-    const cls = cn('block rounded-2xl border border-carbon-200 bg-card p-5', className);
+    const cls = cn('block rounded-2xl border border-carbon-200 bg-glass p-5', className);
     if (href) {
         return (
-            <Link href={href} className={cn(cls, 'transition-all hover:-translate-y-0.5 hover:border-carbon-300 hover:shadow-card-hover')}>
+            <Link href={href} className={cn(cls, 'transition-colors hover:border-carbon-400')}>
                 {body}
             </Link>
         );

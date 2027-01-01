@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, C
 import { ComponentPropsWithoutRef, KeyboardEvent, Ref, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@/lib/utils';
+import { flushSync } from 'react-dom';
 import { Changed, changed, FRAME, INNER, latin } from './events';
 import { Pop } from './Pop';
 
@@ -20,7 +21,10 @@ function readDay(text: string): string {
     const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(text);
     const other = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(text);
     const [y, mo, d] = m ? [m[1], m[2], m[3]] : other ? [other[3], other[2], other[1]] : ['', '', ''];
-    const made = y && iso(Number(y), Number(mo) - 1, Number(d));
+    // Date.UTC would read the year 26 as 1926.
+    const at = new Date(0);
+    if (y) at.setUTCFullYear(Number(y), Number(mo) - 1, Number(d));
+    const made = y && `${String(at.getUTCFullYear()).padStart(4, '0')}-${two(at.getUTCMonth() + 1)}-${two(at.getUTCDate())}`;
     // The 31st of February is not a day.
     return made === `${y}-${two(mo)}-${two(d)}` && Number(y) > 0 ? made : '';
 }
@@ -77,7 +81,7 @@ export function DateInput({ type: kind = 'date', value, defaultValue, min, max, 
         onChange?.(changed(next, { name, type: kind, from: field.current }));
         field.current?.dispatchEvent(new CustomEvent('control:changed', { bubbles: true }));
     };
-    const type = (text: string) => { setDraft(text); const got = read(kind, text); if (got) { say(got); if (kind !== 'time' && kind !== 'month') setCursor(got.slice(0, 10)); } else if (!text.trim()) say(''); };
+    const type = (text: string) => { setDraft(text); const got = read(kind, text); if (got) { say(got); if (kind !== 'time' && kind !== 'month') setCursor(got.slice(0, 10)); } else say(''); };
     const show = () => { if (disabled || readOnly) return; setCursor(day || (kind === 'month' && held ? `${held}-01` : min && today() < min.slice(0, 10) ? min.slice(0, 10) : today())); setOpen(true); };
     const close = () => { setOpen(false); setDraft(null); };
     const shut = (d: string) => Boolean((min && d < min.slice(0, d.length)) || (max && d > max.slice(0, d.length)));
@@ -119,7 +123,7 @@ export function DateInput({ type: kind = 'date', value, defaultValue, min, max, 
                 {...rest} ref={(el) => { field.current = el; if (typeof ref === 'function') ref(el); else if (ref) ref.current = el; }}
                 type="text" autoComplete="off" spellCheck={false} data-kind={kind} data-value={held} name={name} required={required} disabled={disabled} readOnly={readOnly} placeholder={rest.placeholder ?? hint}
                 value={draft ?? inWords} onChange={(e) => type(e.target.value)}
-                onFocus={(e) => { setDraft(plain); onFocus?.(e); }} onBlur={(e) => { if (!wrong || read(kind, draft ?? '')) setDraft(null); onBlur?.(e); }}
+                onFocus={(e) => { const el = e.currentTarget; /* At once: words that change later would lose what is marked, and typing would go behind them. */ flushSync(() => setDraft(plain)); if (el.matches(':focus-visible')) el.select(); onFocus?.(e); }} onBlur={(e) => { if (!wrong || read(kind, draft ?? '')) setDraft(null); onBlur?.(e); }}
                 onKeyDown={(e) => { onKeyDown?.(e); if (e.key === 'ArrowDown' && !e.defaultPrevented) { e.preventDefault(); byKey.current = true; show(); } }}
                 className={cn(INNER, 'tabular-nums')}
             />

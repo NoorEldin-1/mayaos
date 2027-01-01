@@ -11,6 +11,7 @@ import Panel from '@components/UI/Panel';
 import { Link, usePage } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { ask, useAgent } from '@stores/useAgent';
+import { CenterScene } from '@/scenes/center';
 import { Badge, inputClass, Loading, Option, post, Row, Section, useApi, useDialogs, useIsManager, useRun, useWords, Words } from './kit';
 import { aiNote } from './leads';
 import { ActivityLine } from './operations';
@@ -48,7 +49,7 @@ function Spark({ values }: { values: number[] }) {
     const top = Math.max(...values);
     if (top <= 0) return null;
     const points = values.map((v, i) => `${(i / (values.length - 1)) * 100},${27 - (v / top) * 25}`).join(' ');
-    return <svg aria-hidden viewBox="0 0 100 28" preserveAspectRatio="none" className="mt-3 h-8 w-full rtl:-scale-x-100"><polyline points={points} fill="none" stroke="currentColor" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" className="text-carbon-500" /></svg>;
+    return <svg aria-hidden viewBox="0 0 100 28" preserveAspectRatio="none" className="mt-3 h-8 w-full rtl:-scale-x-100"><polyline points={points} fill="none" stroke="currentColor" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" className="text-blaze-500" /></svg>;
 }
 
 /** What the numbers say without any AI. */
@@ -221,6 +222,7 @@ function Overview({ data, reload }: { data: Row; reload: () => void }) {
                         hint={<><span className="flex flex-wrap items-center justify-between gap-x-2"><span>{say(KPIS[k.key].hint(num(k.more ?? 0)))}</span>{k.change !== null && <span dir="ltr" className="tabular-nums" title={tr('The last five days beside the five before them', 'آخر خمسة أيام مقارنة بالخمسة التي قبلها')}>{k.change > 0 ? '+' : ''}{num(k.change)}%</span>}</span><Spark values={k.spark} /></>} />
                 ))}
             </div>
+            <CenterScene data={data} names={PULSE} show={show} />
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <Decisions data={data} reload={reload} />
                 <Panel title={tr('Needs attention', 'يحتاج انتباهك')} sub={tr('From every section', 'من كل الأقسام')} bodyClassName="p-2">
@@ -278,7 +280,7 @@ export default function CommandCenter() {
     const { data, error, reload } = useApi<Row>('/api/command-center');
     const dialogs = useDialogs();
     return (
-        <Section module="command-center" actions={data && (
+        <Section wide module="command-center" actions={data && (
             <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-carbon-500">{data.worker_online ? tr('Updated', 'آخر تحديث') : tr('The background service is stopped. Updated', 'خدمة الخلفية متوقفة. آخر تحديث')} {clock(data.updated_at)}</span>
                 <Button size="sm" variant="secondary" className="px-2" aria-label={tr('Refresh', 'تحديث')} onClick={reload}><RefreshCw size={15} /></Button>

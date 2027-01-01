@@ -78,7 +78,7 @@ function teach(page) {
   };
 }
 /** What an open list offers. */
-export const choices = async (list) => list.page().locator(`[id="${await list.getAttribute("aria-controls")}"]`);
+export const choices = async (list) => list.page().locator(`[id="${await list.and(list.page().getByRole("combobox")).getAttribute("aria-controls")}"]`);
 /** How many choices a list has: looks, and closes it again. */
 export async function offers(list, count) {
   await list.click();
@@ -137,7 +137,8 @@ export async function needs(page, label) {
   await dialog(page).locator('button[type="submit"]').click();
   // A list or a tick box keeps what the form reads inside of it.
   await expect.poll(() => field(dialog(page), label).first().evaluate((e) => (e.matches("button") ? e.querySelector("input") : e).validity.valid)).toBe(false);
-  await expect(page.locator('[role="alert"][popover]')).toBeVisible();
+  // Most forms say it in a note of ours, a few beside the field.
+  await expect(page.locator('[role="alert"][popover]').or(dialog(page).getByText(/ is required\.$/)).first()).toBeVisible();
   await expect(dialog(page)).toBeVisible();
 }
 

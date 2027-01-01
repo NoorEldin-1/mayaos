@@ -28,7 +28,7 @@
 
     /* The two lights behind every page. */
     --glow-a: 255 100 36;      --glow-b: 181 28 104;
-    --glass: 255 255 255;
+    --glass: rgb(255 255 255 / .72);
 
     /* shadcn-style semantic tokens (HSL triples). */
     --background: 40 30% 96%;            /* carbon-50  */
@@ -106,7 +106,7 @@
     --info-bg: 49 21 38;       --info-border: 92 24 62;
     --state-success: 255 250 245; --state-warning: 255 180 45; --state-error: 255 122 66; --state-info: 250 125 172;
 
-    --glass: 255 250 245;
+    --glass: rgb(255 250 245 / .045);
 
     --background: 252 12% 8%;            --foreground: 30 100% 98%;
     --card: 252 9% 11%;                  --card-foreground: 30 100% 98%;
@@ -286,4 +286,32 @@
         linear-gradient(to left, hsl(var(--card)) 30%, transparent) 100% 0 / 28px 100% no-repeat local,
         linear-gradient(to right, rgb(var(--carbon-400) / .28), transparent) 0 0 / 12px 100% no-repeat scroll,
         linear-gradient(to left, rgb(var(--carbon-400) / .28), transparent) 100% 0 / 12px 100% no-repeat scroll;
+}
+
+/* The two quiet lights behind the pages of the app. */
+.app-lights {
+    background-image:
+        radial-gradient(60rem 38rem at 88% -12%, rgb(var(--glow-a) / .09), transparent 70%),
+        radial-gradient(52rem 40rem at 6% 108%, rgb(var(--glow-b) / .1), transparent 70%);
+}
+
+/* Our own arrow on everything that unfolds. */
+summary:not(.list-none) {
+    list-style: none;
+    &::-webkit-details-marker { display: none; }
+    &::before {
+        content: '';
+        display: inline-block;
+        width: .4em;
+        height: .4em;
+        margin-inline-end: .6em;
+        vertical-align: .15em;
+        border-block-end: 1.5px solid currentColor;
+        border-inline-end: 1.5px solid currentColor;
+        transform: rotate(-45deg);
+        transition: transform .15s;
+    }
+    &:dir(rtl)::before { transform: rotate(45deg); }
+    details[open] > &::before { transform: rotate(45deg); }
+    details[open] > &:dir(rtl)::before { transform: rotate(-45deg); }
 }

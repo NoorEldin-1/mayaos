@@ -41,7 +41,7 @@ export function Check({ type = 'checkbox', value = 'on', checked, defaultChecked
                 'relative inline-flex shrink-0 cursor-pointer items-center justify-center border align-middle transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-50',
                 // A finger needs more room than the drawing takes.
                 'max-sm:before:absolute max-sm:before:-inset-3',
-                type === 'switch' ? 'h-6 w-10 rounded-full' : 'size-5', type === 'radio' && 'rounded-full', type === 'checkbox' && 'rounded-md',
+                type === 'switch' ? 'h-6 w-10 rounded-full' : 'size-5', type === 'radio' && 'rounded-full', type === 'checkbox' && 'rounded-[6px]',
                 on ? 'border-pulse-600 bg-pulse-600 text-white' : 'border-carbon-400 bg-card hover:border-carbon-600', className,
             )}
         >

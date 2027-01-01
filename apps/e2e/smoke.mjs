@@ -74,10 +74,7 @@ async function run(browser, size, lang, theme) {
   // Dark is what opens by itself, so only the light one is named.
   const where = `${size}-${lang}${theme === "light" ? "-light" : ""}`;
   for (const path of PUBLIC) await visit(page, where, path);
-  await page.fill('input[name="email"]', "owner@example.com");
-  await page.fill('input[name="password"]', "correct-horse");
-  await page.click('button[type="submit"]');
-  await page.waitForURL("**/dashboard", { timeout: 15_000 });
+  await context.addCookies(signed);
   for (const path of PRIVATE) await visit(page, where, path);
   await bluesky(page, where);
   await context.close();
@@ -85,6 +82,15 @@ async function run(browser, size, lang, theme) {
 
 await mkdir("screens", { recursive: true });
 const browser = await chromium.launch();
+// Signed in once: as many at the same moment as there are runs are held back as guessing.
+const door = await browser.newPage();
+await door.goto(`${BASE}/login`);
+await door.fill('input[name="email"]', "owner@example.com");
+await door.fill('input[name="password"]', "correct-horse");
+await door.click('button[type="submit"]');
+await door.waitForURL("**/dashboard", { timeout: 15_000 });
+const signed = await door.context().cookies();
+await door.close();
 const runs = [...Object.keys(SIZES).flatMap((size) => ["en", "ar"].map((lang) => [size, lang, "dark"])), ["desktop", "en", "light"], ["phone", "ar", "light"]];
 for (const [i, r] of (await Promise.allSettled(runs.map((r) => run(browser, ...r)))).entries()) {
   if (r.status === "rejected") problems.push(`${runs[i].join("-")}: ${r.reason.message.slice(0, 400)}`);

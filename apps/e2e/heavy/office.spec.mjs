@@ -14,7 +14,7 @@ test("business details: refuse, save, and use them elsewhere", async ({ open }) 
   await button(page, "Save").click();
   await toast(page, "Saved.");
   await page.reload();
-  await holds(field(page, "Currency"), "AED");
+  await expect(field(page, "Currency")).toHaveValue("AED");
   await holds(field(page, "Time zone"), "Africa/Cairo");
   await go(page, "/finance#invoices");
   await button(page, "New invoice").first().click();

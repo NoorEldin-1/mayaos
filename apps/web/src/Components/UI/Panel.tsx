@@ -18,7 +18,7 @@ export default function Panel({
     bodyClassName?: string;
 }) {
     return (
-        <section className={cn('rounded-2xl border border-carbon-200 bg-card', className)}>
+        <section className={cn('rounded-2xl border border-carbon-200 bg-glass', className)}>
             {(title || action) && (
                 <div className="flex items-center justify-between gap-3 border-b border-carbon-100 px-5 py-4">
                     <div className="min-w-0">

@@ -43,7 +43,7 @@ export default {
                 // The same in both themes: for words on a light accent, and for words on the ink.
                 ink: '#141318',
                 cream: '#FFFAF5',
-                glass: 'rgb(var(--glass) / <alpha-value>)',
+                glass: 'var(--glass)',
                 brand: 'rgb(var(--state-info) / <alpha-value>)',
                 carbon: {
                     0: carbon(0), 50: carbon(50), 100: carbon(100), 200: carbon(200), 300: carbon(300),

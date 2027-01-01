@@ -7,6 +7,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, BarChart3, CalendarClock, Calenda
 import AppLayout from '@components/Layout/AppLayout';
 import PageHeader from '@components/UI/PageHeader';
 import Panel from '@components/UI/Panel';
+import { HomeScene } from '@/scenes/home';
 import KpiCard from '@components/UI/KpiCard';
 import { PageProps } from '@/Types';
 import { useTranslation } from '@hooks/useTranslation';
@@ -45,7 +46,7 @@ export default function Dashboard() {
         <AppLayout>
             <Head title={t('app.launches')} />
 
-            <div className="mx-auto flex max-w-[1200px] flex-col gap-5">
+            <div className="mx-auto flex max-w-[1560px] flex-col gap-5">
                 <PageHeader
                     className="mb-1"
                     eyebrow={
@@ -85,6 +86,28 @@ export default function Dashboard() {
                     </section>
                 )}
 
+                {stats && stats.errors > 0 && (
+                    <Link
+                        href="/analytics"
+                        className="group flex items-center justify-between gap-4 rounded-2xl border border-error-border bg-error-bg px-5 py-4 transition-colors"
+                    >
+                        <div className="flex items-center gap-3">
+                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-card text-error">
+                                <AlertTriangle size={18} />
+                            </span>
+                            <div>
+                                <p className="text-sm font-semibold text-carbon-900">
+                                    {stats.errors} {stats.errors === 1 ? t('dashboard.failed') : t('dashboard.failedMany')}
+                                </p>
+                                <p className="text-xs text-carbon-600">{t('dashboard.reviewRetry')}</p>
+                            </div>
+                        </div>
+                        <Arrow size={16} className="shrink-0 text-error transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+                    </Link>
+                )}
+
+                <HomeScene />
+
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                     <KpiCard
                         href="/calendar"
@@ -111,26 +134,6 @@ export default function Dashboard() {
                         accent="success"
                     />
                 </div>
-
-                {stats && stats.errors > 0 && (
-                    <Link
-                        href="/analytics"
-                        className="group flex items-center justify-between gap-4 rounded-2xl border border-error-border bg-error-bg px-5 py-4 transition-colors"
-                    >
-                        <div className="flex items-center gap-3">
-                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-card text-error">
-                                <AlertTriangle size={18} />
-                            </span>
-                            <div>
-                                <p className="text-sm font-semibold text-carbon-900">
-                                    {stats.errors} {stats.errors === 1 ? t('dashboard.failed') : t('dashboard.failedMany')}
-                                </p>
-                                <p className="text-xs text-carbon-600">{t('dashboard.reviewRetry')}</p>
-                            </div>
-                        </div>
-                        <Arrow size={16} className="shrink-0 text-error transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
-                    </Link>
-                )}
 
                 <Panel title={t('dashboard.getStarted')} sub={t('dashboard.getStarted.body')}>
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-3">

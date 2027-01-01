@@ -1,5 +1,5 @@
 // Automations that are drawn: by hand, by pulling lines, from a list on a phone, by the AI and from outside. And the simple rules.
-import { api, button, dialog, expect, field, fill, go, job, kpi, PHONE, remove, row, submit, test, toast } from "./kit.mjs";
+import { api, button, choices, dialog, expect, field, fill, go, job, kpi, PHONE, remove, row, submit, test, toast } from "./kit.mjs";
 
 const node = (page, id) => page.locator(`.react-flow__node[data-id="${id}"]`);
 const side = (page) => page.getByRole("complementary", { name: "The chosen step" });
@@ -135,7 +135,10 @@ test("the AI draws it, and it starts when a task is added", async ({ open }) => 
   await node(page, "trigger").click();
   await fill(side(page), { Starts: "When something happens", "What happens": "Task created" });
   await node(page, "tell").click();
-  await expect(side(page).getByRole("combobox", { name: "Take from a step: Text" })).toContainText("Start → task_title");
+  const from = side(page).getByRole("combobox", { name: "Take from a step: Text" });
+  await from.click();
+  await expect(await choices(from)).toContainText("Start → task_title");
+  await page.keyboard.press("Escape");
   await add(page, "Action");
   await fill(side(page), { Section: "Time", Action: "Create a task" });
   await field(side(page), "Describe this step").fill("the late parcel");
