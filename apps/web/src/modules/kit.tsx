@@ -364,7 +364,7 @@ export function FieldBox({ field, value, onChange, error, all = {} }: { field: F
         const type = field.type === 'moment' ? 'datetime-local' : (field.type ?? 'text');
         const latin = ['email', 'tel', 'url', 'password'].includes(type);
         const own = { ...common, value, onChange: (e: Changed) => onChange(e.target.value), className: cn(inputClass, 'h-10') };
-        if (type === 'date' || type === 'time' || type === 'datetime-local' || type === 'month') control = <DateInput {...own} type={type} />;
+        if (type === 'date' || type === 'time' || type === 'datetime-local') control = <DateInput {...own} type={type} />;
         else if (type === 'number') control = <NumberInput {...own} step={field.step ?? 'any'} />;
         else control = <input {...common} type={type} autoComplete={type === 'password' ? 'new-password' : undefined} dir={latin ? 'ltr' : type === 'text' ? 'auto' : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', latin && 'rtl:text-right')} />;
     }
