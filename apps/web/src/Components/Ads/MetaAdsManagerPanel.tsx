@@ -1,5 +1,6 @@
 import { NumberInput, Select } from '@components/Controls';
 import { askFirst } from '@components/UI/Ask';
+import { AdsScene } from '@/scenes/ads';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { ExternalLink, Plus, RefreshCw, Sparkles } from 'lucide-react';
@@ -535,12 +536,13 @@ export default function MetaAdsManagerPanel() {
                         <h2 className="text-body font-bold text-carbon-900">
                             {t('ads.onAccount').replace(':n', String(campaigns.length))}
                         </h2>
+                        <AdsScene campaigns={campaigns} live={(id) => campaigns.some((c) => c.id === id && isLive(c))} insights={insights} />
                         {campaigns.length === 0 ? (
                             <div dir="auto" className={`${card} text-[13px] text-carbon-500`}>
                                 No campaigns on this ad account yet — create one in Ads Manager.
                             </div>
                         ) : campaigns.map((c) => (
-                            <div key={c.id} className={card}>
+                            <div key={c.id} id={`campaign-${c.id}`} className={card}>
                                 <div className="flex items-start justify-between gap-[12px]">
                                     <div className="min-w-0">
                                         <div className="text-body font-bold text-carbon-900 truncate">{c.name}</div>

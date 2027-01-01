@@ -16,6 +16,7 @@ import { Assistant } from './assistant';
 import { Autopilot } from './autopilot';
 import { Items, useItemForms } from './items';
 import { Places } from './places';
+import { FloorScene } from '@/scenes/warehouse';
 import { Shipments } from './shipments';
 
 const DAYS = [7, 14, 30, 90];
@@ -29,7 +30,8 @@ function Overview({ go }: { go: (tab: string) => void }) {
     const board = useAction('get_dashboard', {});
     const seen = useAction('get_analytics', { days });
     const low = useAction('inventory_list', { low_stock: true, per_page: 8 });
-    const again = () => { board.reload(); seen.reload(); low.reload(); };
+    const [turn, setTurn] = useState(0);
+    const again = () => { board.reload(); seen.reload(); low.reload(); setTurn((n) => n + 1); };
     const forms = useItemForms(again);
     if (!board.data) return <Loading error={board.error} reload={board.reload} />;
     const d = board.data;
@@ -43,6 +45,8 @@ function Overview({ go }: { go: (tab: string) => void }) {
                 <KpiCard accent="neutral" label={tr('Running low', 'على وشك النفاد')} value={num(d.low_stock)} hint={tr(`${num(d.out_of_stock)} ran out`, `${num(d.out_of_stock)} نفد`)} />
                 <KpiCard accent="neutral" label={tr('Shipments on the way', 'شحنات قيد الحركة')} value={num(d.pending_shipments)} hint={admin ? tr(`${num(d.open_purchase_orders)} open purchases`, `${num(d.open_purchase_orders)} أوامر شراء مفتوحة`) : undefined} />
             </div>
+            <FloorScene key={turn} go={go} receive={forms.receive}>
+            <div className="space-y-5">
             <Panel
                 title={tr('In and out', 'الوارد والصادر')}
                 action={<Select aria-label={tr('Period', 'الفترة')} value={days} onChange={(e) => setDays(Number(e.target.value))} className="h-9 rounded-lg border border-carbon-200 bg-card px-2 text-sm">{DAYS.map((n) => <option key={n} value={n}>{tr(`${n} days`, `${n} يومًا`)}</option>)}</Select>}
@@ -70,6 +74,8 @@ function Overview({ go }: { go: (tab: string) => void }) {
                     {seen.data && <ul className="flex flex-wrap gap-2">{Object.entries(seen.data.by_status as Record<string, number>).map(([s, n]) => <li key={s}><Badge>{own('stockStatus', s)} · {num(n)}</Badge></li>)}</ul>}
                 </Panel>
             </div>
+            </div>
+            </FloorScene>
         </div>
     );
 }
@@ -80,7 +86,7 @@ export default function Warehouse() {
     useEffect(() => { void load(); }, [load]);
     return (
         <Section
-            module="warehouse"
+            module="warehouse" wide={['overview']}
             tabs={[
                 { key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'items', label: ['Items', 'الأصناف'] }, { key: 'places', label: ['Places', 'الأماكن'] }, { key: 'shipments', label: ['Shipments', 'الشحنات'] },
                 { key: 'assistant', label: ['Assistant', 'المساعد'] }, { key: 'autopilot', label: ['Autopilot', 'الطيار الآلي'], admin: true },

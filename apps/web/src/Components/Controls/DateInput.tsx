@@ -14,7 +14,8 @@ export type DateInputProps = Omit<ComponentPropsWithoutRef<'input'>, 'onChange' 
 };
 
 const two = (n: number | string) => String(n).padStart(2, '0');
-const iso = (y: number, m: number, d: number) => { const t = new Date(Date.UTC(y, m, d)); return `${t.getUTCFullYear()}-${two(t.getUTCMonth() + 1)}-${two(t.getUTCDate())}`; };
+/** The day in the form the API reads, or nothing when the calendar ends there. */
+const iso = (y: number, m: number, d: number) => { const t = new Date(0); t.setUTCFullYear(y, m, d); return t.getUTCFullYear() < 1 || t.getUTCFullYear() > 9999 ? '' : `${String(t.getUTCFullYear()).padStart(4, '0')}-${two(t.getUTCMonth() + 1)}-${two(t.getUTCDate())}`; };
 const today = () => { const t = new Date(); return iso(t.getFullYear(), t.getMonth(), t.getDate()); };
 
 function readDay(text: string): string {
@@ -89,7 +90,7 @@ export function DateInput({ type: kind = 'date', value, defaultValue, min, max, 
     const pickTime = (h: string, m: string) => { setDraft(null); say(kind === 'time' ? `${h}:${m}` : `${day || cursor}T${h}:${m}`); };
 
     const [y, m] = cursor.split('-').map(Number);
-    const move = (days: number, months = 0) => { const at = new Date(`${cursor}T00:00:00Z`); if (months) { const last = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + months + 1, 0)).getUTCDate(); setCursor(iso(at.getUTCFullYear(), at.getUTCMonth() + months, Math.min(at.getUTCDate(), last))); } else setCursor(iso(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate() + days)); };
+    const move = (by: number, months = 0) => { const at = new Date(`${cursor}T00:00:00Z`); const last = new Date(0); last.setUTCFullYear(at.getUTCFullYear(), at.getUTCMonth() + months + 1, 0); const next = months ? iso(at.getUTCFullYear(), at.getUTCMonth() + months, Math.min(at.getUTCDate(), last.getUTCDate())) : iso(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate() + by); if (next) setCursor(next); };
     const grid = useRef<HTMLDivElement>(null);
     const byKey = useRef(false);
     useEffect(() => { if (open && byKey.current) grid.current?.querySelector<HTMLElement>('[data-at="true"]')?.focus(); }, [cursor, open]);
@@ -106,7 +107,7 @@ export function DateInput({ type: kind = 'date', value, defaultValue, min, max, 
     // The week starts on Saturday in Arabic and on Monday in English.
     const first = ar ? 6 : 1;
     const before = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() - first + 7) % 7;
-    const days = Array.from({ length: 42 }, (_, i) => iso(y, m - 1, i - before + 1)).filter((d, i) => i < 35 || Number(d.slice(8)) > 20 || d.slice(0, 7) === cursor.slice(0, 7)).slice(0, 42);
+    const days = Array.from({ length: 42 }, (_, i) => iso(y, m - 1, i - before + 1)).filter((d, i) => !d || i < 35 || Number(d.slice(8)) > 20 || d.slice(0, 7) === cursor.slice(0, 7)).slice(0, 42);
     const nav = 'grid size-8 place-items-center rounded-lg text-carbon-600 hover:bg-carbon-100 hover:text-carbon-900 max-sm:size-11';
     const arrow = (label: string, by: number, Icon: typeof ChevronLeft) => <button type="button" aria-label={label} className={nav} onClick={() => { byKey.current = false; move(0, by); }}><Icon size={16} aria-hidden className="rtl:-scale-x-100" /></button>;
     const column = (label: string, count: number, by: number, now: string, pick: (v: string) => void) => (
@@ -145,14 +146,14 @@ export function DateInput({ type: kind = 'date', value, defaultValue, min, max, 
                                     : (
                                         <>
                                             {days.slice(0, 7).map((d) => <span key={d} aria-hidden className="py-1 text-center text-xs text-carbon-500">{write(d, { weekday: ar ? 'narrow' : 'short' }).slice(0, 2)}</span>)}
-                                            {days.map((d) => (
+                                            {days.map((d, i) => (!d ? <span key={`end-${i}`} /> : (
                                                 <button
                                                     key={d} type="button" data-at={d === cursor} tabIndex={d === cursor ? 0 : -1} disabled={shut(d)} aria-pressed={d === day} aria-current={d === today() ? 'date' : undefined} aria-label={write(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClick={() => pickDay(d)}
                                                     className={cn('grid h-9 place-items-center rounded-lg text-sm tabular-nums disabled:opacity-35 max-sm:h-11', d === day ? 'bg-pulse-600 font-semibold text-white' : 'hover:bg-carbon-100', d.slice(0, 7) !== cursor.slice(0, 7) && d !== day && 'text-carbon-400', d === today() && d !== day && 'ring-1 ring-inset ring-blaze-400')}
                                                 >
                                                     {Number(d.slice(8))}
                                                 </button>
-                                            ))}
+                                            )))}
                                         </>
                                     )}
                             </div>

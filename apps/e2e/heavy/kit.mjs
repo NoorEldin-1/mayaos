@@ -83,8 +83,10 @@ export const choices = async (list) => list.page().locator(`[id="${await list.an
 export async function offers(list, count) {
   await list.click();
   await expect((await choices(list)).getByRole("option")).toHaveCount(count);
-  await list.press("Escape");
-  await expect(list).toHaveAttribute("aria-expanded", "false");
+  // An open list answers to the name of its button too.
+  const button = list.and(list.page().getByRole("combobox"));
+  await button.press("Escape");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
 }
 /** The value behind a list or a date, whatever words it shows. */
 export const holds = (input, value) => expect(input).toHaveAttribute("data-value", value);

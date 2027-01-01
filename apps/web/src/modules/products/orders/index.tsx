@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
+import { Details, type Item, Stage, Track, usePicked } from '@components/Scene';
 import { cn } from '@/lib/utils';
 import { Empty, inputClass, Loading, Option, Row, useDialogs, useRun, useWords } from '../../kit';
 import { useAction } from '../list';
@@ -14,7 +15,7 @@ import { orders } from '../store';
 import { Pager, Table, usePageSize } from '../table';
 import { OrderPage, useOrderWork } from './detail';
 import { OrderForm } from './form';
-import { PAYMENT, PaymentBadge, STAGE, STATUS, StatusBadge } from './words';
+import { GOODS, PAYMENT, PaymentBadge, STAGE, STATUS, StatusBadge, WORK } from './words';
 
 const SCOPES: readonly Option[] = [['all', ['All', 'الكل']], ['physical', ['Goods', 'بضاعة']], ['service', ['Services', 'خدمات']], ['closed', ['Closed', 'مغلقة']]];
 const SORTS: readonly Option[] = [['placedAt', ['Date', 'التاريخ']], ['orderNumber', ['Number', 'الرقم']], ['customer', ['Customer', 'العميل']], ['total', ['Total', 'الإجمالي']], ['status', ['Status', 'الحالة']]];
@@ -63,6 +64,16 @@ function List({ turn, onOpen, onChanged }: { turn: number; onOpen: (id: string) 
     const clear = () => { setTyped(''); setQ(''); setScope('all'); setStatus(''); setPaid(''); setPage(1); };
     const pick = (set: (v: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setPage(1); };
     const k = data?.kpis;
+    const orderRows: Row[] = data?.items ?? [];
+    const things: Item[] = orderRows.map((o) => ({
+        id: o.id, title: o.orderNumber, value: money(o.total, o.currency), owner: o.customerName, when: day(o.placedAt), status: label(PAYMENT, o.paymentStatus), note: o.contents, tone: o.status === 'cancelled' ? 'neutral' : o.paymentStatus === 'paid' ? 'good' : o.paymentStatus === 'refunded' ? 'bad' : 'warn',
+        facts: [[tr('Stage', 'المرحلة'), label(STATUS, o.status)], [tr('Waits for', 'بانتظار'), o.nextStage ? label(STAGE, o.nextStage) : o.nextStatus ? label(STAGE, 'service') : null]], onOpen: () => onOpen(o.id), open: tr('Open the order', 'فتح الطلب'),
+    }));
+    const [item, pickOrder] = usePicked(things);
+    const stops = (keys: string[]) => keys.map((key) => ({ id: key, title: label(STATUS, key), items: things.filter((_, i) => orderRows[i].status === key) }));
+    const goods = orderRows.some((o) => GOODS.includes(o.status));
+    const jobs = orderRows.some((o) => WORK.includes(o.status));
+    const none = tr('None here.', 'لا شيء هنا.');
     const last = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
     useEffect(() => { if (data && page > last) setPage(last); }, [data, page, last]);
     const box = cn(inputClass, 'h-10 w-auto max-w-44');
@@ -92,7 +103,16 @@ function List({ turn, onOpen, onChanged }: { turn: number; onOpen: (id: string) 
             {!data ? <Loading error={error} reload={reload} /> : !data.items.length ? (
                 <Empty text={narrowed ? tr('Nothing matches your search.', 'لا توجد نتائج مطابقة.') : tr('No orders yet. An order holds its stock from the moment it is placed.', 'لا توجد طلبات بعد. يحجز الطلب كميته من المخزون بمجرد تسجيله.')} action={narrowed ? <Button variant="secondary" size="sm" onClick={clear}>{tr('Clear the search', 'مسح البحث')}</Button> : button} />
             ) : (
-                <>
+                <Stage
+                    id="orders" label={tr('orders on their way to the customer', 'الطلبات في طريقها إلى العميل')} panel={<Details item={item} eyebrow={tr('Order', 'الطلب')} />}
+                    scene={(
+                        <div className="space-y-6">
+                            {goods && <Track stops={stops(GOODS)} picked={item?.id} onPick={pickOrder} none={none} />}
+                            {jobs && <Track stops={stops(WORK)} picked={item?.id} onPick={pickOrder} none={none} />}
+                            {orderRows.some((o) => o.status === 'cancelled') && <p className="text-xs text-carbon-500">{tr('Cancelled orders are in the list below.', 'الطلبات الملغاة في القائمة بالأسفل.')}</p>}
+                        </div>
+                    )}
+                    list={<div className="space-y-4">
                     <Table
                         rows={data.items} name={(o) => o.orderNumber}
                         menu={(o) => [
@@ -113,7 +133,8 @@ function List({ turn, onOpen, onChanged }: { turn: number; onOpen: (id: string) 
                         ]}
                     />
                     <Pager page={page} perPage={perPage} total={data.total} go={setPage} setPerPage={(n) => { setPerPage(n); setPage(1); }} />
-                </>
+                    </div>}
+                />
             )}
         </div>
     );

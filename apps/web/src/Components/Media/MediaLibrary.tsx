@@ -190,7 +190,7 @@ export default function MediaLibrary() {
                 </div>
             ) : (
                 <>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                    <div className="columns-2 gap-3 sm:columns-3 xl:columns-4 2xl:columns-5">
                         {items.map(item => (
                             <MediaCard key={item.id} item={item} onDelete={deleteItem} onCopy={copyUrl} />
                         ))}
@@ -221,11 +221,11 @@ function MediaCard({ item, onDelete, onCopy }: { item: MediaItem; onDelete: (id:
     const isVideo = VIDEO_EXTS.includes(ext);
 
     return (
-        <div className="group relative overflow-hidden rounded-xl border border-carbon-200 bg-card transition-all hover:border-carbon-300 hover:shadow-card">
+        <div className="group relative mb-3 break-inside-avoid overflow-hidden rounded-2xl border border-carbon-200 bg-card transition-all hover:border-carbon-300 hover:shadow-card">
             {/* Thumbnail */}
-            <div className="flex aspect-square items-center justify-center overflow-hidden bg-carbon-50">
+            <div className={cn('flex items-center justify-center overflow-hidden bg-carbon-50', isImage ? 'min-h-24' : 'aspect-square')}>
                 {isImage ? (
-                    <img src={item.url} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
+                    <img src={item.url} alt={item.name} className="h-auto max-h-[28rem] w-full object-cover" loading="lazy" />
                 ) : isVideo ? (
                     <div className="relative h-full w-full">
                         <video src={item.url} className="h-full w-full object-cover" muted preload="metadata" />

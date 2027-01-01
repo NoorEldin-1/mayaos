@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
+import { useItems } from '@/scenes/rows';
+import { TicketRibbon } from '@/scenes/support';
 import { cn } from '@/lib/utils';
 import { Badge, Empty, Field, inputClass, Loading, Option, patch, post, Records, Row, Section, ShareLink, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
 import { PRIORITY, useSettings, TICKET_STATUS } from './shared';
@@ -39,6 +41,7 @@ function Tickets({ onOpen }: { onOpen: (id: string) => void }) {
     const { tr, label, moment } = useWords();
     const dialogs = useDialogs();
     const intake = useIntake(onOpen);
+    const of = useItems();
     const { data } = useApi<Row>('/api/support/summary');
     const add = () =>
         dialogs.form(tr('Open a ticket', 'فتح تذكرة'), {
@@ -67,6 +70,10 @@ function Tickets({ onOpen }: { onOpen: (id: string) => void }) {
                 empty={['No tickets yet. Customers open them from your help page, and calls and automations open them too.', 'لا توجد تذاكر بعد. يفتحها العملاء من صفحة المساعدة، وكذلك المكالمات والأتمتة.']}
                 toolbar={() => <><IntelligenceButton /><Button variant="secondary" onClick={intake}><Sparkles size={16} />{tr('Read a message', 'قراءة رسالة')}</Button><Button onClick={add}>{tr('Open a ticket', 'فتح تذكرة')}</Button></>}
                 filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATES }, { name: 'priority', label: ['Priority', 'الأولوية'], options: PRIORITY }, ...(data?.tags.length ? [{ name: 'tag', label: ['Tag', 'الوسم'] as const, options: data.tags.map((t: string) => [t, [t, t]] as const) }] : [])]}
+                scene={{
+                    id: 'support', label: ['tickets by the time that is left', 'التذاكر حسب الوقت المتبقي'], eyebrow: ['Ticket', 'التذكرة'],
+                    item: (r) => ({ ...of.tickets(r), open: tr('Open and reply', 'فتح والرد') }), draw: (all) => <TicketRibbon {...all} />,
+                }}
                 columns={[
                     { key: 'subject', label: ['Ticket', 'التذكرة'], render: (r) => `#${r.number} ${r.subject}` },
                     { key: 'contact_name', label: ['Customer', 'العميل'], render: (r) => <span dir="auto">{r.contact_name ?? '—'}</span> },
@@ -109,7 +116,7 @@ export default function Support() {
         setOpen(wanted);
     }, []);
     return (
-        <Section module="support" tabs={[{ key: 'tickets', label: ['Tickets', 'التذاكر'] }, { key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'articles', label: ['Articles', 'المقالات'] }, { key: 'help', label: ['Help page', 'صفحة المساعدة'] }, { key: 'macros', label: ['Ready replies', 'ردود جاهزة'] }, { key: 'team', label: ['Performance', 'الأداء'], admin: true }, { key: 'settings', label: ['Settings', 'الإعدادات'] }]}>
+        <Section module="support" wide={['tickets']} tabs={[{ key: 'tickets', label: ['Tickets', 'التذاكر'] }, { key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'articles', label: ['Articles', 'المقالات'] }, { key: 'help', label: ['Help page', 'صفحة المساعدة'] }, { key: 'macros', label: ['Ready replies', 'ردود جاهزة'] }, { key: 'team', label: ['Performance', 'الأداء'], admin: true }, { key: 'settings', label: ['Settings', 'الإعدادات'] }]}>
             {(tab, go) => (
                 <>
                     {tab === 'tickets' && (open ? <Ticket id={open} onBack={() => setOpen(null)} /> : <Tickets onOpen={setOpen} />)}

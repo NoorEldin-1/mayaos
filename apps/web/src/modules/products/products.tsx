@@ -100,6 +100,17 @@ export function ProductsTab({ go, onStock }: { go: (tab: string) => void; onStoc
                             {k.inventoryValue !== null && <KpiCard accent="neutral" icon={Wallet} label={tr('Value of the stock', 'قيمة المخزون')} value={<span className="text-lg sm:text-2xl">{money(k.inventoryValue, k.currency)}</span>} hint={tr('Quantity × cost', 'الكمية × التكلفة')} />}
                         </>
                     )}
+                    scene={{
+                        label: tr('what you sell, by picture', 'ما تبيعه بالصور'), eyebrow: tr('Product', 'المنتج'),
+                        item: (p) => {
+                            const state = p.kind === 'physical' ? p.stockStatus : null;
+                            return {
+                                title: p.name, image: p.imageUrl, value: money(p.price, p.currency), status: p.status !== 'active' ? tr('Not active', 'غير نشط') : state ? own('stockStatus', state) : own('kind', p.kind),
+                                tone: p.status !== 'active' ? 'neutral' : state === 'out_of_stock' ? 'bad' : state === 'low_stock' ? 'warn' : 'good',
+                                facts: [[tr('Code', 'الكود'), p.sku && <bdi dir="ltr">{p.sku}</bdi>], [tr('In stock', 'المتاح'), p.kind === 'physical' ? num(p.balance) : null], [tr('Place', 'المكان'), p.kind === 'physical' && placeOf(p.warehouseCode, p.bin) ? <bdi dir="ltr">{placeOf(p.warehouseCode, p.bin)}</bdi> : null]],
+                            };
+                        },
+                    }}
                     cells={{
                         name: (p, reload) => (
                             <div className="flex items-center gap-3">

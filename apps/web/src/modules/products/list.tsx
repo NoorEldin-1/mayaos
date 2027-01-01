@@ -5,6 +5,7 @@ import { Check, Select } from '@components/Controls';
 import { ArrowDownUp, Download, Plus, Search, SlidersHorizontal, Upload } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
+import { Details, type Item as Thing, Stage, usePicked, Wall } from '@components/Scene';
 import { cn } from '@/lib/utils';
 import { useModalStore } from '@stores/useModalStore';
 import { useToastStore } from '@stores/useToastStore';
@@ -120,9 +121,11 @@ interface Props {
     /** Something in here changed what other parts of the page show. */
     onChanged?: () => void;
     note?: ReactNode;
+    /** What is written on each of them when they are shown by their pictures. */
+    scene?: { label: string; eyebrow: string; item: (row: Row) => Omit<Thing, 'id'> };
 }
 
-export function CatalogList({ noun, defs, cells, hide = [], sorts, start, hint, kpis, add, onAdd, onImport, empty, menu, canStatus, more, lines, file, deleteText, instead, onChanged, note }: Props) {
+export function CatalogList({ noun, defs, cells, hide = [], sorts, start, hint, kpis, add, onAdd, onImport, empty, menu, canStatus, more, lines, file, deleteText, instead, onChanged, note, scene }: Props) {
     const { tr, lang, say, num } = useWords();
     const { label, choice } = useFieldWords();
     const { options, tags } = useCatalog();
@@ -212,6 +215,8 @@ export function CatalogList({ noun, defs, cells, hide = [], sorts, start, hint, 
     const narrowed = Boolean(q || chosen.length);
     const addButton = <Button onClick={() => onAdd(changed)}><Plus size={16} />{add}</Button>;
     const others = more?.(changed) ?? [];
+    const things: Thing[] = scene ? rows.map((r) => { const first = items(r)[0]; return { id: r.id, onOpen: first.act, open: first.label, ...scene.item(r) }; }) : [];
+    const [thing, pickThing] = usePicked(things);
 
     return (
         <div className="space-y-4">
@@ -268,8 +273,21 @@ export function CatalogList({ noun, defs, cells, hide = [], sorts, start, hint, 
                 <Empty text={narrowed ? tr('Nothing matches your search.', 'لا توجد نتائج مطابقة.') : empty} action={narrowed ? <Button variant="secondary" size="sm" onClick={clear}>{tr('Clear all', 'مسح الكل')}</Button> : addButton} />
             ) : (
                 <>
-                    <Table cols={cols} rows={rows} name={name} menu={items} picked={ticked} onPick={setTicked} />
-                    <Pager page={page} perPage={perPage} total={data.total} go={setPage} setPerPage={(n) => { setPerPage(n); setPage(1); }} />
+                    {(() => {
+                        const table = (
+                            <div className="space-y-4">
+                                <Table cols={cols} rows={rows} name={name} menu={items} picked={ticked} onPick={setTicked} />
+                                <Pager page={page} perPage={perPage} total={data.total} go={setPage} setPerPage={(n) => { setPerPage(n); setPage(1); }} />
+                            </div>
+                        );
+                        if (!scene) return table;
+                        return (
+                            <Stage
+                                id={file} label={scene.label} list={table} panel={<Details item={thing} eyebrow={scene.eyebrow} />}
+                                scene={<><Wall items={things.slice(0, 12)} picked={thing?.id} onPick={pickThing} />{data.total > 12 && <p className="mt-3 text-center text-xs text-carbon-500">{tr(`${num(data.total - Math.min(12, things.length))} more in the list below.`, `و${num(data.total - Math.min(12, things.length))} أخرى في القائمة بالأسفل.`)}</p>}</>}
+                            />
+                        );
+                    })()}
                 </>
             )}
         </div>

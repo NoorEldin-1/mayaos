@@ -8,6 +8,7 @@ import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Badge, inputClass, Loading, Option, Row, useApi, useWords } from '../kit';
 import { PeriodNumbers } from './numbers';
+import { WeekScene } from '@/scenes/marketing';
 
 export const PERIODS: readonly Option[] = [['7', ['Last 7 days', 'آخر 7 أيام']], ['30', ['Last 30 days', 'آخر 30 يومًا']], ['90', ['Last 90 days', 'آخر 90 يومًا']]];
 
@@ -57,7 +58,8 @@ export default function Overview() {
                 {PERIODS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
             </Select>
             {!data ? <Loading error={error} reload={reload} /> : (
-                <>
+                <WeekScene>
+                    <div className="space-y-5">
                     <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
                         <Panel title={tr('Needs you', 'يحتاج إلى تدخلك')}>
                             {data.attention.length ? <ul className="space-y-1">{data.attention.map((a: Row) => (
@@ -79,7 +81,8 @@ export default function Overview() {
                     </div>
                     <Board data={data} />
                     <PeriodNumbers data={data} />
-                </>
+                    </div>
+                </WeekScene>
             )}
         </div>
     );

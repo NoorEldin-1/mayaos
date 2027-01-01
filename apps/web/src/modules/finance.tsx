@@ -7,6 +7,9 @@ import { ChangeEvent, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
+import { Track } from '@components/Scene';
+import { useItems } from '@/scenes/rows';
+import { MoneyScene } from '@/scenes/finance';
 import { cn } from '@/lib/utils';
 import { Badge, Bars, Columns, Empty, Field, isoToday, Loading, post, Records, Row, Section, useApi, useDialogs, useIsManager, useRun, useWords } from './kit';
 import { readCsv } from './csv';
@@ -30,6 +33,8 @@ function Overview({ go }: { go: (tab: string) => void }) {
                 <KpiCard accent={data.overdue.count ? 'error' : 'neutral'} icon={AlertTriangle} label={tr('Overdue', 'متأخرة السداد')} value={cash(data.overdue.value)} hint={tr(`${data.overdue.count} invoices`, `${data.overdue.count} فاتورة`)} />
             </div>
             {data.other_currency_invoices > 0 && <p className="text-body-sm text-carbon-500">{tr(`${data.other_currency_invoices} invoices in another currency are not counted here.`, `${data.other_currency_invoices} فاتورة بعملة أخرى غير محسوبة هنا.`)}</p>}
+            <MoneyScene data={data} go={go}>
+            <div className="space-y-5">
             <Panel title={tr('Income and expenses, last 12 months', 'الدخل والمصروفات في آخر 12 شهرًا')}>
                 {data.months.some((m: Row) => m.income || m.expenses)
                     ? <Columns title={tr('Income and expenses by month', 'الدخل والمصروفات شهريًا')} series={[tr('Income', 'الدخل'), tr('Expenses', 'المصروفات')]} rows={data.months.map((m: Row) => ({ name: month(m.month), values: [m.income, m.expenses] }))} format={cash} />
@@ -53,12 +58,15 @@ function Overview({ go }: { go: (tab: string) => void }) {
                     <Bars rows={data.categories.map((c: Row) => ({ ...c, text: cash(c.value) }))} empty={tr('No expenses in the last 90 days.', 'لا توجد مصروفات في آخر 90 يومًا.')} />
                 </Panel>
             </div>
+            </div>
+            </MoneyScene>
         </div>
     );
 }
 
 function Invoices({ settings, wanted: asked, onShown }: { settings: Row | null; /** Opened from another tab. */ wanted: string | null; onShown: () => void }) {
     const { tr, money, day } = useWords();
+    const of = useItems(settings?.currency);
     const { busy, run } = useRun();
     const [open, setOpen] = useState<Row | null>(null);
     const { data: places } = useApi<Row>('/api/records/tax_rates?all=1');
@@ -89,6 +97,22 @@ function Invoices({ settings, wanted: asked, onShown }: { settings: Row | null; 
                 { key: 'due_on', label: ['Due', 'الاستحقاق'], render: (r) => day(r.due_on) },
                 { key: 'total', label: ['Total', 'الإجمالي'], end: true, render: (r) => money(r.total, r.currency) },
             ]}
+            scene={{
+                id: 'invoices', label: ['invoices from draft to paid', 'الفواتير من المسودة إلى السداد'], eyebrow: ['Invoice', 'الفاتورة'], item: of.invoices,
+                draw: ({ items, rows, picked, onPick }) => {
+                    const stop = (id: string, title: string, is: (r: Row, late: boolean) => boolean) => {
+                        const at = rows.map((r, i) => is(r, items[i].tone === 'bad') ? i : -1).filter((i) => i >= 0);
+                        const coins = [...new Set(at.map((i) => rows[i].currency))];
+                        return { id, title, items: at.map((i) => items[i]), value: coins.length === 1 ? money(at.reduce((s, i) => s + Number(rows[i].total), 0), coins[0]) : undefined };
+                    };
+                    return (
+                        <Track
+                            picked={picked} onPick={onPick} none={tr('None here.', 'لا شيء هنا.')}
+                            stops={[stop('draft', tr('Draft', 'مسودة'), (r) => r.status === 'draft'), stop('sent', tr('Sent', 'مرسلة'), (r, late) => r.status === 'sent' && !late), stop('late', tr('Late', 'متأخرة'), (_, late) => late), stop('paid', tr('Paid', 'مدفوعة'), (r) => r.status === 'paid'), ...(rows.some((r) => r.status === 'void') ? [stop('void', tr('Void', 'ملغاة'), (r) => r.status === 'void')] : [])]}
+                        />
+                    );
+                },
+            }}
             actions={(r, reload) => (
                 <>
                     {r.status === 'draft' && <Button size="sm" loading={busy === `${r.id}sent`} onClick={() => set(r, 'sent', reload)}>{tr('Mark as sent', 'تم الإرسال')}</Button>}
@@ -179,7 +203,7 @@ export default function Finance() {
     const [linked] = useState(() => (search.get('case') ? 'collections' : search.get('invoice') ? 'invoices' : undefined));
     return (
         <Section
-            admin={!isManager} module="finance" start={linked}
+            admin={!isManager} module="finance" start={linked} wide={['overview', 'invoices']}
             tabs={[
                 { key: 'overview', label: ['Overview', 'نظرة عامة'], admin: true }, { key: 'invoices', label: ['Invoices', 'الفواتير'], admin: true }, { key: 'collections', label: ['Collections', 'التحصيل'] }, { key: 'expenses', label: ['Expenses', 'المصروفات'], admin: true },
                 { key: 'bank', label: ['Bank', 'البنك'], admin: true }, { key: 'ledger', label: ['Ledger', 'دفتر الحركات'], admin: true }, { key: 'recurring', label: ['Repeating', 'المتكررة'], admin: true }, { key: 'budgets', label: ['Budgets', 'الميزانيات'], admin: true },

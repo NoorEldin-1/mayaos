@@ -62,15 +62,17 @@ export const spoken = (item: Item): string => [item.title, item.value, item.stat
 /** The size of a box as it is now. */
 export function useSize(ref: RefObject<HTMLElement | null>): { w: number; h: number } {
     const [size, setSize] = useState({ w: 0, h: 0 });
+    const [el, setEl] = useState<HTMLElement | null>(null);
+    // The box may come later than the one who asks: the page first waits for its data.
+    useLayoutEffect(() => setEl(ref.current));
     useLayoutEffect(() => {
-        const el = ref.current;
         if (!el) return;
         const read = () => setSize((s) => (s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight }));
         read();
         const watch = new ResizeObserver(read);
         watch.observe(el);
         return () => watch.disconnect();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [el]);
     return size;
 }
 

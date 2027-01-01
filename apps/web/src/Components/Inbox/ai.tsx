@@ -126,8 +126,8 @@ export function AgentBar({ c, onChange, onUse }: { c: Conversation; onChange: (p
                 </div>
             )}
             {c.ai_draft && (
-                <div className="rounded-lg border border-border p-3">
-                    <p className="mb-1 text-muted-foreground">{tr('Draft of the agent', 'مسودة الوكيل')}</p>
+                <div className="rounded-2xl border border-pulse-500 bg-glass p-3.5">
+                    <p className="mb-1 font-semibold text-carbon-900">{tr('Draft of the agent', 'مسودة الوكيل')}</p>
                     <p dir="auto" className="max-h-28 overflow-y-auto whitespace-pre-line text-sm text-foreground">{c.ai_draft}</p>
                     <Button size="sm" variant="secondary" className="mt-2" onClick={() => onUse(c.ai_draft!)}>{tr('Use it', 'استخدامها')}</Button>
                 </div>

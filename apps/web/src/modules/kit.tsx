@@ -508,6 +508,8 @@ interface ListProps {
     actions?: (row: Row, reload: () => void) => ReactNode;
     toolbar?: (reload: () => void) => ReactNode;
     onChanged?: () => void;
+    /** Changes when the rows were changed from outside, so they are read again. */
+    turn?: number;
     /** The same rows as a picture over the table: what is written on each, how they are drawn, and more for the panel of the one that is picked. */
     scene?: {
         id: string;
@@ -548,7 +550,7 @@ export function saveCsv(name: string, lines: unknown[][]): void {
 }
 
 /** Search, filters, add, change, delete, export: a table on wide screens and cards on phones. */
-export function Records({ resource, base = '/api/records', columns, fields, add, empty, filters = [], query = '', defaults, write = true, save, remove, addFields, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged, scene }: ListProps) {
+export function Records({ resource, base = '/api/records', columns, fields, add, empty, filters = [], query = '', defaults, write = true, save, remove, addFields, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged, turn = 0, scene }: ListProps) {
     const { tr, say, isRtl } = useWords();
     const dialogs = useDialogs();
     const { busy, run } = useRun();
@@ -565,6 +567,7 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
     const params = paramsFor(q);
     const url = `${base}/${resource}`;
     const { data, error, reload } = useApi<Row>(`${url}?page=${page}&${params}`);
+    useEffect(() => { if (turn) reload(); }, [turn, reload]);
     // The last row of the last page was deleted: go back to a page that has rows.
     if (data && page > data.last_page) setPage(data.last_page);
     const changed = () => { reload(); onChanged?.(); };
@@ -667,7 +670,7 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
     return (
         <Stage
             id={scene.id} label={say(scene.label)} kpis={scene.kpis} empty={rows.length ? undefined : <></>} list={body}
-            scene={scene.draw({ items, rows, picked: item?.id, onPick: pick })}
+            scene={<>{scene.draw({ items, rows, picked: item?.id, onPick: pick })}{data && data.last_page > 1 && <p className="mt-3 text-center text-xs text-carbon-500">{tr(`The scene shows page ${page} of ${data.last_page}, as in the list below.`, `المشهد يعرض الصفحة ${page} من ${data.last_page} كما في القائمة بالأسفل.`)}</p>}</>}
             panel={<Details item={item} eyebrow={scene.eyebrow && say(scene.eyebrow)}>{chosen && scene.more?.(chosen, changed)}</Details>}
         />
     );

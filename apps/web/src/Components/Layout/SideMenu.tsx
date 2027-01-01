@@ -31,7 +31,7 @@ function MenuItem({ item, active, collapsed, waits }: { item: NavItem; active: b
             href={item.href}
             // When the label is hidden it stays available as tooltip + accessible name.
             title={collapsed ? (count ? `${label} · ${said}` : label) : undefined}
-            aria-label={collapsed ? label : undefined}
+            aria-label={label} aria-description={count ? said : undefined}
             aria-current={active ? 'page' : undefined}
             className={cn(
                 'relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-body-sm transition-colors',

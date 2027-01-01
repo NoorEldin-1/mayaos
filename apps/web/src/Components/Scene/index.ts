@@ -1,10 +1,11 @@
 export { Dial } from './Dial';
 export { Floor, type Bay } from './Floor';
 export { Flow, type Stream } from './Flow';
-export { Card, Details, type Item, State, type Tone, usePicked } from './parts';
+export { Card, Details, type Item, State, type Tone, usePicked, useSize } from './parts';
 export { People, type Team } from './People';
 export { Ribbon, type Span } from './Ribbon';
 export { Stage, Strip } from './Stage';
-export { Track, type Stop } from './Track';
+export { Rail, Track, type Stop } from './Track';
 export { Tree, type Branch } from './Tree';
+export { Wall } from './Wall';
 export { Wave, type Bar } from './Wave';

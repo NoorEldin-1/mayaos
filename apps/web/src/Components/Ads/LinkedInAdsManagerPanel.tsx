@@ -1,5 +1,6 @@
 import { NumberInput, Select } from '@components/Controls';
 import { askFirst } from '@components/UI/Ask';
+import { AdsScene } from '@/scenes/ads';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { ExternalLink, Plus, RefreshCw, Sparkles } from 'lucide-react';
@@ -434,13 +435,15 @@ export default function LinkedInAdsManagerPanel() {
                     </div>
                 )}
 
+                <AdsScene campaigns={campaigns} live={(id) => campaigns.some((c) => c.id === id && isLive(c))} insights={insights} />
+
                 {campaigns.map((c) => {
                     const live         = isLive(c);
                     const busy         = toggling?.id === c.id;
                     const insightsBusy = loadingInsights === c.id;
                     const removeBusy   = removing === c.id;
                     return (
-                        <div key={c.id} className={`${card} flex flex-col gap-[10px]`}>
+                        <div key={c.id} id={`campaign-${c.id}`} className={`${card} flex flex-col gap-[10px]`}>
                             <div className="flex items-start justify-between gap-[12px] flex-wrap">
                                 <div>
                                     <div className="flex items-center gap-[8px]">

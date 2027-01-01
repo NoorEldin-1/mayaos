@@ -199,3 +199,41 @@ test("a scene shows the work, says what is picked, and gives way to the list", a
   await expect(page.getByTestId("scene-panel")).toContainText("Scene deal");
   await expect(page.getByTestId("scene-panel")).toContainText("1,500");
 });
+
+test("the main sections draw their own work, and the list stays under it", async ({ open }) => {
+  const page = await open("rebrand");
+  await go(page, "/dashboard");
+  await api(page, "POST", "/api/records/deals", { title: "Drawn deal", value: 900, stage: "qualified" });
+  await api(page, "POST", "/api/support/tickets", { subject: "Drawn ticket", contact_name: "Nora Drawn", priority: "urgent" });
+  await api(page, "POST", "/api/records/expenses", { category: "Drawn rent", amount: 300, spent_on: day() });
+  const scene = page.getByRole("region", { name: /^Scene: / });
+  const told = page.getByTestId("scene-panel");
+
+  await go(page, "/sales");
+  await page.locator('section[aria-label="Qualified"] li', { hasText: "Drawn deal" }).click({ position: { x: 6, y: 6 } });
+  await expect(told).toContainText("Drawn deal");
+  await expect(page.locator("tbody tr", { hasText: "Drawn deal" })).toBeVisible();
+  await button(page, "List").click();
+  await expect(scene).toHaveCount(0);
+  await expect(page.locator("tbody tr", { hasText: "Drawn deal" })).toBeVisible();
+  await page.reload();
+  await expect(button(page, "List")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Scene").click();
+  await expect(scene).toBeVisible();
+
+  await go(page, "/support");
+  await scene.getByRole("button", { name: /^Drawn ticket/ }).click();
+  await expect(told).toContainText("Nora Drawn");
+  await expect(button(told, "Open and reply")).toBeVisible();
+
+  await go(page, "/finance");
+  await scene.getByRole("button", { name: /^Drawn rent/ }).click();
+  await expect(told).toContainText("300");
+  await button(told, "Go to the expenses").click();
+  await expect(page.getByRole("tab", { name: "Expenses" })).toHaveAttribute("aria-selected", "true");
+
+  for (const path of ["/marketing", "/analytics"]) {
+    await go(page, path);
+    await expect(scene.first()).toBeVisible();
+  }
+});

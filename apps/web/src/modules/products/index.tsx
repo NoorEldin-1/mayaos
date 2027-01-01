@@ -35,7 +35,7 @@ export default function Products() {
         { key: 'settings', label: ['Settings', 'الإعدادات'] },
     ];
     return (
-        <Section module="products" tabs={tabs} start={linked ? 'orders' : undefined}>
+        <Section module="products" wide={['products', 'orders']} tabs={tabs} start={linked ? 'orders' : undefined}>
             {(tab, go) => {
                 const own = ['products', 'services', 'warehouses', 'settings', 'orders', 'procedures'].includes(tab);
                 if (own && !ready) return <Loading error={failed ? messageOf(failed, lang) : null} reload={() => void load()} />;

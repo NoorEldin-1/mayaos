@@ -9,6 +9,7 @@ import {
 import PageHeader from '@components/UI/PageHeader';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
+import { PlanScene } from '@/scenes/strategy';
 
 interface Strategy {
     id: string;
@@ -438,7 +439,7 @@ export default function StrategyPanel() {
     );
 
     return (
-        <div className="max-w-[1200px]">
+        <div className="mx-auto max-w-[1560px]">
             <PageHeader
                 eyebrow={t('page.eyebrow.ai')}
                 title={t('strat.title')}
@@ -469,6 +470,8 @@ export default function StrategyPanel() {
             {!strategy ? (
                 <div className="max-w-[860px]">{briefCard}</div>
             ) : (
+                <>
+                <PlanScene plan={strategy} channels={integrations.filter((i) => strategy.channels?.includes(i.id))} drafts={drafts} />
                 <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-5">
                         {/* ── Drafts awaiting approval ── */}
@@ -488,7 +491,7 @@ export default function StrategyPanel() {
                             ) : (
                                 <div className="flex flex-col gap-2.5">
                                     {drafts.map((d) => (
-                                        <div key={d.id} className="flex gap-3 rounded-xl border border-carbon-200 bg-carbon-50 p-3">
+                                        <div key={d.id} id={`draft-${d.id}`} className="flex gap-3 rounded-xl border border-carbon-200 bg-carbon-50 p-3">
                                             {d.image?.[0]?.url && (
                                                 (d.image[0].is_video || d.image[0].url.endsWith('.mp4')) ? (
                                                     <video src={d.image[0].url} autoPlay loop muted playsInline controls
@@ -577,6 +580,7 @@ export default function StrategyPanel() {
                         )}
                     </div>
                 </div>
+                </>
             )}
         </div>
     );

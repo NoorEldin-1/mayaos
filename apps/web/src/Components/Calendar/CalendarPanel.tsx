@@ -57,7 +57,7 @@ export default function CalendarPanel() {
 
     return (
         <>
-            <div className="flex min-h-[calc(100vh-14rem)] flex-col overflow-hidden rounded-2xl border border-carbon-200 bg-card">
+            <div className="flex min-h-[calc(100vh-14rem)] flex-col overflow-hidden rounded-3xl border border-carbon-200 bg-glass">
                 <CalendarNav />
 
                 {view === 'month' && <CalendarMonth />}

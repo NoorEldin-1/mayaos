@@ -94,7 +94,7 @@ export function Select({ value, defaultValue, required, name, children, onChange
                 onClick={() => (open ? close() : show())} onKeyDown={(e) => { onKeyDown?.(e); if (!e.defaultPrevented) keys(e); }}
                 className={cn('relative inline-flex min-w-0 max-w-full cursor-pointer items-center justify-between gap-2 text-start focus-visible:ring-2 focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-60', className, open && 'border-carbon-400')}
             >
-                <span dir="auto" className="min-w-0 flex-1 truncate">{now?.text || '\u00a0'}</span>
+                <bdi className="min-w-0 flex-1 truncate">{now?.text || '\u00a0'}</bdi>
                 <ChevronDown size={15} aria-hidden className={cn('shrink-0 text-carbon-500 transition-transform', open && 'rotate-180')} />
                 {/* The form asks this one whether something was chosen. */}
                 {(name || required) && <input tabIndex={-1} aria-hidden name={name} required={required} disabled={disabled} value={now?.value ?? ''} onChange={() => undefined} className="pointer-events-none absolute inset-0 size-full opacity-0" />}
