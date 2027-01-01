@@ -3,6 +3,8 @@
 import { Check } from '@components/Controls';
 import { Check as Tick, Copy, ExternalLink, Globe, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
+import { SiteScene } from '@/scenes/growth';
+import { Track } from '@components/Scene';
 import { PageExtras, PageStats, Watch } from './watch';
 import Build from './website/build';
 import { Domains, Visitors } from './website/domains';
@@ -73,6 +75,7 @@ function Audit() {
                 <UrlForm submit={tr('Check', 'افحص')} busy={busy === 'audit'} onSubmit={(url) => void run('audit', () => post('/api/website/audit', { url, language: lang })).then((r) => { if (r) { setPicked(r.id); reload(); } })} />
             </Panel>
             {!data ? <Loading error={error} reload={reload} /> : !audit ? <Empty icon={<Globe size={20} />} text={tr('Write your website address above to get its score and what to fix first.', 'اكتب عنوان موقعك بالأعلى لتعرف درجته وما يجب إصلاحه أولًا.')} /> : (
+                <SiteScene key={audit.id} audit={audit} texts={CHECKS}>
                 <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                     <Panel className="lg:col-span-2" title={tr('What we found', 'نتيجة الفحص')} sub={<span dir="ltr">{audit.url}</span>}><Checks checks={audit.checks} /></Panel>
                     <div className="space-y-5">
@@ -94,6 +97,7 @@ function Audit() {
                         )}
                     </div>
                 </div>
+                </SiteScene>
             )}
         </div>
     );
@@ -164,6 +168,11 @@ function Pages() {
         <Records
             resource="pages" fields={[]} write={admin} onOpen={admin ? setOpen : undefined}
             toolbar={() => admin && <Button onClick={write}><Sparkles size={16} />{tr('Create a page', 'إنشاء صفحة')}</Button>}
+            scene={{
+                id: 'pages', label: ['your pages, and what each one brought', 'صفحاتك وما جلبته كل واحدة'], eyebrow: ['Page', 'الصفحة'],
+                item: (r) => ({ id: r.id, title: r.title, value: tr(`${num(r.leads)} leads`, `العملاء: ${num(r.leads)}`), status: tr(`${num(r.views)} views`, `المشاهدات: ${num(r.views)}`), tone: 'neutral', facts: [[tr('Address', 'العنوان'), <bdi key="a" dir="ltr">/s/{r.slug}</bdi>]], open: tr('Change this page', 'تعديل هذه الصفحة') }),
+                draw: ({ items, rows, picked, onPick }) => <Track picked={picked} onPick={onPick} none={tr('None here.', 'لا شيء هنا.')} stops={[{ id: 'draft', title: tr('Being written', 'قيد الكتابة'), items: items.filter((_, i) => !rows[i].published) }, { id: 'live', title: tr('Open to everybody', 'متاحة للجميع'), items: items.filter((_, i) => rows[i].published) }]} />,
+            }}
             empty={['No pages yet. Describe your business and get a page with a contact form; every answer becomes a lead.', 'لا توجد صفحات بعد. صف نشاطك لتحصل على صفحة بها نموذج تواصل، وكل رد يصبح عميلًا محتملًا.']}
             columns={[
                 { key: 'title', label: ['Page', 'الصفحة'] },
@@ -178,7 +187,7 @@ function Pages() {
 
 export default function Website() {
     return (
-        <Section module="website" tabs={[{ key: 'check', label: ['Check my site', 'فحص الموقع'] }, { key: 'build', label: ['Site builder', 'باني المواقع'] }, { key: 'pages', label: ['My pages', 'صفحاتي'] }, { key: 'domains', label: ['Domains', 'الدومينات'] }, { key: 'visitors', label: ['Visitors', 'الزوار'] }, { key: 'watch', label: ['Watching', 'المراقبة'] }]}>
+        <Section module="website" wide={['check', 'pages']} tabs={[{ key: 'check', label: ['Check my site', 'فحص الموقع'] }, { key: 'build', label: ['Site builder', 'باني المواقع'] }, { key: 'pages', label: ['My pages', 'صفحاتي'] }, { key: 'domains', label: ['Domains', 'الدومينات'] }, { key: 'visitors', label: ['Visitors', 'الزوار'] }, { key: 'watch', label: ['Watching', 'المراقبة'] }]}>
             {(tab) => (tab === 'build' ? <Build /> : tab === 'pages' ? <Pages /> : tab === 'domains' ? <Domains /> : tab === 'visitors' ? <Visitors /> : tab === 'watch' ? <Watch /> : <Audit />)}
         </Section>
     );

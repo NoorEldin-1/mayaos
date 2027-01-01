@@ -7,6 +7,9 @@ import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
+import { Track } from '@components/Scene';
+import { MoodScene } from '@/scenes/growth';
+import { useItems } from '@/scenes/rows';
 import { readCsv } from './csv';
 import { AskForReviews } from './places';
 import Guard from './reputation/guard';
@@ -27,7 +30,7 @@ const REVIEW: Field[] = [
     { name: 'url', label: ['Link', 'الرابط'], type: 'url' },
 ];
 
-function Overview() {
+function Overview({ open }: { open: (id: string) => void }) {
     const { tr, day, num, lang } = useWords();
     const { data, error, reload } = useApi<Row>('/api/reputation/summary');
     const { busy, run, notice } = useRun();
@@ -40,6 +43,7 @@ function Overview() {
         <div className="space-y-5">
             {data.crisis && <p role="alert" className="flex items-start gap-3 rounded-2xl border border-error-border bg-error-bg p-4 text-body-sm text-error"><AlertTriangle size={18} className="mt-0.5 shrink-0" />{tr('Negative feedback rose sharply this week. Read the negative reviews first and answer them.', 'ارتفعت الآراء السلبية بشدة هذا الأسبوع. ابدأ بقراءة الآراء السلبية والرد عليها.')}</p>}
             <div className="flex justify-end">{refresh}</div>
+            <MoodScene data={data} onOpen={open}><div className="space-y-5">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <KpiCard accent="neutral" icon={Star} label={tr('Average stars', 'متوسط النجوم')} value={data.average ?? '—'} />
                 <KpiCard accent="neutral" icon={Smile} label={tr('Positive', 'إيجابي')} value={read ? `${Math.round((data.moods.positive / read) * 100)}%` : '—'} hint={tr(`of ${read} read`, `من ${read} مقروءة`)} />
@@ -55,6 +59,7 @@ function Overview() {
             <Panel title={tr('What to improve', 'ما الذي تحسّنه')} action={<Button size="sm" variant="secondary" loading={busy === 'advice'} onClick={() => void run('advice', () => post('/api/reputation/advice', { language: lang })).then((r) => r && setAdvice(r))}><Lightbulb size={15} />{tr('Advise me', 'انصحني')}</Button>}>
                 {!advice ? <p className="text-body-sm text-carbon-500">{tr('Reads the latest feedback and says what to fix first.', 'يقرأ أحدث الآراء ويحدد ما يجب إصلاحه أولًا.')}</p> : <div dir="auto" className="space-y-3 text-body-sm"><p>{advice.summary}</p><ol className="list-decimal space-y-2 ps-5">{advice.actions.map((a: Row, i: number) => <li key={i}><b>{a.title}</b><p className="text-carbon-600">{a.why}</p></li>)}</ol></div>}
             </Panel>
+            </div></MoodScene>
         </div>
     );
 }
@@ -91,9 +96,10 @@ function Review({ id, onBack }: { id: string; onBack: () => void }) {
 
 /** `first` is a review another tab asked for. */
 function Reviews({ first, onTaken }: { first: string | null; onTaken: () => void }) {
-    const { tr, label, day } = useWords();
+    const { tr, say, label, day } = useWords();
     const dialogs = useDialogs();
     const { notice } = useRun();
+    const of = useItems();
     const [open, setOpen] = useState(first);
     useEffect(() => { onTaken(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
     if (open) return <Review id={open} onBack={() => setOpen(null)} />;
@@ -109,6 +115,10 @@ function Reviews({ first, onTaken }: { first: string | null; onTaken: () => void
         <Records
             resource="reviews" fields={REVIEW} defaults={{ posted_at: isoToday() }} add={['Add a review', 'إضافة تقييم']} onOpen={(r) => setOpen(r.id)} canEdit={(r) => r.source !== 'inbox'}
             toolbar={(reload) => <Button variant="secondary" onClick={() => upload(reload)}><Upload size={16} />{tr('Import', 'استيراد')}</Button>}
+            scene={{
+                id: 'reviews', label: ['opinions by mood', 'الآراء حسب المزاج'], eyebrow: ['Opinion', 'الرأي'], item: of.reviews,
+                draw: ({ items, rows, picked, onPick }) => <Track picked={picked} onPick={onPick} none={tr('None here.', 'لا شيء هنا.')} stops={[...[...MOODS].reverse().map(([key, name]) => ({ id: key, title: say(name), items: items.filter((_, i) => rows[i].sentiment === key) })), { id: 'none', title: tr('Not read yet', 'لم تُقرأ بعد'), items: items.filter((_, i) => !rows[i].sentiment) }]} />,
+            }}
             empty={['No reviews yet. Add them by hand or import a CSV file.', 'لا توجد تقييمات بعد. أضفها يدويًا أو استورد ملف CSV.']}
             filters={[{ name: 'sentiment', label: ['Mood', 'المزاج'], options: MOODS }, { name: 'source', label: ['Source', 'المصدر'], options: SOURCES }, { name: 'replied', label: ['Reply', 'الرد'], options: [['true', ['Answered', 'مُجاب']], ['false', ['No reply', 'بلا رد']]] }]}
             columns={[
@@ -126,8 +136,8 @@ function Reviews({ first, onTaken }: { first: string | null; onTaken: () => void
 export default function Reputation() {
     const [review, setReview] = useState<string | null>(null);
     return (
-        <Section module="reputation-intelligence" tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'reviews', label: ['Reviews', 'الآراء'] }, { key: 'health', label: ['Score and alerts', 'الدرجة والتنبيهات'] }, { key: 'sources', label: ['Sources', 'المصادر'] }, { key: 'reports', label: ['Reports', 'التقارير'] }, { key: 'guard', label: ['Protect and compete', 'الحماية والمنافسة'], manager: true }, { key: 'ask', label: ['Ask for reviews', 'طلب التقييم'] }]}>
-            {(tab, go) => (tab === 'reviews' ? <Reviews first={review} onTaken={() => setReview(null)} /> : tab === 'health' ? <Health /> : tab === 'sources' ? <Sources /> : tab === 'guard' ? <Guard /> : tab === 'reports' ? <Reports open={(id) => { setReview(id); go('reviews'); }} /> : tab === 'ask' ? <AskForReviews /> : <Overview />)}
+        <Section module="reputation-intelligence" wide={['overview', 'reviews']} tabs={[{ key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'reviews', label: ['Reviews', 'الآراء'] }, { key: 'health', label: ['Score and alerts', 'الدرجة والتنبيهات'] }, { key: 'sources', label: ['Sources', 'المصادر'] }, { key: 'reports', label: ['Reports', 'التقارير'] }, { key: 'guard', label: ['Protect and compete', 'الحماية والمنافسة'], manager: true }, { key: 'ask', label: ['Ask for reviews', 'طلب التقييم'] }]}>
+            {(tab, go) => (tab === 'reviews' ? <Reviews first={review} onTaken={() => setReview(null)} /> : tab === 'health' ? <Health /> : tab === 'sources' ? <Sources /> : tab === 'guard' ? <Guard /> : tab === 'reports' ? <Reports open={(id) => { setReview(id); go('reviews'); }} /> : tab === 'ask' ? <AskForReviews /> : <Overview open={(id) => { setReview(id); go('reviews'); }} />)}
         </Section>
     );
 }

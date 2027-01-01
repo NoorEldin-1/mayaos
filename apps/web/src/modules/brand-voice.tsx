@@ -22,6 +22,31 @@ const SECTIONS: [string, Words][] = [['marketing', ['Marketing', 'التسويق
 const FULL: Field[] = SECTIONS.slice(0, 6).map(([key, name]) => area(`system_${key}`, name, 8));
 const EXTRA: Field[] = SECTIONS.map(([key, name]) => area(`extra_${key}`, name, 3));
 
+/** Where the brand stands on every scale that was answered, beside its own words. */
+function Sound({ data, change }: { data: Row; change: () => void }) {
+    const { tr, say, num } = useWords();
+    const scales = (data.scene3_questions as Row[]).map(fromBank).filter((q) => q.scale && typeof data.scene3_answers?.[q.id] === 'number');
+    if (!scales.length) return null;
+    return (
+        <Panel title={tr('How it sounds', 'كيف تبدو')} sub={tr('From your answers in the business profile.', 'من إجاباتك في ملف النشاط.')} action={data.may_edit && <Button size="sm" variant="secondary" onClick={change}>{tr('Change the answers', 'تعديل الإجابات')}</Button>}>
+            <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+                {scales.map((q) => {
+                    const { min, max, left, right } = q.scale!;
+                    const at = Number(data.scene3_answers[q.id]);
+                    const share = ((at - min) / Math.max(1, max - min)) * 100;
+                    return (
+                        <div key={q.id} className="min-w-0">
+                            <p className="flex items-baseline justify-between gap-3 text-body-sm font-medium text-carbon-900"><span dir="auto" className="min-w-0">{say(q.label)}</span><span className="shrink-0 tabular-nums">{num(at)} / {num(max)}</span></p>
+                            <div aria-hidden className="relative my-3 h-1.5 rounded-full bg-carbon-200"><span className="absolute inset-y-0 start-0 rounded-full bg-blaze-400" style={{ width: `${share}%` }} /><span className="absolute top-1/2 size-4 -translate-y-1/2 rounded-full border-2 border-card bg-pulse-600" style={{ insetInlineStart: `calc(${share}% - 8px)` }} /></div>
+                            <div className="flex justify-between gap-4 text-xs text-carbon-500"><span dir="auto">{left && say(left)}</span><span dir="auto" className="text-end">{right && say(right)}</span></div>
+                        </div>
+                    );
+                })}
+            </div>
+        </Panel>
+    );
+}
+
 /** What the AI is told about how to speak. Saving adds a version; the ones before it stay. */
 function Voice({ data, reload }: { data: Row; reload: () => void }) {
     const { tr, day } = useWords();
@@ -108,7 +133,7 @@ export default function BrandVoice() {
     const { data, error, reload } = useApi<Row>('/api/onboarding');
     return (
         <Section module="brand-voice" tabs={[{ key: 'voice', label: ['Voice', 'النبرة'] }, { key: 'profile', label: ['Business profile', 'ملف النشاط'] }]}>
-            {(tab) => (!data ? <Loading error={error} reload={reload} /> : tab === 'voice' ? <Voice data={data} reload={reload} /> : <Profile data={data} reload={reload} />)}
+            {(tab, go) => (!data ? <Loading error={error} reload={reload} /> : tab === 'voice' ? <div className="space-y-5"><Sound data={data} change={() => go('profile')} /><Voice data={data} reload={reload} /></div> : <Profile data={data} reload={reload} />)}
         </Section>
     );
 }

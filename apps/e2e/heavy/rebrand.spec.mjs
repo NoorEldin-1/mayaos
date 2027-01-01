@@ -232,8 +232,38 @@ test("the main sections draw their own work, and the list stays under it", async
   await button(told, "Go to the expenses").click();
   await expect(page.getByRole("tab", { name: "Expenses" })).toHaveAttribute("aria-selected", "true");
 
-  for (const path of ["/marketing", "/analytics"]) {
+  for (const path of ["/marketing#overview", "/analytics"]) {
     await go(page, path);
     await expect(scene.first()).toBeVisible();
   }
+});
+
+test("people, time, law, growth and the machine room draw their own work too", async ({ open }) => {
+  const page = await open("rebrand");
+  await go(page, "/dashboard");
+  const scene = page.getByRole("region", { name: /^Scene: / });
+  const told = page.getByTestId("scene-panel");
+  await api(page, "POST", "/api/records/employees", { name: "Drawn Person", department: "Kitchen", status: "active", leave_days: 21 });
+  await api(page, "POST", "/api/records/documents", { title: "Drawn contract", kind: "contract", status: "active", content: "Text", ends_on: day(10) });
+  await api(page, "POST", "/api/records/tasks", { title: "Drawn task", priority: "normal", status: "todo", due_at: new Date(Date.now() - 3_600_000).toISOString() });
+  await api(page, "POST", "/api/records/projects", { name: "Drawn project", status: "active" });
+  await api(page, "POST", "/api/time/entries", { description: "Drawn hours", project: "Drawn project", billable: true, started_at: `${day(-1)}T08:00:00Z`, ended_at: `${day(-1)}T10:00:00Z` });
+  await api(page, "POST", "/api/automations", { name: "Drawn chain", trigger: "manual", config: {}, steps: [{ type: "notify", text: "Hello" }], active: true });
+  await api(page, "POST", "/api/knowledge/documents", { title: "Drawn note", type: "article", body: "We open at nine." });
+
+  for (const [path, name, says] of [
+    ["/hr", /^Drawn Person/, "Kitchen"], ["/legal-advisor", /^Drawn contract/, "Ends soon"], ["/time#tasks", /^Drawn task/, "Late"], ["/time", /Drawn hours/, "Drawn project"],
+    ["/smart-automations", /^Drawn chain/, "Notify the admins"], ["/knowledge-base", /^Drawn note/, "Article"],
+  ]) {
+    await go(page, path);
+    await scene.getByRole("button", { name }).first().click();
+    await expect(told, path).toContainText(says);
+  }
+
+  // A field that offers what fits, without the list of the browser.
+  await go(page, "/time");
+  const project = page.getByRole("combobox", { name: "Project or client" });
+  await project.fill("drawn");
+  await page.getByRole("option", { name: "Drawn project" }).click();
+  await expect(project).toHaveValue("Drawn project");
 });

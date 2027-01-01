@@ -59,7 +59,7 @@ export function Tree({ core, branches, active, onBranch, leaves, picked, onLeaf,
                 <div className="flex justify-center pb-2">{middle(132)}</div>
                 {branches.map((b, i) => (
                     <div key={b.id}>
-                        <button type="button" aria-pressed={i === at} onClick={() => onBranch(b.id)} className={cn(face(i === at), 'min-h-12 w-full')}>{node(b, i === at)}<ChevronDown size={15} aria-hidden className={cn('shrink-0 text-carbon-500 transition-transform', i === at && 'rotate-180')} /></button>
+                        <button type="button" aria-pressed={i === at} data-branch onClick={() => onBranch(b.id)} className={cn(face(i === at), 'min-h-12 w-full')}>{node(b, i === at)}<ChevronDown size={15} aria-hidden className={cn('shrink-0 text-carbon-500 transition-transform', i === at && 'rotate-180')} /></button>
                         {i === at && (
                             <div className="ms-4 mt-1 space-y-1 border-s-2 border-blaze-400 ps-3">
                                 {!shown ? <Waiting /> : !shown.length ? <p className="py-2 text-body-sm text-carbon-500">{none}</p> : shown.map((l) => (
@@ -101,7 +101,7 @@ export function Tree({ core, branches, active, onBranch, leaves, picked, onLeaf,
                         })}
                     </svg>
                     <div className="absolute -translate-y-1/2" style={{ insetInlineStart: 0, top: H / 2 }}>{middle(size)}</div>
-                    {branches.map((b, i) => <button key={b.id} type="button" aria-pressed={i === at} onClick={() => onBranch(b.id)} className={cn(face(i === at), 'absolute -translate-y-1/2')} style={{ insetInlineStart: nodeAt, top: rows[i], width: NODE }}>{node(b, i === at)}</button>)}
+                    {branches.map((b, i) => <button key={b.id} type="button" aria-pressed={i === at} data-branch onClick={() => onBranch(b.id)} className={cn(face(i === at), 'absolute -translate-y-1/2')} style={{ insetInlineStart: nodeAt, top: rows[i], width: NODE }}>{node(b, i === at)}</button>)}
                     {!shown && ends.map((e, i) => <span key={i} aria-hidden className="absolute h-8 w-40 -translate-y-1/2 animate-pulse rounded-lg bg-carbon-100" style={{ insetInlineStart: e.x + 14, top: e.y }} />)}
                     {shown?.map((l, i) => (
                         <button

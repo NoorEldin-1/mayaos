@@ -13,6 +13,8 @@ import { accessFor } from '@shared/people';
 import { oneOf, plain, readSheet } from '@shared/sheet';
 import { readCsv } from './csv';
 import { Badge, Bars, Field, inputClass, Option, patch, post, Records, Row, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
+import { TeamScene } from '@/scenes/people';
+import { useItems } from '@/scenes/rows';
 import { aiNote } from './leads';
 import { Steps, stepsDone } from './steps';
 import { MEANING } from './team';
@@ -248,6 +250,7 @@ export function Employees({ currency, payroll }: { currency: string; payroll: ()
     const fields = EMPLOYEE.filter((f) => admin || !f.admin);
     const beside = (r: Row): Row | undefined => data?.people.find((p: Row) => p.id === r.id);
     const s = data?.snapshot;
+    const of = useItems(currency);
     const again = () => { reload(); if (given.current) { logins.show(given.current); given.current = null; } };
     const fresh = () => { reload(); setVersion((v) => v + 1); };
     /** Open work cannot be left behind, so it asks who takes it. */
@@ -277,6 +280,18 @@ export function Employees({ currency, payroll }: { currency: string; payroll: ()
                     given.current = access;
                 }}
                 remove={(r) => team('delete_employee', { employee_id: r.id })} canDelete={(r) => admin && !beside(r)?.active_load}
+                scene={{
+                    id: 'hr', label: ['the team, by department', 'الفريق حسب القسم'], eyebrow: ['Team member', 'من الفريق'],
+                    item: (r) => {
+                        const b = beside(r);
+                        const it = of.employees(r);
+                        return {
+                            ...it, ...(r.status === 'active' && b?.away ? { status: word(STATUS[1][1]), tone: 'warn' as const } : {}),
+                            facts: [...(it.facts ?? []), [tr('Open tasks', 'مهام مفتوحة'), b && num(b.active_load)], [tr('Leave used', 'الإجازة المستخدمة'), b && `${num(b.leave_used, 1)} / ${b.leave_total}`], [tr('Attendance', 'الحضور'), typeof b?.attendance_rate === 'number' ? `${num(b.attendance_rate)}%` : null]],
+                        };
+                    },
+                    draw: (all) => <TeamScene {...all} />,
+                }}
                 empty={['No employees yet. Their leaves, shifts and salaries start from here.', 'لا يوجد موظفون بعد. من هنا تبدأ الإجازات والورديات والرواتب.']}
                 filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }, { name: 'employee_role', label: ['Place in the team', 'الموقع في الفريق'], options: JOBS }]}
                 toolbar={() => (

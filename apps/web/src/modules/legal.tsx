@@ -6,6 +6,8 @@ import Button from '@components/UI/Button';
 import { useOnScreen } from '@stores/useOnScreen';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
+import { GroupTree } from '@/scenes/groups';
+import { useItems } from '@/scenes/rows';
 import { ContractLife, Dates, Templates } from './contract';
 import Ask from './legal/ask';
 import Check from './legal/check';
@@ -83,8 +85,9 @@ function Document({ id, onBack, onOpen }: { id: string; onBack: () => void; onOp
 }
 
 export default function Legal() {
-    const { tr, label, day, lang } = useWords();
+    const { tr, say, num, label, day, lang } = useWords();
     const dialogs = useDialogs();
+    const of = useItems(useSettings().currency);
     const [open, setOpen] = useState<string | null>(null);
     const ending = (r: Row) => r.status === 'active' && r.ends_on && r.ends_on.slice(0, 10) <= isoToday(30);
     const draft = () =>
@@ -98,7 +101,7 @@ export default function Legal() {
         });
     return (
         <Section
-            module="legal-advisor"
+            module="legal-advisor" wide={['documents']}
             tabs={[
                 { key: 'documents', label: ['Documents', 'المستندات'], admin: true }, { key: 'ask', label: ['Ask', 'اسأل'] }, { key: 'check', label: ['Check a document', 'مراجعة مستند'] },
                 { key: 'templates', label: ['Templates', 'النماذج'], admin: true }, { key: 'dates', label: ['Dates', 'المواعيد'], admin: true },
@@ -109,6 +112,19 @@ export default function Legal() {
                     resource="documents" onOpen={(r) => setOpen(r.id)} add={['Add a document', 'إضافة مستند']}
                     fields={[...DETAILS, { name: 'content', label: ['Text', 'النص'], type: 'textarea', rows: 8, required: true }]}
                     toolbar={() => <Button variant="secondary" onClick={draft}><Sparkles size={16} />{tr('Draft with AI', 'صياغة بالذكاء الاصطناعي')}</Button>}
+                    scene={{
+                        id: 'legal', label: ['the documents by what they are', 'المستندات حسب نوعها'], eyebrow: ['Document', 'المستند'], item: of.documents,
+                        draw: ({ items, rows, picked, onPick }) => (
+                            <GroupTree
+                                picked={picked} onPick={onPick} none={tr('None of this kind.', 'لا شيء من هذا النوع.')} core={{ value: num(rows.length), label: tr('documents here', 'مستندات هنا') }}
+                                groups={KINDS.map(([key, name]) => {
+                                    const at = rows.map((r, i) => (r.kind === key ? i : -1)).filter((i) => i >= 0);
+                                    const soon = at.filter((i) => ending(rows[i])).length;
+                                    return { id: key, title: say(name), items: at.map((i) => items[i]), note: soon ? tr(`${num(soon)} ending`, `${num(soon)} تنتهي قريبًا`) : undefined };
+                                })}
+                            />
+                        ),
+                    }}
                     empty={['No documents yet. Draft one, or paste a contract you received to review it.', 'لا توجد مستندات بعد. صُغ مستندًا، أو ألصق عقدًا وصلك لمراجعته.']}
                     filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }, { name: 'kind', label: ['Type', 'النوع'], options: KINDS }]}
                     columns={[

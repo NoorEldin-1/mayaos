@@ -18,8 +18,8 @@ export const PROFILE: Record<string, Words> = {
     category: ['The right main category', 'الفئة الرئيسية صحيحة'], posts: ['A post in the last month', 'منشور خلال آخر شهر'],
 };
 const PILLARS: readonly Option[] = [['reviews', ['Reviews', 'التقييمات']], ['website_seo', ['Website', 'الموقع']], ['gbp', ['Business Profile', 'الملف التجاري']], ['local_seo', ['Local search', 'البحث المحلي']], ['general', ['General', 'عام']]];
-const LEVELS: readonly Option[] = [['critical', ['Urgent', 'عاجل']], ['high', ['High', 'مرتفع']], ['medium', ['Medium', 'متوسط']], ['low', ['Low', 'منخفض']]];
-const LEVEL: Record<string, Tone> = { critical: 'bad', high: 'bad', medium: 'warn', low: 'neutral' };
+export const LEVELS: readonly Option[] = [['critical', ['Urgent', 'عاجل']], ['high', ['High', 'مرتفع']], ['medium', ['Medium', 'متوسط']], ['low', ['Low', 'منخفض']]];
+export const LEVEL: Record<string, Tone> = { critical: 'bad', high: 'bad', medium: 'warn', low: 'neutral' };
 const EFFORTS: readonly Option[] = [['quick_win', ['Quick', 'سريعة']], ['moderate', ['Some work', 'جهد متوسط']], ['significant', ['A lot of work', 'جهد كبير']]];
 const STATUSES: readonly Option[] = [['open', ['To do', 'مطلوبة']], ['completed', ['Done', 'منتهية']], ['dismissed', ['Left out', 'مستبعدة']]];
 const ISSUES: Record<string, readonly [title: Words, text: Words]> = {

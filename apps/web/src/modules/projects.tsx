@@ -8,6 +8,7 @@ import Button from '@components/UI/Button';
 import { router } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Badge, Empty, Form, inputClass, isoToday, Loading, Option, patch, post, Records, Row, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
+import { ProjectDials } from '@/scenes/time';
 import { stepsDone } from './steps';
 
 const STATE: readonly Option[] = [['active', ['Active', 'نشط']], ['done', ['Finished', 'منتهٍ']]];
@@ -21,6 +22,18 @@ export function Projects() {
     return (
         <Records
             resource="projects" write={admin} add={['Add a project', 'إضافة مشروع']} onChanged={reload}
+            scene={admin ? {
+                id: 'projects', label: ['how full each project is', 'نسبة امتلاء كل مشروع'], eyebrow: ['Project', 'المشروع'],
+                item: (r) => {
+                    const p = of(r);
+                    const over = p.percent !== null && p.percent > 100;
+                    return {
+                        id: r.id, title: r.name, status: over ? tr('Over the hours', 'تجاوز الساعات') : label(STATE, r.status), tone: over ? 'bad' : p.percent !== null && p.percent >= 80 ? 'warn' : r.status === 'active' ? 'good' : 'neutral', note: r.notes,
+                        facts: [[tr('Worked', 'ساعات العمل'), `${num(p.hours, 1)} ${tr('h', 'س')}`], [tr('Agreed', 'المتفق عليه'), r.budget_hours ? `${num(Number(r.budget_hours), 1)} ${tr('h', 'س')}` : null], [tr('Waits for an invoice', 'ينتظر الفوترة'), p.open_hours ? `${num(p.open_hours, 2)} ${tr('h', 'س')}${r.rate ? ` · ${money(p.open_value, data?.currency)}` : ''}` : null]],
+                    };
+                },
+                draw: ({ items, rows, picked, onPick }) => <ProjectDials items={items} picked={picked} onPick={onPick} shares={rows.map((r) => ({ percent: of(r).percent, text: r.budget_hours ? tr(`${num(of(r).hours, 1)} of ${num(Number(r.budget_hours), 1)} h`, `${num(of(r).hours, 1)} من ${num(Number(r.budget_hours), 1)} س`) : `${num(of(r).hours, 1)} ${tr('h', 'س')}` }))} />,
+            } : undefined}
             empty={['No projects yet. Give one a number of hours and an hourly price; the timer fills it, and an invoice takes the hours.', 'لا توجد مشاريع بعد. حدد لكل مشروع عدد ساعاته وسعر الساعة، فيملؤه المؤقت وتُحسب ساعاته في فاتورة.']}
             fields={[
                 { name: 'name', label: ['Project name', 'اسم المشروع'], required: true, hint: ['Hours with this name on the timer are counted here.', 'تُحسب هنا ساعات المؤقت المسجلة بهذا الاسم.'] },

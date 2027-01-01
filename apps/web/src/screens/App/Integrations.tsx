@@ -12,6 +12,7 @@ import PageHeader from '@components/UI/PageHeader';
 import { Boxes, CheckCircle2, LayoutGrid, Plug, Plus } from 'lucide-react';
 import KpiCard from '@components/UI/KpiCard';
 import { useTranslation } from '@hooks/useTranslation';
+import { OrbitScene } from '@/scenes/system';
 import ConnectedApps from '@/modules/connectors';
 import { HealthLine, whyOf } from '@/modules/connection-health';
 import { localize } from '@/modules/messages';
@@ -346,7 +347,17 @@ export default function Integrations() {
 
                 {tab === 'apps' ? <ConnectedApps onChange={overview.reload} /> : loading ? (
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className="h-[150px] animate-pulse rounded-2xl bg-carbon-100" />)}</div>
-                ) : tab === 'connected' ? (
+                ) : <OrbitScene
+                    core={tr('accounts', 'حساب')}
+                    near={integrations.map((int) => ({
+                        id: int.id, title: int.name, image: int.profile_picture, owner: int.username ? `@${int.username}` : undefined, status: int.disabled ? tr('Paused', 'متوقف') : int.needs_reconnect?.length ? tr('Sign in again', 'يحتاج دخولًا جديدًا') : tr('In use', 'مستخدم'),
+                        tone: int.disabled ? 'neutral' as const : int.needs_reconnect?.length ? 'warn' as const : 'good' as const, facts: [[tr('Network', 'الشبكة'), providers.find((p) => p.identifier === int.identifier)?.name ?? int.identifier], [tr('Since', 'منذ'), connectedOn(int.created_at)]],
+                        ...(admin && int.needs_reconnect?.length ? { onOpen: () => connect(int.identifier), open: tr('Sign in to it', 'تسجيل الدخول إليه') } : {}),
+                    }))}
+                    far={providers.filter((p) => p.ready !== false && !DISABLED_PROVIDERS.includes(p.identifier) && !integrations.some((int) => int.identifier === p.identifier)).map((p) => ({
+                        id: p.identifier, title: p.name, tone: 'neutral' as const, ...(admin && !(p.identifier === 'whatsapp' && waConnecting) ? { onOpen: () => connect(p.identifier), open: tr('Connect it now', 'ربطه الآن') } : {}),
+                    }))}
+                >{tab === 'connected' ? (
                     integrations.length === 0 ? (
                         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-carbon-200 bg-card py-16 text-center">
                             <span className="grid size-12 place-items-center rounded-2xl bg-carbon-100 text-carbon-400"><Plug size={20} /></span>
@@ -499,7 +510,7 @@ export default function Integrations() {
                             );
                         })}
                     </div>
-                )}
+                )}</OrbitScene>}
             </div>
 
             {templatesOpen && <WhatsAppTemplatesModal onClose={() => setTemplatesOpen(false)} />}

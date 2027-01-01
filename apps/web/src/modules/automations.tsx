@@ -12,6 +12,7 @@ import { Back, Badge, Empty, inputClass, Loading, Option, Picker, post, Row, Sec
 import { messageOf } from './messages';
 import { FLOW_TEMPLATES } from '@shared/flows';
 import { automations, detailOf, errorOf, RUN, RUN_TONE, STARTED, toolName } from './automations/flow';
+import { ChainScene, RunScene } from '@/scenes/system';
 import Rules from './automations/rules';
 
 /** The drawing brings a library of its own, so it is fetched when it is opened. */
@@ -285,7 +286,7 @@ function List({ onEdit, onDraw }: { onEdit: (row: Row) => void; onDraw: (flow: R
     const nameOf = (type: string) => (STEPS.some(([v]) => v === type) ? label(STEPS, type) : toolName(type, lang === 'ar'));
     const draw = (id: string) => void run(`${id}draw`, () => automations('get_flow', { flow_id: id })).then((r) => r && onDraw(r.flow));
     return (
-        <div className="space-y-6">
+        <ChainScene rows={data.automations} nameOf={nameOf} startOf={(trigger) => label(STARTS, trigger)} onOpen={admin ? (a) => (a.kind === 'graph' ? draw(a.id) : onEdit(a)) : undefined}><div className="space-y-6">
             {data.automations.length > 0 && (
                 <ul className="space-y-3">
                     {data.automations.map((a: Row) => (
@@ -327,7 +328,7 @@ function List({ onEdit, onDraw }: { onEdit: (row: Row) => void; onDraw: (flow: R
                     </ul>
                 </section>
             ) : !data.automations.length && <Empty icon={<Workflow size={20} />} text={tr('No automations yet. An admin can add them.', 'لا توجد أتمتة بعد. يمكن للمدير إضافتها.')} />}
-        </div>
+        </div></ChainScene>
     );
 }
 
@@ -339,10 +340,10 @@ function Runs() {
     if (!data) return <Loading error={error} reload={reload} />;
     if (!data.runs.length) return <Empty text={tr('Nothing has run yet. Each run and its steps are listed here.', 'لم يعمل شيء بعد. تُعرض هنا كل عملية وخطواتها.')} />;
     return (
-        <div className="space-y-3">
+        <RunScene runs={data.runs} states={RUN} tones={RUN_TONE} startedBy={STARTED}><div className="space-y-3">
             <div className="flex justify-end"><Button size="sm" variant="secondary" onClick={reload}><RotateCw size={14} />{tr('Refresh', 'تحديث')}</Button></div>
             {data.runs.map((r: Row) => (
-                <details key={r.id} className="rounded-2xl border border-carbon-200 bg-card p-4">
+                <details key={r.id} id={`run-${r.id}`} className="rounded-2xl border border-carbon-200 bg-card p-4">
                     <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-body-sm"><Badge tone={RUN_TONE[r.status]}>{label(RUN, r.status)}</Badge><b dir="auto" className="min-w-0 flex-1 basis-40">{r.name ?? tr('Deleted automation', 'أتمتة محذوفة')}</b><span className="text-xs text-carbon-500">{label(STARTED, r.started_by)} · <time>{moment(r.created_at)}</time></span></summary>
                     <ol className="mt-4 space-y-3 border-t border-carbon-100 pt-4 text-body-sm">
                         {r.log.map((s: Row, i: number) => <li key={i}><span className={cn('font-medium', !s.ok && 'text-error')}>{i + 1}. {s.type === 'filter' ? label(STEPS, 'only_if') : STEPS.some(([v]) => v === s.type) ? label(STEPS, s.type) : toolName(s.type, lang === 'ar')}{!s.ok && ` · ${tr('failed', 'فشلت')}`}{s.stopped && ` · ${s.type === 'filter' || s.type === 'only_if' ? tr('not true, so it ended here', 'غير متحقق فانتهت هنا') : tr('not reached', 'لم تصل إليها')}`}</span><p dir="auto" className="whitespace-pre-wrap text-carbon-600 [overflow-wrap:anywhere]">{s.type === 'wait' ? <Wait minutes={Number(s.detail)} /> : detailOf(s.detail, s.type, lang)}</p></li>)}
@@ -353,7 +354,7 @@ function Runs() {
                     {admin && r.status === 'failed' && <Button size="sm" variant="secondary" className="mt-4" loading={busy === r.id} onClick={() => void run(r.id, () => post(`/api/automations/runs/${r.id}/retry`), tr('Started again from the first step.', 'بدأت من جديد من أول خطوة.')).then(reload)}>{tr('Run again', 'إعادة التشغيل')}</Button>}
                 </details>
             ))}
-        </div>
+        </div></RunScene>
     );
 }
 
@@ -361,7 +362,7 @@ export default function Automations() {
     const [edit, setEdit] = useState<Row | null>(null);
     const [flow, setFlow] = useState<Row | null>(null);
     return (
-        <Section module="smart-automations" tabs={[{ key: 'automations', label: ['Automations', 'الأتمتة'] }, { key: 'rules', label: ['Simple rules', 'قواعد بسيطة'] }, { key: 'runs', label: ['Runs', 'السجل'] }]}>
+        <Section module="smart-automations" wide={['automations', 'runs']} tabs={[{ key: 'automations', label: ['Automations', 'الأتمتة'] }, { key: 'rules', label: ['Simple rules', 'قواعد بسيطة'] }, { key: 'runs', label: ['Runs', 'السجل'] }]}>
             {(tab) => (tab === 'runs' ? <Runs /> : tab === 'rules' ? <Rules /> : flow ? <FlowEditor flow={flow} onDone={() => setFlow(null)} /> : edit ? <Editor initial={edit} onDone={() => setEdit(null)} /> : <List onEdit={setEdit} onDraw={setFlow} />)}
         </Section>
     );

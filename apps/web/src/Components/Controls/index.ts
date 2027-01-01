@@ -9,3 +9,4 @@ export type { NumberInputProps } from './NumberInput';
 export { Pop } from './Pop';
 export { Range } from './Range';
 export { Select } from './Select';
+export { Suggest } from './Suggest';

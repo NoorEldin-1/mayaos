@@ -126,7 +126,7 @@ test("leads: delete, old links, intelligence, and a phone in Arabic", async ({ o
     await phone.waitForLoadState("networkidle");
     expect(await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
-  await phone.getByRole("button", { name: /Mona Adel/ }).first().click();
+  await phone.locator("main li").getByRole("button", { name: /Mona Adel/ }).first().click();
   await expect(phone.getByText("تحويل إلى صفقة")).toBeVisible();
   expect(await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await phone.screenshot({ path: "screens/lead_phone_ar.png", fullPage: true });

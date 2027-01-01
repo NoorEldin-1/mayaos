@@ -283,7 +283,7 @@ function Pipeline({ currency, onChanged, open, setOpen, offer, summary }: { curr
         <div className="space-y-4">
             <div className="flex flex-wrap justify-end gap-2">{rows.some(isClosed) && <Button variant="secondary" onClick={() => setPast(true)}>{tr(`Closed deals (${rows.filter(isClosed).length})`, `الصفقات المغلقة (${rows.filter(isClosed).length})`)}</Button>}{button}</div>
             <Stage
-                id="sales" label={tr('deals on their way from new to won', 'الصفقات في طريقها من جديدة إلى مكسوبة')}
+                broad id="sales" label={tr('deals on their way from new to won', 'الصفقات في طريقها من جديدة إلى مكسوبة')}
                 scene={(
                     <div ref={box} className="relative min-w-0">
                         {w >= 900 && <Rail w={w} full={STAGES.map(([stage]) => rows.some((d) => d.stage === stage))} />}

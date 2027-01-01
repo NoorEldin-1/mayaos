@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, DateInput, NumberInput, Select } from '@components/Controls';
+import { Check, DateInput, NumberInput, Select, Suggest } from '@components/Controls';
 import { Check as Tick, Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { AGGREGATES, type FlowNode, type NodeResult } from '@shared/flows';
@@ -170,6 +170,8 @@ function BranchFields({ node, onNode, onBranches }: { node: FlowNode; onNode: (p
     );
 }
 
+const offers = (tokens: Token[]) => tokens.map((t) => ({ value: t.token, label: t.label }));
+
 /** Kept as a list while it is typed, so that a name being changed does not jump or swallow another one. */
 function ValueFields({ node, tokens, onNode }: { node: FlowNode; tokens: Token[]; onNode: (part: Partial<FlowNode>) => void }) {
     const { tr } = useWords();
@@ -186,10 +188,9 @@ function ValueFields({ node, tokens, onNode }: { node: FlowNode; tokens: Token[]
                         <input dir="ltr" maxLength={60} aria-label={`${tr('Name of value', 'اسم القيمة')} ${i + 1}`} placeholder="full_name" value={k} onChange={(e) => put(rows.map((r, n) => (n === i ? [e.target.value.replace(/\W/g, '_'), v] : r)))} className={cn(small, 'font-mono')} />
                         <Button type="button" size="sm" variant="ghost" className="h-9 px-2" aria-label={`${tr('Remove value', 'حذف القيمة')} ${i + 1}`} onClick={() => put(rows.filter((_, n) => n !== i))}><Trash2 size={14} /></Button>
                     </div>
-                    <input dir="ltr" list="flow-value-tokens" aria-label={`${tr('Value', 'القيمة')} ${i + 1}`} placeholder="{{ upper(trigger.name) }}" value={v} onChange={(e) => put(rows.map((r, n) => (n === i ? [k, e.target.value] : r)))} className={cn(small, 'font-mono')} />
+                    <Suggest dir="ltr" offers={offers(tokens)} aria-label={`${tr('Value', 'القيمة')} ${i + 1}`} placeholder="{{ upper(trigger.name) }}" value={v} onChange={(e) => put(rows.map((r, n) => (n === i ? [k, e.target.value] : r)))} className={cn(small, 'font-mono')} />
                 </div>
             ))}
-            <datalist id="flow-value-tokens">{tokens.map((t) => <option key={t.token} value={t.token}>{t.label}</option>)}</datalist>
             <Button type="button" size="sm" variant="secondary" onClick={() => put([...rows, [`value_${rows.length + 1}`, '']])}><Plus size={13} />{tr('Add a value', 'إضافة قيمة')}</Button>
             <details className="text-xs text-carbon-500"><summary className="cursor-pointer font-medium">{tr('What can be written', 'ما الذي يمكن كتابته')}</summary><p dir="ltr" className="mt-1.5 text-start font-mono leading-relaxed">concat(a, b) · upper(a) · lower(a) · trim(a) · replace(a, x, y) · split(a, &apos;,&apos;) · add(a, b) · sub · mul · div · round(a, 2) · if(a, yes, no) · default(a, b) · formatDate(a, &apos;d/m/Y&apos;) · addDays(a, 3) · first(list) · join(list, &apos;, &apos;) · count(list)</p></details>
         </div>
@@ -201,7 +202,7 @@ function LoopFields({ node, tokens, onConfig }: { node: FlowNode; tokens: Token[
     const config: Row = node.config ?? {};
     return (
         <div className="space-y-3">
-            <Labelled label={tr('The list', 'القائمة')} needed>{(id) => <><input id={id} dir="ltr" list={`${id}-tokens`} placeholder="{{nodes.n1.records}}" value={String(config.source ?? '')} onChange={(e) => onConfig({ source: e.target.value })} className={cn(small, 'font-mono')} /><datalist id={`${id}-tokens`}>{tokens.map((t) => <option key={t.token} value={t.token}>{t.label}</option>)}</datalist></>}</Labelled>
+            <Labelled label={tr('The list', 'القائمة')} needed>{(id) => <Suggest id={id} dir="ltr" offers={offers(tokens)} placeholder="{{nodes.n1.records}}" value={String(config.source ?? '')} onChange={(e) => onConfig({ source: e.target.value })} className={cn(small, 'font-mono')} />}</Labelled>
             <Labelled label={tr('At most (items)', 'الحد الأقصى (عنصر)')}>{(id) => <NumberInput id={id} min={1} max={1000} value={config.max ?? 1000} onChange={(e) => onConfig({ max: e.target.value === '' ? '' : Number(e.target.value) })} className={small} />}</Labelled>
         </div>
     );

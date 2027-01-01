@@ -1,11 +1,13 @@
 'use client';
 
-import { DateInput } from '@components/Controls';
+import { DateInput, Suggest } from '@components/Controls';
 import { ChevronLeft, ChevronRight, Copy, Play, Plus, Square, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
+import { DayScene, ShiftScene, TaskTrack } from '@/scenes/time';
+import { useItems } from '@/scenes/rows';
 import { Board, CommentsButton, Projects, Timesheet } from './projects';
 import { Steps, stepsDone } from './steps';
 import { Planner, time as engine } from './planner';
@@ -85,12 +87,12 @@ function Timer() {
                 ) : (
                     <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void run('start', () => post('/api/time/start', { description: text || null, project: project || null })).then(changed); }}>
                         <input dir="auto" value={text} onChange={(e) => setText(e.target.value)} aria-label={tr('What are you working on?', 'على ماذا تعمل الآن؟')} placeholder={tr('What are you working on?', 'على ماذا تعمل الآن؟')} className={cn(inputClass, 'h-10 flex-[2] basis-56')} />
-                        <input dir="auto" value={project} onChange={(e) => setProject(e.target.value)} list="my-projects" aria-label={tr('Project or client', 'المشروع أو العميل')} placeholder={tr('Project or client', 'المشروع أو العميل')} className={cn(inputClass, 'h-10 flex-1 basis-36')} />
-                        <datalist id="my-projects">{(current.data?.projects ?? []).map((p: Row) => <option key={p.id} value={p.name} />)}</datalist>
+                        <Suggest dir="auto" value={project} onChange={(e) => setProject(e.target.value)} offers={(current.data?.projects ?? []).map((p: Row) => ({ value: p.name }))} aria-label={tr('Project or client', 'المشروع أو العميل')} placeholder={tr('Project or client', 'المشروع أو العميل')} className={cn(inputClass, 'h-10 flex-1 basis-36')} />
                         <Button type="submit" loading={busy === 'start'}><Play size={14} />{tr('Start', 'ابدأ')}</Button>
                     </form>
                 )}
             </Panel>
+            <DayScene entries={list.data?.entries ?? []} names={admin && (list.data?.by_person.length ?? 0) > 1}><div className="space-y-5">
             <div className="flex flex-wrap items-center gap-2 text-body-sm text-carbon-600">
                 <label className="flex items-center gap-2">{tr('From', 'من')}<DateInput type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} /></label>
                 <label className="flex items-center gap-2">{tr('To', 'إلى')}<DateInput type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} /></label>
@@ -114,6 +116,7 @@ function Timer() {
                     </div>
                 </div>
             )}
+            </div></DayScene>
         </div>
     );
 }
@@ -129,6 +132,8 @@ function Tasks() {
     const [staff, setStaff] = useState<Row[]>([]);
     // Everybody may see who has a task, also somebody who cannot sign in. A workspace without the HR section has nobody to show.
     useEffect(() => { hub('list_employees').then((r) => setStaff(r.employees.filter((e: Row) => e.status !== 'left')), () => undefined); }, []);
+    const of = useItems();
+    const nameOf = (r: Row): string | undefined => team?.members.find((m: Row) => m.user.id === r.assignee_id)?.user.name ?? staff.find((e) => e.employee_id === r.employee_id)?.name;
     const late = (r: Row) => !['done', 'cancelled'].includes(r.status) && r.due_at && new Date(r.due_at) < new Date();
     const TONE: Record<string, Tone> = { todo: 'neutral', doing: 'info', done: 'good', cancelled: 'neutral' };
     const choice = (
@@ -141,6 +146,11 @@ function Tasks() {
         {choice}
         <Records
             resource="tasks" fields={TASK} add={['Add a task', 'إضافة مهمة']}
+            scene={{
+                id: 'tasks', label: ['tasks by when they are due', 'المهام حسب موعدها'], eyebrow: ['Task', 'المهمة'],
+                item: (r) => ({ ...of.tasks(r), owner: nameOf(r), facts: [[tr('Due', 'الموعد'), r.due_at && moment(r.due_at)], [tr('Priority', 'الأولوية'), label(PRIORITY, r.priority)], [tr('Steps', 'الخطوات'), r.checklist.length ? stepsDone(r.checklist) : null]], note: r.notes }),
+                draw: (all) => <TaskTrack {...all} />,
+            }}
             empty={['No tasks yet. Give one a deadline and its owner is reminded before it.', 'لا توجد مهام بعد. حدد موعدًا للمهمة وسيصل تذكير لصاحبها قبله.']}
             filters={[{ name: 'status', label: ['Status', 'الحالة'], options: STATUS }, { name: 'assignee_id', label: ['Person', 'الشخص'], options: (team?.members ?? []).map((m: Row) => [m.user.id, [m.user.name, m.user.name]] as const) }]}
             columns={[
@@ -192,6 +202,7 @@ function Shifts() {
                 {admin && <Button variant="secondary" className="ms-auto" loading={busy === 'copy'} onClick={() => void run('copy', () => post<Row>('/api/time/shifts/copy', { from: new Date(`${from}T00:00`).toISOString() })).then((r) => { if (r) { notice(tr(`${r.copied} shifts copied, ${r.skipped} left out.`, `نُسخت ${r.copied} وردية، وتُركت ${r.skipped}.`)); reload(); } })}><Copy size={16} />{tr('Copy last week', 'نسخ الأسبوع الماضي')}</Button>}
                 {admin && <Button onClick={() => edit()}><Plus size={16} />{tr('Add a shift', 'إضافة وردية')}</Button>}
             </div>
+            <ShiftScene data={data} from={from} onOpen={admin ? edit : undefined}>
             <div className="relative overflow-x-auto rounded-2xl border border-carbon-200 bg-card">
                 <table className="w-full min-w-[760px] table-fixed text-xs">
                     <thead><tr className="border-b border-carbon-100 text-carbon-500"><th scope="col" className="w-36 px-3 py-3 text-start font-medium">{tr('Employee', 'الموظف')}</th>{days.map((d) => <th key={d} scope="col" className={cn('px-1 py-3 text-center font-medium', d === isoToday() && 'font-bold text-carbon-900')}>{weekday(d)}</th>)}</tr></thead>
@@ -215,13 +226,14 @@ function Shifts() {
                     </tbody>
                 </table>
             </div>
+            </ShiftScene>
         </div>
     );
 }
 
 export default function Time() {
     return (
-        <Section module="time" tabs={[{ key: 'timer', label: ['Timer', 'المؤقت'] }, { key: 'tasks', label: ['Tasks', 'المهام'] }, { key: 'calendar', label: ['Calendar', 'التقويم'] }, { key: 'planner', label: ['Planner', 'المخطط'], admin: true }, { key: 'shifts', label: ['Shifts', 'الورديات'] }, { key: 'projects', label: ['Projects', 'المشاريع'] }, { key: 'timesheet', label: ['Week sheet', 'كشف الأسبوع'] }]}>
+        <Section module="time" wide={['timer', 'tasks', 'shifts', 'projects']} tabs={[{ key: 'timer', label: ['Timer', 'المؤقت'] }, { key: 'tasks', label: ['Tasks', 'المهام'] }, { key: 'calendar', label: ['Calendar', 'التقويم'] }, { key: 'planner', label: ['Planner', 'المخطط'], admin: true }, { key: 'shifts', label: ['Shifts', 'الورديات'] }, { key: 'projects', label: ['Projects', 'المشاريع'] }, { key: 'timesheet', label: ['Week sheet', 'كشف الأسبوع'] }]}>
             {(tab) => <>{tab === 'timer' && <Timer />}{tab === 'tasks' && <Tasks />}{tab === 'calendar' && <TimeCalendar priorities={PRIORITY} statuses={STATUS} />}{tab === 'planner' && <Planner />}{tab === 'shifts' && <Shifts />}{tab === 'projects' && <Projects />}{tab === 'timesheet' && <Timesheet />}</>}
         </Section>
     );

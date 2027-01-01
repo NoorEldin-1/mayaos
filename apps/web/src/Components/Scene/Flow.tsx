@@ -34,7 +34,7 @@ export function Flow({ core, into, out, names, picked, onPick }: Props) {
     const middle = isWords(core) ? (
         <div className="relative grid size-40 place-items-center text-center">
             <span className="absolute inset-0"><Loops size="100%" thin spin /></span>
-            <span className="relative max-w-[74%]"><span dir="auto" className={cn('block font-display font-semibold tabular-nums text-carbon-900', core.value.length > 8 ? 'text-lg' : 'text-2xl')}>{core.value}</span><span className="block text-xs leading-tight text-carbon-500">{core.label}</span></span>
+            <span className="relative max-w-[74%]"><span dir="auto" className={cn('block font-display font-semibold tabular-nums text-carbon-900', core.value.length > 13 ? 'text-sm' : core.value.length > 8 ? 'text-lg' : 'text-2xl')}>{core.value}</span><span className="block text-xs leading-tight text-carbon-500">{core.label}</span></span>
         </div>
     ) : core;
     const rest = left > 0 && <p className="text-center text-xs text-carbon-500">{lang === 'ar' ? `و${left} أخرى في القائمة بالأسفل` : `${left} more in the list below`}</p>;

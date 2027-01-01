@@ -10,6 +10,8 @@ import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
+import { Details, type Item, Stage, Strip, usePicked } from '@components/Scene';
+import { type Group, GroupTree } from '@/scenes/groups';
 import { heldBack } from './finance-invoice';
 import { Badge, Bars, Columns, inputClass, Loading, Option, post, Row, Tone, useApi, useDialogs, useIsAdmin, useIsManager, useRun, useWords } from './kit';
 import { aiNote } from './leads';
@@ -91,8 +93,25 @@ function Head({ item, children }: { item: Row; children?: ReactNode }) {
     );
 }
 
+/** The channels, what each one asks for, and the decision on it. What was decided stays there while it can be taken back. */
+function ApprovalScene({ groups, stats, children }: { groups: Group[]; stats: Row; children: ReactNode }) {
+    const { tr, num } = useWords();
+    const [item, pick] = usePicked(groups.flatMap((g) => g.items));
+    return (
+        <Stage
+            id="approvals" label={tr('what waits for a decision, by channel', 'ما ينتظر القرار حسب القناة')} list={children} empty={groups.length ? undefined : <></>}
+            kpis={<Strip items={[
+                { label: tr('In the queue', 'في الانتظار'), value: num(stats.in_queue), tone: stats.in_queue ? 'warn' : 'good' }, { label: tr('Said yes to', 'نسبة القبول'), value: `${num(stats.approval_rate)}%`, note: tr(`${num(stats.decisions)} decided`, `${num(stats.decisions)} قرارًا`) },
+                { label: tr('Without asking', 'دون سؤال'), value: `${num(stats.automation_rate)}%`, note: tr('in 30 days', 'في 30 يومًا') },
+            ]} />}
+            scene={<GroupTree groups={groups} core={{ value: num(stats.in_queue), label: tr('wait for you', 'بانتظارك'), lit: stats.in_queue ? 3 : 1 }} picked={item?.id} onPick={pick} none={tr('Nothing here.', 'لا شيء هنا.')} />}
+            panel={<Details item={item} eyebrow={item?.id.startsWith('done-') ? tr('Already decided', 'تم القرار فيه') : tr('The AI suggests', 'اقتراح الذكاء الاصطناعي')} />}
+        />
+    );
+}
+
 export function Approvals({ data, error, reload }: Hub) {
-    const { tr, label, num, moment } = useWords();
+    const { tr, label, num, moment, lang } = useWords();
     const { why, channel } = useNames();
     const manager = useIsManager();
     const admin = useIsAdmin();
@@ -125,8 +144,32 @@ export function Approvals({ data, error, reload }: Hub) {
         reload();
     });
     const { approvals, failed, decisions, stats } = data;
+    const asked = (item: Row): Item => {
+        const [priority, tone] = priorityOf(item.criticality);
+        return {
+            id: item.id, title: (item.title && localize(item.title, lang)) ?? tr('A message that needs a look', 'رسالة تحتاج إلى مراجعة'), status: label(PRIORITY, priority), tone: tone === 'info' ? 'neutral' : tone, when: moment(item.created_at), note: item.said,
+            facts: [...(item.actions as Row[]).map((a): [string, ReactNode] => [tr('Would do', 'سينفذ'), label(STEPS, a.type)]), [tr('Why it asks', 'سبب السؤال'), item.reason && label(REASONS, item.reason)], [tr('How sure', 'درجة التأكد'), `${num(item.confidence * 100)}%`]],
+            actions: manager && (
+                <>
+                    <Button size="sm" loading={busy === `approve:${item.id}`} disabled={busy !== null} onClick={() => approve(item)}><Tick size={14} />{tr('Approve this', 'الموافقة عليه')}</Button>
+                    <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => reject(item)}><X size={14} />{tr('Reject this', 'رفضه')}</Button>
+                </>
+            ),
+        };
+    };
+    const back = (decisions as Row[]).filter((d) => d.undo_until);
+    const groups: Group[] = [...new Set((approvals as Row[]).map((a) => a.channel as string | null))].map((c) => ({ id: c ?? 'other', title: channel(c), items: (approvals as Row[]).filter((a) => a.channel === c).map(asked) }));
+    if (back.length) {
+        groups.push({
+            id: 'decided', title: tr('Decided just now', 'قرارات حديثة'), icon: Undo2,
+            items: back.map((d) => ({
+                id: `done-${d.id}`, title: d.title ?? '—', status: label(DECISIONS, d.decision), tone: 'neutral', owner: d.by ?? undefined, when: moment(d.at), note: d.note,
+                actions: manager && <Button size="sm" variant="secondary" loading={busy === `undo:${d.id}`} disabled={busy !== null} onClick={() => undo(d)}><Undo2 size={14} />{tr('Take it back', 'التراجع عنه')}</Button>,
+            })),
+        });
+    }
     return (
-        <div className="space-y-5">
+        <ApprovalScene groups={groups} stats={stats}><div className="space-y-5">
             <Panel title={tr('Waiting for your decision', 'بانتظار قرارك')} sub={tr('The AI suggests, a person decides.', 'الذكاء الاصطناعي يقترح والقرار لشخص.')}>
                 {!approvals.length ? <p className="flex items-center gap-2 text-body-sm text-carbon-600"><CheckCircle2 size={18} className="shrink-0 text-success" />{tr('There is nothing to approve.', 'لا يوجد ما يحتاج موافقة.')}</p> : (
                     <ul className="space-y-3">
@@ -189,7 +232,7 @@ export function Approvals({ data, error, reload }: Hub) {
                     </ol>
                 )}
             </Panel>
-        </div>
+        </div></ApprovalScene>
     );
 }
 

@@ -7,6 +7,7 @@ import Button from '@components/UI/Button';
 import { useOnScreen } from '@stores/useOnScreen';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
+import { Dial, Track } from '@components/Scene';
 import { Employees } from './employees';
 import { Back, Badge, Empty, Field, isoToday, Loading, Option, patch, post, Records, Row, Section, ShareLink, useApi, useDialogs, useRun, useWords } from './kit';
 import { KINDS, LEAVE, LEAVE_FIELDS, LEAVE_TONE, Leaves, useAsked } from './leaves';
@@ -66,7 +67,7 @@ function Candidate({ row, onBack, onChanged }: { row: Row; onBack: () => void; o
                 <Panel title={tr('Fit for the job', 'الملاءمة للوظيفة')} sub={tr('Advice only: it reads skills and experience, never the name. The decision is yours.', 'للاستئناس فقط: يقرأ المهارات والخبرة دون الاسم. القرار لك.')}>
                     {a && (
                         <div className="mb-5 space-y-4 text-body-sm">
-                            <p className="font-display text-3xl font-bold tabular-nums">{data.score}<span className="text-body font-medium text-carbon-500"> / 100</span></p>
+                            <div className="flex justify-center"><Dial size={188} value={data.score} text={`${data.score} / 100`} label={tr('fit for the job', 'الملاءمة للوظيفة')} tone={data.score < 40 ? 'warn' : undefined} /></div>
                             <p dir="auto" className="text-carbon-700">{a.summary}</p>
                             {([['strengths', tr('Strengths', 'نقاط القوة')], ['gaps', tr('Gaps', 'نقاط ناقصة')], ['questions', tr('Ask in the interview', 'أسئلة للمقابلة')]] as const).map(([key, name]) => a[key]?.length > 0 && (
                                 <div key={key}><h3 className="font-semibold">{name}</h3><ul dir="auto" className="mt-1 list-disc space-y-1 ps-5 text-carbon-700">{a[key].map((s: string, i: number) => <li key={i}>{s}</li>)}</ul></div>
@@ -109,6 +110,14 @@ function Hiring() {
                         { name: 'link', label: ['Link to CV or work', 'رابط السيرة أو الأعمال'], type: 'url' },
                         { name: 'resume', label: ['CV text', 'نص السيرة الذاتية'], type: 'textarea', rows: 8 },
                     ]}
+                    scene={{
+                        id: 'hiring', label: ['the candidates, from applying to the decision', 'المرشحون من التقديم إلى القرار'], eyebrow: ['Candidate', 'المرشح'],
+                        item: (r) => ({
+                            id: r.id, title: r.name, value: r.score === null ? undefined : `${r.score}/100`, status: r.score === null ? tr('Not compared yet', 'لم يُقارن بعد') : undefined, tone: r.stage === 'hired' ? 'good' : 'neutral', owner: r.source === 'page' ? tr('Job page', 'صفحة الوظيفة') : undefined,
+                            note: r.assessment?.summary, facts: [[tr('Stage', 'المرحلة'), label(STAGES, r.stage)], [tr('Email', 'البريد'), r.email], [tr('Phone', 'الهاتف'), r.phone && <bdi dir="ltr">{r.phone}</bdi>]],
+                        }),
+                        draw: ({ items, rows, picked, onPick }) => <Track picked={picked} onPick={onPick} none={tr('Nobody here.', 'لا أحد هنا.')} stops={STAGES.map(([key, name]) => ({ id: key, title: say(name), items: items.filter((_, i) => rows[i].stage === key) }))} />,
+                    }}
                     empty={['No candidates yet. Add one and paste the CV to compare it with the job.', 'لا يوجد مرشحون بعد. أضف مرشحًا وألصق سيرته لمقارنتها بالوظيفة.']}
                     filters={[{ name: 'stage', label: ['Stage', 'المرحلة'], options: STAGES }]}
                     columns={[
@@ -164,7 +173,7 @@ export default function Hr() {
         });
     return (
         <Section
-            module="hr"
+            module="hr" wide={['employees', 'hiring']}
             tabs={[{ key: 'employees', label: ['Employees', 'الموظفون'], manager: true }, { key: 'attendance', label: ['Attendance', 'الحضور'], admin: true }, { key: 'payslips', label: ['Payslips', 'القسائم'], admin: true }, { key: 'leaves', label: ['Leaves', 'الإجازات'], manager: true }, { key: 'hiring', label: ['Hiring', 'التوظيف'], admin: true }, { key: 'papers', label: ['Papers', 'الوثائق'], admin: true }, { key: 'reviews', label: ['Reviews', 'التقييمات'], admin: true }, { key: 'access', label: ['Team access', 'حسابات الفريق'], admin: true }, { key: 'me', label: ['My file', 'ملفي'] }, { key: 'companies', label: ['Company leads', 'شركات مرشّحة'] }]}
         >
             {(tab) => (
