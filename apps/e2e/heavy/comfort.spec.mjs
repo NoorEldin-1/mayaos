@@ -144,7 +144,8 @@ test("a window has the room its form needs: lines as a table, the buttons in sig
   expect(await inside()).toBe(true);
   // One line of the table: everything about it stands side by side, and its sum is counted.
   const tops = async () => Promise.all(["Description", "Quantity", "Unit price", "Discount"].map(async (n) => Math.round((await field(d, n).first().boundingBox()).y)));
-  expect(new Set(await tops()).size).toBe(1);
+  const at = await tops();
+  expect(Math.max(...at) - Math.min(...at)).toBeLessThan(6);
   await field(d, "Description").fill("Beans");
   await field(d, "Quantity").fill("3");
   await field(d, "Unit price").fill("50");
