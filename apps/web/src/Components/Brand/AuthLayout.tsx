@@ -15,16 +15,16 @@ export default function AuthLayout({ children, lit = 0 }: { children: ReactNode;
     const { t } = useTranslation();
     const { say } = useWords();
     return (
-        <div className="min-h-dvh bg-carbon-50 text-carbon-900 lg:grid lg:grid-cols-[minmax(0,54%)_minmax(0,46%)]">
-            <main className="relative flex min-h-dvh flex-col overflow-hidden px-5 py-6 sm:px-8 sm:py-8 lg:order-2">
+        <div className="site min-h-dvh bg-carbon-50 text-carbon-900 lg:grid lg:grid-cols-[minmax(0,54%)_minmax(0,46%)]">
+            <main className="relative flex min-h-dvh flex-col px-5 py-6 sm:px-8 sm:py-8 lg:order-2">
                 {/* The same loops, seen from far away. */}
-                <span aria-hidden className="pointer-events-none absolute -bottom-40 -end-40 hidden opacity-40 sm:block"><Loops size={520} hair spin /></span>
+                <span aria-hidden className="pointer-events-none absolute inset-0 hidden overflow-hidden xl:block"><span className="absolute -bottom-72 -end-72 opacity-50"><Loops size={560} hair spin /></span></span>
                 <div className="relative flex items-center justify-between gap-4">
                     <span className="lg:invisible"><Logo size="sm" /></span>
                     <ThemeLangSwitcher variant="landing" />
                 </div>
                 <div className="relative flex flex-1 items-start justify-center sm:items-center">
-                    <div className="w-full max-w-sm py-8 animate-in fade-in-0 slide-in-from-bottom-3 duration-500 motion-reduce:animate-none sm:py-10 xl:max-w-[26rem]">
+                    <div className="w-full max-w-sm py-8 animate-in fade-in-0 slide-in-from-bottom-3 duration-500 motion-reduce:animate-none sm:py-10 xl:max-w-[26rem] 2xl:max-w-md">
                         <span aria-hidden className="mb-6 block w-fit lg:hidden"><Loops size={72} thin spin lit={lit} /></span>
                         {children}
                     </div>

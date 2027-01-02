@@ -48,7 +48,7 @@ export default function AuthScene({ lit }: { lit: number }) {
     const steps: [LucideIcon, string, string][] = [[now.icon, say(now.comes), LINE[3]], [Bot, say(now.done), LINE[0]], [Check, tr('It waits for your yes', 'ينتظر موافقتك'), LINE[1]]];
     return (
         <div className={cn('auth-scene flex w-full flex-col items-center gap-6', still && 'auth-still')}>
-            <div className="relative" style={{ width: 'min(100%, 46rem, max(20rem, (100dvh - 34rem) * 1.333))', aspectRatio: `${W} / ${H}` }}>
+            <div className="relative" style={{ width: 'min(100%, 46rem, max(16rem, (100dvh - 35rem) * 1.333))', aspectRatio: `${W} / ${H}` }}>
                 <span aria-hidden className="absolute left-1/2 top-1/2 aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2 opacity-60"><Loops size="100%" hair spin lit={lit} /></span>
                 <svg aria-hidden viewBox={`${-W / 2} ${-H / 2} ${W} ${H}`} className="absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round">
                     {PLACES.map((p) => <path key={p.id} d={thread(p)} className="stroke-carbon-300" strokeWidth={1} />)}
