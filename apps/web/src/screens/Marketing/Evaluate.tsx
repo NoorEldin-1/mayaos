@@ -77,7 +77,7 @@ export default function Evaluate() {
                 </section>
                 {last && reply && (
                     <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-                        <Link href="/register" className="inline-flex h-11 items-center rounded-xl bg-carbon-900 px-5 text-body-sm font-semibold text-white dark:text-carbon-50">{tr('Create a free account', 'أنشئ حسابًا مجانيًا')}</Link>
+                        <Link href="/register" className="inline-flex h-11 items-center rounded-xl bg-carbon-900 px-5 text-body-sm font-semibold text-carbon-0 dark:text-carbon-50">{tr('Create a free account', 'أنشئ حسابًا مجانيًا')}</Link>
                         <Link href="/enterprise" className="text-body-sm font-semibold underline underline-offset-4">{tr('Talk to us', 'تحدث إلينا')}</Link>
                     </div>
                 )}

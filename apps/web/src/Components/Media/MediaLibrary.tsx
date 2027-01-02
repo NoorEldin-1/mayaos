@@ -229,7 +229,7 @@ function MediaCard({ item, onDelete, onCopy }: { item: MediaItem; onDelete: (id:
                 ) : isVideo ? (
                     <div className="relative h-full w-full">
                         <video src={item.url} className="h-full w-full object-cover" muted preload="metadata" />
-                        <span className="absolute bottom-1.5 start-1.5 grid size-6 place-items-center rounded-md bg-carbon-900/70 text-white"><Video size={12} /></span>
+                        <span className="absolute bottom-1.5 start-1.5 grid size-6 place-items-center rounded-md bg-ink/70 text-white"><Video size={12} /></span>
                     </div>
                 ) : (
                     <div className="flex flex-col items-center gap-1 text-carbon-400">
@@ -249,7 +249,7 @@ function MediaCard({ item, onDelete, onCopy }: { item: MediaItem; onDelete: (id:
             <div className="absolute end-1.5 top-1.5 hidden gap-1 group-focus-within:flex group-hover:flex">
                 <button
                     onClick={() => onCopy(item.url)}
-                    className="grid size-7 place-items-center rounded-lg bg-carbon-900/70 text-white backdrop-blur hover:bg-carbon-900/85"
+                    className="grid size-7 place-items-center rounded-lg bg-ink/70 text-white backdrop-blur hover:bg-ink/85"
                     title={t('media.copyUrl')}
                     aria-label={t('media.copyUrl')}
                 >

@@ -305,7 +305,7 @@ export default function ComposerModal({ integrations, selectedDate, onClose, onS
                                 <button
                                     type="button"
                                     onClick={() => removeMedia(m.id)}
-                                    className="absolute end-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-carbon-900/75 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                                    className="absolute end-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-ink/75 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                                     aria-label={t('composer.remove')}
                                 >
                                     <X size={13} />

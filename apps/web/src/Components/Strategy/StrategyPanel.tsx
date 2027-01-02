@@ -452,7 +452,7 @@ export default function StrategyPanel() {
                             {reviewing ? <Loader2 size={15} className="animate-spin" /> : <BarChart3 size={15} />}
                             {reviewing ? t('strat.reviewing') : t('strat.review')}
                         </button>
-                        <button className={cn(btn, 'bg-pulse-600 text-white shadow-card hover:shadow-cta')} onClick={generatePlan} disabled={planning}>
+                        <button className={cn(btn, 'bg-pulse-600 text-white shadow-card hover:bg-pulse-700 hover:shadow-cta')} onClick={generatePlan} disabled={planning}>
                             {planning ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
                             {planning ? t('strat.planning') : t('strat.generate')}
                         </button>

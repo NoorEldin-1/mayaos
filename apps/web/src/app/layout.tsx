@@ -18,9 +18,10 @@ export const metadata: Metadata = {
     title: NAME,
     applicationName: NAME,
     openGraph: { type: 'website', siteName: NAME, title: NAME, description: DESCRIPTION },
+    // The number lets browsers go of the old picture they keep.
     icons: {
-        icon: [{ url: '/brand/mayaos-mark.svg', type: 'image/svg+xml' }, { url: '/maya-assets/mayaos-favicon.ico', sizes: 'any' }, { url: '/maya-assets/mayaos-180.png', type: 'image/png' }],
-        apple: '/maya-assets/mayaos-180.png',
+        icon: [{ url: '/brand/mayaos-mark.svg?v=2', type: 'image/svg+xml' }, { url: '/maya-assets/mayaos-favicon.ico?v=2', sizes: 'any' }, { url: '/maya-assets/mayaos-180.png?v=2', type: 'image/png' }],
+        apple: '/maya-assets/mayaos-180.png?v=2',
     },
 };
 

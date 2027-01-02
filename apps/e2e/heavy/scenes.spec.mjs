@@ -101,3 +101,42 @@ test("long names of ad accounts and long refusals of a platform stay inside a ph
   await expect(page.getByText("Refused: https://example.com").first()).toBeVisible();
   expect(await wide(page)).toBeLessThanOrEqual(0);
 });
+
+/** Runs in the page: how well the words of a button stand out from its own colour, or null when that cannot be told. */
+function stands(el) {
+  const read = (c) => { const m = c.match(/^rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [r, g, b, a]; };
+  const light = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const s = getComputedStyle(el);
+  const [back, words] = [read(s.backgroundColor), read(s.color)];
+  if (!back || !words || back[3] < 1 || s.backgroundImage !== "none" || !el.innerText.trim()) return null;
+  const [a, b] = [light(words), light(back)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+}
+
+for (const theme of ["dark", "light"]) {
+  test(`under the mouse the words of a button stay readable, ${theme}`, async ({ open }) => {
+    test.setTimeout(240_000);
+    const page = await open("owner");
+    await page.addInitScript((t) => { try { localStorage.setItem("kha.theme", t); } catch { /* nothing to remember there */ } }, theme);
+    const seen = new Set();
+    const faint = [];
+    for (const path of [...SCENES, "/calendar", "/marketing#compose", "/inbox", "/media", "/ads-manager", "/settings", "/profile", "/billing"]) {
+      await go(page, path);
+      await expect(page.locator("main h1, main h2").first(), path).toBeVisible();
+      await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => undefined);
+      for (const one of await page.locator("main button:visible:enabled, main a[href]:visible").all()) {
+        const look = await one.getAttribute("class", { timeout: 1000 }).catch(() => null);
+        // The same look is tried once.
+        if (!look || !/\bbg-/.test(look) || seen.has(look)) continue;
+        if (!(await one.hover({ timeout: 1500 }).then(() => true, () => false))) continue;
+        seen.add(look);
+        // The colours change over a moment.
+        await page.waitForTimeout(250);
+        const ratio = await one.evaluate(stands).catch(() => null);
+        if (ratio !== null && ratio < 4.5) faint.push(`${path} ${ratio.toFixed(1)} ${(await one.innerText()).slice(0, 30)}`);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(15);
+    expect(faint).toEqual([]);
+  });
+}
