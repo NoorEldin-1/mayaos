@@ -5,14 +5,14 @@ import { Details, type Item, type Tone, Tree, usePicked } from '@components/Scen
 import { useWords, type Words } from '@/modules/kit';
 import { Example } from './Sketch';
 
-type Leaf = { id: string; title: Words; status: Words; tone?: Tone; value?: string; owner?: Words; note: Words };
+type Leaf = { id: string; title: Words; status: Words; tone?: Tone; value?: string; by?: Words; note: Words };
 
 /** Made up, to show how the product looks. The page says so beside it. */
 const PARTS: { id: string; icon: LucideIcon; title: Words; leaves: Leaf[] }[] = [
     { id: 'talks', icon: MessagesSquare, title: ['Conversations', 'المحادثات'], leaves: [
-        { id: 't1', title: ['Where is my order?', 'أين طلبي؟'], status: ['Waits for an answer', 'بانتظار الرد'], tone: 'warn', owner: ['WhatsApp', 'واتساب'], note: ['The order and its delivery stand beside the message, and a draft of the answer is ready to read.', 'الطلب وموعد توصيله بجوار الرسالة، ومسودة الرد جاهزة للقراءة.'] },
-        { id: 't2', title: ['Do you have this in blue?', 'هل يتوفر باللون الأزرق؟'], status: ['Answered', 'تم الرد'], tone: 'good', owner: ['Instagram', 'إنستجرام'], note: ['The answer came from the product list.', 'جاء الرد من قائمة المنتجات.'] },
-        { id: 't3', title: ['Asks to change a booking', 'يطلب تغيير موعد'], status: ['With a colleague', 'مع أحد الزملاء'], tone: 'info', owner: ['Phone call', 'مكالمة'], note: ['The call was written down, and a person took it over.', 'كُتبت المكالمة، وتولاها أحد أفراد الفريق.'] },
+        { id: 't1', title: ['Where is my order?', 'أين طلبي؟'], status: ['Waits for an answer', 'بانتظار الرد'], tone: 'warn', by: ['WhatsApp', 'واتساب'], note: ['The order and its delivery stand beside the message, and a draft of the answer is ready to read.', 'الطلب وموعد توصيله بجوار الرسالة، ومسودة الرد جاهزة للقراءة.'] },
+        { id: 't2', title: ['Do you have this in blue?', 'هل يتوفر باللون الأزرق؟'], status: ['Answered', 'تم الرد'], tone: 'good', by: ['Instagram', 'إنستجرام'], note: ['The answer came from the product list.', 'جاء الرد من قائمة المنتجات.'] },
+        { id: 't3', title: ['Asks to change a booking', 'يطلب تغيير موعد'], status: ['With a colleague', 'مع أحد الزملاء'], tone: 'info', by: ['Phone call', 'مكالمة'], note: ['The call was written down, and a person took it over.', 'كُتبت المكالمة، وتولاها أحد أفراد الفريق.'] },
     ] },
     { id: 'managers', icon: Bot, title: ['AI managers', 'مديرو الذكاء الاصطناعي'], leaves: [
         { id: 'm1', title: ['Support: three drafts', 'الدعم: ثلاث مسودات'], status: ['To read', 'للقراءة'], tone: 'warn', note: ['A manager writes the draft. You read it, change it or send it.', 'يكتب المدير المسودة، وتقرؤها أنت أو تعدلها أو ترسلها.'] },
@@ -27,7 +27,7 @@ const PARTS: { id: string; icon: LucideIcon; title: Words; leaves: Leaf[] }[] = 
         { id: 'f2', title: ['Invoice 1043', 'الفاتورة 1043'], value: '$320', status: ['Paid', 'مدفوعة'], tone: 'good', note: ['Paid invoices leave the list of what is owed.', 'الفواتير المدفوعة تخرج من قائمة المستحقات.'] },
     ] },
     { id: 'marketing', icon: Megaphone, title: ['Marketing', 'التسويق'], leaves: [
-        { id: 'k1', title: ['New collection post', 'منشور المجموعة الجديدة'], status: ['Scheduled', 'مجدول'], tone: 'info', owner: ['Instagram', 'إنستجرام'], note: ['It is published at its time, and its result comes back to the same place.', 'يُنشر في موعده، وتعود نتيجته إلى المكان نفسه.'] },
+        { id: 'k1', title: ['New collection post', 'منشور المجموعة الجديدة'], status: ['Scheduled', 'مجدول'], tone: 'info', by: ['Instagram', 'إنستجرام'], note: ['It is published at its time, and its result comes back to the same place.', 'يُنشر في موعده، وتعود نتيجته إلى المكان نفسه.'] },
         { id: 'k2', title: ['Monthly email', 'بريد الشهر'], status: ['Draft', 'مسودة'], note: ['Written, tested and sent from the same workspace.', 'يُكتب ويُجرب ويُرسل من مساحة العمل نفسها.'] },
     ] },
     { id: 'approvals', icon: BadgeCheck, title: ['Approvals', 'الموافقات'], leaves: [
@@ -40,7 +40,7 @@ export default function HeroSplit() {
     const { t, tr, say } = useWords();
     const [part, setPart] = useState(PARTS[0].id);
     const now = PARTS.find((p) => p.id === part)!;
-    const leaves: Item[] = now.leaves.map((l) => ({ id: l.id, title: say(l.title), status: say(l.status), tone: l.tone, value: l.value, owner: l.owner && say(l.owner), note: say(l.note) }));
+    const leaves: Item[] = now.leaves.map((l) => ({ id: l.id, title: say(l.title), status: say(l.status), tone: l.tone, value: l.value, facts: l.by && [[tr('Came by', 'وصل عبر'), say(l.by)]], note: say(l.note) }));
     const [item, pick] = usePicked(leaves);
     return (
         <section className="mx-auto w-full max-w-7xl px-5 pb-20 pt-12 sm:pt-16 lg:px-8">

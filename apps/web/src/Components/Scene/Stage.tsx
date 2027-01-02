@@ -52,7 +52,7 @@ export function Stage({ id, label, scene, panel, kpis, list, toolbar, empty, bro
                 </div>
             )}
             {empty ?? (view === 'scene' && (
-                <div className={cn('grid items-start gap-4', broad ? 'min-[1640px]:grid-cols-[minmax(0,1fr)_332px]' : 'min-[1240px]:grid-cols-[minmax(0,1fr)_332px]')}>
+                <div className={cn('grid grid-cols-1 items-start gap-4', broad ? 'min-[1640px]:grid-cols-[minmax(0,1fr)_332px]' : 'min-[1240px]:grid-cols-[minmax(0,1fr)_332px]')}>
                     <div role="region" aria-label={`${tr('Scene', 'المشهد')}: ${label}`} className="relative min-w-0" onClick={show}>{scene}</div>
                     <aside ref={beside} data-testid="scene-panel" aria-live="polite" aria-label={tr('What is picked', 'العنصر المختار')} className="flex min-w-0 flex-col gap-3 rounded-3xl border border-carbon-200 bg-glass p-4 backdrop-blur-sm">{panel}</aside>
                 </div>

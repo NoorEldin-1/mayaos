@@ -43,7 +43,7 @@ export function MarketingHero({
 }) {
     return (
         <section className="relative overflow-hidden">
-            <span aria-hidden className="pointer-events-none absolute -end-24 -top-16 hidden opacity-60 md:block"><Loops size={420} thin spin /></span>
+            <div aria-hidden className="pointer-events-none absolute inset-0 hidden overflow-hidden [mask-image:linear-gradient(#000_45%,transparent_96%)] md:block"><span className="absolute -end-24 -top-16 opacity-60"><Loops size={420} thin spin /></span></div>
             <div className="relative mx-auto w-full max-w-5xl px-5 pb-8 pt-14 text-start sm:pt-20 lg:px-8">
                 {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
                 <h1 dir="auto" className="mt-3 max-w-2xl text-balance font-display text-4xl font-semibold leading-[1.1] tracking-[-1px] text-carbon-900 rtl:leading-[1.3] rtl:tracking-normal sm:text-[52px]">

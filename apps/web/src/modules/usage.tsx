@@ -47,7 +47,7 @@ function Body() {
                 <KpiCard accent="neutral" icon={ImageIcon} label={tr('Images', 'الصور')} value={num(data.images)} />
                 <KpiCard accent="neutral" icon={Coins} label={tr('Estimated cost', 'التكلفة التقديرية')} value={<span dir="ltr" className="block text-lg sm:text-2xl rtl:text-end">{usd(data.cost)}</span>} hint={data.unpriced ? tr(`${data.unpriced} requests without a known price`, `${data.unpriced} طلب بلا سعر معروف`) : undefined} />
             </div>
-            <div className={cn('grid items-stretch gap-5', share > 0 && 'lg:grid-cols-[minmax(0,1fr)_280px]')}>
+            <div className={cn('grid grid-cols-1 items-stretch gap-5', share > 0 && 'lg:grid-cols-[minmax(0,1fr)_280px]')}>
             <Panel title={tr('Requests by day', 'الطلبات يوميًا')}>{days !== '90' ? <Wave label={tr('Requests by day', 'الطلبات يوميًا')} bars={data.daily.map((d: Row, i: number, all: Row[]) => ({ id: d.day, label: day(d.day).split(' ').slice(0, 2).join(' '), value: d.calls, text: calls(d.calls), now: i === all.length - 1 }))} /> : <Columns title={tr('Requests by day', 'الطلبات يوميًا')} series={[tr('Requests', 'الطلبات')]} rows={data.daily.map((d: Row) => ({ name: day(d.day), values: [d.calls] }))} format={(n) => num(n)} />}</Panel>
             {share > 0 && <div className="grid place-items-center rounded-2xl border border-carbon-200 bg-card p-4"><Dial value={share * 100} text={`${num(share * 100)}%`} label={tr('of the limit of this month', 'من حد هذا الشهر')} tone={share >= 1 ? 'bad' : share >= 0.8 ? 'warn' : undefined} /></div>}
             </div>

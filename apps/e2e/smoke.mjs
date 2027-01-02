@@ -18,6 +18,41 @@ const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 360, heig
 const problems = [];
 const controls = {};
 
+/** Runs in the page: words whose colour is too near to what lies behind them (4.5 to 1, or 3 to 1 when large). Words over pictures and mixed colours are left to the eye. */
+function faint() {
+  const read = (c) => { const m = c.match(/^rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [r, g, b, a]; };
+  const over = (top, under) => top.slice(0, 3).map((v, i) => v * top[3] + under[i] * (1 - top[3]));
+  const light = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const behind = (el) => {
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.backgroundImage !== "none" || Number(s.opacity) < 1) return null;
+      const c = read(s.backgroundColor);
+      if (!c) return null;
+      if (c[3] > 0) layers.push(c);
+      if (c[3] === 1) return layers.reduceRight((under, c2) => over(c2, under), [0, 0, 0]);
+    }
+    return null;
+  };
+  const found = new Set();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const el = walk.currentNode.parentElement;
+    const words = walk.currentNode.textContent.trim();
+    if (words.length < 2 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest("svg, [aria-hidden=true], :disabled, [aria-disabled=true], iframe, .sr-only")) continue;
+    const s = getComputedStyle(el);
+    const color = read(s.color);
+    const back = behind(el);
+    if (!color || !back) continue;
+    const [a, b] = [light(over(color, back)), light(back)].sort((x, y) => y - x);
+    const ratio = (a + 0.05) / (b + 0.05);
+    const size = parseFloat(s.fontSize);
+    if (ratio < (size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5)) found.add(`${ratio.toFixed(1)} "${words.slice(0, 40)}" ${String(el.className).slice(0, 60)}`);
+  }
+  return [...found].slice(0, 6);
+}
+
 async function visit(page, where, path) {
   const report = (text) => problems.push(`${where} ${path}: ${text}`);
   const onError = (e) => report(`crash: ${e.message.slice(0, 300)}`);
@@ -44,6 +79,7 @@ async function visit(page, where, path) {
     const native = await page.evaluate(() => [...document.querySelectorAll("select, input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week], input[type=number], input[type=checkbox], input[type=radio], input[type=color], input[type=range], input[type=file]")]
       .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).opacity !== "0" && !e.closest("[aria-hidden=true]"); }).map((e) => e.outerHTML.slice(0, 80)));
     if (native.length) report(`${native.length} native controls: ${native[0]}`);
+    for (const line of await page.evaluate(faint)) report(`hard to read: ${line}`);
     if (at !== path.split(/[?#]/)[0]) report(`ended at ${at}`);
     if (text < 40) report("the page is empty");
     if (extra > 1) report(`${extra}px wider than the screen`);
@@ -59,7 +95,8 @@ async function visit(page, where, path) {
 async function bluesky(page, where) {
   await page.goto(`${BASE}/integrations`);
   await page.getByRole("tab").nth(1).click();
-  await page.getByRole("button", { name: "Bluesky" }).click();
+  // The scene above the list draws it too.
+  await page.getByRole("button", { name: "Bluesky" }).and(page.locator(':not([role="region"] *)')).click();
   await page.fill('[role="dialog"] input[name="handle"]', "maya.bsky.social");
   await page.fill('[role="dialog"] input[name="app_password"]', "x");
   // A trial click fails when the button is hidden, covered or disabled.
