@@ -1,3 +1,4 @@
+import { DateInput } from '@components/Controls';
 import { useRef, useState, type ReactNode } from 'react';
 import PostEditor from './PostEditor';
 import TikTokOptions, { emptyTikTokSettings, TikTokSettings } from './TikTokOptions';
@@ -205,7 +206,7 @@ export default function ComposerModal({ integrations, selectedDate, onClose, onS
                                     className={clsx(
                                         'flex items-center gap-2 rounded-full border py-1 pe-3 ps-1 text-xs font-medium transition-colors',
                                         active
-                                            ? 'border-pulse-500 bg-pulse-50 text-pulse-700 dark:bg-pulse-500/15 dark:text-pulse-300'
+                                            ? 'border-pulse-500 bg-pulse-50 text-brand dark:bg-pulse-500/15 dark:text-pulse-300'
                                             : 'border-carbon-200 bg-card text-carbon-600 hover:border-carbon-300'
                                     )}
                                 >
@@ -229,7 +230,7 @@ export default function ComposerModal({ integrations, selectedDate, onClose, onS
             {integrations.length === 0 && (
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-carbon-300 bg-carbon-50 px-4 py-3">
                     <p className="text-sm text-carbon-600">{t('composer.noChannels')}</p>
-                    <Link href="/integrations" className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-pulse-600 hover:underline dark:text-pulse-400">
+                    <Link href="/integrations" className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-brand hover:underline dark:text-pulse-400">
                         <Plug size={13} />
                         {t('composer.connect')}
                     </Link>
@@ -293,7 +294,7 @@ export default function ComposerModal({ integrations, selectedDate, onClose, onS
 
                 {uploading && (
                     <div className="h-1 overflow-hidden rounded-full bg-carbon-100">
-                        <div className="h-full rounded-full bg-brand-gradient transition-[width]" style={{ width: `${progress}%` }} />
+                        <div className="h-full rounded-full bg-pulse-600 transition-[width]" style={{ width: `${progress}%` }} />
                     </div>
                 )}
 
@@ -373,7 +374,7 @@ export default function ComposerModal({ integrations, selectedDate, onClose, onS
 
                 {schedule && (
                     <div className="mt-3 space-y-1.5">
-                        <input
+                        <DateInput
                             type="datetime-local"
                             value={publishAt}
                             onChange={(e) => setPublishAt(e.target.value)}

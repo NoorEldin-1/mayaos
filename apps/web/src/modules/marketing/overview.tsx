@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { ArrowUpRight, CalendarClock, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import Panel from '@components/UI/Panel';
@@ -7,6 +8,7 @@ import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Badge, inputClass, Loading, Option, Row, useApi, useWords } from '../kit';
 import { PeriodNumbers } from './numbers';
+import { WeekScene } from '@/scenes/marketing';
 
 export const PERIODS: readonly Option[] = [['7', ['Last 7 days', 'آخر 7 أيام']], ['30', ['Last 30 days', 'آخر 30 يومًا']], ['90', ['Last 90 days', 'آخر 90 يومًا']]];
 
@@ -52,11 +54,12 @@ export default function Overview() {
     };
     return (
         <div className="space-y-5">
-            <select aria-label={tr('Period', 'الفترة')} value={days} onChange={(e) => setDays(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>
+            <Select aria-label={tr('Period', 'الفترة')} value={days} onChange={(e) => setDays(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>
                 {PERIODS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
-            </select>
+            </Select>
             {!data ? <Loading error={error} reload={reload} /> : (
-                <>
+                <WeekScene>
+                    <div className="space-y-5">
                     <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
                         <Panel title={tr('Needs you', 'يحتاج إلى تدخلك')}>
                             {data.attention.length ? <ul className="space-y-1">{data.attention.map((a: Row) => (
@@ -78,7 +81,8 @@ export default function Overview() {
                     </div>
                     <Board data={data} />
                     <PeriodNumbers data={data} />
-                </>
+                    </div>
+                </WeekScene>
             )}
         </div>
     );

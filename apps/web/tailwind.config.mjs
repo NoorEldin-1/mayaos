@@ -1,9 +1,8 @@
 /** @type {import('tailwindcss').Config} */
-// Design tokens follow "MayaOS Design System" v1.0 (Blaze / Pulse / Carbon, Inter Tight + Inter).
-// The neutral `carbon-*` scale and the semantic tokens (background, card, primary, ...)
-// read CSS variables (src/styles/app.scss). Their values change under `html.dark`,
-// so the same classes work in light and dark mode. Brand accents (blaze/pulse) and
-// semantic hues are the same in both themes.
+// The colours of the MayaOS identity: ink, plum, pink, orange, amber and cream, and mixes of them.
+// The neutral `carbon-*` scale, the states and the semantic tokens read CSS variables
+// (src/styles/app.scss). Their values change under `html.dark`, so the same classes work
+// in light and dark mode.
 //
 // The older tokens (newBgColor, btnPrimary, customColorN, ...) are kept so nothing breaks.
 // Their variables now point at the new palette.
@@ -34,23 +33,27 @@ export default {
             colors: {
                 /* ── Design system ─────────────────────────────────────────── */
                 blaze: {
-                    50: '#FEF7EC', 100: '#FDEBD0', 200: '#FBD79E', 300: '#F9BE66', 400: '#F7A63C',
-                    500: '#F5921E', 600: '#D67510', 700: '#AC5A0E', 800: '#8A4712', 900: '#713B14', 950: '#3E1F08',
+                    50: '#FFF4DE', 100: '#FFEAC2', 200: '#FFDA96', 300: '#FFCB6B', 400: '#FFB42D',
+                    500: '#FF6424', 600: '#D94A10', 700: '#B03A0C', 800: '#8A4712', 900: '#5E3014', 950: '#37201A',
                 },
                 pulse: {
-                    50: '#FDF0F7', 100: '#FBDCEE', 200: '#F8B7DC', 300: '#F383C2', 400: '#EE4BA6',
-                    500: '#E81C8C', 600: '#C90E75', 700: '#A30D5F', 800: '#86114F', 900: '#701244', 950: '#430522',
+                    50: '#F9EAF1', 100: '#F3D3E1', 200: '#E5B4CD', 300: '#FA9CC1', 400: '#F7649F',
+                    500: '#F72278', 600: '#B51C68', 700: '#8F1552', 800: '#6D1841', 900: '#4B1733', 950: '#311526',
                 },
+                // The same in both themes: for words on a light accent, and for words on the ink.
+                ink: '#141318',
+                cream: '#FFFAF5',
+                glass: 'var(--glass)',
+                brand: 'rgb(var(--state-info) / <alpha-value>)',
                 carbon: {
                     0: carbon(0), 50: carbon(50), 100: carbon(100), 200: carbon(200), 300: carbon(300),
                     400: carbon(400), 500: carbon(500), 600: carbon(600), 700: carbon(700), 800: carbon(800),
                     900: carbon(900), 950: carbon(950),
                 },
-                success: { DEFAULT: '#16A34A', bg: 'rgb(var(--success-bg) / <alpha-value>)', border: 'rgb(var(--success-border) / <alpha-value>)' },
-                warning: { DEFAULT: '#EA6E0A', bg: 'rgb(var(--warning-bg) / <alpha-value>)', border: 'rgb(var(--warning-border) / <alpha-value>)' },
-                error:   { DEFAULT: '#E5484D', bg: 'rgb(var(--error-bg) / <alpha-value>)',   border: 'rgb(var(--error-border) / <alpha-value>)' },
-                info:    { DEFAULT: '#0C8CE9', bg: 'rgb(var(--info-bg) / <alpha-value>)',    border: 'rgb(var(--info-border) / <alpha-value>)' },
-                aqua: '#0EA5A5',
+                success: { DEFAULT: 'rgb(var(--state-success) / <alpha-value>)', bg: 'rgb(var(--success-bg) / <alpha-value>)', border: 'rgb(var(--success-border) / <alpha-value>)' },
+                warning: { DEFAULT: 'rgb(var(--state-warning) / <alpha-value>)', bg: 'rgb(var(--warning-bg) / <alpha-value>)', border: 'rgb(var(--warning-border) / <alpha-value>)' },
+                error: { DEFAULT: 'rgb(var(--state-error) / <alpha-value>)', bg: 'rgb(var(--error-bg) / <alpha-value>)',   border: 'rgb(var(--error-border) / <alpha-value>)' },
+                info: { DEFAULT: 'rgb(var(--state-info) / <alpha-value>)', bg: 'rgb(var(--info-bg) / <alpha-value>)',    border: 'rgb(var(--info-border) / <alpha-value>)' },
 
                 // shadcn-style semantic tokens (HSL triples in app.scss) — support /NN opacity.
                 background: hsl('background'),
@@ -89,10 +92,10 @@ export default {
                 newSep:              'var(--new-sep)',
                 newBgLineColor:      'var(--new-bgLineColor)',
                 textItemBlur:        'var(--new-textItemBlur)',
-                btnPrimary:          '#E81C8C',   // pulse-500 (was violet #5939ee)
+                btnPrimary:          '#B51C68',
                 btnText:             'var(--new-btn-text)',
                 btnSimple:           'var(--new-btn-simple)',
-                ai:                  '#C90E75',   // pulse-600 (was #7454ed)
+                ai:                  '#B51C68',
                 boxHover:            'var(--new-box-hover)',
                 newTableBorder:      'var(--new-table-border)',
                 newTableHeader:      'var(--new-table-header)',
@@ -126,28 +129,23 @@ export default {
                 '3xl': '24px',
             },
             boxShadow: {
-                card:           '0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04)',
-                'card-hover':   '0 4px 14px rgba(0,0,0,.08)',
-                modal:          '0 20px 50px rgba(0,0,0,.12)',
-                cta:            '0 10px 34px rgba(232,28,140,.40)',
-                navbar:         '0 8px 30px rgba(0,0,0,.08)',
-                'sidebar-card': '0 2px 8px rgba(0,0,0,.05)',
-                // legacy names, re-pointed at the brand
-                'brand-glow':   '0 8px 32px -8px rgba(232,28,140,.45)',
-                'pink-glow':    '0 0 60px -10px rgba(232,28,140,.40)',
-                'btn-primary':  '0 6px 22px -8px rgba(232,28,140,.55)',
+                card:           '0 1px 3px rgb(20 19 24 / .06)',
+                'card-hover':   '0 6px 20px rgb(20 19 24 / .12)',
+                modal:          '0 24px 60px rgb(20 19 24 / .28)',
+                cta:            '0 6px 18px rgb(20 19 24 / .12)',
+                navbar:         '0 8px 30px rgb(20 19 24 / .12)',
+                'sidebar-card': '0 2px 8px rgb(20 19 24 / .08)',
+                // legacy names
+                'brand-glow':   '0 6px 18px rgb(20 19 24 / .12)',
+                'pink-glow':    '0 6px 18px rgb(20 19 24 / .12)',
+                'btn-primary':  '0 6px 18px rgb(20 19 24 / .12)',
             },
             backgroundImage: {
-                'brand-gradient':      'linear-gradient(135deg, #F5921E, #E81C8C)',
-                'brand-gradient-v':    'linear-gradient(180deg, #F5921E, #E81C8C)',
-                'brand-gradient-tint': 'linear-gradient(135deg, rgba(245,146,30,.12), rgba(232,28,140,.12))',
-                'brand-radial':        'radial-gradient(circle at top, rgba(232,28,140,0.10), transparent 60%)',
+                'brand-gradient':      'linear-gradient(135deg, #FF6424, #F72278)',
+                'brand-gradient-tint': 'linear-gradient(135deg, rgb(255 100 36 / .14), rgb(181 28 104 / .16))',
+                'brand-radial':        'radial-gradient(circle at top, rgb(181 28 104 / .12), transparent 60%)',
             },
             keyframes: {
-                glow: {
-                    '0%, 100%': { boxShadow: '0 10px 34px rgba(232,28,140,.40)' },
-                    '50%':      { boxShadow: '0 14px 44px rgba(232,28,140,.60)' },
-                },
                 // Seamless marquee: the track holds two identical groups, so moving it by half
                 // its width loops invisibly. RTL tracks overflow the other way, hence two keyframes.
                 marquee:       { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } },
@@ -158,7 +156,6 @@ export default {
                 },
             },
             animation: {
-                glow:          'glow 2s ease-in-out infinite',
                 marquee:       'marquee 28s linear infinite',
                 'marquee-rtl': 'marquee-rtl 28s linear infinite',
                 float:         'float 6s ease-in-out infinite',

@@ -1,6 +1,7 @@
 'use client';
 
 /** The domains of the business, and who visits its sites. */
+import { Select } from '@components/Controls';
 import axios from 'axios';
 import { Check, Copy, Globe, RefreshCw, RotateCcw, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -118,11 +119,11 @@ export function Visitors() {
                 <>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <h2 className="font-display text-lg font-bold">{tr('Last 30 days', 'آخر 30 يومًا')}</h2>
-                        <select aria-label={tr('Which site', 'أي موقع')} value={of} onChange={(e) => setOf(e.target.value)} className={cn(inputClass, 'h-9 w-auto max-w-full')}>
+                        <Select aria-label={tr('Which site', 'أي موقع')} value={of} onChange={(e) => setOf(e.target.value)} className={cn(inputClass, 'h-9 w-auto max-w-full')}>
                             <option value="">{tr('All sites', 'كل المواقع')}</option>
                             {(sites.data?.sites ?? []).map((s: Row) => <option key={s.id} value={`site=${s.id}`}>{s.name}</option>)}
                             {outside.filter((d) => d.verified).map((d) => <option key={d.id} value={`domain=${d.id}`}>{d.domain}</option>)}
-                        </select>
+                        </Select>
                     </div>
                     {!data.pageviews ? <Empty icon={<Users size={20} />} text={tr('No visits yet. They are counted once a site is published, or a connected site has our line in its pages. We keep no address and no cookies.', 'لا توجد زيارات بعد. تُحسب بعد نشر موقع، أو عند وضع السطر الخاص بنا في صفحات موقع مربوط. لا نحتفظ بأي عنوان ولا ملفات تعريف.')} /> : (
                         <>

@@ -1,6 +1,7 @@
 import { Link } from '@/lib/inertia';
 import { Mail } from 'lucide-react';
 import Logo from '@components/Brand/Logo';
+import Loops from '@components/Brand/Loops';
 import ThemeLangSwitcher from '@components/UI/ThemeLangSwitcher';
 import { useTranslation } from '@hooks/useTranslation';
 import { BRAND, SUPPORT_EMAIL } from '@/lib/brand';
@@ -11,8 +12,9 @@ export default function Footer() {
     const { t } = useTranslation();
 
     return (
-        <footer className="border-t border-carbon-200 bg-card">
-            <div className="mx-auto w-full max-w-6xl px-5 py-14 lg:px-8">
+        <footer className="relative overflow-hidden border-t border-carbon-200 bg-carbon-0">
+            <span aria-hidden className="pointer-events-none absolute -bottom-40 -start-40 opacity-40 max-md:hidden"><Loops size={420} thin /></span>
+            <div className="relative mx-auto w-full max-w-6xl px-5 py-14 lg:px-8">
                 <div className="grid grid-cols-2 gap-8 md:grid-cols-6">
                     <div className="col-span-2">
                         <Logo size="md" href="/" />
@@ -32,7 +34,7 @@ export default function Footer() {
 
                     {FOOTER_COLUMNS.map(col => (
                         <div key={col.labelKey}>
-                            <p className="font-mono text-caption font-semibold uppercase tracking-[1.4px] text-carbon-400">
+                            <p className="text-caption font-semibold text-carbon-400">
                                 {t(col.labelKey)}
                             </p>
                             <ul className="mt-3 space-y-2.5">

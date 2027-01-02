@@ -3,6 +3,7 @@
 /** Pages a business shares with its own customers. No sign-in and no app shell. */
 import { CheckCircle2, ChevronDown, Mic, Phone, PhoneOff, Search, Send } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import Loops from '@components/Brand/Loops';
 import Button from '@components/UI/Button';
 import ThemeLangSwitcher from '@components/UI/ThemeLangSwitcher';
 import { Head } from '@/lib/inertia';
@@ -15,13 +16,13 @@ import { useVoice } from './voice';
 
 export function Frame({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
     return (
-        <div className="min-h-dvh bg-carbon-0 text-carbon-900 [overflow-wrap:anywhere]">
+        <div className="flex min-h-dvh flex-col bg-carbon-50 text-carbon-900 [overflow-wrap:anywhere] print:bg-white">
             <Head title={title} />
-            <header className="border-b border-carbon-100">
+            <header className="border-b border-carbon-200 bg-carbon-0">
                 <div className={cn('mx-auto flex h-16 items-center justify-between gap-4 px-4 sm:px-6', wide ? 'max-w-4xl' : 'max-w-2xl')}><span dir="auto" className="min-w-0 truncate font-display text-lg font-bold">{title}</span><ThemeLangSwitcher /></div>
             </header>
-            <main className={cn('mx-auto px-4 py-8 sm:px-6 sm:py-12', wide ? 'max-w-4xl' : 'max-w-2xl')}>{children}</main>
-            <footer className="border-t border-carbon-100 py-6 text-center text-xs text-carbon-500">MayaOS</footer>
+            <main className={cn('mx-auto w-full flex-1 px-4 py-8 sm:px-6 sm:py-12', wide ? 'max-w-4xl' : 'max-w-2xl')}>{children}</main>
+            <footer className="flex items-center justify-center gap-2 border-t border-carbon-200 py-6 text-xs text-carbon-500"><Loops size={16} />MayaOS</footer>
         </div>
     );
 }
@@ -234,7 +235,7 @@ export function CallPage({ slug }: { slug: string }) {
                 {data.open && !on && <Button size="lg" className="mt-8 h-14 rounded-full px-8 text-body" loading={state === 'starting'} onClick={() => void start()}><Phone size={18} />{state === 'ended' ? tr('Call again', 'اتصل مرة أخرى') : tr('Start the call', 'ابدأ المكالمة')}</Button>}
             </div>
             {!on && <VisitorChoices slug={slug} data={data} />}
-            {problem && <p role="alert" className="mt-6 rounded-lg bg-error-bg px-4 py-3 text-body-sm text-red-800 dark:text-red-300">{problem}</p>}
+            {problem && <p role="alert" className="mt-6 rounded-lg bg-error-bg px-4 py-3 text-body-sm text-error">{problem}</p>}
             {turns.length > 0 && (
                 <div aria-live="polite" className="mt-8 max-h-[45dvh] space-y-3 overflow-y-auto rounded-2xl border border-carbon-200 p-4">
                     {turns.map((t, i) => <p key={i} dir="auto" className={cn('w-fit max-w-[85%] rounded-2xl px-4 py-2.5 text-body-sm', t.from === 'caller' ? 'ms-auto bg-carbon-900 text-carbon-0' : 'bg-carbon-100')}>{t.text}</p>)}

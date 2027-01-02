@@ -1,5 +1,7 @@
 'use client';
 
+import { Check, NumberInput, Select } from '@components/Controls';
+import { askFirst } from '@components/UI/Ask';
 import { useState, useEffect } from 'react';
 import { Head } from '@/lib/inertia';
 import axios from 'axios';
@@ -94,7 +96,7 @@ export default function Settings() {
     };
 
     const revokeToken = async (id: number) => {
-        if (!window.confirm(t('tokens.revokeConfirm'))) return;
+        if (!(await askFirst({ title: t('settings.revoke'), text: t('tokens.revokeConfirm'), action: t('settings.revoke') }))) return;
         setTokenError(null);
         try {
             await axios.delete(`/api/tokens/${id}`);
@@ -185,7 +187,7 @@ export default function Settings() {
                         {/* Short link */}
                         <div className="flex flex-col gap-[8px]">
                             <label htmlFor="short-links" className="text-[13px] font-medium text-carbon-700">{t('settings.shortLinks')}</label>
-                            <select
+                            <Select
                                 id="short-links"
                                 value={shortlink}
                                 onChange={e => setShortlink(e.target.value as any)}
@@ -194,11 +196,11 @@ export default function Settings() {
                                 <option value="NO">{t('settings.shortLinks.NO')}</option>
                                 <option value="ALL">{t('settings.shortLinks.ALL')}</option>
                                 <option value="MIXED">{t('settings.shortLinks.MIXED')}</option>
-                            </select>
+                            </Select>
                         </div>
 
                         <div className="flex items-center justify-between">
-                            <span className="text-[12px] text-carbon-500">{t('settings.plan')}: <span className="rounded-full bg-pulse-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-pulse-600">{settings.subscription_tier}</span></span>
+                            <span className="text-[12px] text-carbon-500">{t('settings.plan')}: <span className="rounded-full bg-pulse-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">{settings.subscription_tier}</span></span>
                             <button
                                 onClick={save}
                                 disabled={saving}
@@ -244,11 +246,11 @@ export default function Settings() {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-[6px]">
                                     {ABILITY_OPTIONS.map(opt => (
                                         <label key={opt.value} className="flex items-center gap-[8px] text-[13px] cursor-pointer select-none">
-                                            <input
+                                            <Check
                                                 type="checkbox"
                                                 checked={tokenAbilities.includes(opt.value)}
                                                 onChange={() => toggleAbility(opt.value)}
-                                                className="w-4 h-4 rounded border-carbon-200 accent-pulse-500"
+                                                className="border-carbon-200"
                                             />
                                             <span className="text-carbon-800">{t(opt.label)}</span>
                                             <code dir="ltr" className="font-mono text-[11px] text-carbon-500">{opt.value}</code>
@@ -260,13 +262,13 @@ export default function Settings() {
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <label className="flex flex-col gap-[8px] text-[12px] font-medium text-carbon-700">
                                     {t('tokens.expires')}
-                                    <select value={tokenDays} onChange={e => setTokenDays(e.target.value)} className="h-10 px-3 bg-card border border-carbon-200 rounded-lg text-[14px] font-normal outline-none transition focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5">
+                                    <Select value={tokenDays} onChange={e => setTokenDays(e.target.value)} className="h-10 px-3 bg-card border border-carbon-200 rounded-lg text-[14px] font-normal outline-none transition focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5">
                                         {['30', '90', '365', ''].map(d => <option key={d} value={d}>{t(`tokens.days.${d || 'never'}`)}</option>)}
-                                    </select>
+                                    </Select>
                                 </label>
                                 <label className="flex flex-col gap-[8px] text-[12px] font-medium text-carbon-700">
                                     {t('tokens.limit')}
-                                    <input type="number" min={1} max={120} value={tokenLimit} onChange={e => setTokenLimit(e.target.value)} placeholder="120" className="h-10 px-3 bg-card border border-carbon-200 rounded-lg text-[14px] font-normal outline-none transition focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5" />
+                                    <NumberInput min={1} max={120} value={tokenLimit} onChange={e => setTokenLimit(e.target.value)} placeholder="120" className="h-10 px-3 bg-card border border-carbon-200 rounded-lg text-[14px] font-normal outline-none transition focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5" />
                                 </label>
                             </div>
 
@@ -344,7 +346,7 @@ export default function Settings() {
                                             <td className="px-[16px] py-[12px] text-[12px]">
                                                 <div className="flex flex-wrap gap-[4px]">
                                                     {tok.abilities.map(a => (
-                                                        <span key={a} dir="ltr" className="px-1.5 py-0.5 bg-pulse-500/10 text-pulse-600 rounded font-mono text-[10px]">{a}</span>
+                                                        <span key={a} dir="ltr" className="px-1.5 py-0.5 bg-pulse-500/10 text-brand rounded font-mono text-[10px]">{a}</span>
                                                     ))}
                                                 </div>
                                             </td>
@@ -377,11 +379,11 @@ export default function Settings() {
                             <p className="text-[12px] text-carbon-500 leading-relaxed">
                                 {t('tokens.using.body')} <code dir="ltr" className="px-1 py-0.5 rounded bg-carbon-100 font-mono text-[11px]">/api/v1/*</code>:
                             </p>
-                            <pre dir="ltr" className="bg-[#111113] text-[#e7e7ea] ring-1 ring-inset ring-white/10 rounded-xl p-4 font-mono text-[12px] leading-relaxed overflow-x-auto"><code>{`curl ${typeof window !== 'undefined' ? window.location.origin : ''}/api/v1/posts \\
+                            <pre dir="ltr" className="bg-ink text-cream ring-1 ring-inset ring-white/10 rounded-xl p-4 font-mono text-[12px] leading-relaxed overflow-x-auto"><code>{`curl ${typeof window !== 'undefined' ? window.location.origin : ''}/api/v1/posts \\
   -H "Authorization: Bearer YOUR_TOKEN" \\
   -H "Accept: application/json"`}</code></pre>
                             <p className="text-[12px] text-carbon-500">
-                                {t('tokens.ref')} <a dir="ltr" href="/docs/api" target="_blank" className="underline text-pulse-600 hover:opacity-80">/docs/api</a>
+                                {t('tokens.ref')} <a dir="ltr" href="/docs/api" target="_blank" className="underline text-brand hover:opacity-80">/docs/api</a>
                             </p>
                         </div>
                     </div>

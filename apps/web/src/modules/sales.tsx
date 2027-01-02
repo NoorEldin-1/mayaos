@@ -1,11 +1,14 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { CalendarClock, FileText, Gauge, Handshake, Inbox, Lightbulb, Percent, Plus, Sparkles, Target as Aim, Trophy, UserCheck, Users, Wallet } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
 import { useOnScreen } from '@stores/useOnScreen';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
+import { Details, Rail, Stage, Track, usePicked, useSize } from '@components/Scene';
+import { useItems } from '@/scenes/rows';
 import { cn } from '@/lib/utils';
 import { Back, Badge, Bars, Empty, Field, Form, inputClass, Loading, Option, isoToday, patch, post, Records, Row, Section, Tone, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
 import { Customer, DuplicatesButton, FollowUps, ImportContacts, LOST, Performance, sales } from './customer';
@@ -98,7 +101,7 @@ function Score({ detail, onDone }: { detail: Row; onDone: () => void }) {
     const ask = () => run('score', () => sales('auto_score_deal', { deal_id: detail.deal_id, language: lang })).then((r) => { if (r) { if (r.ai_failure) notice(aiNote(tr, r)); onDone(); } });
     return (
         <Panel title={tr('Chance of winning', 'احتمال الفوز')} action={<span className="text-body font-bold tabular-nums">{score.prob}%</span>}>
-            <div className="h-2 rounded-full bg-carbon-100"><div className="h-2 rounded-full bg-carbon-800" style={{ width: `${score.prob}%` }} /></div>
+            <div className="h-2 rounded-full bg-carbon-100"><div className="h-2 rounded-full bg-blaze-500" style={{ width: `${score.prob}%` }} /></div>
             <p className="mt-2 text-xs text-carbon-500">{score.updated_at ? <>{tr('Scored by the AI', 'قيّمها الذكاء الاصطناعي')} · {moment(score.updated_at)}{score.confidence !== null && <> · {tr('confidence', 'درجة الثقة')} {score.confidence}%</>}</> : tr('The usual chance of this stage.', 'الاحتمال المعتاد لهذه المرحلة.')}</p>
             {points.length > 1 && (
                 <figure className="mt-4">
@@ -209,6 +212,17 @@ function Deal({ id, contacts, currency, onBack, onChanged, offer }: { id: string
     );
 }
 
+/** The last thing written about a deal, for the panel beside the track. */
+function LastActivity({ id }: { id: string }) {
+    const { tr, moment } = useWords();
+    const line = useLine();
+    const { data } = useApi<Row>(`/api/records/activities?all=1&deal_id=${id}`);
+    const last: Row | undefined = data?.data[0];
+    if (!data) return null;
+    const words = last && line(last.kind, last.content);
+    return <p dir="auto" className="text-body-sm text-carbon-600 [overflow-wrap:anywhere]"><span className="block text-xs text-carbon-500">{tr('Last activity', 'آخر متابعة')}{last && ` · ${moment(last.created_at)}`}</span>{words ? [words.title, words.text].filter(Boolean).join(': ').slice(0, 220) : tr('Nothing written yet.', 'لا توجد متابعات بعد.')}</p>;
+}
+
 /** Every deal that ended, won or lost. */
 function Closed({ currency, onBack, setOpen }: { currency: string; onBack: () => void; setOpen: (id: string) => void }) {
     const { label, money, day } = useWords();
@@ -243,14 +257,23 @@ function Overview({ summary, currency }: { summary: Row; currency: string }) {
 }
 
 function Pipeline({ currency, onChanged, open, setOpen, offer, summary }: { currency: string; onChanged: () => void; open: string | null; setOpen: (id: string | null) => void; offer: (target: Target) => void; summary: Row | null }) {
-    const { tr, say, money, day } = useWords();
+    const { tr, say, label, money, day } = useWords();
     const dialogs = useDialogs();
     const { run, notice } = useRun();
     const deals = useApi<Row>('/api/records/deals?all=1');
     const contacts = useApi<Row>('/api/records/contacts?all=1');
     const rows: Row[] = deals.data?.data ?? [];
     const [past, setPast] = useState(false);
-    const changed = () => { deals.reload(); onChanged(); };
+    const [turn, setTurn] = useState(0);
+    /** How many deals of a stage are drawn: hundreds at once would hold the page up. */
+    const [most, setMost] = useState<Record<string, number>>({});
+    const of = useItems(currency);
+    const nameOf = (d: Row): string | undefined => contacts.data?.data.find((c: Row) => c.id === d.contact_id)?.name;
+    // Closed deals are history: what is open asks for somebody first.
+    const [item, pick] = usePicked([...rows].sort((a, b) => Number(isClosed(a)) - Number(isClosed(b))).map((d) => ({ ...of.deals(d), owner: nameOf(d), onOpen: () => setOpen(d.id) })));
+    const box = useRef<HTMLDivElement>(null);
+    const { w } = useSize(box);
+    const changed = () => { deals.reload(); setTurn((n) => n + 1); onChanged(); };
     const add = () => dialogs.form(tr('Add a deal', 'إضافة صفقة'), { fields: DEAL, save: (body) => post('/api/records/deals', body), onDone: changed });
     const move = (deal: Row, stage: string) => void run(deal.id, () => patch(`/api/records/deals/${deal.id}`, { stage })).then(changed);
     if (open) return <Deal id={open} contacts={contacts.data?.data ?? []} currency={currency} onBack={() => setOpen(null)} onChanged={changed} offer={offer} />;
@@ -261,44 +284,65 @@ function Pipeline({ currency, onChanged, open, setOpen, offer, summary }: { curr
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap justify-end gap-2">{rows.some(isClosed) && <Button variant="secondary" onClick={() => setPast(true)}>{tr(`Closed deals (${rows.filter(isClosed).length})`, `الصفقات المغلقة (${rows.filter(isClosed).length})`)}</Button>}{button}</div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {STAGES.map(([stage, name]) => {
-                    const inside = rows.filter((d) => d.stage === stage);
-                    // Closed deals pile up; the latest are enough here.
-                    const shown = ['won', 'lost'].includes(stage) ? inside.slice(0, 5) : inside;
-                    return (
-                        <section
-                            key={stage} aria-label={say(name)}
-                            onDragOver={(e) => e.preventDefault()}
-                            onDrop={(e) => { const deal = rows.find((d) => d.id === e.dataTransfer.getData('text')); if (deal && deal.stage !== stage) move(deal, stage); }}
-                            className="rounded-2xl border border-carbon-200 bg-carbon-100/60 p-3"
-                        >
-                            <h2 className="mb-3 flex items-baseline justify-between gap-2 px-1 text-sm font-semibold text-carbon-900">
-                                <span>{say(name)} <span className="font-normal tabular-nums text-carbon-500">{inside.length}</span></span>
-                                <span className="text-xs font-medium tabular-nums text-carbon-500">{money(inside.reduce((s, d) => s + d.value, 0), currency)}</span>
-                            </h2>
-                            <ul className="space-y-2">
-                                {shown.map((d) => (
-                                    <li key={d.id} draggable onDragStart={(e) => e.dataTransfer.setData('text', d.id)} className="rounded-xl border border-carbon-200 bg-card p-3">
-                                        <button type="button" dir="auto" onClick={() => setOpen(d.id)} className="block w-full rounded text-start text-body-sm font-medium text-carbon-900 underline-offset-4 [overflow-wrap:anywhere] hover:underline">{d.title}</button>
-                                        <div className="mt-1 flex items-center justify-between gap-2 text-xs text-carbon-500">
-                                            <span dir="auto" className="min-w-0 truncate">{contacts.data?.data.find((c: Row) => c.id === d.contact_id)?.name ?? '—'}</span>
-                                            <span className="shrink-0 font-medium tabular-nums text-carbon-800">{money(d.value, currency)}</span>
-                                        </div>
-                                        <div className="mt-2 flex items-center justify-between gap-2">
-                                            <span className="text-xs tabular-nums text-carbon-500">{!isClosed(d) && `${Math.round(chanceOf(d) * 100)}%`}{d.expected_close ? `${isClosed(d) ? '' : ' · '}${day(d.expected_close)}` : ''}</span>
-                                            <select value={d.stage} aria-label={`${tr('Stage of', 'مرحلة')} ${d.title}`} onChange={(e) => move(d, e.target.value)} className={cn(inputClass, 'h-8 w-auto px-2 text-xs')}>
-                                                {STAGES.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
-                                            </select>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                            {inside.length > shown.length && <p className="mt-2 px-1 text-xs text-carbon-500">{tr(`and ${inside.length - shown.length} older`, `و${inside.length - shown.length} أقدم`)}</p>}
-                        </section>
-                    );
-                })}
-            </div>
+            <Stage
+                broad id="sales" label={tr('deals on their way from new to won', 'الصفقات في طريقها من جديدة إلى مكسوبة')}
+                scene={(
+                    <div ref={box} className="relative min-w-0">
+                        {w >= 900 && <Rail w={w} full={STAGES.map(([stage]) => rows.some((d) => d.stage === stage))} />}
+                    <div className={cn('grid gap-2.5', w >= 900 ? 'grid-cols-6 pt-14' : w >= 560 ? 'grid-cols-2' : 'grid-cols-1')}>
+                        {STAGES.map(([stage, name]) => {
+                            const inside = rows.filter((d) => d.stage === stage);
+                            // Closed deals pile up; the latest are enough here.
+                            const shown = ['won', 'lost'].includes(stage) ? inside.slice(0, 5) : inside.slice(0, most[stage] ?? 20);
+                            return (
+                                <section
+                                    key={stage} aria-label={say(name)}
+                                    onDragOver={(e) => e.preventDefault()}
+                                    onDrop={(e) => { const deal = rows.find((d) => d.id === e.dataTransfer.getData('text')); if (deal && deal.stage !== stage) move(deal, stage); }}
+                                    className="min-w-0 rounded-3xl border border-carbon-200 bg-glass p-2.5"
+                                >
+                                    <h2 className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2 px-1 text-sm font-semibold text-carbon-900">
+                                        <span>{say(name)} <span className="font-normal tabular-nums text-carbon-500">{inside.length}</span></span>
+                                        <span className="text-xs font-medium tabular-nums text-carbon-500">{money(inside.reduce((s, d) => s + d.value, 0), currency)}</span>
+                                    </h2>
+                                    <ul className="scrollbar-custom max-h-[34rem] space-y-2 overflow-y-auto">
+                                        {shown.map((d) => (
+                                            <li key={d.id} draggable onDragStart={(e) => e.dataTransfer.setData('text', d.id)} onClick={() => pick({ id: d.id })} onFocus={() => pick({ id: d.id })} className={cn('cursor-grab rounded-2xl border p-3 transition-colors', d.id === item?.id ? 'border-blaze-400 bg-carbon-100' : 'border-carbon-200 bg-card hover:border-carbon-300')}>
+                                                <button type="button" dir="auto" onClick={() => setOpen(d.id)} className="block w-full rounded text-start text-body-sm font-medium text-carbon-900 underline-offset-4 [overflow-wrap:anywhere] hover:underline">{d.title}</button>
+                                                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs text-carbon-500">
+                                                    <span dir="auto" className="min-w-0 truncate">{nameOf(d) ?? '—'}</span>
+                                                    <span className="shrink-0 font-medium tabular-nums text-carbon-800">{money(d.value, currency)}</span>
+                                                </div>
+                                                <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                                                    <span className="text-xs tabular-nums text-carbon-500">{!isClosed(d) && `${Math.round(chanceOf(d) * 100)}%`}{d.expected_close ? `${isClosed(d) ? '' : ' · '}${day(d.expected_close)}` : ''}</span>
+                                                    <Select value={d.stage} aria-label={`${tr('Stage of', 'مرحلة')} ${d.title}`} onChange={(e) => move(d, e.target.value)} className={cn(inputClass, 'h-8 w-auto max-w-full px-2 text-xs')}>
+                                                        {STAGES.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
+                                                    </Select>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    {inside.length > shown.length && !['won', 'lost'].includes(stage) && <Button variant="ghost" size="sm" className="mt-2 w-full" onClick={() => setMost((m) => ({ ...m, [stage]: shown.length + 50 }))}>{tr(`Show more (${inside.length - shown.length})`, `عرض المزيد (${inside.length - shown.length})`)}</Button>}
+                                    {inside.length > shown.length && ['won', 'lost'].includes(stage) && <p className="mt-2 px-1 text-xs text-carbon-500">{tr(`and ${inside.length - shown.length} older`, `و${inside.length - shown.length} أقدم`)}</p>}
+                                </section>
+                            );
+                        })}
+                    </div>
+                    </div>
+                )}
+                panel={<Details item={item} eyebrow={tr('Deal', 'الصفقة')}>{item && <LastActivity key={item.id} id={item.id} />}</Details>}
+                list={(
+                    <Records
+                        resource="deals" fields={DEAL} write={false} turn={turn} empty={['No deals yet.', 'لا توجد صفقات بعد.']} filters={[{ name: 'stage', label: ['Stage', 'المرحلة'], options: STAGES }]}
+                        columns={[
+                            { key: 'title', label: ['Deal', 'الصفقة'] }, { key: 'contact_id', label: ['Contact', 'العميل'], render: (r) => <span dir="auto">{nameOf(r) ?? '—'}</span> },
+                            { key: 'stage', label: ['Stage', 'المرحلة'], render: (r) => <Badge tone={r.stage === 'won' ? 'good' : r.stage === 'lost' ? 'bad' : 'neutral'}>{label(STAGES, r.stage)}</Badge> }, { key: 'probability', label: ['Chance', 'الاحتمال'], render: (r) => `${Math.round(chanceOf(r) * 100)}%` },
+                            { key: 'expected_close', label: ['Expected close', 'الإغلاق المتوقع'], render: (r) => (r.expected_close ? day(r.expected_close) : '—') }, { key: 'value', label: ['Value', 'القيمة'], end: true, render: (r) => money(r.value, currency) },
+                        ]}
+                        actions={(r) => <Button variant="ghost" size="sm" aria-label={`${tr('Open', 'فتح')} ${r.title}`} onClick={() => setOpen(r.id)}>{tr('Open', 'فتح')}</Button>}
+                    />
+                )}
+            />
             {summary && summary.closing_this_month.count > 0 && (
                 <Panel title={tr('Closing this month', 'تُغلق هذا الشهر')} sub={tr(`${summary.closing_this_month.count} deals`, `${summary.closing_this_month.count} صفقة`)}>
                     <dl className="grid grid-cols-2 gap-4 text-body-sm lg:grid-cols-4">
@@ -311,7 +355,8 @@ function Pipeline({ currency, onChanged, open, setOpen, offer, summary }: { curr
 }
 
 function Contacts({ currency, onChanged, open, setOpen }: { currency: string; onChanged: () => void; open: string | null; setOpen: (id: string | null) => void }) {
-    const { tr, label, num, money } = useWords();
+    const { tr, say, label, num, money } = useWords();
+    const of = useItems(currency);
     const { busy, run, notice } = useRun();
     const admin = useIsAdmin();
     const [counts, setCounts] = useState<Row | null>(null);
@@ -339,6 +384,11 @@ function Contacts({ currency, onChanged, open, setOpen }: { currency: string; on
                 { key: 'source', label: ['Source', 'المصدر'], render: (r) => label(SOURCES, r.source) },
                 ...(admin ? [{ key: 'total_spend', label: ['Paid', 'دفع'] as const, end: true, render: (r: Row) => (r.total_spend > 0 ? money(r.total_spend, currency) : '—') }] : []),
             ]}
+            scene={{
+                id: 'contacts', label: ['people by how far they came', 'العملاء حسب مرحلتهم'], eyebrow: ['Contact', 'العميل'],
+                item: (r) => ({ ...of.contacts(r), status: label(CONTACT_STATUS, r.status), tone: r.status === 'customer' ? 'good' : r.status === 'lead' ? 'info' : 'neutral' }),
+                draw: ({ items, rows, picked, onPick }) => <Track picked={picked} onPick={onPick} none={tr('Nobody here.', 'لا أحد هنا.')} stops={CONTACT_STATUS.map(([key, name]) => ({ id: key, title: say(name), items: items.filter((_, i) => rows[i].status === key) }))} />,
+            }}
             toolbar={(reload) => (
                 <>
                 <Button variant="secondary" loading={busy === 'import'} onClick={() => void run('import', async () => post<{ imported: number }>('/api/sales/import-inbox')).then((r) => { if (r) { notice(tr(`${r.imported} contacts added from the inbox.`, `أُضيف ${r.imported} من صندوق الوارد.`)); reload(); count(); } })}>
@@ -383,7 +433,7 @@ export default function Sales() {
         </div>
     );
     return (
-        <Section module="sales" start={linked.lead ? 'leads' : linked.customer ? 'contacts' : undefined} actions={actions} tabs={[{ key: 'pipeline', label: ['Pipeline', 'الصفقات'] }, { key: 'leads', label: ['Leads', 'العملاء المحتملون'] }, { key: 'contacts', label: ['Contacts', 'العملاء'] }, { key: 'follow-up', label: ['Follow-up', 'المتابعة'] }, { key: 'quotes', label: ['Quotes', 'عروض الأسعار'] }, { key: 'forecast', label: ['Forecast', 'التوقعات'] }, { key: 'performance', label: ['Performance', 'الأداء'] }]}>
+        <Section module="sales" wide={['pipeline', 'leads', 'contacts']} start={linked.lead ? 'leads' : linked.customer ? 'contacts' : undefined} actions={actions} tabs={[{ key: 'pipeline', label: ['Pipeline', 'الصفقات'] }, { key: 'leads', label: ['Leads', 'العملاء المحتملون'] }, { key: 'contacts', label: ['Contacts', 'العملاء'] }, { key: 'follow-up', label: ['Follow-up', 'المتابعة'] }, { key: 'quotes', label: ['Quotes', 'عروض الأسعار'] }, { key: 'forecast', label: ['Forecast', 'التوقعات'] }, { key: 'performance', label: ['Performance', 'الأداء'] }]}>
             {(tab, go) => target ? <Workspace key={target.deal_id ?? target.contact_id} target={target} currency={currency} onBack={() => setTarget(null)} onChanged={reload} /> : (
                 <>
                     {summary && ((tab === 'pipeline' && !deal) || (tab === 'leads' && !lead)) && <Overview summary={summary} currency={currency} />}

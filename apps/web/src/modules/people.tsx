@@ -1,6 +1,7 @@
 'use client';
 
 /** Attendance, payslips, papers and reviews of the team. */
+import { NumberInput, Select } from '@components/Controls';
 import { CalendarCheck, FileSpreadsheet, LogIn, LogOut, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -62,9 +63,9 @@ function PayLines({ value, onChange }: { value: Row[] | ''; onChange: (rows: Row
         <div className="space-y-2">
             {rows.map((r, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-carbon-50 p-2">
-                    <select aria-label={tr('Kind', 'النوع')} value={r.kind} onChange={(e) => set(i, { kind: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-36')}>{LINES.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select>
+                    <Select aria-label={tr('Kind', 'النوع')} value={r.kind} onChange={(e) => set(i, { kind: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-36')}>{LINES.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select>
                     <input required dir="auto" maxLength={255} aria-label={tr('What for', 'البيان')} placeholder={tr('What for', 'البيان')} value={r.label} onChange={(e) => set(i, { label: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-36')} />
-                    <input required type="number" min={0} step="any" aria-label={tr('Sum', 'المبلغ')} placeholder={tr('Sum', 'المبلغ')} value={r.amount} onChange={(e) => set(i, { amount: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-24')} />
+                    <NumberInput required min={0} step="any" aria-label={tr('Sum', 'المبلغ')} placeholder={tr('Sum', 'المبلغ')} value={r.amount} onChange={(e) => set(i, { amount: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-24')} />
                     <Button type="button" variant="ghost" className="px-2.5" aria-label={tr('Remove line', 'حذف البند')} onClick={() => onChange(rows.filter((_, n) => n !== i))}><Trash2 size={16} /></Button>
                 </div>
             ))}

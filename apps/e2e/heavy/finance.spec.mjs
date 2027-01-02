@@ -1,4 +1,4 @@
-import { button, csv, csvFile, day, dialog, expect, field, go, kpi, panel, remove, row, search, shownDay, submit, test, toast } from "./kit.mjs";
+import { button, csv, csvFile, day, dialog, expect, field, go, kpi, panel, remove, row, search, shownDay, submit, test, toast, holds } from "./kit.mjs";
 
 const upload = (page, file) => page.locator('main input[type="file"]').setInputFiles(file);
 
@@ -10,7 +10,7 @@ test("expenses: add, refuse, edit, search, export, delete", async ({ open }) => 
   await expect(page.getByText("No invoices yet.")).toBeVisible();
   await page.getByRole("tab", { name: "Expenses" }).click();
   await button(page, "Add an expense").first().click();
-  await expect(field(dialog(page), "Date")).toHaveValue(day());
+  await holds(field(dialog(page), "Date"), day());
   page.allowed.add(422);
   await submit(page, { Category: "Rent", Amount: "-1" }, { error: /0/ });
   await submit(page, { Amount: "3000", "Paid to": "Building" });

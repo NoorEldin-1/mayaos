@@ -12,8 +12,8 @@ export function SiteCard({ className, hover = false, children }: { className?: s
     return (
         <div
             className={cn(
-                'rounded-2xl border border-carbon-200 bg-card shadow-card',
-                hover && 'transition-all hover:-translate-y-0.5 hover:border-carbon-300 hover:shadow-card-hover',
+                'rounded-2xl border border-carbon-200 bg-card',
+                hover && 'transition-colors hover:border-carbon-300',
                 className,
             )}
         >

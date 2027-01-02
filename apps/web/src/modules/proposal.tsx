@@ -127,7 +127,7 @@ export function Workspace({ target, currency, onBack, onChanged }: { target: Tar
                 {steps.map(([name, done], i) => <li key={name} aria-current={i === now ? 'step' : undefined} className={cn('inline-flex items-center gap-2', done || i === now ? 'font-medium text-carbon-900' : 'text-carbon-500')}><span className={cn('flex size-5 items-center justify-center rounded-full border text-xs tabular-nums', done ? 'border-carbon-900 bg-carbon-900 text-carbon-0' : 'border-carbon-300')}>{done ? <Check size={12} /> : i + 1}</span>{name}</li>)}
             </ol>
             {problem && (
-                <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warning-bg px-4 py-3 text-body-sm text-orange-800 dark:text-orange-300">
+                <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warning-bg px-4 py-3 text-body-sm text-warning">
                     <span className="min-w-0">{problem.text}</span>
                     {problem.quiet && <Button size="sm" variant="secondary" loading={sending} onClick={() => void deliver(true)}>{tr('Send anyway', 'إرسال على أي حال')}</Button>}
                 </div>

@@ -1,3 +1,6 @@
+import { NumberInput, Select } from '@components/Controls';
+import { askFirst } from '@components/UI/Ask';
+import { AdsScene } from '@/scenes/ads';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { ExternalLink, Plus, RefreshCw, Sparkles } from 'lucide-react';
@@ -301,7 +304,7 @@ export default function TikTokAdsManagerPanel() {
     const [removing, setRemoving] = useState<string | null>(null);
 
     const remove = async (c: RemoteCampaign) => {
-        if (!confirm(`Delete "${c.name}"? It will be deleted on TikTok and stop delivering. This can't be undone.`)) return;
+        if (!(await askFirst({ title: `Delete "${c.name}"?`, text: "It will be deleted on TikTok and stop delivering. This can't be undone.", action: 'Delete' }))) return;
         setRemoving(c.id);
         setError(null);
         try {
@@ -387,7 +390,7 @@ export default function TikTokAdsManagerPanel() {
                                 </div>
                                 <div className="text-[13px] text-carbon-900 mt-[6px]">Showing campaigns for</div>
                             </div>
-                            <select
+                            <Select
                                 className={`${input} max-w-[340px]`}
                                 value={selected ?? ''}
                                 onChange={(e) => selectAccount(e.target.value)}
@@ -398,7 +401,7 @@ export default function TikTokAdsManagerPanel() {
                                         {a.name} ({a.id}){a.currency ? ` · ${a.currency}` : ''}{a.disabled ? ' — disabled' : ''}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </div>
                     </div>
                 )}
@@ -441,14 +444,14 @@ export default function TikTokAdsManagerPanel() {
 
                                     <label className="flex flex-col gap-[6px]">
                                         <span className="text-[12px] text-carbon-500">Objective</span>
-                                        <select className={input} value={draft.objective} onChange={(e) => setDraft({ ...draft, objective: e.target.value })}>
+                                        <Select className={input} value={draft.objective} onChange={(e) => setDraft({ ...draft, objective: e.target.value })}>
                                             {OBJECTIVES.map((o) => <option key={o} value={o}>{OBJECTIVE_LABELS[o]}</option>)}
-                                        </select>
+                                        </Select>
                                     </label>
 
                                     <label className="flex flex-col gap-[6px]">
                                         <span className="text-[12px] text-carbon-500">Daily budget (min 20)</span>
-                                        <input className={input} type="number" min={20} value={draft.daily_budget} onChange={(e) => setDraft({ ...draft, daily_budget: Number(e.target.value) })} />
+                                        <NumberInput className={input} min={20} value={draft.daily_budget} onChange={(e) => setDraft({ ...draft, daily_budget: Number(e.target.value) })} />
                                     </label>
 
                                     <label className="flex flex-col gap-[6px]">
@@ -462,30 +465,30 @@ export default function TikTokAdsManagerPanel() {
 
                                     <label className="flex flex-col gap-[6px]">
                                         <span className="text-[12px] text-carbon-500">Runs as (TikTok identity)</span>
-                                        <select
+                                        <Select
                                             className={input}
                                             value={draft.identity_id}
                                             onChange={(e) => setDraft({ ...draft, identity_id: e.target.value })}
                                         >
                                             {identities.length === 0 && <option value="">No identities found</option>}
                                             {identities.map((i) => <option key={i.id} value={i.id}>{i.username}</option>)}
-                                        </select>
+                                        </Select>
                                     </label>
 
                                     <label className="flex flex-col gap-[6px]">
                                         <span className="text-[12px] text-carbon-500">Gender</span>
-                                        <select className={input} value={draft.gender} onChange={(e) => setDraft({ ...draft, gender: e.target.value })}>
+                                        <Select className={input} value={draft.gender} onChange={(e) => setDraft({ ...draft, gender: e.target.value })}>
                                             <option value="GENDER_UNLIMITED">All</option>
                                             <option value="GENDER_MALE">Male</option>
                                             <option value="GENDER_FEMALE">Female</option>
-                                        </select>
+                                        </Select>
                                     </label>
 
                                     <label className="flex flex-col gap-[6px]">
                                         <span className="text-[12px] text-carbon-500">Call to action</span>
-                                        <select className={input} value={draft.call_to_action} onChange={(e) => setDraft({ ...draft, call_to_action: e.target.value })}>
+                                        <Select className={input} value={draft.call_to_action} onChange={(e) => setDraft({ ...draft, call_to_action: e.target.value })}>
                                             {CTAS.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
-                                        </select>
+                                        </Select>
                                     </label>
 
                                     <label className="flex flex-col gap-[6px]">
@@ -522,13 +525,15 @@ export default function TikTokAdsManagerPanel() {
                     </div>
                 )}
 
+                <AdsScene campaigns={campaigns} live={(id) => campaigns.some((c) => c.id === id && isLive(c))} insights={insights} />
+
                 {campaigns.map((c) => {
                     const live         = isLive(c);
                     const busy         = toggling?.id === c.id;
                     const insightsBusy = loadingInsights === c.id;
                     const removeBusy   = removing === c.id;
                     return (
-                        <div key={c.id} className={`${card} flex flex-col gap-[10px]`}>
+                        <div key={c.id} id={`campaign-${c.id}`} className={`${card} flex flex-col gap-[10px]`}>
                             <div className="flex items-start justify-between gap-[12px] flex-wrap">
                                 <div>
                                     <div className="flex items-center gap-[8px]">

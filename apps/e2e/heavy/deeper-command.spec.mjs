@@ -10,7 +10,7 @@ test("automation: conditions, trial, a deal, a wait, and cancelling it", async (
   await go(page, "/smart-automations");
   await button(page, "Empty automation").click();
   await label(page, "Name").locator("input").first().fill("Big leads");
-  await label(page, "When").locator("select").first().selectOption({ label: "A new lead arrives" });
+  await label(page, "When").getByRole("combobox").first().selectOption({ label: "A new lead arrives" });
   await button(page, "Add a condition").click();
   await page.getByLabel("What to look at").selectOption({ label: "Phone" });
   await page.getByLabel("Comparison").selectOption({ label: "is known" });
@@ -67,7 +67,7 @@ test("the new examples open ready to save", async ({ open }) => {
   await go(page, "/smart-automations");
   for (const name of ["New lead → deal and a follow-up after two days", "Large payment → tell the admins", "Appointment booked → prepare for it", "Website down → urgent task"]) {
     await page.getByRole("button", { name: new RegExp(`^${name}`) }).last().click();
-    await label(page, "Turned on").locator("input").uncheck();
+    await label(page, "Turned on").getByRole("checkbox").uncheck();
     await page.locator('form button[type="submit"]').click();
     await expect(row(page, name).first()).toContainText("Off");
   }

@@ -36,7 +36,7 @@ export function Waiting({ item }: { item: Row }) {
         <li>
             <div className="flex items-center rounded-xl hover:bg-carbon-50">
                 <Link href={item.href} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-body-sm">
-                    <span className={cn('min-w-8 rounded-full px-2 py-0.5 text-center text-xs font-bold tabular-nums', item.level === 'high' ? 'bg-error-bg text-red-800 dark:text-red-300' : 'bg-carbon-100 text-carbon-700')}>{num(item.count)}</span>
+                    <span className={cn('min-w-8 rounded-full px-2 py-0.5 text-center text-xs font-bold tabular-nums', item.level === 'high' ? 'bg-error-bg text-error' : 'bg-carbon-100 text-carbon-700')}>{num(item.count)}</span>
                     <span className="min-w-0 flex-1 text-carbon-900">{name}</span>
                     <ChevronRight size={16} className="shrink-0 text-carbon-400 rtl:-scale-x-100" />
                 </Link>
@@ -106,7 +106,7 @@ export function Goals() {
                             <div className="flex items-start justify-between gap-3"><h3 className="font-semibold">{label(METRICS, g.metric)}</h3><span className={cn('text-xs font-medium', share < 1 && share < data.passed ? 'text-error' : 'text-carbon-600')}>{state}</span></div>
                             <p className="mt-2 text-xl font-bold tabular-nums">{show(g.metric, g.actual)} <span className="text-body-sm font-normal text-carbon-500">{tr('of', 'من')} {show(g.metric, g.target)}</span></p>
                             <div className="relative mt-3 h-2 rounded-full bg-carbon-100" role="img" aria-label={`${num(share * 100)}%`}>
-                                <div className="h-2 rounded-full bg-carbon-800" style={{ width: `${Math.min(share * 100, 100)}%` }} />
+                                <div className="h-2 rounded-full bg-blaze-500" style={{ width: `${Math.min(share * 100, 100)}%` }} />
                                 <span className="absolute -top-1 h-4 w-0.5 bg-carbon-400" style={{ insetInlineStart: `${data.passed * 100}%` }} aria-hidden />
                             </div>
                             {admin && (

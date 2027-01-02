@@ -22,7 +22,7 @@ export function QuotePage({ slug }: { slug: string }) {
             {data.status === 'accepted' && <div className="mb-6"><Thanks text={tr('This offer was accepted. Thank you; the team will contact you.', 'تم قبول هذا العرض. شكرًا لك، وسيتواصل معك الفريق.')} /></div>}
             {data.status === 'declined' && <p role="status" className="mb-6 rounded-2xl bg-carbon-100 p-5 text-body-sm">{tr('This offer was declined. Thank you for the answer.', 'تم رفض هذا العرض. شكرًا على ردك.')}</p>}
             {data.expired && <p role="status" className="mb-6 rounded-2xl bg-warning-bg p-5 text-body-sm">{tr('This offer has ended. Ask the business for a new one.', 'انتهت مدة هذا العرض. اطلب عرضًا جديدًا.')}</p>}
-            <div className="rounded-2xl border border-carbon-200 p-5 sm:p-8">
+            <div className="rounded-2xl border border-carbon-200 bg-card p-5 sm:p-8">
                 <Paper title={tr('Quote', 'عرض سعر')} business={data.business} row={data} facts={[[tr('For', 'إلى'), data.customer_name], [tr('Valid until', 'صالح حتى'), day(data.valid_until)]]} />
             </div>
             {waiting && (
@@ -43,7 +43,7 @@ export function InvoicePage({ slug }: { slug: string }) {
     return (
         <Frame title={data.business} wide>
             <div className="mb-5 flex items-center justify-between gap-3">{data.status === 'paid' ? <Badge tone="good">{tr('Paid', 'مدفوعة')}</Badge> : <Badge tone="info">{tr('Waiting to be paid', 'بانتظار السداد')}</Badge>}<div className="flex flex-wrap justify-end gap-2"><a href={`/api/public/invoice/${encodeURIComponent(slug)}/pdf?lang=${lang}`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-2 rounded-lg border border-carbon-200 bg-card px-3 text-xs font-semibold text-carbon-800 hover:bg-carbon-50"><Download size={15} />{tr('Download PDF', 'تنزيل PDF')}</a><PrintButton id="invoice" title={`${tr('Invoice', 'فاتورة')} ${data.number}`} /></div></div>
-            <div className="rounded-2xl border border-carbon-200 p-5 sm:p-8">
+            <div className="rounded-2xl border border-carbon-200 bg-card p-5 sm:p-8">
                 <Paper title={tr('Invoice', 'فاتورة')} business={data.business} row={data} facts={[[tr('Customer', 'العميل'), data.customer_name], [tr('Date', 'التاريخ'), day(data.issued_on)], [tr('Due', 'الاستحقاق'), day(data.due_on)]]} />
             </div>
         </Frame>
@@ -59,7 +59,7 @@ export function ContractPage({ slug }: { slug: string }) {
         <Frame title={data.business} wide>
             <div className="mb-6 flex flex-wrap items-start justify-between gap-3"><h1 dir="auto" className="min-w-0 text-balance font-display text-3xl font-bold">{data.title}</h1><PrintButton id="contract" title={data.title} /></div>
             {data.signed_at && <div className="mb-6"><Thanks text={tr(`Accepted by ${data.signed_by} on ${moment(data.signed_at)}.`, `وافق عليه ${data.signed_by} في ${moment(data.signed_at)}.`)} /></div>}
-            <div id="contract" className="rounded-2xl border border-carbon-200 p-5 sm:p-8">
+            <div id="contract" className="rounded-2xl border border-carbon-200 bg-card p-5 sm:p-8">
                 <p dir="auto" className="whitespace-pre-wrap leading-relaxed">{data.content}</p>
                 <p className="mt-8 border-t border-carbon-100 pt-4 text-xs text-carbon-500">{data.signed_at && <>{tr('Accepted by', 'وافق عليه')} <b dir="auto">{data.signed_by}</b> · {moment(data.signed_at)}<br /></>}{tr('Mark of this text:', 'بصمة هذا النص:')} <span dir="ltr">{data.mark}</span></p>
             </div>

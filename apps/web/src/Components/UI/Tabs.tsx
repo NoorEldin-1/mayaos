@@ -24,9 +24,11 @@ interface Props<K extends string> {
     onChange:  (key: K) => void;
     className?: string;
     ariaLabel?: string;
+    /** Stands beside the page on a wide screen, as a menu of its parts. */
+    side?: boolean;
 }
 
-export default function Tabs<K extends string>({ tabs, active, onChange, className, ariaLabel }: Props<K>) {
+export default function Tabs<K extends string>({ tabs, active, onChange, className, ariaLabel, side }: Props<K>) {
     const { t, isRtl } = useTranslation();
     const scrollRef = useRef<HTMLDivElement>(null);
     const activeRef = useRef<HTMLButtonElement>(null);
@@ -64,9 +66,9 @@ export default function Tabs<K extends string>({ tabs, active, onChange, classNa
     const nudge = (dir: -1 | 1) => scrollRef.current?.scrollBy({ left: dir * (isRtl ? -220 : 220), behavior: 'smooth' });
 
     const onKeyDown = (e: React.KeyboardEvent, index: number) => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', ...(side ? ['ArrowUp', 'ArrowDown'] : [])].includes(e.key)) return;
         e.preventDefault();
-        const forward = (e.key === 'ArrowRight') !== isRtl;
+        const forward = e.key === 'ArrowDown' || (e.key !== 'ArrowUp' && (e.key === 'ArrowRight') !== isRtl);
         const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (index + (forward ? 1 : -1) + tabs.length) % tabs.length;
         onChange(tabs[next].key);
         (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
@@ -96,7 +98,7 @@ export default function Tabs<K extends string>({ tabs, active, onChange, classNa
                 ref={scrollRef}
                 role="tablist"
                 aria-label={ariaLabel}
-                className="scrollbar-none flex w-full gap-1 overflow-x-auto rounded-xl bg-carbon-100 p-1"
+                className={cn('scrollbar-none flex w-full gap-1 overflow-x-auto rounded-xl bg-carbon-100 p-1', side && 'lg:flex-col lg:overflow-visible lg:rounded-2xl')}
                 onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) scrollRef.current?.scrollBy({ left: isRtl ? -e.deltaY : e.deltaY }); }}
             >
                 {tabs.map((tab, index) => {

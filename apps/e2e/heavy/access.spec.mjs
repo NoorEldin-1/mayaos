@@ -9,7 +9,7 @@ const nameless = () =>
     if (!e.getClientRects().length || e.closest("[aria-hidden=true]")) return false;
     const by = (e.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => id && document.getElementById(id)?.textContent).join("");
     const inside = [e, ...e.querySelectorAll("[aria-label], img[alt], svg title")].map((x) => x.getAttribute("aria-label") ?? x.getAttribute("alt") ?? (x.tagName === "title" ? x.textContent : "")).join("");
-    const own = e.matches("input, select, textarea") ? [...(e.labels ?? [])].map((l) => l.textContent).join("") : e.textContent;
+    const own = [...(e.labels ?? [])].map((l) => l.textContent).join("") + (e.matches("input, select, textarea") ? "" : e.textContent);
     return !`${by}${inside}${own}${e.getAttribute("title") ?? ""}`.trim();
   }).map((e) => e.outerHTML.slice(0, 160));
 

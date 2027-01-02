@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useWindow } from '@components/UI/Window';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, usePage } from '@/lib/inertia';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import Logo from '@components/Brand/Logo';
@@ -54,7 +55,7 @@ export default function Nav() {
                 className={cn(
                     'fixed inset-x-0 top-0 z-[100] transition-all duration-300',
                     scrolled
-                        ? 'border-b border-carbon-200 bg-card/80 backdrop-blur-xl backdrop-saturate-150'
+                        ? 'border-b border-carbon-200 bg-carbon-50/90 backdrop-blur-xl'
                         : 'border-b border-transparent',
                 )}
             >
@@ -99,7 +100,7 @@ export default function Nav() {
                                     </button>
                                     {open && (
                                         <div className="absolute start-0 top-full w-56 pt-2">
-                                            <div className="animate-in fade-in-0 zoom-in-95 rounded-2xl border border-carbon-200 bg-card p-2 shadow-card-hover duration-150">
+                                            <div className="animate-in fade-in-0 zoom-in-95 rounded-2xl border border-carbon-200 bg-card p-2 duration-150">
                                                 {g.items.map(it => (
                                                     <Link
                                                         key={it.href}
@@ -150,9 +151,7 @@ export default function Nav() {
             <div className="h-16" aria-hidden />
 
             {/* mobile sheet */}
-            {mobileOpen && (
-                <div className="fixed inset-0 z-[110] lg:hidden" role="dialog" aria-modal="true">
-                    <div className="absolute inset-0 bg-carbon-900/40 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+            {mobileOpen && <MobileMenu onLeave={() => setMobileOpen(false)}>
                     <div className="absolute inset-y-0 end-0 flex w-80 max-w-[85vw] flex-col gap-1 overflow-y-auto border-s border-carbon-200 bg-card p-6 shadow-modal animate-in slide-in-from-right rtl:slide-in-from-left duration-200">
                         <div className="mb-2 flex items-center justify-between">
                             <Logo size="sm" href="/" />
@@ -180,7 +179,7 @@ export default function Nav() {
                         ))}
                         {NAV_GROUPS.map(g => (
                             <div key={g.labelKey} className="mt-2">
-                                <p className="px-3 pb-1 pt-2 font-mono text-caption font-semibold uppercase tracking-[1.4px] text-carbon-400">
+                                <p className="px-3 pb-1 pt-2 text-caption font-semibold text-carbon-400">
                                     {t(g.labelKey)}
                                 </p>
                                 {g.items.map(it => (
@@ -201,8 +200,19 @@ export default function Nav() {
                             <MarketingButton href="/register" full>{t('kha.nav.start')}</MarketingButton>
                         </div>
                     </div>
-                </div>
-            )}
+            </MobileMenu>}
         </>
+    );
+}
+
+function MobileMenu({ onLeave, children }: { onLeave: () => void; children: ReactNode }) {
+    const { lang } = useTranslation();
+    const box = useRef<HTMLDivElement>(null);
+    useWindow(box, { onLeave, onGone: onLeave });
+    return (
+        <div ref={box} tabIndex={-1} className="fixed inset-0 z-[110] outline-none lg:hidden" role="dialog" aria-modal="true" aria-label={lang === 'ar' ? 'القائمة' : 'Menu'}>
+            <div className="absolute inset-0 bg-ink/60 backdrop-blur-[3px]" onClick={onLeave} />
+            {children}
+        </div>
     );
 }

@@ -3,6 +3,7 @@
 /** The conversation with the agent: what was said, what was done, and what waits for a yes. On its page and in the panel beside every other one. */
 import { AudioLines, Check, CircleAlert, ListChecks, Mic, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { lazy, ReactNode, Suspense, useEffect, useRef, useState } from 'react';
+import Loops from '@components/Brand/Loops';
 import Button from '@components/UI/Button';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
@@ -124,7 +125,7 @@ export function Talk({ empty, className }: { empty: (say: (text: string) => void
                 {messages.map((m, i) => <Message key={i} m={m} cards={thread!.cards} busy={busy} />)}
                 {sent && <Message m={{ role: 'user', content: sent }} cards={[]} busy={busy} />}
                 {sent && partial && <Message m={{ role: 'assistant', content: partial }} cards={[]} busy={busy} />}
-                {busy === 'say' && !partial && <p role="status" className="text-body-sm text-carbon-500">{tr('Looking through your workspace…', 'يراجع مساحة عملك…')}</p>}
+                {busy === 'say' && !partial && <p role="status" className="flex items-center gap-3 text-body-sm text-carbon-500"><Loops size={34} className="motion-safe:animate-[spin_2.4s_linear_infinite]" />{tr('Looking through your workspace…', 'يراجع مساحة عملك…')}</p>}
                 {thread && thread.pending?.length > 0 && !sent && <Pending items={thread.pending} busy={busy} />}
                 <div ref={end} />
             </div>

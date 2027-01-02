@@ -2,11 +2,13 @@
 
 import axios from 'axios';
 import { FileAudio, FileImage, FileSpreadsheet, FileText, FileType, FileVideo, Pencil, Plus, RotateCw, StickyNote, Trash2, Upload, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
 import { Badge, Empty, Field, Loading, Option, patch, post, Row, Section, useApi, useDialogs, useRun, useWords } from './kit';
+import { Details, type Item as Thing, Stage, usePicked } from '@components/Scene';
+import { type Group, GroupTree } from '@/scenes/groups';
 import { localize } from './messages';
 
 const ACCEPT = '.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.docx,.doc,.odt,.rtf,.txt,.md,.png,.jpg,.jpeg,.webp,.gif,.mp3,.wav,.m4a,.ogg,.aac,.flac,.mp4,.mov,.webm';
@@ -50,8 +52,22 @@ function Item({ row, icon: Icon, about, onEdit, onRetry, onRemove, busy }: { row
     );
 }
 
-export function Library() {
-    const { tr, label, num, day } = useWords();
+/** What the AI knows, by its kind. */
+function KnownScene({ groups, children }: { groups: Group[]; children: ReactNode }) {
+    const { tr, num } = useWords();
+    const all = groups.flatMap((g) => g.items);
+    const [item, pick] = usePicked(all);
+    return (
+        <Stage
+            id="knowledge" label={tr('what the AI answers from', 'ما يجيب منه الذكاء الاصطناعي')} list={children} empty={all.length ? undefined : <></>}
+            scene={<GroupTree groups={groups} core={{ value: num(all.length), label: tr('sources it reads', 'مصدرًا يقرأ منه'), lit: 3 }} picked={item?.id} onPick={pick} none={tr('Nothing of this kind.', 'لا شيء من هذا النوع.')} />}
+            panel={<Details item={item} eyebrow={tr('Source', 'المصدر')} />}
+        />
+    );
+}
+
+export function Library({ scene }: { /** Drawn above the lists, where there is room for it. */ scene?: boolean }) {
+    const { tr, say, label, num, day, lang } = useWords();
     const { data, error, reload } = useApi<Row>('/api/knowledge');
     const { busy, run, notice } = useRun();
     const dialogs = useDialogs();
@@ -87,9 +103,24 @@ export function Library() {
     });
     const size = (bytes: number) => (bytes >= 1_048_576 ? `${num(bytes / 1_048_576, 1)} MB` : `${num(Math.max(1, Math.round(bytes / 1024)))} KB`);
     const parts = (n: number) => tr(n === 1 ? '1 part' : `${num(n)} parts`, `الأجزاء: ${num(n)}`);
+    const state = (r: Row): Pick<Thing, 'status' | 'tone'> => (working(r) ? { status: tr('Being read', 'يُقرأ الآن'), tone: 'info' } : r.status === 'failed' ? { status: tr('Not read', 'لم يُقرأ'), tone: 'bad' } : { status: tr('In use', 'مستخدم'), tone: 'good' });
+    const press = (kind: 'files' | 'documents', r: Row) => (
+        <>
+            {r.status === 'failed' && <Button size="sm" disabled={busy === r.id} onClick={() => retry(kind, r.id)}><RotateCw size={14} />{tr('Read it again', 'قراءته مرة أخرى')}</Button>}
+            <Button size="sm" variant="ghost" onClick={() => dialogs.remove(`/api/knowledge/${kind}/${r.id}`, r.title, reload)}><Trash2 size={14} />{tr('Delete it', 'حذفه')}</Button>
+        </>
+    );
+    const why = (r: Row) => (r.status === 'failed' && r.error ? localize(r.error, lang) : undefined);
+    const groups: Group[] = [
+        ...KINDS.map(([kind, words]): Group => ({
+            id: kind, title: say(words), icon: ICONS[kind],
+            items: data.files.filter((f: Row) => f.kind === kind).map((f: Row): Thing => ({ id: f.id, title: f.title, value: size(f.size), ...state(f), note: why(f), facts: [[tr('Cut into', 'مقسّم إلى'), f.chunks ? parts(f.chunks) : null]], actions: press('files', f) })),
+        })),
+        { id: 'notes', title: tr('Written by you', 'كتبتها بنفسك'), icon: StickyNote, items: data.documents.map((d: Row): Thing => ({ id: d.id, title: d.title, ...state(d), note: why(d), when: day(d.updated_at), facts: [[tr('Kind', 'النوع'), label(TYPES, d.type)], [tr('Group', 'المجموعة'), d.category]], onOpen: () => edit(d.id), open: tr('Change it', 'تعديلها'), actions: press('documents', d) })) },
+    ];
     const pickFiles = <Button size="sm" loading={busy === 'upload'} onClick={() => input.current?.click()}><Upload size={15} />{tr('Upload files', 'رفع ملفات')}</Button>;
 
-    return (
+    const lists = (
         <div className="space-y-5">
             {!data.ai_ready && <p role="status" className="rounded-xl border border-carbon-200 bg-card px-4 py-3 text-body-sm text-carbon-600">{tr('The AI is not set up on this platform yet. You can add files and notes now; press “Try again” on them once it is.', 'الذكاء الاصطناعي غير مُعد على المنصة بعد. يمكنك إضافة الملفات والملاحظات الآن، ثم الضغط على «إعادة المحاولة» بعد إعداده.')}</p>}
             <input ref={input} type="file" multiple accept={ACCEPT} className="hidden" aria-label={tr('Choose files', 'اختيار ملفات')} onChange={(e) => { void upload([...(e.target.files ?? [])]); e.target.value = ''; }} />
@@ -126,8 +157,9 @@ export function Library() {
             </Panel>
         </div>
     );
+    return scene ? <KnownScene groups={groups}>{lists}</KnownScene> : lists;
 }
 
 export default function Knowledge() {
-    return <Section module="knowledge-base">{() => <Library />}</Section>;
+    return <Section module="knowledge-base" wide>{() => <Library scene />}</Section>;
 }

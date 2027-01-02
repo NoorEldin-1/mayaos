@@ -23,7 +23,7 @@ export default function ConfirmEmail({ id, hash }: { id: string; hash: string })
     }, [id, hash]);
 
     return (
-        <AuthLayout>
+        <AuthLayout lit={error ? 1 : 3}>
             <Head title={t('auth.verify.title')} />
             <AuthHeading title={t('auth.verify.title')} />
             {error ? (

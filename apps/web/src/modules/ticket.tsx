@@ -1,6 +1,7 @@
 'use client';
 
 /** One ticket: what was said, the answer, and what the AI makes of it. */
+import { Select } from '@components/Controls';
 import { ArrowRightLeft, Check, Gauge, Lightbulb, LucideIcon, MailWarning, MessageCircleQuestion, Paperclip, ShieldCheck, Sparkles, Timer, X } from 'lucide-react';
 import axios from 'axios';
 import { FormEvent, useRef, useState } from 'react';
@@ -201,10 +202,10 @@ export function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
                     <Panel title={done ? tr('How it went', 'كيف كانت الخدمة') : tr('Solve the ticket', 'حل التذكرة')} sub={done ? tr('A low rating brings the ticket back to a person. A high one is a chance to ask for a review.', 'التقييم المنخفض يعيد التذكرة إلى الفريق، والمرتفع فرصة لطلب تقييم عام.') : canAsk ? tr('The customer gets one question from 1 to 5, unless you rate it yourself.', 'يصل إلى العميل سؤال واحد من 1 إلى 5، إلا إذا قيّمت بنفسك.') : tr('A low rating tells the team to follow up.', 'التقييم المنخفض ينبه الفريق للمتابعة.')}>
                         {!done && !manager ? <p className="text-body-sm text-carbon-500">{tr('A manager solves the ticket with a rating.', 'المدير هو من يحل التذكرة مع التقييم.')}</p> : (
                             <div className="flex flex-wrap gap-2">
-                                <select aria-label={tr('Rating', 'التقييم')} value={done ? String(score ?? rated ?? 5) : chosen} onChange={(e) => setScore(e.target.value)} className={cn(inputClass, 'h-10 flex-1 basis-48')}>
+                                <Select aria-label={tr('Rating', 'التقييم')} value={done ? String(score ?? rated ?? 5) : chosen} onChange={(e) => setScore(e.target.value)} className={cn(inputClass, 'h-10 flex-1 basis-48')}>
                                     {!done && canAsk && <option value="">{tr('Ask the customer', 'سؤال العميل')}</option>}
                                     {scores}
-                                </select>
+                                </Select>
                                 {done ? <Button variant="secondary" loading={busy === 'follow'} onClick={follow}>{tr('Follow up on the rating', 'متابعة التقييم')}</Button> : <Button loading={busy === 'solve'} onClick={solve}><Check size={16} />{tr('Solve', 'حل')}</Button>}
                             </div>
                         )}
@@ -212,8 +213,8 @@ export function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
                 </div>
                 <div className="min-w-0 space-y-5">
                     <Panel title={tr('Details', 'التفاصيل')} bodyClassName="space-y-4 p-5 text-body-sm">
-                        <label className="block space-y-1"><span className="text-carbon-500">{tr('Status', 'الحالة')}</span><select value={ticket.status} onChange={(e) => change({ status: e.target.value })} className={cn(inputClass, 'h-10')}>{TICKET_STATUS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select></label>
-                        <label className="block space-y-1"><span className="text-carbon-500">{tr('Priority', 'الأولوية')}</span><select value={ticket.priority} onChange={(e) => change({ priority: e.target.value })} className={cn(inputClass, 'h-10')}>{PRIORITY.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select></label>
+                        <label className="block space-y-1"><span className="text-carbon-500">{tr('Status', 'الحالة')}</span><Select value={ticket.status} onChange={(e) => change({ status: e.target.value })} className={cn(inputClass, 'h-10')}>{TICKET_STATUS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select></label>
+                        <label className="block space-y-1"><span className="text-carbon-500">{tr('Priority', 'الأولوية')}</span><Select value={ticket.priority} onChange={(e) => change({ priority: e.target.value })} className={cn(inputClass, 'h-10')}>{PRIORITY.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select></label>
                         <label htmlFor="ticket-owner" className="block space-y-1"><span className="text-carbon-500">{tr('Assigned to', 'مسندة إلى')}</span><Picker id="ticket-owner" from="member" value={ticket.assignee_id ?? ''} onChange={(v) => change({ assignee_id: v || null })} /></label>
                         <dl className="space-y-2 border-t border-carbon-100 pt-4">
                             <div className="flex justify-between gap-3"><dt className="text-carbon-500">{tr('Customer', 'العميل')}</dt><dd dir="auto" className="min-w-0 truncate">{ticket.contact_name ?? '—'}</dd></div>

@@ -37,7 +37,7 @@ export default function DocsGuide({ guide }: { guide: Guide }) {
                         <section key={p.title[0]} id={`part-${i + 1}`} className="scroll-mt-24">
                             <h2 className="font-display text-h3 text-carbon-900">{say(p.title)}</h2>
                             {p.lines.map((l) => <p key={l[0]} className="mt-3 max-w-[68ch] text-body leading-relaxed text-carbon-600">{say(l)}</p>)}
-                            {p.code && <pre dir="ltr" tabIndex={0} className="mt-5 overflow-x-auto rounded-xl border border-[#26262b] bg-[#111113] p-4 text-left font-mono text-[13px] leading-relaxed text-[#e7e7ea]">{p.code.replace('{base}', `${origin}/api/v1`).replace('{origin}', origin)}</pre>}
+                            {p.code && <pre dir="ltr" tabIndex={0} className="mt-5 overflow-x-auto rounded-xl border border-[#3E3D40] bg-ink p-4 text-left font-mono text-[13px] leading-relaxed text-cream">{p.code.replace('{base}', `${origin}/api/v1`).replace('{origin}', origin)}</pre>}
                         </section>
                     ))}</div>
                     <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-carbon-200 pt-6 text-body-sm">

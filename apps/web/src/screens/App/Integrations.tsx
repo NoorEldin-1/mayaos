@@ -1,5 +1,8 @@
 'use client';
 
+import { Check, Select } from '@components/Controls';
+import { Window } from '@components/UI/Window';
+import { askFirst } from '@components/UI/Ask';
 import { useState, useEffect, type FormEvent } from 'react';
 import { Head, usePage } from '@/lib/inertia';
 import axios from 'axios';
@@ -9,6 +12,7 @@ import PageHeader from '@components/UI/PageHeader';
 import { Boxes, CheckCircle2, LayoutGrid, Plug, Plus } from 'lucide-react';
 import KpiCard from '@components/UI/KpiCard';
 import { useTranslation } from '@hooks/useTranslation';
+import { OrbitScene } from '@/scenes/system';
 import ConnectedApps from '@/modules/connectors';
 import { HealthLine, whyOf } from '@/modules/connection-health';
 import { localize } from '@/modules/messages';
@@ -38,29 +42,29 @@ interface Provider {
 
 const PROVIDER_COLORS: Record<string, string> = {
     twitter:   'bg-black',
-    facebook:  'bg-blue-700',
-    instagram: 'bg-pink-600',
-    linkedin:  'bg-blue-600',
-    youtube:   'bg-red-600',
+    facebook:  'bg-blue-700', // brand-ok: the network’s own colour
+    instagram: 'bg-pink-600', // brand-ok: the network’s own colour
+    linkedin:  'bg-blue-600', // brand-ok: the network’s own colour
+    youtube:   'bg-red-600', // brand-ok: the network’s own colour
     tiktok:    'bg-black',
-    pinterest: 'bg-red-500',
-    reddit:    'bg-orange-600',
+    pinterest: 'bg-red-500', // brand-ok: the network’s own colour
+    reddit:    'bg-orange-600', // brand-ok: the network’s own colour
     threads:   'bg-black',
-    bluesky:    'bg-sky-500',
-    meta_ads:   'bg-blue-500',
+    bluesky:    'bg-sky-500', // brand-ok: the network’s own colour
+    meta_ads:   'bg-blue-500', // brand-ok: the network’s own colour
     tiktok_ads: 'bg-black',
-    linkedin_ads: 'bg-sky-700',
-    facebook_page_insights:  'bg-blue-700',
-    instagram_page_insights: 'bg-pink-600',
+    linkedin_ads: 'bg-sky-700', // brand-ok: the network’s own colour
+    facebook_page_insights:  'bg-blue-700', // brand-ok: the network’s own colour
+    instagram_page_insights: 'bg-pink-600', // brand-ok: the network’s own colour
     threads_page_insights:   'bg-black',
-    youtube_page_insights:   'bg-red-600',
-    linkedin_page_insights:  'bg-blue-600',
+    youtube_page_insights:   'bg-red-600', // brand-ok: the network’s own colour
+    linkedin_page_insights:  'bg-blue-600', // brand-ok: the network’s own colour
     tiktok_page_insights:    'bg-black',
     twitter_page_insights:   'bg-black',
     twitter_ads:  'bg-black',
-    google_ads: 'bg-red-600',
+    google_ads: 'bg-red-600', // brand-ok: the network’s own colour
     messenger:    'bg-[#0084FF]',
-    instagram_dm: 'bg-pink-600',
+    instagram_dm: 'bg-pink-600', // brand-ok: the network’s own colour
     whatsapp:     'bg-[#25D366]',
 };
 
@@ -165,7 +169,7 @@ export default function Integrations() {
     };
 
     const remove = async (id: string) => {
-        if (! confirm(t('integrations.removeConfirm'))) return;
+        if (!(await askFirst({ title: t('integrations.remove'), text: t('integrations.removeConfirm'), action: t('integrations.remove') }))) return;
         await axios.delete(`/api/integrations/${id}`);
         setIntegrations(prev => prev.filter(i => i.id !== id));
         recount();
@@ -343,7 +347,17 @@ export default function Integrations() {
 
                 {tab === 'apps' ? <ConnectedApps onChange={overview.reload} /> : loading ? (
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className="h-[150px] animate-pulse rounded-2xl bg-carbon-100" />)}</div>
-                ) : tab === 'connected' ? (
+                ) : <OrbitScene
+                    core={tr('accounts', 'حساب')}
+                    near={integrations.map((int) => ({
+                        id: int.id, title: int.name, image: int.profile_picture, owner: int.username ? `@${int.username}` : undefined, status: int.disabled ? tr('Paused', 'متوقف') : int.needs_reconnect?.length ? tr('Sign in again', 'يحتاج دخولًا جديدًا') : tr('In use', 'مستخدم'),
+                        tone: int.disabled ? 'neutral' as const : int.needs_reconnect?.length ? 'warn' as const : 'good' as const, facts: [[tr('Network', 'الشبكة'), providers.find((p) => p.identifier === int.identifier)?.name ?? int.identifier], [tr('Since', 'منذ'), connectedOn(int.created_at)]],
+                        ...(admin && int.needs_reconnect?.length ? { onOpen: () => connect(int.identifier), open: tr('Sign in to it', 'تسجيل الدخول إليه') } : {}),
+                    }))}
+                    far={providers.filter((p) => p.ready !== false && !DISABLED_PROVIDERS.includes(p.identifier) && !integrations.some((int) => int.identifier === p.identifier)).map((p) => ({
+                        id: p.identifier, title: p.name, tone: 'neutral' as const, ...(admin && !(p.identifier === 'whatsapp' && waConnecting) ? { onOpen: () => connect(p.identifier), open: tr('Connect it now', 'ربطه الآن') } : {}),
+                    }))}
+                >{tab === 'connected' ? (
                     integrations.length === 0 ? (
                         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-carbon-200 bg-card py-16 text-center">
                             <span className="grid size-12 place-items-center rounded-2xl bg-carbon-100 text-carbon-400"><Plug size={20} /></span>
@@ -377,7 +391,7 @@ export default function Integrations() {
                                         {int.profile_picture ? (
                                             <img src={int.profile_picture} alt="" className="w-[40px] h-[40px] rounded-full object-cover" />
                                         ) : (
-                                            <div className={`w-[40px] h-[40px] rounded-full ${PROVIDER_COLORS[int.identifier] ?? 'bg-pulse-500'} flex items-center justify-center text-white font-bold text-[16px] ring-1 ring-inset ring-white/10`}>
+                                            <div className={`w-[40px] h-[40px] rounded-full ${PROVIDER_COLORS[int.identifier] ?? 'bg-pulse-600'} flex items-center justify-center text-white font-bold text-[16px] ring-1 ring-inset ring-white/10`}>
                                                 {int.name[0]}
                                             </div>
                                         )}
@@ -408,7 +422,7 @@ export default function Integrations() {
                                             </p>
                                             {admin && <button
                                                 onClick={() => connect(int.identifier)}
-                                                className="h-8 rounded-lg text-[12px] font-semibold bg-warning text-white transition hover:opacity-90"
+                                                className="h-8 rounded-lg text-[12px] font-semibold bg-blaze-400 text-ink transition hover:opacity-90"
                                             >
                                                 {t('integrations.needsReconnect.action')}
                                             </button>}
@@ -479,11 +493,11 @@ export default function Integrations() {
                                                         isDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:-translate-y-0.5 hover:border-carbon-300 hover:shadow-card-hover'
                                                     }`}
                                                 >
-                                                    <div className={`w-12 h-12 rounded-xl ${PROVIDER_COLORS[p.identifier] ?? 'bg-pulse-500'} flex items-center justify-center text-white font-bold text-[20px] shadow-sm ring-1 ring-inset ring-white/10`}>
+                                                    <div className={`w-12 h-12 rounded-xl ${PROVIDER_COLORS[p.identifier] ?? 'bg-pulse-600'} flex items-center justify-center text-white font-bold text-[20px] shadow-sm ring-1 ring-inset ring-white/10`}>
                                                         {p.name[0]}
                                                     </div>
                                                     <span className="text-[14px] font-semibold text-carbon-900">{p.name}</span>
-                                                    <span className="text-[12px] font-medium text-carbon-500 transition-colors group-hover:text-pulse-600">
+                                                    <span className="text-[12px] font-medium text-carbon-500 transition-colors group-hover:text-brand">
                                                         {p.identifier === 'whatsapp' && waConnecting
                                                             ? t('integrations.whatsapp.connecting')
                                                             : p.ready === false ? tr('Setup needed', 'يحتاج إلى إعداد') : t('integrations.connect')}
@@ -496,7 +510,7 @@ export default function Integrations() {
                             );
                         })}
                     </div>
-                )}
+                )}</OrbitScene>}
             </div>
 
             {templatesOpen && <WhatsAppTemplatesModal onClose={() => setTemplatesOpen(false)} />}
@@ -570,8 +584,8 @@ function PendingAccountsModal({ pending, onDone }: { pending: PendingAccounts; o
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-carbon-950/50 backdrop-blur-sm p-4">
-            <div role="dialog" aria-modal="true" aria-labelledby="pending-title" className="w-full max-w-[520px] max-h-[90vh] flex flex-col rounded-2xl border border-carbon-200 bg-card shadow-modal overflow-hidden">
+        // Nothing closes it but an answer: the accounts wait on the server until then.
+        <Window onLeave={() => undefined} aria-labelledby="pending-title" className="max-w-[520px]">
                 <div className="px-6 pt-5 pb-3 flex flex-col gap-1.5">
                     <h2 id="pending-title" className="font-display text-lg font-bold text-carbon-900">
                         {t('integrations.pending.title').replace(':label', pending.label)}
@@ -582,7 +596,7 @@ function PendingAccountsModal({ pending, onDone }: { pending: PendingAccounts; o
                 <div className="px-6 pb-2 overflow-y-auto scrollbar-custom flex flex-col gap-2">
                     {pending.accounts.map(a => (
                         <label key={a.id} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 cursor-pointer transition-colors ${chosen.includes(a.id) ? 'border-pulse-500 bg-carbon-50' : 'border-carbon-200 hover:bg-carbon-50'}`}>
-                            <input type="checkbox" className="size-4 accent-pulse-500" checked={chosen.includes(a.id)} onChange={() => toggleId(a.id)} />
+                            <Check type="checkbox" checked={chosen.includes(a.id)} onChange={() => toggleId(a.id)} />
                             {a.picture ? (
                                 <img src={a.picture} alt="" className="size-9 rounded-full object-cover" />
                             ) : (
@@ -618,8 +632,7 @@ function PendingAccountsModal({ pending, onDone }: { pending: PendingAccounts; o
                         {saving ? '…' : t('integrations.pending.add').replace(':count', String(chosen.length))}
                     </button>
                 </div>
-            </div>
-        </div>
+        </Window>
     );
 }
 
@@ -646,12 +659,12 @@ function BlueskyModal({ onCancel, onDone }: { onCancel: () => void; onDone: () =
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-carbon-950/50 backdrop-blur-sm p-4">
-            <form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="bluesky-title" className="w-full max-w-[440px] max-h-[90vh] overflow-y-auto rounded-2xl border border-carbon-200 bg-card shadow-modal p-6 flex flex-col gap-4">
+        <Window onLeave={() => { if (!saving) onCancel(); }} aria-labelledby="bluesky-title" className="max-w-[440px]">
+            <form onSubmit={submit} className="flex min-h-0 flex-col gap-4 overflow-y-auto p-6">
                 <h2 id="bluesky-title" className="font-display text-lg font-bold text-carbon-900">{t('integrations.bluesky.title')}</h2>
                 <p dir="auto" className="text-[13px] leading-[1.6] text-carbon-500">
                     {t('integrations.bluesky.body')}{' '}
-                    <a href="https://bsky.app/settings/app-passwords" target="_blank" rel="noopener noreferrer" className="font-medium text-pulse-600 underline">{t('integrations.bluesky.link')}</a>
+                    <a href="https://bsky.app/settings/app-passwords" target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline">{t('integrations.bluesky.link')}</a>
                 </p>
                 <label className="flex flex-col gap-1.5 text-[13px] font-medium text-carbon-700">
                     {t('integrations.bluesky.handle')}
@@ -671,7 +684,7 @@ function BlueskyModal({ onCancel, onDone }: { onCancel: () => void; onDone: () =
                     </button>
                 </div>
             </form>
-        </div>
+        </Window>
     );
 }
 
@@ -685,17 +698,13 @@ function MetaGrantNotice({ onCancel, onContinue }: { onCancel: () => void; onCon
     const [dontShow, setDontShow] = useState(false);
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-carbon-950/50 backdrop-blur-sm p-4"
-            onClick={e => { if (e.target === e.currentTarget) onCancel(); }}
-        >
-            <div role="dialog" aria-modal="true" aria-labelledby="meta-notice-title" className="w-full max-w-[520px] rounded-2xl border border-carbon-200 bg-card p-6 shadow-modal flex flex-col gap-3">
+        <Window soft onLeave={onCancel} aria-labelledby="meta-notice-title" className="max-w-[520px] gap-3 overflow-y-auto p-6">
                 <h2 id="meta-notice-title" className="font-display text-lg font-bold text-carbon-900">{t('integrations.metaNotice.title')}</h2>
                 <p dir="auto" className="text-[13px] leading-[1.6] text-carbon-700">{t('integrations.metaNotice.body')}</p>
                 <p dir="auto" className="text-[13px] leading-[1.6] rounded-xl border border-carbon-200 bg-carbon-50 px-3 py-2.5 text-carbon-800">{t('integrations.metaNotice.doThis')}</p>
                 <p dir="auto" className="text-[12px] leading-[1.6] text-warning">{t('integrations.metaNotice.warning')}</p>
                 <label className="flex items-center gap-[8px] text-[12px] text-carbon-500 cursor-pointer select-none">
-                    <input type="checkbox" className="size-4 accent-pulse-500" checked={dontShow} onChange={e => setDontShow(e.target.checked)} />
+                    <Check type="checkbox" checked={dontShow} onChange={e => setDontShow(e.target.checked)} />
                     {t('integrations.metaNotice.dontShow')}
                 </label>
                 <div className="flex justify-end gap-[8px] pt-[4px]">
@@ -706,8 +715,7 @@ function MetaGrantNotice({ onCancel, onContinue }: { onCancel: () => void; onCon
                         {t('integrations.metaNotice.continue')}
                     </button>
                 </div>
-            </div>
-        </div>
+        </Window>
     );
 }
 
@@ -830,7 +838,7 @@ function WhatsAppTemplatesModal({ onClose }: { onClose: () => void }) {
                             <div className="flex gap-[10px]">
                                 <label className="flex flex-col gap-[5px] flex-1">
                                     <span className="text-[12px] text-carbon-500">{t('integrations.whatsapp.templateCategory')}</span>
-                                    <select
+                                    <Select
                                         value={category}
                                         onChange={e => setCategory(e.target.value)}
                                         className="h-[36px] rounded-lg bg-card border border-carbon-200 px-[10px] text-[13px] outline-none focus:border-carbon-400"
@@ -838,11 +846,11 @@ function WhatsAppTemplatesModal({ onClose }: { onClose: () => void }) {
                                         <option value="UTILITY">Utility</option>
                                         <option value="MARKETING">Marketing</option>
                                         <option value="AUTHENTICATION">Authentication</option>
-                                    </select>
+                                    </Select>
                                 </label>
                                 <label className="flex flex-col gap-[5px] flex-1">
                                     <span className="text-[12px] text-carbon-500">{t('integrations.whatsapp.templateLanguage')}</span>
-                                    <select
+                                    <Select
                                         value={language}
                                         onChange={e => setLanguage(e.target.value)}
                                         className="h-[36px] rounded-lg bg-card border border-carbon-200 px-[10px] text-[13px] outline-none focus:border-carbon-400"
@@ -850,7 +858,7 @@ function WhatsAppTemplatesModal({ onClose }: { onClose: () => void }) {
                                         <option value="en_US">English (US)</option>
                                         <option value="en">English</option>
                                         <option value="ar">العربية</option>
-                                    </select>
+                                    </Select>
                                 </label>
                             </div>
 

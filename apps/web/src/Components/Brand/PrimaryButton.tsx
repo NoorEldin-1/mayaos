@@ -18,7 +18,7 @@ interface BaseProps {
 }
 
 // MayaOS buttons: the brand gradient pill is the main call to action.
-const GRADIENT = 'bg-brand-gradient text-white shadow-card hover:shadow-cta hover:brightness-[1.03]';
+const GRADIENT = 'bg-pulse-600 text-white shadow-card hover:shadow-cta hover:bg-pulse-700';
 
 const VARIANTS: Record<Variant, string> = {
     primary:  GRADIENT,

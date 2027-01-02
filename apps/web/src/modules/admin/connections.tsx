@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
@@ -23,7 +24,7 @@ export default function Connections({ go }: { go: (room: string, id?: string) =>
         <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
                 <SearchBox value={typed} onChange={setTyped} label={tr('Account or workspace', 'حساب أو مساحة عمل')} />
-                <select aria-label={tr('App', 'التطبيق')} value={provider} onChange={(e) => { setProvider(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto max-w-full')}><option value="">{tr('App: all', 'التطبيق: الكل')}</option>{(data?.providers ?? []).map((p: Row) => <option key={p.key} value={p.key}>{label(NETWORKS, p.key)} ({num(p.count)})</option>)}</select>
+                <Select aria-label={tr('App', 'التطبيق')} value={provider} onChange={(e) => { setProvider(e.target.value); setPage(1); }} className={cn(inputClass, 'h-10 w-auto max-w-full')}><option value="">{tr('App: all', 'التطبيق: الكل')}</option>{(data?.providers ?? []).map((p: Row) => <option key={p.key} value={p.key}>{label(NETWORKS, p.key)} ({num(p.count)})</option>)}</Select>
             </div>
             {!data ? <Loading error={error} reload={reload} /> : !data.data.length ? <Empty text={tr('No account matches.', 'لا يوجد حساب مطابق.')} /> : (
                 <ul className="divide-y divide-carbon-100 rounded-2xl border border-carbon-200 bg-card">{data.data.map((c: Row) => (

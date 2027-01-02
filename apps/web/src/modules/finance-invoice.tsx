@@ -160,7 +160,7 @@ function Plan({ plan, currency }: { plan: Row; currency: string }) {
     const { tr, money, day } = useWords();
     return (
         <Panel title={tr('Payment plan', 'خطة الأقساط')} sub={tr(`${money(plan.paid, currency)} of ${money(plan.total, currency)} paid`, `دُفع ${money(plan.paid, currency)} من ${money(plan.total, currency)}`)}>
-            <div className="h-2 overflow-hidden rounded-full bg-carbon-100"><div className="h-2 rounded-full bg-carbon-700" style={{ width: `${Math.min(100, plan.progress)}%` }} /></div>
+            <div className="h-2 overflow-hidden rounded-full bg-carbon-100"><div className="h-2 rounded-full bg-blaze-500" style={{ width: `${Math.min(100, plan.progress)}%` }} /></div>
             <ul className="mt-3 divide-y divide-carbon-100 text-body-sm">
                 {plan.installments.map((p: Row) => (
                     <li key={p.index} className="flex items-center justify-between gap-3 py-2.5 tabular-nums">

@@ -4,6 +4,7 @@ import axios from 'axios';
 import { ArrowLeft, ArrowRight, Check, Loader2, RotateCw, Sparkles, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Logo from '@components/Brand/Logo';
+import Loops from '@components/Brand/Loops';
 import { useNewPassword } from '@components/Layout/AppLayout';
 import Button from '@components/UI/Button';
 import Modal from '@components/UI/Modal';
@@ -163,7 +164,8 @@ function Steps({ saved }: { saved: Row }) {
             <main ref={scroller} className="scrollbar-custom min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
                     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-                        <div className="min-w-0">
+                        <Loops size={72} thin lit={Math.floor(((step + 1) / SCENES.length) * 3)} className="self-center" />
+                        <div className="min-w-0 flex-1 basis-60">
                             <h1 className="text-pretty font-display text-h2 font-bold">{say(scene.title)}</h1>
                             <p className="mt-1 max-w-xl text-pretty text-body-sm text-carbon-600">{say(scene.sub)}</p>
                         </div>

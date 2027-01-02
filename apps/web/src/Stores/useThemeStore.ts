@@ -7,10 +7,10 @@ const THEME_KEY = 'kha.theme';
 const LANG_KEY  = 'kha.lang';
 
 function readTheme(): Theme {
-    if (typeof window === 'undefined') return 'light';
+    if (typeof window === 'undefined') return 'dark';
     const stored = localStorage.getItem(THEME_KEY) as Theme | null;
     if (stored === 'dark' || stored === 'light') return stored;
-    return 'light';
+    return 'dark';
 }
 
 function readLang(): Language {

@@ -1,6 +1,7 @@
 'use client';
 
 /** The table, the menu of a row and the pages that every list of the catalog shares. */
+import { Check, Select } from '@components/Controls';
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -61,10 +62,10 @@ export interface Col { key: string; label: string; end?: boolean; cell: (row: Ro
 export function Table({ cols, rows, name, idOf = (r) => r.id, menu, picked, onPick }: { cols: Col[]; rows: Row[]; name: (row: Row) => string; idOf?: (row: Row) => string; menu?: (row: Row) => Item[]; picked?: string[]; onPick?: (ids: string[]) => void }) {
     const { tr } = useWords();
     const box = 'size-4 shrink-0 accent-pulse-600';
-    const tick = (row: Row) => onPick && <input type="checkbox" className={box} aria-label={`${tr('Select', 'تحديد')} ${name(row)}`} checked={picked!.includes(idOf(row))} onChange={() => onPick(picked!.includes(idOf(row)) ? picked!.filter((x) => x !== idOf(row)) : [...picked!, idOf(row)])} />;
+    const tick = (row: Row) => onPick && <Check type="checkbox" className={box} aria-label={`${tr('Select', 'تحديد')} ${name(row)}`} checked={picked!.includes(idOf(row))} onChange={() => onPick(picked!.includes(idOf(row)) ? picked!.filter((x) => x !== idOf(row)) : [...picked!, idOf(row)])} />;
     const actions = (row: Row) => { const items = menu?.(row) ?? []; return items.length > 0 && <Menu label={`${tr('Actions for', 'إجراءات')} ${name(row)}`} items={items} />; };
     const all = rows.length > 0 && rows.every((r) => picked?.includes(idOf(r)));
-    const every = onPick && <input type="checkbox" className={box} aria-label={tr('Select all on this page', 'تحديد كل الصفحة')} checked={all} onChange={() => onPick(all ? [] : rows.map(idOf))} />;
+    const every = onPick && <Check type="checkbox" className={box} aria-label={tr('Select all on this page', 'تحديد كل الصفحة')} checked={all} onChange={() => onPick(all ? [] : rows.map(idOf))} />;
     return (
         <>
             <div className="relative hidden overflow-x-auto rounded-2xl border border-carbon-200 bg-card md:block">
@@ -120,7 +121,7 @@ export function Pager({ page, perPage, total, go, setPerPage }: { page: number; 
             <span className="flex items-center gap-3">
                 {setPerPage && (
                     <label className="flex items-center gap-2 text-xs">{tr('Rows', 'الصفوف')}
-                        <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))} className={cn(inputClass, 'h-8 w-auto')}>{SIZES.map((n) => <option key={n} value={n}>{n}</option>)}</select>
+                        <Select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))} className={cn(inputClass, 'h-8 w-auto')}>{SIZES.map((n) => <option key={n} value={n}>{n}</option>)}</Select>
                     </label>
                 )}
                 {last > 1 && (

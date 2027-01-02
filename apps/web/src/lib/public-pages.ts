@@ -15,7 +15,7 @@ export const APP_PAGES = [
 ];
 
 /** The address people see, also behind a proxy. */
-export function originOf(request: Request): string {
+export function originOf(request: { headers: Pick<Headers, 'get'> }): string {
     if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, '');
     const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? 'localhost:3000';
     const proto = request.headers.get('x-forwarded-proto')?.split(',')[0] ?? 'http';

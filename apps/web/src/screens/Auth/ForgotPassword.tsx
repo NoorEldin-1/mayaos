@@ -6,7 +6,7 @@ import { KeyRound } from 'lucide-react';
 import AuthLayout from '@components/Brand/AuthLayout';
 import InputField from '@components/Brand/InputField';
 import PrimaryButton from '@components/Brand/PrimaryButton';
-import { AuthAlert, AuthHeading, AuthLink } from '@components/Brand/authParts';
+import { AuthAlert, AuthHeading, AuthLink, isEmail } from '@components/Brand/authParts';
 import { PageProps } from '@/Types';
 import { useTranslation } from '@hooks/useTranslation';
 
@@ -23,10 +23,10 @@ export default function ForgotPassword() {
     };
 
     return (
-        <AuthLayout>
+        <AuthLayout lit={flash?.success ? 3 : Number(isEmail(data.email)) + Number(processing)}>
             <Head title={t('auth.resetTitle')} />
 
-            <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-50 text-pulse-600 dark:bg-pulse-500/15 dark:text-pulse-400">
+            <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-50 text-brand dark:bg-pulse-500/15 dark:text-pulse-400">
                 <KeyRound size={22} />
             </span>
             <AuthHeading title={t('auth.resetTitle')} subtitle={t('auth.resetIntro')} />

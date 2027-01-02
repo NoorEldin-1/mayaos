@@ -9,6 +9,8 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 export default function CalendarDay() {
     const { currentDate, posts } = useCalendarStore();
     const { lang } = useTranslation();
+    const now = dayjs();
+    const today = currentDate.isSame(now, 'day');
 
     const postsAtHour = (h: number) =>
         posts.filter(p =>
@@ -22,7 +24,8 @@ export default function CalendarDay() {
             {HOURS.map(h => {
                 const slot = postsAtHour(h);
                 return (
-                    <div key={h} className="flex border-b last:border-b-0 border-carbon-100 min-h-[60px]">
+                    <div key={h} className="relative flex border-b last:border-b-0 border-carbon-100 min-h-[60px]">
+                        {today && now.hour() === h && <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-pulse-500" style={{ top: `${(now.minute() / 60) * 100}%` }}><span dir="ltr" className="absolute start-0 top-0 rounded-b-md bg-pulse-600 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">{now.format('HH:mm')}</span></div>}
                         <div className="w-[80px] shrink-0 p-2 text-end font-mono text-[11px] text-carbon-500 border-e border-carbon-100 tabular-nums">
                             {formatDate(dayjs().hour(h).minute(0), lang, 'h A', 'HH:mm')}
                         </div>

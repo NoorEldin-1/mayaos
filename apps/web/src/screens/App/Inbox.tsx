@@ -1,9 +1,11 @@
 'use client';
 
+import { Check } from '@components/Controls';
+import { Window } from '@components/UI/Window';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link } from '@/lib/inertia';
 import axios from 'axios';
-import { AlertCircle, ArrowLeft, Check, CheckCheck, CheckCircle2, Clock, FileText, Inbox as InboxIcon, Loader2, MailPlus, Mic, MoreHorizontal, Paperclip, Plus, RotateCcw, Send, Smile, Sparkles, Video, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check as Tick, CheckCheck, CheckCircle2, Clock, FileText, Inbox as InboxIcon, Loader2, MailPlus, Mic, MoreHorizontal, Paperclip, Plus, RotateCcw, Send, Smile, Sparkles, Video, X } from 'lucide-react';
 import AppLayout from '@components/Layout/AppLayout';
 import {
     AvatarWithChannel, channelName, ChannelRail, ContactAvatar, ConversationList, InsightsPanel, NO_MORE,
@@ -480,7 +482,7 @@ export default function Inbox() {
             const progress = Math.min(1, (now - lastSample) / SAMPLE_MS);
 
             g.clearRect(0, 0, cssW, cssH);
-            g.fillStyle = '#22c55e';
+            g.fillStyle = '#FF6424';
             levels.forEach((level, i) => {
                 const h = Math.max(3, level * cssH);
                 const x = cssW - (levels.length - i) * step - progress * step;
@@ -971,7 +973,7 @@ export default function Inbox() {
                                                                 ) : m.status === 'read' || m.status === 'delivered' ? (
                                                                     <CheckCheck className={cn('size-3.5', m.status === 'read' && 'text-info')} />
                                                                 ) : (
-                                                                    <Check className="size-3" />
+                                                                    <Tick className="size-3" />
                                                                 ))}
                                                             </div>
                                                         </div>
@@ -991,7 +993,7 @@ export default function Inbox() {
                                 {/* 24-hour window lapsed — a free-form reply may be rejected. */}
                                 {!selected.window_open && (
                                     <div className="flex items-center gap-2 border-t border-border bg-warning-bg px-5 py-2 text-xs text-foreground/90">
-                                        <Clock className="size-3.5 shrink-0 text-blaze-600" />
+                                        <Clock className="size-3.5 shrink-0 text-warning" />
                                         <span>{t('inbox.window.closed')}</span>
                                     </div>
                                 )}
@@ -1231,12 +1233,6 @@ function ComposeModal({ conversations, onClose, onSent }: {
     const toggle = (id: string) =>
         setPicked(prev => prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]);
 
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [onClose]);
-
     const submit = async () => {
         if (!picked.length || !body.trim()) return;
         setSending(true);
@@ -1262,14 +1258,7 @@ function ComposeModal({ conversations, onClose, onSent }: {
     const field = 'w-full rounded-lg border border-carbon-200 bg-card px-3 py-2.5 text-sm text-carbon-900 outline-none placeholder:text-carbon-400 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6" onClick={onClose}>
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={t('inbox.compose.title')}
-                className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-carbon-200 bg-card p-5 shadow-modal"
-                onClick={e => e.stopPropagation()}
-            >
+        <Window soft onLeave={onClose} aria-label={t('inbox.compose.title')} className="p-5">
                 <div className="mb-3 flex items-center justify-between">
                     <h2 className="text-sm font-bold text-carbon-900">{t('inbox.compose.title')}</h2>
                     <button type="button" onClick={onClose} aria-label={t('common.close')} className="rounded-lg p-1 text-carbon-400 hover:bg-carbon-100">
@@ -1291,11 +1280,11 @@ function ComposeModal({ conversations, onClose, onSent }: {
                                     picked.includes(c.id) ? 'bg-secondary' : 'hover:bg-carbon-50',
                                 )}
                             >
-                                <input
+                                <Check
                                     type="checkbox"
                                     checked={picked.includes(c.id)}
                                     onChange={() => toggle(c.id)}
-                                    className="size-[15px] accent-pulse-500"
+                                    className="size-[15px]"
                                 />
                                 <ContactAvatar name={c.contact_name} avatar={c.contact_avatar} className="size-8 text-sm" />
                                 <span dir="auto" className="min-w-0 flex-1 truncate text-start text-sm text-carbon-900">{c.contact_name}</span>
@@ -1335,7 +1324,6 @@ function ComposeModal({ conversations, onClose, onSent }: {
                         {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4 rtl:-scale-x-100" />} {t('inbox.compose.send')}
                     </button>
                 </div>
-            </div>
-        </div>
+        </Window>
     );
 }

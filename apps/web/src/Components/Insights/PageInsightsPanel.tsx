@@ -21,16 +21,16 @@ import {
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
 
 const PROVIDER_COLORS: Record<string, string> = {
-    facebook:  'bg-blue-700',
-    instagram: 'bg-pink-600',
+    facebook:  'bg-blue-700', // brand-ok: the network’s own colour
+    instagram: 'bg-pink-600', // brand-ok: the network’s own colour
     threads:   'bg-black',
-    youtube:   'bg-red-600',
-    linkedin:  'bg-blue-600',
+    youtube:   'bg-red-600', // brand-ok: the network’s own colour
+    linkedin:  'bg-blue-600', // brand-ok: the network’s own colour
     tiktok:    'bg-black',
     twitter:   'bg-black',
-    pinterest: 'bg-red-500',
-    reddit:    'bg-orange-600',
-    bluesky:   'bg-sky-500',
+    pinterest: 'bg-red-500', // brand-ok: the network’s own colour
+    reddit:    'bg-orange-600', // brand-ok: the network’s own colour
+    bluesky:   'bg-sky-500', // brand-ok: the network’s own colour
 };
 
 const RANGES = [7, 30, 90] as const;
@@ -264,7 +264,7 @@ function BreakdownCard({ breakdown }: { breakdown: Breakdown }) {
                                                     href={String(cell)}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="text-pulse-600 hover:underline"
+                                                    className="text-brand hover:underline"
                                                 >
                                                     {/post/i.test((breakdown.columns ?? [])[ci] ?? '') ? t('ins.openPost') : t('ins.openProfile')}
                                                 </a>
@@ -289,7 +289,7 @@ function BreakdownCard({ breakdown }: { breakdown: Breakdown }) {
                             </div>
                             <div className="h-1.5 rounded-full bg-carbon-100 overflow-hidden">
                                 <div
-                                    className="h-full rounded-full bg-brand-gradient"
+                                    className="h-full rounded-full bg-pulse-600"
                                     style={{ width: `${Math.max((row.value / max) * 100, 2)}%` }}
                                 />
                             </div>
@@ -394,8 +394,8 @@ export default function PageInsightsPanel() {
             datasets: [{
                 label: trendTabs.find(m => m.key === activeTab)?.label ?? activeTab,
                 data: values,
-                borderColor: 'rgba(232, 28, 140, 1)',          // pulse-500
-                backgroundColor: 'rgba(232, 28, 140, 0.12)',
+                borderColor: '#FFB42D',
+                backgroundColor: 'rgb(255 180 45 / .12)',
                 fill: true,
                 tension: 0.3,
                 pointRadius: 0,
@@ -412,9 +412,9 @@ export default function PageInsightsPanel() {
         plugins: {
             legend: { display: false },
             tooltip: {
-                backgroundColor: 'rgba(23, 23, 23, 0.95)',
-                titleColor:  '#fff',
-                bodyColor:   '#e5e5e5',
+                backgroundColor: '#242228',
+                titleColor:  '#FFFAF5',
+                bodyColor:   '#D5D0CD',
                 borderWidth: 0,
                 cornerRadius: 10,
                 padding: 10,
@@ -424,13 +424,13 @@ export default function PageInsightsPanel() {
         scales: {
             x: {
                 grid:   { display: false },
-                ticks:  { color: dark ? '#8f8f8f' : '#737373', font: { size: 10 }, maxRotation: 45, minRotation: 45 },
-                border: { color: dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)' },
+                ticks:  { color: dark ? '#A4A1A0' : '#605C5F', font: { size: 10 }, maxRotation: 45, minRotation: 45 },
+                border: { color: dark ? 'rgb(255 250 245 / .12)' : 'rgb(20 19 24 / .12)' },
             },
             y: {
                 beginAtZero: true,
-                ticks:  { color: dark ? '#8f8f8f' : '#737373', font: { size: 11 }, precision: 0 },
-                grid:   { color: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' },
+                ticks:  { color: dark ? '#A4A1A0' : '#605C5F', font: { size: 11 }, precision: 0 },
+                grid:   { color: dark ? 'rgb(255 250 245 / .07)' : 'rgb(20 19 24 / .07)' },
                 border: { display: false },
             },
         },
@@ -479,7 +479,7 @@ export default function PageInsightsPanel() {
                             {account.profile_picture ? (
                                 <img src={account.profile_picture} alt="" className="size-8 rounded-full object-cover" />
                             ) : (
-                                <div className={`grid size-8 place-items-center rounded-full ${PROVIDER_COLORS[account.platform] ?? 'bg-pulse-500'} text-xs font-bold text-white`}>
+                                <div className={`grid size-8 place-items-center rounded-full ${PROVIDER_COLORS[account.platform] ?? 'bg-pulse-600'} text-xs font-bold text-white`}>
                                     {account.name[0]}
                                 </div>
                             )}

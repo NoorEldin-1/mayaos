@@ -1,6 +1,7 @@
 'use client';
 
 /** Giving work to people of the team, with or without a login, and writing to them about it. */
+import { Check } from '@components/Controls';
 import { Mail, UserRoundPlus, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -18,7 +19,7 @@ function Pick({ staff, value, onChange }: { staff: Row[]; value: string[] | ''; 
             {staff.length > 8 && <input type="search" dir="auto" value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('Find a person', 'ابحث عن شخص')} placeholder={tr('Find a person', 'ابحث عن شخص')} className={cn(inputClass, 'mb-2 h-10')} />}
             <ul className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-carbon-200 p-2">
                 {staff.filter((e) => !words || [e.name, e.department].some((t) => t?.toLowerCase().includes(words))).map((e) => (
-                    <li key={e.employee_id}><label className="flex min-h-10 items-center gap-2 rounded px-2 text-body-sm hover:bg-carbon-50"><input type="checkbox" checked={ids.includes(e.employee_id)} onChange={(x) => onChange(x.target.checked ? [...ids, e.employee_id] : ids.filter((i) => i !== e.employee_id))} className="size-4 accent-carbon-900" /><span dir="auto" className="min-w-0 truncate">{e.name}</span>{e.department && <span dir="auto" className="truncate text-xs text-carbon-500">{e.department}</span>}</label></li>
+                    <li key={e.employee_id}><label className="flex min-h-10 items-center gap-2 rounded px-2 text-body-sm hover:bg-carbon-50"><Check type="checkbox" checked={ids.includes(e.employee_id)} onChange={(x) => onChange(x.target.checked ? [...ids, e.employee_id] : ids.filter((i) => i !== e.employee_id))} /><span dir="auto" className="min-w-0 truncate">{e.name}</span>{e.department && <span dir="auto" className="truncate text-xs text-carbon-500">{e.department}</span>}</label></li>
                 ))}
             </ul>
         </div>

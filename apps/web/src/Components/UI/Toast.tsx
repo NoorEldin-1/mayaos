@@ -20,7 +20,7 @@ export default function Toast() {
                     <div
                         key={t.id}
                         role={t.type === 'error' ? 'alert' : 'status'}
-                        className="flex max-w-md items-start gap-2.5 rounded-xl bg-carbon-900 py-2.5 pe-2 ps-4 text-sm font-medium text-carbon-0 shadow-modal animate-in fade-in-0 slide-in-from-top-2"
+                        className="flex max-w-md items-start gap-2.5 rounded-xl border border-carbon-300 bg-card py-2.5 pe-2 ps-4 text-sm font-medium text-carbon-900 shadow-modal animate-in fade-in-0 slide-in-from-top-2"
                     >
                         {t.type === 'success'
                             ? <CheckCircle2 size={16} className="mt-[2px] shrink-0 text-success" />
@@ -28,7 +28,7 @@ export default function Toast() {
                         <span dir="auto" className="break-words leading-relaxed [overflow-wrap:anywhere]">
                             {before}
                             {t.link && (
-                                <Link href={t.link.href} className="font-semibold text-pulse-300 underline underline-offset-2 hover:text-pulse-200">
+                                <Link href={t.link.href} className="font-semibold text-brand underline underline-offset-2 hover:opacity-80">
                                     {t.link.label}
                                 </Link>
                             )}
@@ -39,7 +39,7 @@ export default function Toast() {
                             type="button"
                             aria-label="Dismiss"
                             onClick={() => dismiss(t.id)}
-                            className="-mt-[1px] ms-1 shrink-0 rounded-md p-1 text-carbon-400 hover:bg-carbon-0/10 hover:text-carbon-0"
+                            className="-mt-[1px] ms-1 shrink-0 rounded-md p-1 text-carbon-500 hover:bg-carbon-100 hover:text-carbon-900"
                         >
                             <X size={15} />
                         </button>

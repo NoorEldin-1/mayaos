@@ -13,9 +13,9 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 // orange→magenta gradient used for headline CTAs.
 const variants = {
     primary:   'bg-carbon-900 text-carbon-0 hover:bg-carbon-800',
-    brand:     'bg-brand-gradient text-white shadow-card hover:shadow-cta hover:brightness-[1.03]',
+    brand:     'bg-pulse-600 text-white shadow-card hover:shadow-cta hover:bg-pulse-700',
     secondary: 'border border-carbon-200 bg-card text-carbon-900 hover:border-carbon-300 hover:bg-carbon-50',
-    danger:    'bg-error text-white hover:opacity-90',
+    danger:    'bg-blaze-500 text-ink hover:opacity-90',
     ghost:     'text-carbon-600 hover:bg-carbon-100 hover:text-carbon-900',
 };
 

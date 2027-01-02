@@ -1,8 +1,9 @@
 'use client';
 
 /** Goods on their way in or out. The stock changes when a shipment is completed. */
+import { NumberInput, Select, Suggest } from '@components/Controls';
 import { Plus, Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
 import { Badge, Empty, Field, inputClass, isoToday, Loading, Option, Row, Tone, useDialogs, useRun, useWords } from '../kit';
@@ -20,19 +21,18 @@ const OPEN = (s: string) => !['completed', 'cancelled'].includes(s);
 /** Items by their code, with the ones that match offered while typing. */
 function Goods({ value, onChange }: { value: Row[] | ''; onChange: (rows: Row[]) => void }) {
     const { tr } = useWords();
-    const list = useId();
     const [q, setQ] = useState('');
     const { data } = useAction('inventory_list', { search: q.trim() || null, per_page: 50 });
+    const offers = (data?.items ?? []).map((i: Row) => ({ value: i.sku, label: i.name }));
     const blank = { sku: '', quantity: 1 };
     const rows = value && value.length ? value : [blank];
     const set = (i: number, change: Row) => onChange(rows.map((r, n) => (n === i ? { ...r, ...change } : r)));
     return (
         <div className="space-y-2">
-            <datalist id={list}>{(data?.items ?? []).map((i: Row) => <option key={i.item_id} value={i.sku}>{i.name}</option>)}</datalist>
             {rows.map((r, i) => (
                 <div key={i} className="flex items-center gap-2">
-                    <input required list={list} dir="auto" aria-label={tr('Item code', 'كود الصنف')} placeholder={tr('Item code', 'كود الصنف')} value={r.sku} onChange={(e) => { setQ(e.target.value); set(i, { sku: e.target.value }); }} className={cn(inputClass, 'h-10 flex-1')} />
-                    <input required type="number" min={1} step={1} aria-label={tr('Quantity', 'الكمية')} value={r.quantity} onChange={(e) => set(i, { quantity: e.target.value })} className={cn(inputClass, 'h-10 w-20')} />
+                    <Suggest required offers={offers} dir="auto" aria-label={tr('Item code', 'كود الصنف')} placeholder={tr('Item code', 'كود الصنف')} value={r.sku} onChange={(e) => { setQ(e.target.value); set(i, { sku: e.target.value }); }} className={cn(inputClass, 'h-10 flex-1')} />
+                    <NumberInput required min={1} step={1} aria-label={tr('Quantity', 'الكمية')} value={r.quantity} onChange={(e) => set(i, { quantity: e.target.value })} className={cn(inputClass, 'h-10 w-20')} />
                     <Button type="button" variant="ghost" className="px-2.5" disabled={rows.length === 1} aria-label={tr('Remove line', 'حذف البند')} onClick={() => onChange(rows.filter((_, n) => n !== i))}><Trash2 size={16} /></Button>
                 </div>
             ))}
@@ -64,8 +64,8 @@ export function Shipments() {
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-                <select aria-label={tr('Direction', 'الاتجاه')} value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={select}><option value="">{tr('In and out', 'الكل')}</option>{TYPE.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select>
-                <select aria-label={tr('State', 'الحالة')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={select}><option value="">{tr('Any state', 'كل الحالات')}</option>{STATUS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</select>
+                <Select aria-label={tr('Direction', 'الاتجاه')} value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={select}><option value="">{tr('In and out', 'الكل')}</option>{TYPE.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select>
+                <Select aria-label={tr('State', 'الحالة')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={select}><option value="">{tr('Any state', 'كل الحالات')}</option>{STATUS.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select>
                 <Button className="ms-auto" onClick={() => form()}><Plus size={16} />{tr('New shipment', 'شحنة جديدة')}</Button>
             </div>
             {!data ? <Loading error={error} reload={reload} /> : !data.shipments.length ? <Empty text={type || status ? tr('Nothing matches.', 'لا توجد نتائج.') : tr('No shipments yet. Follow goods on their way in or out here.', 'لا توجد شحنات بعد. تابع هنا البضاعة الواردة والصادرة.')} /> : (

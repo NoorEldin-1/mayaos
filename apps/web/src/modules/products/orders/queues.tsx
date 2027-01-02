@@ -1,6 +1,7 @@
 'use client';
 
 /** The floor: what waits at each stage, who holds it, the scanner, and the jobs that need a person and a time. */
+import { Check, DateInput, Select } from '@components/Controls';
 import { Camera, CameraOff, ScanLine, Users } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -24,7 +25,7 @@ const HINT: Record<string, Words> = {
 const DONE: Record<string, Words> = { picking: ['Picked', 'تم التجميع'], packing: ['Packed', 'تم التغليف'], shipping: ['Shipped', 'تم الشحن'], delivery: ['Delivered', 'تم التسليم'] };
 const JOB: Record<string, Words> = { requested: ['Schedule', 'تحديد الموعد'], scheduled: ['Start', 'بدء'], in_progress: ['Complete', 'إنهاء'] };
 
-/** What a <input type="datetime-local"> wants: the reader's own time, not the one of the server. */
+/** What a field for a day and a time wants: the reader's own time, not the one of the server. */
 const local = (iso: string | null): string => { if (!iso) return ''; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 
 interface Detector { detect: (from: HTMLVideoElement) => Promise<{ rawValue: string }[]> }
@@ -93,7 +94,7 @@ function Scanner({ onDone }: { onDone: () => void }) {
                 {canWatch && <Button type="button" variant="secondary" onClick={() => setWatching(!watching)}>{watching ? <CameraOff size={16} /> : <Camera size={16} />}{watching ? tr('Stop the camera', 'إيقاف الكاميرا') : tr('Use the camera', 'استخدام الكاميرا')}</Button>}
             </form>
             {watching && <video ref={video} muted playsInline aria-label={tr('Camera', 'الكاميرا')} className="mt-3 aspect-video w-full max-w-md rounded-xl bg-black object-cover" />}
-            <p role="status" aria-live="assertive" className={cn('mt-3 text-body-sm font-medium empty:hidden', said?.good === false ? 'text-red-800 dark:text-red-300' : 'text-green-800 dark:text-green-300')}>{said?.text}</p>
+            <p role="status" aria-live="assertive" className={cn('mt-3 text-body-sm font-medium empty:hidden', said?.good === false ? 'text-error' : 'text-success')}>{said?.text}</p>
         </Panel>
     );
 }
@@ -126,7 +127,7 @@ function Grants({ onDone }: { onDone: () => void }) {
                 {data.members.map((m: Row) => (
                     <li key={m.id} className="py-3">
                         <fieldset><legend dir="auto" className="mb-2 text-body-sm font-medium text-carbon-900">{m.name}</legend>
-                            <div className="flex flex-wrap gap-x-4 gap-y-2">{STAGE.map(([s, w]) => <label key={s} className="flex items-center gap-2 text-body-sm text-carbon-700"><input type="checkbox" className="size-4 accent-pulse-600" checked={of(m).includes(s)} onChange={(e) => { touch(); setPicked((p) => ({ ...p, [m.id]: e.target.checked ? [...of(m), s] : of(m).filter((x) => x !== s) })); }} />{say(w)}</label>)}</div>
+                            <div className="flex flex-wrap gap-x-4 gap-y-2">{STAGE.map(([s, w]) => <label key={s} className="flex items-center gap-2 text-body-sm text-carbon-700"><Check type="checkbox" checked={of(m).includes(s)} onChange={(e) => { touch(); setPicked((p) => ({ ...p, [m.id]: e.target.checked ? [...of(m), s] : of(m).filter((x) => x !== s) })); }} />{say(w)}</label>)}</div>
                         </fieldset>
                     </li>
                 ))}
@@ -159,8 +160,8 @@ function Jobs({ jobs, reload }: { jobs: Row[]; reload: () => void }) {
                     return (
                         <li key={j.lineId} className="flex flex-wrap items-end gap-3 py-4 first:pt-0 last:pb-0">
                             <div className="min-w-0 flex-1 basis-48"><p dir="auto" className="font-medium text-carbon-900 [overflow-wrap:anywhere]">{j.name}</p><p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-carbon-500"><span dir="ltr">{j.orderNumber}</span><span dir="auto">{j.customerName}</span><StatusBadge value={j.jobStatus} /></p></div>
-                            <label className="min-w-0 flex-1 basis-36 text-xs text-carbon-500">{tr('Assigned to', 'المسؤول')}<select aria-label={`${tr('Assigned to', 'المسؤول')} ${j.name}`} disabled={busy === j.lineId} value={j.assigneeId ?? ''} onChange={(e) => void work(j, 'procedure.assign', { assigneeId: e.target.value || null }, tr(`${j.name} was updated.`, `تم تحديث «${j.name}».`))} className={cn(box, 'mt-1')}><option value="">{tr('Nobody', 'لا أحد')}</option>{j.assigneeId && !people.some((p) => p.id === j.assigneeId) && <option value={j.assigneeId}>{j.assigneeName}</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-                            <label className="min-w-0 flex-1 basis-48 text-xs text-carbon-500">{tr('Time', 'الموعد')}<input type="datetime-local" aria-label={`${tr('Time of', 'موعد')} ${j.name}`} disabled={busy === j.lineId} value={now} onChange={(e) => setTyped((s) => ({ ...s, [j.lineId]: e.target.value }))} className={cn(box, 'mt-1')} /></label>
+                            <label className="min-w-0 flex-1 basis-36 text-xs text-carbon-500">{tr('Assigned to', 'المسؤول')}<Select aria-label={`${tr('Assigned to', 'المسؤول')} ${j.name}`} disabled={busy === j.lineId} value={j.assigneeId ?? ''} onChange={(e) => void work(j, 'procedure.assign', { assigneeId: e.target.value || null }, tr(`${j.name} was updated.`, `تم تحديث «${j.name}».`))} className={cn(box, 'mt-1')}><option value="">{tr('Nobody', 'لا أحد')}</option>{j.assigneeId && !people.some((p) => p.id === j.assigneeId) && <option value={j.assigneeId}>{j.assigneeName}</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></label>
+                            <label className="min-w-0 flex-1 basis-48 text-xs text-carbon-500">{tr('Time', 'الموعد')}<DateInput type="datetime-local" aria-label={`${tr('Time of', 'موعد')} ${j.name}`} disabled={busy === j.lineId} value={now} onChange={(e) => setTyped((s) => ({ ...s, [j.lineId]: e.target.value }))} className={cn(box, 'mt-1')} /></label>
                             <div className="flex flex-wrap gap-2">
                                 {now !== at && <Button size="sm" variant="secondary" loading={busy === j.lineId} aria-label={`${tr('Save the time of', 'حفظ موعد')} ${j.name}`} onClick={() => void time(j)}>{tr('Save time', 'حفظ الموعد')}</Button>}
                                 <Button size="sm" loading={busy === j.lineId} aria-label={`${say(JOB[j.jobStatus])} ${j.name} ${j.orderNumber}`} onClick={() => void work(j, 'procedure.advanceJob', {}, tr(`${j.name} moved on.`, `انتقل «${j.name}» للخطوة التالية.`))}>{say(JOB[j.jobStatus])}</Button>

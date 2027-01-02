@@ -63,7 +63,7 @@ export function ProductForm({ record, onDone, onWarehouse }: { record?: Row; onD
         <div className="space-y-5">
             {!record && options.profile?.sellsPhysical !== false && <FieldBox field={{ name: 'kind', label: ['Type', 'النوع'], type: 'select', options: KINDS }} value={kind} onChange={(v) => setKind(String(v))} />}
             {blocked && (
-                <div className="space-y-3 rounded-lg bg-warning-bg px-3 py-3 text-body-sm text-orange-900 dark:text-orange-200">
+                <div className="space-y-3 rounded-lg bg-warning-bg px-3 py-3 text-body-sm text-warning">
                     <p>{tr('No warehouse is in use. Add or open one first, so the product has a place.', 'لا يوجد مستودع نشط. أضف مستودعًا أو فعّل واحدًا أولًا ليكون للمنتج مكان.')}</p>
                     <Button size="sm" variant="secondary" onClick={() => { close(); onWarehouse(); }}>{tr('Open warehouses', 'فتح المستودعات')}</Button>
                 </div>

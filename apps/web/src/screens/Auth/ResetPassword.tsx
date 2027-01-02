@@ -5,10 +5,10 @@ import { FormEventHandler } from 'react';
 import { LockKeyhole } from 'lucide-react';
 import AuthLayout from '@components/Brand/AuthLayout';
 import InputField from '@components/Brand/InputField';
-import PasswordRules from '@components/Brand/PasswordRules';
+import PasswordRules, { strong } from '@components/Brand/PasswordRules';
 import PrimaryButton from '@components/Brand/PrimaryButton';
 import { localize } from '@/modules/messages';
-import { AuthHeading, AuthLink } from '@components/Brand/authParts';
+import { AuthHeading, AuthLink, isEmail } from '@components/Brand/authParts';
 import { useTranslation } from '@hooks/useTranslation';
 
 interface Props {
@@ -38,10 +38,10 @@ export default function ResetPassword({ token, email = '' }: Props) {
     };
 
     return (
-        <AuthLayout>
+        <AuthLayout lit={Number(isEmail(data.email)) + Number(strong(data.password)) + Number(data.password !== '' && data.password === data.password_confirmation)}>
             <Head title={t('auth.setNewPasswordHead')} />
 
-            <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-50 text-pulse-600 dark:bg-pulse-500/15 dark:text-pulse-400">
+            <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-pulse-50 text-brand dark:bg-pulse-500/15 dark:text-pulse-400">
                 <LockKeyhole size={22} />
             </span>
             <AuthHeading title={t('auth.newPassword')} subtitle={t('auth.newPasswordIntro')} />

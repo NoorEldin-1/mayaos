@@ -1,6 +1,6 @@
-import { button, dialog, expect, fill, go, kpi, needs, panel, remove, row, search, submit, test, toast } from "./kit.mjs";
+import { button, dialog, expect, fill, go, kpi, needs, panel, remove, row, search, submit, test, toast, holds } from "./kit.mjs";
 
-const side = (page, label) => page.locator("label").filter({ hasText: label }).locator("select");
+const side = (page, label) => page.locator("label").filter({ hasText: label }).getByRole("combobox");
 let help;
 
 test("articles: write, draft, edit, search, delete", async ({ open }) => {
@@ -84,7 +84,7 @@ test("ticket: suggest, note, reply, owner, priority, status, and the numbers", a
   await side(page, "Priority").selectOption({ label: "Urgent" });
   await side(page, "Assigned to").selectOption({ label: "Member care" });
   await side(page, "Status").selectOption({ label: "Solved" });
-  await expect(side(page, "Status")).toHaveValue("solved");
+  await holds(side(page, "Status"), "solved");
   await page.reload();
   await expect(row(page, "#1 Where is my order?")).toContainText("Solved");
   await expect(row(page, "#1 Where is my order?")).toContainText("Urgent");
@@ -95,7 +95,7 @@ test("ticket: suggest, note, reply, owner, priority, status, and the numbers", a
   await go(staff, "/support");
   await button(staff, "#1 Where is my order?").click();
   await side(staff, "Status").selectOption({ label: "Open" });
-  await expect(side(staff, "Status")).toHaveValue("open");
+  await holds(side(staff, "Status"), "open");
 });
 
 test("tickets by the team: a contact from the inbox, one ticket for each conversation", async ({ open }) => {

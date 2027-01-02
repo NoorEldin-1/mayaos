@@ -31,4 +31,4 @@ export function middleware(request: NextRequest): NextResponse {
 }
 
 /** Pages only. What the API answers has its own headers, and a file on its way to it must not be held in memory here. */
-export const config = { matcher: ['/((?!api/|_next/|storage/|integrations/connect/|integrations/callback/|webhooks/|stripe/|paymob/|data-deletion/|go/|e/|w/|website/track|images/|maya-assets/|favicon.ico).*)'] };
+export const config = { matcher: ['/((?!api/|_next/|storage/|integrations/connect/|integrations/callback/|webhooks/|stripe/|paymob/|data-deletion/|go/|e/|w/|website/track|images/|brand/|maya-assets/|favicon.ico).*)'] };

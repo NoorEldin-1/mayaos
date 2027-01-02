@@ -1,6 +1,7 @@
 'use client';
 
 /** Extras a customer can add to what they buy: gift wrap, an engraving, setting it up. */
+import { Check, NumberInput } from '@components/Controls';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
@@ -67,14 +68,14 @@ function ItemAdditions({ noun, item, onNew }: { noun: string; item: Row; onNew: 
                         return (
                             <li key={a.id} className="space-y-2 py-3">
                                 <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-carbon-900">
-                                    <input type="checkbox" className="size-4 shrink-0 accent-pulse-600" checked={Boolean(on)} aria-label={a.name} onChange={() => change(on ? now.filter((o) => o.additionId !== a.id) : [...now, { additionId: a.id, price: '', required: false, maxQty: null }])} />
+                                    <Check type="checkbox" className="shrink-0" checked={Boolean(on)} aria-label={a.name} onChange={() => change(on ? now.filter((o) => o.additionId !== a.id) : [...now, { additionId: a.id, price: '', required: false, maxQty: null }])} />
                                     <span dir="auto" className="min-w-0 flex-1">{a.name}</span><Badge>{label(KINDS, a.kind)}</Badge>
                                 </label>
                                 {on && (
                                     <div className="flex flex-wrap items-center gap-3 ps-6.5 text-body-sm">
-                                        <label className="flex items-center gap-2 text-carbon-600">{tr('Price here', 'السعر هنا')}<input type="number" min={0} step="any" aria-label={`${tr('Price here', 'السعر هنا')} ${a.name}`} placeholder={a.defaultPrice ? money(a.defaultPrice, options.currency) : tr('Free', 'مجانًا')} value={on.price} onChange={(e) => set(a.id, { price: e.target.value })} className={cn(inputClass, 'h-9 w-32')} /></label>
+                                        <label className="flex items-center gap-2 text-carbon-600">{tr('Price here', 'السعر هنا')}<NumberInput min={0} step="any" aria-label={`${tr('Price here', 'السعر هنا')} ${a.name}`} placeholder={a.defaultPrice ? money(a.defaultPrice, options.currency) : tr('Free', 'مجانًا')} value={on.price} onChange={(e) => set(a.id, { price: e.target.value })} className={cn(inputClass, 'h-9 w-32')} /></label>
                                         <span className="text-xs text-carbon-500">{on.price === '' ? tr('As usual', 'السعر المعتاد') : Number(on.price) === 0 ? tr('Free', 'مجانًا') : ''}</span>
-                                        <label className="flex items-center gap-2 text-carbon-600"><input type="checkbox" className="size-4 accent-pulse-600" checked={on.required} aria-label={`${tr('Always included', 'إلزامية')} ${a.name}`} onChange={(e) => set(a.id, { required: e.target.checked })} />{tr('Always included', 'إلزامية')}</label>
+                                        <label className="flex items-center gap-2 text-carbon-600"><Check type="checkbox" checked={on.required} aria-label={`${tr('Always included', 'إلزامية')} ${a.name}`} onChange={(e) => set(a.id, { required: e.target.checked })} />{tr('Always included', 'إلزامية')}</label>
                                     </div>
                                 )}
                             </li>

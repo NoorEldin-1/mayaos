@@ -297,7 +297,7 @@ test("deleting something other things point to breaks none of them", async ({ op
   await button(page, "Orphan deal").click();
   await expect(button(page, "Edit")).toBeVisible();
   await go(page, "/support");
-  await page.getByRole("button", { name: /Orphan ticket/ }).filter({ visible: true }).first().click();
+  await page.locator("tbody tr, main li").getByRole("button", { name: /Orphan ticket/ }).filter({ visible: true }).first().click();
   await expect(page.getByLabel("Write a reply")).toBeVisible();
   for (const place of ["/time#shifts", "/hr#hiring", "/products#stock", "/finance#invoices"]) {
     await go(page, place);

@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { Check, ListChecks, Play, RotateCcw, ScanSearch, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -17,8 +18,8 @@ export const PROFILE: Record<string, Words> = {
     category: ['The right main category', 'الفئة الرئيسية صحيحة'], posts: ['A post in the last month', 'منشور خلال آخر شهر'],
 };
 const PILLARS: readonly Option[] = [['reviews', ['Reviews', 'التقييمات']], ['website_seo', ['Website', 'الموقع']], ['gbp', ['Business Profile', 'الملف التجاري']], ['local_seo', ['Local search', 'البحث المحلي']], ['general', ['General', 'عام']]];
-const LEVELS: readonly Option[] = [['critical', ['Urgent', 'عاجل']], ['high', ['High', 'مرتفع']], ['medium', ['Medium', 'متوسط']], ['low', ['Low', 'منخفض']]];
-const LEVEL: Record<string, Tone> = { critical: 'bad', high: 'bad', medium: 'warn', low: 'neutral' };
+export const LEVELS: readonly Option[] = [['critical', ['Urgent', 'عاجل']], ['high', ['High', 'مرتفع']], ['medium', ['Medium', 'متوسط']], ['low', ['Low', 'منخفض']]];
+export const LEVEL: Record<string, Tone> = { critical: 'bad', high: 'bad', medium: 'warn', low: 'neutral' };
 const EFFORTS: readonly Option[] = [['quick_win', ['Quick', 'سريعة']], ['moderate', ['Some work', 'جهد متوسط']], ['significant', ['A lot of work', 'جهد كبير']]];
 const STATUSES: readonly Option[] = [['open', ['To do', 'مطلوبة']], ['completed', ['Done', 'منتهية']], ['dismissed', ['Left out', 'مستبعدة']]];
 const ISSUES: Record<string, readonly [title: Words, text: Words]> = {
@@ -47,7 +48,7 @@ export function Boost({ tasks, reload }: { tasks: Row[]; reload: () => void }) {
     const press = (t: Row, status: string, icon: React.ReactNode, text: string) => <Button size="sm" variant="secondary" aria-label={`${text}: ${t.title}`} loading={busy === t.task_id + status} disabled={busy !== null} onClick={() => move(t, status)}>{icon}{text}</Button>;
     return (
         <Panel title={tr('Boost your score', 'ارفع درجتك')} sub={tr('Suggestions of the AI about your weakest parts. The points are its estimate, not a promise.', 'اقتراحات الذكاء الاصطناعي لأضعف الأجزاء عندك. النقاط تقدير منه وليست وعدًا.')} action={<Button size="sm" loading={busy === 'suggest'} disabled={busy !== null} onClick={suggest}><Sparkles size={14} />{tr('Suggest tasks', 'اقترح مهام')}</Button>}>
-            {tasks.length > 0 && <select aria-label={tr('Show', 'عرض')} value={shown} onChange={(e) => setShown(e.target.value)} className={cn(inputClass, 'mb-4 h-9 w-auto')}>{STATUSES.map(([key]) => <option key={key} value={key}>{label(STATUSES, key)}</option>)}</select>}
+            {tasks.length > 0 && <Select aria-label={tr('Show', 'عرض')} value={shown} onChange={(e) => setShown(e.target.value)} className={cn(inputClass, 'mb-4 h-9 w-auto')}>{STATUSES.map(([key]) => <option key={key} value={key}>{label(STATUSES, key)}</option>)}</Select>}
             {!rows.length ? <p className="text-body-sm text-carbon-500">{tasks.length ? tr('Nothing here.', 'لا يوجد شيء هنا.') : tr('No suggestions yet.', 'لا توجد اقتراحات بعد.')}</p> : (
                 <ul className="divide-y divide-carbon-100">
                     {rows.map((t) => (
@@ -75,10 +76,10 @@ export function Gaps({ audit, reload }: { audit: Row | null; reload: () => void 
     return (
         <Panel title={tr('Check for gaps', 'فحص النواقص')} sub={audit ? tr(`Last check: ${moment(audit.created_at)}`, `آخر فحص: ${moment(audit.created_at)}`) : undefined}>
             <div className="flex flex-wrap gap-2">
-                <select aria-label={tr('What to check', 'ما يُفحص')} value={type} onChange={(e) => setType(e.target.value)} className={cn(inputClass, 'h-10 min-w-0 flex-1 basis-40')}>
+                <Select aria-label={tr('What to check', 'ما يُفحص')} value={type} onChange={(e) => setType(e.target.value)} className={cn(inputClass, 'h-10 min-w-0 flex-1 basis-40')}>
                     <option value="full">{tr('Everything', 'كل شيء')}</option>
                     {PILLARS.slice(0, 4).map(([key]) => <option key={key} value={key}>{label(PILLARS, key)}</option>)}
-                </select>
+                </Select>
                 <Button variant="secondary" loading={busy === 'audit'} onClick={() => void run('audit', () => google('run_audit', { audit_type: type })).then((r) => r && reload())}><ScanSearch size={14} />{tr('Check now', 'افحص الآن')}</Button>
             </div>
             {audit && (audit.issues.length ? (

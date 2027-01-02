@@ -1,3 +1,4 @@
+import { NumberInput, Range } from '@components/Controls';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useToastStore } from '@stores/useToastStore';
@@ -8,6 +9,7 @@ import {
 import PageHeader from '@components/UI/PageHeader';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
+import { PlanScene } from '@/scenes/strategy';
 
 interface Strategy {
     id: string;
@@ -321,7 +323,7 @@ export default function StrategyPanel() {
                 <div className="flex flex-wrap items-end gap-6">
                     <div>
                         <label htmlFor="strategy-cadence" className={label}>{t('strat.cadence')}</label>
-                        <input id="strategy-cadence" type="number" min={1} max={21} className={`${input} w-[96px] tabular-nums`}
+                        <NumberInput id="strategy-cadence" min={1} max={21} className={`${input} w-[96px] tabular-nums`}
                             value={form.weekly_cadence}
                             onChange={(e) => setForm({ ...form, weekly_cadence: Number(e.target.value) })} />
                     </div>
@@ -364,7 +366,7 @@ export default function StrategyPanel() {
                         {form.image_enabled && (
                             <label className="flex items-center gap-2 text-xs text-carbon-500">
                                 {t('strat.postsWithImage')}
-                                <input type="number" min={0} max={totalPosts} className={`${input} w-[76px] py-1.5 tabular-nums`}
+                                <NumberInput min={0} max={totalPosts} className={`${input} w-[76px] py-1.5 tabular-nums`}
                                     value={form.image_count}
                                     onChange={(e) => {
                                         const v = Math.min(Math.max(0, Number(e.target.value) || 0), totalPosts);
@@ -387,7 +389,7 @@ export default function StrategyPanel() {
                             <div className="flex flex-col gap-2.5">
                                 <label className="flex items-center gap-2 text-xs text-carbon-500">
                                     {t('strat.postsWithVideo')}
-                                    <input type="number" min={0} max={totalPosts} className={`${input} w-[76px] py-1.5 tabular-nums`}
+                                    <NumberInput min={0} max={totalPosts} className={`${input} w-[76px] py-1.5 tabular-nums`}
                                         value={form.video_count}
                                         onChange={(e) => {
                                             const v = Math.min(Math.max(0, Number(e.target.value) || 0), totalPosts);
@@ -398,13 +400,13 @@ export default function StrategyPanel() {
                                 </label>
                                 <label className="flex items-center gap-2.5 text-xs text-carbon-500">
                                     {t('strat.clipLength')}
-                                    <input type="range"
+                                    <Range 
                                         min={videoTier.seconds[0]}
                                         max={videoTier.seconds[videoTier.seconds.length - 1]}
                                         step={videoTier.seconds.length > 1 ? videoTier.seconds[1] - videoTier.seconds[0] : 1}
                                         value={form.video_seconds}
                                         onChange={(e) => setForm({ ...form, video_seconds: nearest(Number(e.target.value), videoTier.seconds) })}
-                                        className="w-[140px] accent-pulse-500" />
+                                        className="w-[140px]" />
                                     <span className="font-semibold tabular-nums text-carbon-900">{form.video_seconds}s</span>
                                     <span className="text-carbon-400">({videoTier.seconds.join(' / ')})</span>
                                 </label>
@@ -437,7 +439,7 @@ export default function StrategyPanel() {
     );
 
     return (
-        <div className="max-w-[1200px]">
+        <div className="mx-auto max-w-[1560px]">
             <PageHeader
                 eyebrow={t('page.eyebrow.ai')}
                 title={t('strat.title')}
@@ -450,7 +452,7 @@ export default function StrategyPanel() {
                             {reviewing ? <Loader2 size={15} className="animate-spin" /> : <BarChart3 size={15} />}
                             {reviewing ? t('strat.reviewing') : t('strat.review')}
                         </button>
-                        <button className={cn(btn, 'bg-brand-gradient text-white shadow-card hover:shadow-cta')} onClick={generatePlan} disabled={planning}>
+                        <button className={cn(btn, 'bg-pulse-600 text-white shadow-card hover:shadow-cta')} onClick={generatePlan} disabled={planning}>
                             {planning ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
                             {planning ? t('strat.planning') : t('strat.generate')}
                         </button>
@@ -468,6 +470,8 @@ export default function StrategyPanel() {
             {!strategy ? (
                 <div className="max-w-[860px]">{briefCard}</div>
             ) : (
+                <>
+                <PlanScene plan={strategy} channels={integrations.filter((i) => strategy.channels?.includes(i.id))} drafts={drafts} />
                 <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="flex min-w-0 flex-col gap-5">
                         {/* ── Drafts awaiting approval ── */}
@@ -487,7 +491,7 @@ export default function StrategyPanel() {
                             ) : (
                                 <div className="flex flex-col gap-2.5">
                                     {drafts.map((d) => (
-                                        <div key={d.id} className="flex gap-3 rounded-xl border border-carbon-200 bg-carbon-50 p-3">
+                                        <div key={d.id} id={`draft-${d.id}`} className="flex gap-3 rounded-xl border border-carbon-200 bg-carbon-50 p-3">
                                             {d.image?.[0]?.url && (
                                                 (d.image[0].is_video || d.image[0].url.endsWith('.mp4')) ? (
                                                     <video src={d.image[0].url} autoPlay loop muted playsInline controls
@@ -545,7 +549,7 @@ export default function StrategyPanel() {
                                     <ul className="flex flex-col gap-2">
                                         {insights.data.recommendations.map((rec, i) => (
                                             <li key={i} className="flex gap-2 text-sm text-carbon-600">
-                                                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand-gradient" />
+                                                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-pulse-600" />
                                                 <span dir="auto">{rec}</span>
                                             </li>
                                         ))}
@@ -576,6 +580,7 @@ export default function StrategyPanel() {
                         )}
                     </div>
                 </div>
+                </>
             )}
         </div>
     );

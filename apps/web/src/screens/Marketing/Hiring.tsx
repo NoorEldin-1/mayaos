@@ -60,11 +60,11 @@ export default function Hiring() {
                         {ROLES.map(r => (
                             <a
                                 key={r.title}
-                                href="mailto:careers@kha-marketing.maya-os.com"
-                                className="group flex flex-col gap-4 rounded-2xl border border-carbon-200 bg-card p-5 text-start shadow-card transition-all hover:border-carbon-300 hover:shadow-card-hover sm:flex-row sm:items-center sm:justify-between"
+                                href="mailto:careers@kha-marketing.maya-os.com" // brand-ok
+                                className="group flex flex-col gap-4 rounded-2xl border border-carbon-200 bg-card p-5 text-start transition-colors hover:border-carbon-300 sm:flex-row sm:items-center sm:justify-between"
                             >
                                 <div>
-                                    <h3 className="flex items-center gap-1.5 font-semibold text-carbon-900 transition-colors group-hover:text-pulse-600">
+                                    <h3 className="flex items-center gap-1.5 font-semibold text-carbon-900 transition-colors group-hover:text-brand">
                                         {r.title}
                                         <ArrowUpRight size={15} className="opacity-0 transition-opacity group-hover:opacity-100" />
                                     </h3>
@@ -81,7 +81,9 @@ export default function Hiring() {
 
                     <p className="mt-10 text-center text-body-sm leading-relaxed text-carbon-500">
                         Don't see a role that fits?{' '}
-                        <a href="mailto:careers@kha-marketing.maya-os.com" className="font-medium text-carbon-900 underline underline-offset-4 hover:text-pulse-600">
+                        <a
+                            href="mailto:careers@kha-marketing.maya-os.com" // brand-ok
+                            className="font-medium text-carbon-900 underline underline-offset-4 hover:text-brand">
                             Tell us why we should hire you →
                         </a>
                     </p>

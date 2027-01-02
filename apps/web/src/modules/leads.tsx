@@ -1,11 +1,14 @@
 'use client';
 
 /** People who may buy: the list, and the page of one of them. */
+import { Select } from '@components/Controls';
 import { ArrowRightLeft, FileText, MessageCircle, Sparkles, Trash2, Upload } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Button from '@components/UI/Button';
 import { useOnScreen } from '@stores/useOnScreen';
 import Panel from '@components/UI/Panel';
+import { Dial, Track } from '@components/Scene';
+import { useItems } from '@/scenes/rows';
 import Tabs from '@components/UI/Tabs';
 import { cn } from '@/lib/utils';
 import { sales } from './customer';
@@ -72,7 +75,8 @@ export function useLine() {
 }
 
 export function Leads({ summary, onChanged, open, setOpen, offer, openDeal }: { summary: Row | null; onChanged: () => void; open: string | null; setOpen: (id: string | null) => void; offer: (target: Target) => void; openDeal: (id: string) => void }) {
-    const { tr, label, num } = useWords();
+    const { tr, say, label, num } = useWords();
+    const of = useItems();
     const { notice } = useRun();
     const dialogs = useDialogs();
     const [low, setLow] = useState(false);
@@ -99,6 +103,16 @@ export function Leads({ summary, onChanged, open, setOpen, offer, openDeal }: { 
                     { key: 'lead_status', label: ['Status', 'الحالة'], render: (r) => <Badge tone={TONE[r.lead_status] ?? 'neutral'}>{label(LEAD_STATUS, r.lead_status)}</Badge> },
                 ]}
                 actions={(r) => <Button variant="ghost" size="sm" className="px-2" aria-label={`${tr('Message', 'مراسلة')} ${r.name}`} onClick={() => message(r)}><MessageCircle size={15} /></Button>}
+                scene={{
+                    id: 'leads', label: ['people who may buy, by how warm they are', 'العملاء المحتملون حسب درجة اهتمامهم'], eyebrow: ['Lead', 'العميل المحتمل'],
+                    item: (r) => ({ ...of.contacts(r), value: `${num(r.score ?? 0)}/100`, status: label(LEAD_STATUS, r.lead_status), tone: r.classification === 'hot' ? 'warn' : 'neutral', owner: r.company ?? undefined }),
+                    draw: ({ items, rows, picked, onPick }) => (
+                        <Track
+                            picked={picked} onPick={onPick} none={tr('Nobody here.', 'لا أحد هنا.')}
+                            stops={[...HEAT.map(([key, name]) => ({ id: key, title: say(name), items: items.filter((_, i) => rows[i].classification === key) })), { id: 'none', title: tr('Not scored', 'بلا تقييم'), items: items.filter((_, i) => !rows[i].classification) }]}
+                        />
+                    ),
+                }}
                 toolbar={(reload) => (
                     <>
                         <Button variant="secondary" className="px-3" aria-label={tr('Import a CSV', 'استيراد CSV')} title={tr('Import a CSV', 'استيراد CSV')} onClick={() => dialogs.open(tr('Import leads', 'استيراد العملاء المحتملين'), <LeadImport onDone={reload} />, true)}><Upload size={16} /></Button>
@@ -163,6 +177,7 @@ function Lead({ id, onBack, onChanged, offer, openDeal }: { id: string; onBack: 
                         </div>
                     </Panel>
                     <Panel title={tr('Score', 'التقييم')} action={<span className="text-body font-bold tabular-nums">{num(lead.score ?? 0)}<span className="font-normal text-carbon-500"> / 100</span></span>}>
+                        <div className="mb-3 flex justify-center"><Dial size={168} value={lead.scored_at ? (lead.score ?? 0) : null} label={tr('out of 100', 'من 100')} /></div>
                         {lead.classification && <Badge tone={TONE[lead.classification]}>{label(HEAT, lead.classification)}</Badge>}
                         <p dir="auto" className="mt-2 text-pretty text-body-sm text-carbon-700">{lead.scored_at ? (lead.reasoning === 'scored with fallback' ? tr('The AI did not answer, so this is a score in the middle.', 'لم يستجب الذكاء الاصطناعي، لذلك هذا تقييم متوسط.') : lead.reasoning) : tr('Not scored yet. The AI reads the source, the company and the notes.', 'لم يُقيَّم بعد. يقرأ الذكاء الاصطناعي المصدر والشركة والملاحظات.')}</p>
                         {steps.length > 0 && <ul dir="auto" className="mt-3 list-disc space-y-1 ps-5 text-body-sm text-carbon-700">{steps.map((s) => <li key={s}>{s}</li>)}</ul>}
@@ -219,7 +234,7 @@ function Lead({ id, onBack, onChanged, offer, openDeal }: { id: string; onBack: 
 
 export function Choice({ name, options, value, onChange }: { name: string; options: readonly Option[]; value: string; onChange: (value: string) => void }) {
     const { say } = useWords();
-    return <select aria-label={name} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>;
+    return <Select aria-label={name} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>;
 }
 
 export function CopyText({ text }: { text: string }) {

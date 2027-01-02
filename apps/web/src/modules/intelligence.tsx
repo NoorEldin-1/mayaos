@@ -1,6 +1,7 @@
 'use client';
 
 /** Four questions a salesperson asks every morning. The lists are counted here; the AI is asked only on a press. */
+import { Select } from '@components/Controls';
 import { Sparkles } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -61,9 +62,9 @@ export function Intelligence({ currency, onChanged }: { currency: string; onChan
         const start = p.lead_status === 'new' ? tr(`Hello ${name}, thank you for your interest in what we do.`, `أهلًا ${name}، شكرًا لاهتمامك بما نقدمه.`) : p.lead_status === 'contacted' ? tr(`Hello ${name}, I am writing to follow up on our last conversation.`, `أهلًا ${name}، أتابع معك حديثنا الأخير.`) : tr(`Hello ${name}, it was good to talk. I would like to send you an offer made for you.`, `أهلًا ${name}، سعدت بحديثنا، وأود أن أرسل لك عرضًا مناسبًا لك.`);
         return `${start}\n\n${p.lead_status === 'qualified' ? tr('May I send it today?', 'هل يناسبك أن أرسله اليوم؟') : tr('Do you have 15 minutes for a call this week?', 'هل لديك 15 دقيقة لمكالمة هذا الأسبوع؟')}`;
     };
-    const failed = (r: Row | null) => r?.ai_failure && <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-orange-800 dark:text-orange-300">{aiNote(tr, r)}</p>;
+    const failed = (r: Row | null) => r?.ai_failure && <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{aiNote(tr, r)}</p>;
     const select = cn(inputClass, 'h-10');
-    const pickPerson = <select aria-label={tr('Lead', 'العميل المحتمل')} value={person?.id ?? ''} onChange={(e) => setLead(e.target.value)} className={select}>{people.map((l) => <option key={l.id} value={l.id}>{l.name}{l.company ? ` · ${l.company}` : ''} ({num(l.score ?? 0)})</option>)}</select>;
+    const pickPerson = <Select aria-label={tr('Lead', 'العميل المحتمل')} value={person?.id ?? ''} onChange={(e) => setLead(e.target.value)} className={select}>{people.map((l) => <option key={l.id} value={l.id}>{l.name}{l.company ? ` · ${l.company}` : ''} ({num(l.score ?? 0)})</option>)}</Select>;
     const none = (text: string) => <p className="py-6 text-center text-body-sm text-carbon-500">{text}</p>;
     const line = 'flex items-center justify-between gap-3 py-2.5 text-body-sm';
     return (
@@ -85,7 +86,7 @@ export function Intelligence({ currency, onChanged }: { currency: string; onChan
                     <div><Title>{tr('By expected value', 'حسب القيمة المتوقعة')}</Title><ul className="divide-y divide-carbon-100">{open.slice(0, 5).map((d) => { const left = isoDays(d.expected_close); const [words, tone] = priority(d, left); return <li key={d.id} className={line}><span dir="auto" className="min-w-0 [overflow-wrap:anywhere]"><b className="font-medium text-carbon-900">{d.title}</b><span className="block text-xs tabular-nums text-carbon-500">{money(d.value, currency)} · {Math.round(chanceOf(d) * 100)}%{left !== null && ` · ${left < 0 ? tr('past its date', 'فات موعدها') : tr(`${left} days left`, `باقي ${left} يوم`)}`}</span></span><Badge tone={tone}>{say(words)}</Badge></li>; })}</ul></div>
                     <div className="space-y-3 border-t border-carbon-100 pt-4">
                         <Title>{tr('Chance of winning, by the AI', 'احتمال الفوز بتقدير الذكاء الاصطناعي')}</Title>
-                        <select aria-label={tr('Deal', 'الصفقة')} value={chosen.id} onChange={(e) => setDeal(e.target.value)} className={select}>{open.map((d) => <option key={d.id} value={d.id}>{d.title} ({Math.round(chanceOf(d) * 100)}%)</option>)}</select>
+                        <Select aria-label={tr('Deal', 'الصفقة')} value={chosen.id} onChange={(e) => setDeal(e.target.value)} className={select}>{open.map((d) => <option key={d.id} value={d.id}>{d.title} ({Math.round(chanceOf(d) * 100)}%)</option>)}</Select>
                         <Button variant="secondary" loading={busy === 'ai'} onClick={() => void askDeal()}><Sparkles size={16} />{chance?.deal_id === chosen.id ? tr('Score again', 'إعادة التقييم') : tr('Score with AI', 'تقييم بالذكاء الاصطناعي')}</Button>
                         {chance?.deal_id === chosen.id && <div className="space-y-2">{failed(chance)}<p className="text-body font-bold tabular-nums">{Math.round(chance!.win_probability * 100)}%</p>{chance!.recommended_action && <p dir="auto" className="text-body-sm text-carbon-700">{chance!.recommended_action}</p>}{chance!.risk_factors?.length > 0 && <List items={chance!.risk_factors} />}</div>}
                     </div>

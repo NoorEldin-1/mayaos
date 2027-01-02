@@ -37,15 +37,16 @@ export default function CalendarWeek() {
                                 </span>
                                 <span className={clsx(
                                     'inline-flex w-7 h-7 items-center justify-center rounded-full text-sm',
-                                    isToday ? 'bg-brand-gradient text-white font-semibold shadow-card' : 'text-carbon-900 font-medium',
+                                    isToday ? 'bg-pulse-600 text-white font-semibold shadow-card' : 'text-carbon-900 font-medium',
                                 )}>
                                     {d.date()}
                                 </span>
                             </div>
-                            <div className="flex flex-col gap-1 flex-1">
+                            {isToday && <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-pulse-700 dark:text-pulse-300"><span aria-hidden className="h-0.5 flex-1 rounded-full bg-pulse-500" /><span dir="ltr" className="tabular-nums">{today.format('HH:mm')}</span></p>}
+                            <div className="flex flex-col gap-1.5 flex-1">
                                 {dayPosts.length === 0 ? (
                                     <span className="text-[11px] text-carbon-500 italic">{t('calendar.noPosts')}</span>
-                                ) : dayPosts.map(p => <PostChip key={p.id} post={p} />)}
+                                ) : dayPosts.map(p => <PostChip key={p.id} post={p} big />)}
                             </div>
                         </div>
                     );

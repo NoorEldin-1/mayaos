@@ -117,7 +117,7 @@ export default function NotificationBell() {
             >
                 <Bell size={18} />
                 {unread > 0 && (
-                    <span className="absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-pulse-500 px-1 text-[10px] font-bold leading-none text-white">
+                    <span className="absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-pulse-600 px-1 text-[10px] font-bold leading-none text-white">
                         {unread > 9 ? '9+' : unread}
                     </span>
                 )}
@@ -136,7 +136,7 @@ export default function NotificationBell() {
                             {unread > 0 && <span className="ms-1.5 text-caption font-medium text-carbon-400">{t('notif.new').replace(':count', String(unread))}</span>}
                         </p>
                         {unread > 0 && (
-                            <button type="button" onClick={markAll} className="inline-flex items-center gap-1 text-caption font-semibold text-pulse-600 hover:text-pulse-700">
+                            <button type="button" onClick={markAll} className="inline-flex items-center gap-1 text-caption font-semibold text-brand hover:text-brand">
                                 <Check size={13} strokeWidth={3} />
                                 {t('notif.markAll')}
                             </button>

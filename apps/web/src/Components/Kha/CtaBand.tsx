@@ -1,4 +1,5 @@
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import Loops from '@components/Brand/Loops';
 import { MarketingButton } from '@components/Marketing/primitives';
 import { useTranslation } from '@hooks/useTranslation';
 
@@ -9,28 +10,27 @@ interface Props {
     secondary?: { label: string; href: string };
 }
 
-/** Full-width brand-gradient call to action at the foot of public pages. */
+/** The one call at the foot of a public page. */
 export default function CtaBand({ title, subtitle, primary, secondary }: Props) {
     const { t } = useTranslation();
     const main = primary ?? { label: t('kha.cta.button'), href: '/register' };
 
     return (
         <section className="px-5 pb-24 lg:px-8">
-            <div className="relative mx-auto w-full max-w-6xl overflow-hidden rounded-3xl bg-brand-gradient px-6 py-16 text-center shadow-cta sm:py-20">
-                <div aria-hidden className="pointer-events-none absolute -top-24 start-1/2 size-[420px] -translate-x-1/2 rounded-full bg-white opacity-15 blur-3xl rtl:translate-x-1/2" />
+            <div className="relative mx-auto w-full max-w-6xl overflow-hidden rounded-3xl border border-carbon-200 bg-ink px-6 py-14 text-start sm:px-12 sm:py-20">
+                <span aria-hidden className="pointer-events-none absolute -end-20 top-1/2 -translate-y-1/2 opacity-70 max-sm:opacity-25"><Loops size={400} thin spin /></span>
                 <div className="relative">
-                    <h2 className="mx-auto max-w-2xl text-balance font-display text-3xl font-bold leading-tight tracking-[-1px] text-white sm:text-[40px]">
+                    <h2 className="max-w-xl text-balance font-display text-3xl font-semibold leading-tight text-cream sm:text-[40px]">
                         {title ?? t('kha.cta.title')}
                     </h2>
-                    <p className="mx-auto mt-4 max-w-xl text-body-lg text-white/85">{subtitle ?? t('kha.cta.subtitle')}</p>
-                    <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                    <p className="mt-4 max-w-lg text-body-lg text-cream/80">{subtitle ?? t('kha.cta.subtitle')}</p>
+                    <div className="mt-8 flex flex-wrap items-center gap-3">
                         <MarketingButton
                             href={main.href}
                             size="lg"
                             variant="outline"
-                            icon={<Sparkles size={18} />}
                             trailingIcon={<ArrowRight size={16} className="rtl:-scale-x-100" />}
-                            className="border-transparent bg-white text-[#111113] hover:bg-white/90 hover:border-transparent"
+                            className="border-transparent !bg-cream !text-ink hover:!bg-white"
                         >
                             {main.label}
                         </MarketingButton>
@@ -39,7 +39,7 @@ export default function CtaBand({ title, subtitle, primary, secondary }: Props) 
                                 href={secondary.href}
                                 size="lg"
                                 variant="outline"
-                                className="border-white/40 bg-white/10 text-white hover:border-white/60 hover:bg-white/20"
+                                className="!border-cream/40 !bg-transparent !text-cream hover:!border-cream/70"
                             >
                                 {secondary.label}
                             </MarketingButton>

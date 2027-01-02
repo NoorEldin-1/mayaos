@@ -96,7 +96,7 @@ function Drawing({ nodes, edges, selected, line, onSelect, onNodesChange, onEdge
     const shown = useMemo(() => edges.map((e): StepEdge => {
         const on = e.id === line;
         const color = `rgb(var(--carbon-${on ? 900 : 400}))`;
-        return { ...e, selected: on, animated: Boolean(e.data?.taken), label: e.data?.condition ? tr('if', 'إذا') : undefined, style: { stroke: e.data?.taken ? '#16A34A' : color, strokeWidth: on ? 2.5 : 1.75 }, labelStyle: { fill: 'rgb(var(--carbon-800))', fontSize: 11 }, labelBgStyle: { fill: 'rgb(var(--carbon-100))' } };
+        return { ...e, selected: on, animated: Boolean(e.data?.taken), label: e.data?.condition ? tr('if', 'إذا') : undefined, style: { stroke: e.data?.taken ? '#FFB42D' : color, strokeWidth: on ? 2.5 : 1.75 }, labelStyle: { fill: 'rgb(var(--carbon-800))', fontSize: 11 }, labelBgStyle: { fill: 'rgb(var(--carbon-100))' } };
     }), [edges, line]); // eslint-disable-line react-hooks/exhaustive-deps
     // The keyboard picks a step too, and that comes only as a change.
     const moved: OnNodesChange<StepNode> = (changes) => {

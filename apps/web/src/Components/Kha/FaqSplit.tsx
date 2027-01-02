@@ -29,7 +29,7 @@ export default function FaqSplit() {
                     </div>
                 </div>
 
-                <div className="divide-y divide-carbon-200 rounded-2xl border border-carbon-200 bg-card shadow-card">
+                <div className="divide-y divide-carbon-200 rounded-2xl border border-carbon-200 bg-card">
                     {FAQ_KEYS.map(n => {
                         const isOpen = open === n;
                         return (

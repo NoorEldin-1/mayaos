@@ -1,3 +1,6 @@
+import { NumberInput, Select } from '@components/Controls';
+import { askFirst } from '@components/UI/Ask';
+import { AdsScene } from '@/scenes/ads';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { ExternalLink, Plus, RefreshCw, Sparkles } from 'lucide-react';
@@ -207,7 +210,7 @@ export default function GoogleAdsManagerPanel() {
     const [removing, setRemoving] = useState<string | null>(null);
 
     const remove = async (c: RemoteCampaign) => {
-        if (!confirm(`Delete "${c.name}"? It will be removed on Google Ads and stop delivering. This can't be undone.`)) return;
+        if (!(await askFirst({ title: `Delete "${c.name}"?`, text: "It will be removed on Google Ads and stop delivering. This can't be undone.", action: 'Delete' }))) return;
         setRemoving(c.id);
         setError(null);
         try {
@@ -384,7 +387,7 @@ export default function GoogleAdsManagerPanel() {
                                 </div>
                                 <div className="text-[13px] text-carbon-900 mt-[6px]">Showing campaigns for</div>
                             </div>
-                            <select
+                            <Select
                                 className={`${input} max-w-[340px]`}
                                 value={selected ?? ''}
                                 onChange={(e) => selectAccount(e.target.value)}
@@ -395,7 +398,7 @@ export default function GoogleAdsManagerPanel() {
                                         {a.name} ({a.id}){a.currency ? ` · ${a.currency}` : ''}{a.disabled ? ' — disabled' : ''}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </div>
                     </div>
                 )}
@@ -457,29 +460,29 @@ export default function GoogleAdsManagerPanel() {
 
                                     <label className="flex flex-col gap-[6px]">
                                         <span className="text-[12px] text-carbon-500">Daily budget</span>
-                                        <input className={input} type="number" min={1} value={draft.daily_budget} onChange={(e) => setDraft({ ...draft, daily_budget: Number(e.target.value) })} />
+                                        <NumberInput className={input} min={1} value={draft.daily_budget} onChange={(e) => setDraft({ ...draft, daily_budget: Number(e.target.value) })} />
                                     </label>
 
                                     {draft.campaign_type === 'VIDEO' && (
                                         <label className="flex flex-col gap-[6px]">
                                             <span className="text-[12px] text-carbon-500">Target CPV bid (optional)</span>
-                                            <input className={input} type="number" step="0.01" min={0} value={draft.cpv_bid} onChange={(e) => setDraft({ ...draft, cpv_bid: Number(e.target.value) })} />
+                                            <NumberInput className={input} step="0.01" min={0} value={draft.cpv_bid} onChange={(e) => setDraft({ ...draft, cpv_bid: Number(e.target.value) })} />
                                         </label>
                                     )}
 
                                     {(draft.campaign_type === 'SEARCH' || draft.campaign_type === 'DISPLAY') && (
                                         <label className="flex flex-col gap-[6px]">
                                             <span className="text-[12px] text-carbon-500">Manual CPC bid (optional)</span>
-                                            <input className={input} type="number" step="0.01" min={0} value={draft.cpc_bid} onChange={(e) => setDraft({ ...draft, cpc_bid: Number(e.target.value) })} />
+                                            <NumberInput className={input} step="0.01" min={0} value={draft.cpc_bid} onChange={(e) => setDraft({ ...draft, cpc_bid: Number(e.target.value) })} />
                                         </label>
                                     )}
 
                                     {draft.campaign_type === 'VIDEO' && (
                                         <label className="flex flex-col gap-[6px]">
                                             <span className="text-[12px] text-carbon-500">Call to action</span>
-                                            <select className={input} value={draft.call_to_action} onChange={(e) => setDraft({ ...draft, call_to_action: e.target.value })}>
+                                            <Select className={input} value={draft.call_to_action} onChange={(e) => setDraft({ ...draft, call_to_action: e.target.value })}>
                                                 {CTAS.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
-                                            </select>
+                                            </Select>
                                         </label>
                                     )}
 
@@ -515,9 +518,9 @@ export default function GoogleAdsManagerPanel() {
                                             {draft.keywords.map((k, i) => (
                                                 <div key={i} className="flex items-center gap-[8px]">
                                                     <input className={input} maxLength={80} value={k.text} onChange={(e) => setDraft({ ...draft, keywords: draft.keywords.map((x, idx) => (idx === i ? { ...x, text: e.target.value } : x)) })} />
-                                                    <select className={input} value={k.match_type} onChange={(e) => setDraft({ ...draft, keywords: draft.keywords.map((x, idx) => (idx === i ? { ...x, match_type: e.target.value as Keyword['match_type'] } : x)) })}>
+                                                    <Select className={input} value={k.match_type} onChange={(e) => setDraft({ ...draft, keywords: draft.keywords.map((x, idx) => (idx === i ? { ...x, match_type: e.target.value as Keyword['match_type'] } : x)) })}>
                                                         {MATCH_TYPES.map((m) => <option key={m} value={m}>{m}</option>)}
-                                                    </select>
+                                                    </Select>
                                                 </div>
                                             ))}
                                         </label>
@@ -568,13 +571,15 @@ export default function GoogleAdsManagerPanel() {
                     </div>
                 )}
 
+                <AdsScene campaigns={campaigns} live={(id) => campaigns.some((c) => c.id === id && isLive(c))} insights={insights} />
+
                 {campaigns.map((c) => {
                     const live         = isLive(c);
                     const busy         = toggling?.id === c.id;
                     const insightsBusy = loadingInsights === c.id;
                     const removeBusy   = removing === c.id;
                     return (
-                        <div key={c.id} className={`${card} flex flex-col gap-[10px]`}>
+                        <div key={c.id} id={`campaign-${c.id}`} className={`${card} flex flex-col gap-[10px]`}>
                             <div className="flex items-start justify-between gap-[12px] flex-wrap">
                                 <div>
                                     <div className="flex items-center gap-[8px]">

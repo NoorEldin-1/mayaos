@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import axios from 'axios';
 import { Download, Link2, Plus, Printer, Sparkles } from 'lucide-react';
 import { useState } from 'react';
@@ -82,9 +83,9 @@ export default function Reports() {
             <Panel>
                 <label className="flex flex-wrap items-center justify-between gap-3">
                     <span className="min-w-0"><span className="block text-body-sm font-semibold">{tr('Automatic report', 'تقرير تلقائي')}</span><span className="block text-xs text-carbon-500">{tr('Written when the week or month ends. The admins get a notification.', 'يُكتب عند نهاية الأسبوع أو الشهر، ويصل إشعار للمديرين.')}</span></span>
-                    <select disabled={!admin || !schedule} value={schedule?.every ?? ''} onChange={(e) => void run('schedule', () => axios.put('/api/marketing/reports/schedule', { every: e.target.value || null }), tr('Saved', 'تم الحفظ')).then(reload)} className={cn(inputClass, 'h-10 w-auto')}>
+                    <Select disabled={!admin || !schedule} value={schedule?.every ?? ''} onChange={(e) => void run('schedule', () => axios.put('/api/marketing/reports/schedule', { every: e.target.value || null }), tr('Saved', 'تم الحفظ')).then(reload)} className={cn(inputClass, 'h-10 w-auto')}>
                         <option value="">{tr('Off', 'متوقف')}</option><option value="week">{tr('Every week', 'كل أسبوع')}</option><option value="month">{tr('Every month', 'كل شهر')}</option>
-                    </select>
+                    </Select>
                 </label>
             </Panel>
             <Records

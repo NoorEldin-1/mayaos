@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { useMemo, useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
@@ -34,7 +35,7 @@ function Feed({ url, options, all, kpis, badge }: { url: string; options: readon
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{kpis.map(([k, w]) => <KpiCard key={k} accent="neutral" label={say(w)} value={num(data.stats[k] ?? 0)} />)}</div>
             <div className="flex flex-wrap gap-2">
                 <SearchBox value={typed} onChange={(v) => { setTyped(v); setMost(STEP); }} label={tr('Search in the list', 'ابحث في القائمة')} />
-                <select aria-label={tr('Kind', 'النوع')} value={kind} onChange={(e) => { setKind(e.target.value); setMost(STEP); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{all}</option>{options.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</select>
+                <Select aria-label={tr('Kind', 'النوع')} value={kind} onChange={(e) => { setKind(e.target.value); setMost(STEP); }} className={cn(inputClass, 'h-10 w-auto')}><option value="">{all}</option>{options.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select>
                 <Button variant="secondary" onClick={reload}>{tr('Refresh', 'تحديث')}</Button>
             </div>
             {!rows.length ? <Empty text={tr('Nothing matches.', 'لا توجد نتائج.')} /> : (

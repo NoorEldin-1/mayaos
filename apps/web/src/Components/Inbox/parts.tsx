@@ -61,7 +61,7 @@ export const NO_MORE: More = { assignee: '', sentiment: '', status: '' };
 export const CHANNELS: Record<Channel, { name: string; ar?: string; icon: LucideIcon; color: string; tint: string }> = {
     whatsapp:  { name: 'WhatsApp',  icon: MessageCircle, color: '#25D366', tint: 'rgba(37, 211, 102, 0.12)' },
     messenger: { name: 'Messenger', icon: MessageSquare, color: '#0084FF', tint: 'rgba(0, 132, 255, 0.12)' },
-    instagram: { name: 'Instagram', icon: Camera,        color: '#E1306C', tint: 'rgba(232, 28, 140, 0.12)' },
+    instagram: { name: 'Instagram', icon: Camera,        color: '#E1306C', tint: 'rgba(225, 48, 108, 0.12)' },
     telegram:  { name: 'Telegram',  icon: Send,          color: '#229ED9', tint: 'rgba(34, 158, 217, 0.12)' },
     sms:       { name: 'SMS',       icon: Smartphone,    color: '#7C5CFC', tint: 'rgba(124, 92, 252, 0.12)' },
     email:     { name: 'Email',     ar: 'البريد',        icon: Mail,   color: '#B45309', tint: 'rgba(180, 83, 9, 0.12)' },

@@ -73,7 +73,7 @@ const H2 = 'font-display text-h3 text-carbon-900';
 
 function Code({ children }: { children: string }) {
     return (
-        <pre className="overflow-x-auto rounded-xl border border-[#26262b] bg-[#111113] p-4 font-mono text-[13px] leading-relaxed text-[#e7e7ea]">
+        <pre className="overflow-x-auto rounded-xl border border-[#3E3D40] bg-ink p-4 font-mono text-[13px] leading-relaxed text-cream">
             {children}
         </pre>
     );
@@ -82,7 +82,7 @@ function Code({ children }: { children: string }) {
 export default function DocsApi() {
     const { t, lang } = useTranslation();
     // The API answers on whichever host the visitor is on.
-    const [origin, setOrigin] = useState('https://kha-marketing.maya-os.com');
+    const [origin, setOrigin] = useState('https://maya-os.com');
     useEffect(() => { setOrigin(window.location.origin); }, []);
     const base = `${origin}/api/v1`;
     // Written by the API from its own actions, so nothing here can be out of date.
@@ -116,7 +116,7 @@ export default function DocsApi() {
                                     ['Call the API', 'Start with GET /me to check the token and see which organization it operates on.'],
                                 ].map(([h, b], i) => (
                                     <SiteCard key={h} className="p-5">
-                                        <span className="font-mono text-caption font-semibold text-pulse-600 dark:text-pulse-400">0{i + 1}</span>
+                                        <span className="font-mono text-caption font-semibold text-brand">0{i + 1}</span>
                                         <h3 className="mt-2 font-semibold text-carbon-900">{h}</h3>
                                         <p className="mt-1 text-body-sm leading-relaxed text-carbon-500">{b}</p>
                                     </SiteCard>
@@ -146,12 +146,12 @@ export default function DocsApi() {
                         <section className="flex flex-col gap-4">
                             <h2 className={H2}>Abilities</h2>
                             <p className="text-body leading-relaxed text-carbon-600">Tokens are issued with one or more abilities that gate which endpoints they can call. Pick the narrowest set that fits.</p>
-                            <div className="overflow-x-auto rounded-2xl border border-carbon-200 bg-card shadow-card">
+                            <div className="overflow-x-auto rounded-2xl border border-carbon-200 bg-card">
                                 <table className="w-full min-w-[520px] text-body-sm">
                                     <thead>
                                         <tr className="border-b border-carbon-200 bg-carbon-50">
-                                            <th className="p-3.5 text-start font-mono text-caption font-semibold uppercase tracking-[1.2px] text-carbon-400">Ability</th>
-                                            <th className="p-3.5 text-start font-mono text-caption font-semibold uppercase tracking-[1.2px] text-carbon-400">Grants access to</th>
+                                            <th className="p-3.5 text-start text-caption font-semibold text-carbon-400">Ability</th>
+                                            <th className="p-3.5 text-start text-caption font-semibold text-carbon-400">Grants access to</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-carbon-200">
@@ -171,7 +171,7 @@ export default function DocsApi() {
                             <div className="flex flex-col gap-5">
                                 {ENDPOINTS.map(g => (
                                     <SiteCard key={g.group} className="overflow-hidden">
-                                        <p className="border-b border-carbon-200 bg-carbon-50 px-5 py-3 font-mono text-caption font-semibold uppercase tracking-[1.4px] text-carbon-500">{g.group}</p>
+                                        <p className="border-b border-carbon-200 bg-carbon-50 px-5 py-3 text-caption font-semibold text-carbon-500">{g.group}</p>
                                         <ul className="divide-y divide-carbon-200">
                                             {g.items.map(([m, path, desc]) => (
                                                 <li key={m + path} className="flex flex-col gap-1.5 px-5 py-3.5 sm:flex-row sm:items-center sm:gap-4">
@@ -193,7 +193,7 @@ export default function DocsApi() {
                             <p className="text-body leading-relaxed text-carbon-600">Each section has one address. Send the name of an action and its input. The section must be open to the workspace, and the owner of the key must be allowed to do it.</p>
                             <Code>{`curl -X POST ${base}/sales/run \\\n  -H "Authorization: Bearer YOUR_TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d '{"action": "list_customers", "input": {"q": "mona"}}'`}</Code>
                             {!spec ? <Loading error={error} reload={reload} /> : engines.map(([path, actions, reads]) => (
-                                <details key={path} className="group min-w-0 rounded-2xl border border-carbon-200 bg-card shadow-card">
+                                <details key={path} className="group min-w-0 rounded-2xl border border-carbon-200 bg-card">
                                     <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
                                         <span className={cn('w-[58px] rounded-md border px-1.5 py-0.5 text-center font-mono text-[11px] font-bold', METHOD.POST)}>POST</span>
                                         <code className="min-w-0 flex-1 break-all font-mono text-body-sm text-carbon-900">{path}</code>
@@ -218,7 +218,7 @@ export default function DocsApi() {
                         <section className="flex flex-col gap-4">
                             <h2 className={H2}>Errors</h2>
                             <p className="text-body leading-relaxed text-carbon-600">Every refusal has <code className="font-mono text-body-sm text-carbon-900">status: &quot;error&quot;</code> and a <code className="font-mono text-body-sm text-carbon-900">message</code>. Most have a <code className="font-mono text-body-sm text-carbon-900">reason_code</code>, such as MODULE_DISABLED, UNKNOWN_ACTION or INSUFFICIENT_ABILITY.</p>
-                            <div className="overflow-hidden rounded-2xl border border-carbon-200 bg-card shadow-card">
+                            <div className="overflow-hidden rounded-2xl border border-carbon-200 bg-card">
                                 <ul className="divide-y divide-carbon-200">
                                     {ERRORS.map(([code, msg]) => (
                                         <li key={code} className="flex items-center gap-4 px-5 py-3 text-body-sm">

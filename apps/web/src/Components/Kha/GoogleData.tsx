@@ -3,6 +3,7 @@ import { Section } from '@components/Marketing/primitives';
 import { useWords, type Words } from '@/modules/kit';
 import { GOOGLE_SCOPES } from '@shared/google-scopes';
 import SectionHeading from './SectionHeading';
+import { Day, Inbox, Owed, SketchBox, Stages, Ticket, Week } from './Sketch';
 
 const WHAT: readonly [Words, Words][] = [
     [['One inbox for every customer', 'صندوق وارد واحد لكل عميل'], ['WhatsApp, Instagram, Messenger, email and SMS arrive in one place, so anyone on the team can pick a conversation up where it was left.', 'تصل رسائل واتساب وإنستجرام وماسنجر والبريد والرسائل القصيرة إلى مكان واحد، فيكمل أي شخص في الفريق المحادثة من حيث توقفت.']],
@@ -13,6 +14,9 @@ const WHAT: readonly [Words, Words][] = [
     [['Content you can schedule', 'محتوى يمكنك جدولته'], ['Plan, write and schedule posts and email campaigns, then see what each one brought.', 'خطط المنشورات وحملات البريد واكتبها وجدولها، ثم اعرف نتيجة كل منها.']],
 ];
 
+/** A small picture for each of them, and how wide it stands. */
+const SKETCHES = [[Inbox, 'lg:col-span-4'], [Stages, 'lg:col-span-2'], [Owed, 'lg:col-span-2'], [Ticket, 'lg:col-span-4'], [Day, 'lg:col-span-3'], [Week, 'lg:col-span-3']] as const;
+
 /** Every line describes something the program does or a rule Google asks us to keep. Do not add one that is not true. */
 const PROMISES: readonly Words[] = [
     ['We never sell Google user data, and never share it with data brokers or advertising networks.', 'لا نبيع بيانات مستخدمي جوجل أبدًا، ولا نشاركها مع سماسرة البيانات أو شبكات الإعلان.'],
@@ -22,7 +26,7 @@ const PROMISES: readonly Words[] = [
     ['Disconnecting Google in MayaOS deletes the keys we stored. You can also remove our access from your Google Account at any time.', 'فصل جوجل في MayaOS يحذف المفاتيح التي حفظناها. ويمكنك أيضًا إزالة وصولنا من حسابك على جوجل في أي وقت.'],
 ];
 
-const card = 'rounded-2xl border border-carbon-200 bg-card text-start shadow-card';
+const card = 'rounded-2xl border border-carbon-200 bg-card text-start';
 
 /** What the product is, in plain words: the first thing somebody who reviews it looks for. */
 export function WhatItDoes() {
@@ -34,13 +38,16 @@ export function WhatItDoes() {
                 title={tr('The software your team signs into to run the day', 'البرنامج الذي يدير منه فريقك يومه')}
                 subtitle={tr('MayaOS is a web-based platform for running a business. A company creates a workspace, invites its team and connects the accounts it already uses.', 'MayaOS منصة على الويب لإدارة الأعمال. تنشئ الشركة مساحة عمل، وتدعو فريقها، وتربط الحسابات التي تستخدمها بالفعل.')}
             />
-            <ul className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {WHAT.map(([name, body]) => (
-                    <li key={name[0]} className={`${card} p-6`}>
-                        <h3 className="font-display text-h4 text-carbon-900">{say(name)}</h3>
-                        <p className="mt-2 text-body leading-relaxed text-carbon-500">{say(body)}</p>
-                    </li>
-                ))}
+            <ul className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+                {WHAT.map(([name, body], i) => {
+                    const [Sketch, wide] = SKETCHES[i];
+                    return (
+                        <li key={name[0]} className={`${card} flex min-w-0 flex-col justify-between gap-6 p-6 ${wide}`}>
+                            <div><h3 className="font-display text-h4 text-carbon-900">{say(name)}</h3><p className="mt-2 text-pretty text-body leading-relaxed text-carbon-600">{say(body)}</p></div>
+                            <SketchBox><Sketch /></SketchBox>
+                        </li>
+                    );
+                })}
             </ul>
         </Section>
     );

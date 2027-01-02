@@ -1,6 +1,7 @@
 'use client';
 
 /** How the catalog is built: the fields of its forms, the tree of categories, tags, add-ons, and when an order makes its invoice. */
+import { Select } from '@components/Controls';
 import { Eye, EyeOff, FolderPlus, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -45,7 +46,7 @@ function Fields() {
     return (
         <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <select aria-label={tr('Fields of', 'حقول')} value={entity} onChange={(e) => setEntity(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{shown.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+                <Select aria-label={tr('Fields of', 'حقول')} value={entity} onChange={(e) => setEntity(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{shown.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>
                 <Button onClick={() => edit()}><Plus size={16} />{tr('Add a field', 'إضافة حقل')}</Button>
             </div>
             {[...groupsOf(all), ...(all.some((f) => f.group === 'custom') ? [] : ['custom'])].map((g) => {
@@ -239,7 +240,7 @@ function Invoices() {
     return (
         <Panel title={tr('Invoices of orders', 'فواتير الطلبات')}>
             <div className="max-w-lg space-y-5">
-                {!kept.financeEnabled && <p className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-orange-900 dark:text-orange-200">{tr('The Finance section is off, so no invoice is made until it is turned on.', 'قسم المالية مغلق، فلن تُنشأ أي فاتورة حتى يتم تشغيله.')}</p>}
+                {!kept.financeEnabled && <p className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{tr('The Finance section is off, so no invoice is made until it is turned on.', 'قسم المالية مغلق، فلن تُنشأ أي فاتورة حتى يتم تشغيله.')}</p>}
                 <FieldBox field={{ name: 'autoInvoice', label: ['Make the invoice by itself', 'إنشاء الفاتورة تلقائيًا'], type: 'select', options: WHEN }} value={v.autoInvoice} onChange={(x) => setV({ autoInvoice: x, autoSend: x === 'never' ? false : v.autoSend })} />
                 {v.autoInvoice !== 'never' && <FieldBox field={{ name: 'autoSend', label: ['Send it to the customer at once', 'إرسالها للعميل مباشرة'], type: 'switch', hint: ['Off: it waits as a draft for you to look at.', 'عند الإيقاف: تبقى مسودة حتى تراجعها.'] }} value={v.autoSend} onChange={(x) => setV({ ...v, autoSend: Boolean(x) })} />}
                 <Button disabled={same} loading={busy === 'save'} onClick={() => void run('save', () => catalog('invoicing.update', v), tr('Saved.', 'تم الحفظ.')).then(() => load('options'))}>{tr('Save', 'حفظ')}</Button>

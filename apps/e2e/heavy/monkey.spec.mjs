@@ -17,12 +17,12 @@ function random(seed) {
 /** One thing a person could do on this screen; returns what was done. */
 const act = (page, dice) =>
   page.evaluate(([a, b, junk]) => {
-    const scope = document.querySelector('[role="dialog"]') ?? document.querySelector("main");
+    const scope = document.querySelector('[role="alertdialog"][aria-modal="true"], [role="dialog"]') ?? document.querySelector("main");
     if (!scope) return "nothing on the screen";
-    const all = [...scope.querySelectorAll("button, a[href], input, select, textarea, summary")].filter((e) => {
+    const all = [...scope.querySelectorAll("button, a[href], input, select, textarea, summary, [role=option]")].filter((e) => {
       const box = e.getBoundingClientRect();
       // Links that leave the section, and printing, are not what is tested here.
-      return box.width && box.height && !e.disabled && e.type !== "file" && !(e.tagName === "A" && !e.getAttribute("href").startsWith("#")) && !/print/i.test(e.textContent);
+      return box.width && box.height && !e.disabled && e.type !== "file" && !e.closest("[aria-hidden=true]") && !(e.tagName === "A" && !e.getAttribute("href").startsWith("#")) && !/print/i.test(e.textContent);
     });
     if (!all.length) return "nothing to press";
     const e = all[Math.floor(a * all.length)];
@@ -31,6 +31,16 @@ const act = (page, dice) =>
       e.selectedIndex = Math.floor(b * e.options.length);
       e.dispatchEvent(new Event("change", { bubbles: true }));
       return `${name} = ${e.value}`;
+    }
+    if (e.tagName === "BUTTON" && e.getAttribute("role") === "combobox") {
+      // A list of ours: opened, and one of its choices picked, as the browser's own was.
+      if (e.getAttribute("aria-expanded") !== "true") e.click();
+      return new Promise((done) => setTimeout(() => {
+        const offered = [...document.getElementById(e.getAttribute("aria-controls"))?.querySelectorAll('[role="option"]') ?? []];
+        const one = offered[Math.floor(b * offered.length)];
+        one?.click();
+        done(`${name} = ${one?.dataset.value}`);
+      }, 30));
     }
     if (["INPUT", "TEXTAREA"].includes(e.tagName) && !["checkbox", "radio"].includes(e.type)) {
       const value = junk[Math.floor(b * junk.length)];

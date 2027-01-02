@@ -1,6 +1,7 @@
 'use client';
 
 /** Websites opened every day, how a page does, and the extra parts of a page. */
+import { Check } from '@components/Controls';
 import axios from 'axios';
 import { Activity, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import Button from '@components/UI/Button';
@@ -67,7 +68,7 @@ export function PageExtras({ content, set }: { content: Row; set: (part: Row) =>
                 ))}
                 {faq.length < 20 && <Button variant="secondary" size="sm" onClick={() => set({ faq: [...faq, { q: '', a: '' }] })}><Plus size={14} />{tr('Add a question', 'إضافة سؤال')}</Button>}
             </fieldset>
-            <label className="flex items-center gap-2.5 text-sm font-medium"><input type="checkbox" className="size-4 accent-carbon-900" checked={Boolean(content.products)} onChange={(e) => set({ products: e.target.checked })} />{tr('Show my catalog with prices', 'عرض الكتالوج بالأسعار')}</label>
+            <label className="flex items-center gap-2.5 text-sm font-medium"><Check type="checkbox" checked={Boolean(content.products)} onChange={(e) => set({ products: e.target.checked })} />{tr('Show my catalog with prices', 'عرض الكتالوج بالأسعار')}</label>
             <div role="group" aria-label={tr('Colour', 'اللون')} className="flex flex-wrap items-center gap-2 text-sm font-medium"><span className="me-1">{tr('Colour', 'اللون')}</span>{Object.entries(COLORS).map(([key, c]) => <button key={key} type="button" aria-label={say(c.name)} aria-pressed={(content.color ?? 'ink') === key} onClick={() => set({ color: key })} style={{ backgroundColor: c.hex }} className={cn('size-9 rounded-full border-2 border-carbon-0', (content.color ?? 'ink') === key && 'ring-2 ring-carbon-900')} />)}</div>
             <label className="block space-y-1.5 text-sm font-medium">{tr('Description for search engines', 'الوصف لمحركات البحث')}<textarea dir="auto" rows={2} maxLength={300} value={content.description ?? ''} onChange={(e) => set({ description: e.target.value })} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /><span className="block text-xs font-normal tabular-nums text-carbon-500">{tr(`${(content.description ?? '').length} letters; 50 to 160 is best.`, `${(content.description ?? '').length} حرفًا، والأفضل من 50 إلى 160.`)}</span></label>
         </>

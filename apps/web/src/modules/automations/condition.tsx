@@ -1,5 +1,6 @@
 'use client';
 
+import { Select, Suggest } from '@components/Controls';
 import { Plus, Trash2 } from 'lucide-react';
 import type { FlowCondition, Operator } from '@shared/flows';
 import Button from '@components/UI/Button';
@@ -43,11 +44,10 @@ function Checks({ group, tokens, depth, onChange }: { group: Group; tokens: Toke
     const { tr, say } = useWords();
     const small = cn(inputClass, 'h-9 px-2 text-xs');
     const put = (i: number, rule: FlowCondition) => onChange({ ...group, rules: group.rules.map((r, n) => (n === i ? rule : r)) });
-    const list = `flow-tokens-${depth}`;
+    const offers = tokens.map((t) => ({ value: t.token, label: t.label }));
     return (
         <div className="space-y-2">
-            {(group.rules.length > 1 || group.op !== 'and') && <select aria-label={tr('How the checks are joined', 'طريقة جمع الشروط')} value={group.op} onChange={(e) => onChange({ ...group, op: e.target.value as Group['op'] })} className={small}>{GROUPS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>}
-            {tokens.length > 0 && <datalist id={list}>{tokens.map((t) => <option key={t.token} value={t.token}>{t.label}</option>)}</datalist>}
+            {(group.rules.length > 1 || group.op !== 'and') && <Select aria-label={tr('How the checks are joined', 'طريقة جمع الشروط')} value={group.op} onChange={(e) => onChange({ ...group, op: e.target.value as Group['op'] })} className={small}>{GROUPS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>}
             {group.rules.map((given, i) => {
                 const rule = asRule(given);
                 const away = <Button type="button" size="sm" variant="ghost" className="shrink-0 px-2" aria-label={`${tr('Remove check', 'حذف الشرط')} ${i + 1}`} onClick={() => onChange({ ...group, rules: group.rules.filter((_, n) => n !== i) })}><Trash2 size={14} /></Button>;
@@ -56,9 +56,9 @@ function Checks({ group, tokens, depth, onChange }: { group: Group; tokens: Toke
                 return (
                     <div key={i} className="flex items-start gap-1">
                         <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5">
-                            <input dir="auto" list={tokens.length ? list : undefined} aria-label={tr('What to look at', 'ما يُفحص')} placeholder={tokens[0]?.token ?? 'amount'} value={rule.field} onChange={(e) => put(i, { ...rule, field: e.target.value })} className={cn(small, 'font-mono')} />
+                            <Suggest dir="auto" offers={offers} aria-label={tr('What to look at', 'ما يُفحص')} placeholder={tokens[0]?.token ?? 'amount'} value={rule.field} onChange={(e) => put(i, { ...rule, field: e.target.value })} className={cn(small, 'font-mono')} />
                             <div className="flex gap-1.5">
-                                <select aria-label={tr('Comparison', 'المقارنة')} value={rule.operator} onChange={(e) => put(i, { ...rule, operator: e.target.value as Operator })} className={small}>{OPERATORS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+                                <Select aria-label={tr('Comparison', 'المقارنة')} value={rule.operator} onChange={(e) => put(i, { ...rule, operator: e.target.value as Operator })} className={small}>{OPERATORS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>
                                 {!NO_VALUE.includes(rule.operator) && <input dir="auto" aria-label={tr('Value', 'القيمة')} placeholder={tr('Value', 'القيمة')} value={String(rule.value ?? '')} onChange={(e) => put(i, { ...rule, value: e.target.value })} className={small} />}
                             </div>
                         </div>

@@ -136,10 +136,10 @@ test("support: ready reply, tags, merge, article, rating and performance", async
   await button(page, "Add the tag").click();
   await expect(button(page, "Remove tag delivery")).toBeVisible();
   await button(page, "Merge another ticket").click();
-  await dialog(page).locator("select").selectOption({ index: 1 });
+  await dialog(page).getByRole("combobox").selectOption({ index: 1 });
   await submit(page);
   await expect(page.locator("main")).toContainText("Still waiting");
-  await page.locator("main label", { hasText: "Status" }).locator("select").selectOption({ label: "Solved" });
+  await page.locator("main label", { hasText: "Status" }).getByRole("combobox").selectOption({ label: "Solved" });
   await button(page, "Make an article of it").click();
   await expect(field(dialog(page), "Question or title")).toHaveValue("About: Where is it?");
   await submit(page, { Published: true });

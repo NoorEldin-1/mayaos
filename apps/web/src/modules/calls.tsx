@@ -6,6 +6,9 @@ import { useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
+import { Card } from '@components/Scene';
+import { useItems } from '@/scenes/rows';
+import { CallWave } from '@/scenes/calls';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { callCenter, PhoneSetup } from './calls/phone';
@@ -146,12 +149,21 @@ function Numbers() {
 
 export default function Calls() {
     const { tr, label, moment } = useWords();
+    const of = useItems();
     const [open, setOpen] = useState<Row | null>(null);
     return (
-        <Section module="call-center" tabs={[{ key: 'calls', label: ['Calls', 'المكالمات'] }, { key: 'appointments', label: ['Appointments', 'المواعيد'] }, { key: 'insights', label: ['Insights', 'التحليل'] }, { key: 'setup', label: ['Setup', 'الإعداد'] }]}>
+        <Section module="call-center" wide={['calls']} tabs={[{ key: 'calls', label: ['Calls', 'المكالمات'] }, { key: 'appointments', label: ['Appointments', 'المواعيد'] }, { key: 'insights', label: ['Insights', 'التحليل'] }, { key: 'setup', label: ['Setup', 'الإعداد'] }]}>
             {(tab) => (tab === 'setup' ? <Setup /> : tab === 'appointments' ? <Appointments /> : tab === 'insights' ? <CallInsights /> : open ? <Call call={open} onBack={() => setOpen(null)} /> : (
                 <><Numbers /><Records
                     resource="calls" fields={[]} onOpen={setOpen}
+                    scene={{
+                        id: 'calls', label: ['calls by the hour', 'المكالمات حسب الساعة'], eyebrow: ['Call', 'المكالمة'], item: of.calls, draw: (all) => <CallWave {...all} />,
+                        more: (r) => Array.isArray(r.transcript) && r.transcript.length > 0 && (
+                            <Card title={r.status === 'active' ? tr('Being said now', 'يُقال الآن') : tr('The last words', 'آخر ما قيل')}>
+                                <ul className="space-y-1.5 text-body-sm">{r.transcript.slice(-3).map((t: Row, i: number) => <li key={i} dir="auto" className="line-clamp-3 text-carbon-700"><b className="text-xs text-carbon-500">{t.from === 'caller' ? tr('Caller', 'المتصل') : tr('Assistant', 'المساعد')}</b> {t.text}</li>)}</ul>
+                            </Card>
+                        ),
+                    }}
                     empty={['No calls yet. Turn the call page on in Setup and try it yourself.', 'لا توجد مكالمات بعد. شغّل صفحة الاتصال من الإعداد وجربها بنفسك.']}
                     filters={[{ name: 'outcome', label: ['Result', 'النتيجة'], options: OUTCOMES }, { name: 'status', label: ['State', 'الحالة'], options: [['ended', ['Completed', 'مكتملة']], ['active', ['In progress', 'جارية']]] }]}
                     columns={[

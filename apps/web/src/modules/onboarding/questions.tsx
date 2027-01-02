@@ -1,6 +1,7 @@
 'use client';
 
-import { Check, Sparkles, Upload } from 'lucide-react';
+import { Check, ColorInput, Select } from '@components/Controls';
+import { Check as Tick, Sparkles, Upload } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
@@ -18,17 +19,17 @@ function One({ options, value, onChange, name, labelled }: { options: Choice[]; 
     const { say, tr } = useWords();
     if (options.length > 6) {
         return (
-            <select id={name} aria-labelledby={labelled} value={String(value ?? '')} onChange={(e) => onChange(e.target.value || null)} className={cn(inputClass, 'h-10')}>
+            <Select id={name} aria-labelledby={labelled} value={String(value ?? '')} onChange={(e) => onChange(e.target.value || null)} className={cn(inputClass, 'h-10')}>
                 <option value="">{tr('Choose…', 'اختر…')}</option>
                 {options.map((o) => <option key={o.value} value={o.value}>{say(o.label)}</option>)}
-            </select>
+            </Select>
         );
     }
     return (
         <div role="radiogroup" aria-labelledby={labelled} className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
             {options.map((o) => (
                 <label key={o.value} className={cn(card, value === o.value ? on : off)}>
-                    <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="mt-0.5 size-4 shrink-0 accent-carbon-900" />
+                    <Check type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="mt-0.5 shrink-0" />
                     <span className="min-w-0"><span dir="auto" className="block font-medium">{say(o.label)}</span>{o.hint && <span dir="auto" className="block text-xs text-carbon-500">{say(o.hint)}</span>}</span>
                 </label>
             ))}
@@ -50,7 +51,7 @@ function Many({ options, value, onChange, labelled, max }: { options: Choice[]; 
                         key={o.value} type="button" aria-pressed={active} disabled={full && !active} title={o.hint && say(o.hint)} onClick={() => onChange(active ? chosen.filter((v) => v !== o.value) : [...chosen, o.value])}
                         className={cn('inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-start text-body-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-40', active ? 'border-carbon-900 bg-carbon-900 text-carbon-0' : off)}
                     >
-                        {active && <Check size={14} aria-hidden />}<span dir="auto">{say(o.label)}</span>
+                        {active && <Tick size={14} aria-hidden />}<span dir="auto">{say(o.label)}</span>
                     </button>
                 );
             })}
@@ -66,7 +67,7 @@ function Scale({ q, value, onChange, labelled }: { q: Question; value: unknown; 
             <div role="radiogroup" aria-labelledby={labelled} className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
                 {Array.from({ length: max - min + 1 }, (_, i) => min + i).map((n) => (
                     <label key={n} className={cn('flex h-10 cursor-pointer items-center justify-center rounded-lg border text-body-sm font-medium tabular-nums transition-colors focus-within:ring-2 focus-within:ring-ring/30', value === n ? 'border-carbon-900 bg-carbon-900 text-carbon-0' : off)}>
-                        <input type="radio" name={`${labelled}-scale`} checked={value === n} onChange={() => onChange(n)} className="sr-only" />{n}
+                        <Check type="radio" name={`${labelled}-scale`} checked={value === n} onChange={() => onChange(n)} className="sr-only" />{n}
                     </label>
                 ))}
             </div>
@@ -84,7 +85,7 @@ function Colors({ value, onChange }: { value: unknown; onChange: Change }) {
             <div className="flex flex-wrap gap-2">
                 {COLORS.map(([key, en, ar]) => (
                     <label key={key} className={cn(card, 'items-center', off)}>
-                        <input type="color" value={now[key] || '#cccccc'} onChange={(e) => onChange({ ...now, [key]: e.target.value })} aria-label={tr(`${en} colour`, `اللون ال${ar}`)} className="size-7 cursor-pointer rounded border-0 bg-transparent p-0" />
+                        <ColorInput value={now[key] || '#cccccc'} onChange={(e) => onChange({ ...now, [key]: e.target.value })} aria-label={tr(`${en} colour`, `اللون ال${ar}`)} className="size-7 cursor-pointer rounded border-0 bg-transparent p-0" />
                         <span>{tr(en, ar)}<span dir="ltr" className="block font-mono text-xs text-carbon-500">{now[key] || tr('not set', 'غير محدد')}</span></span>
                     </label>
                 ))}

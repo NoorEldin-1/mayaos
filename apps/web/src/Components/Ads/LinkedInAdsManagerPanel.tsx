@@ -1,3 +1,6 @@
+import { NumberInput, Select } from '@components/Controls';
+import { askFirst } from '@components/UI/Ask';
+import { AdsScene } from '@/scenes/ads';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { ExternalLink, Plus, RefreshCw, Sparkles } from 'lucide-react';
@@ -253,7 +256,7 @@ export default function LinkedInAdsManagerPanel() {
     const [removing, setRemoving] = useState<string | null>(null);
 
     const remove = async (c: RemoteCampaign) => {
-        if (!confirm(`Delete "${c.name}"? LinkedIn archives it — it stops delivering and leaves this list. This can't be undone.`)) return;
+        if (!(await askFirst({ title: `Delete "${c.name}"?`, text: "LinkedIn archives it — it stops delivering and leaves this list. This can't be undone.", action: 'Delete' }))) return;
         setRemoving(c.id);
         setError(null);
         try {
@@ -339,7 +342,7 @@ export default function LinkedInAdsManagerPanel() {
                                 </div>
                                 <div className="text-[13px] text-carbon-900 mt-[6px]">Showing campaigns for</div>
                             </div>
-                            <select
+                            <Select
                                 className={`${input} max-w-[340px]`}
                                 value={selected ?? ''}
                                 onChange={(e) => selectAccount(e.target.value)}
@@ -350,7 +353,7 @@ export default function LinkedInAdsManagerPanel() {
                                         {a.name} ({a.id}){a.currency ? ` · ${a.currency}` : ''}{a.disabled ? ' — disabled' : ''}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </div>
                     </div>
                 )}
@@ -394,14 +397,14 @@ export default function LinkedInAdsManagerPanel() {
 
                                     <label className="flex flex-col gap-[6px]">
                                         <span className="text-[12px] text-carbon-500">Objective</span>
-                                        <select className={input} value={draft.objective} onChange={(e) => setDraft({ ...draft, objective: e.target.value })}>
+                                        <Select className={input} value={draft.objective} onChange={(e) => setDraft({ ...draft, objective: e.target.value })}>
                                             {OBJECTIVES.map((o) => <option key={o} value={o}>{OBJECTIVE_LABELS[o]}</option>)}
-                                        </select>
+                                        </Select>
                                     </label>
 
                                     <label className="flex flex-col gap-[6px]">
                                         <span className="text-[12px] text-carbon-500">Daily budget (min 10)</span>
-                                        <input className={input} type="number" min={10} value={draft.daily_budget} onChange={(e) => setDraft({ ...draft, daily_budget: Number(e.target.value) })} />
+                                        <NumberInput className={input} min={10} value={draft.daily_budget} onChange={(e) => setDraft({ ...draft, daily_budget: Number(e.target.value) })} />
                                     </label>
 
                                     <label className="flex flex-col gap-[6px]">
@@ -432,13 +435,15 @@ export default function LinkedInAdsManagerPanel() {
                     </div>
                 )}
 
+                <AdsScene campaigns={campaigns} live={(id) => campaigns.some((c) => c.id === id && isLive(c))} insights={insights} />
+
                 {campaigns.map((c) => {
                     const live         = isLive(c);
                     const busy         = toggling?.id === c.id;
                     const insightsBusy = loadingInsights === c.id;
                     const removeBusy   = removing === c.id;
                     return (
-                        <div key={c.id} className={`${card} flex flex-col gap-[10px]`}>
+                        <div key={c.id} id={`campaign-${c.id}`} className={`${card} flex flex-col gap-[10px]`}>
                             <div className="flex items-start justify-between gap-[12px] flex-wrap">
                                 <div>
                                     <div className="flex items-center gap-[8px]">

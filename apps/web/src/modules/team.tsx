@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import axios from 'axios';
 import { Pause, Play, Trash2, UserMinus } from 'lucide-react';
 import { useState } from 'react';
@@ -44,7 +45,7 @@ export default function Team() {
         <div className="max-w-4xl space-y-5">
             {admin && (
                 <Panel title={tr('Invite somebody', 'دعوة شخص')} sub={tr('They get a link that works for seven days.', 'يصله رابط صالح لسبعة أيام.')}>
-                    {full && <p role="status" className="mb-4 rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-orange-800 dark:text-orange-300">{tr('Every seat of your plan is taken.', 'كل مقاعد باقتك مشغولة.')}</p>}
+                    {full && <p role="status" className="mb-4 rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{tr('Every seat of your plan is taken.', 'كل مقاعد باقتك مشغولة.')}</p>}
                     <Form
                         key={data.invitations.map((i: Row) => i.id).join()}
                         fields={[
@@ -101,9 +102,9 @@ export default function Team() {
                                 <div className="flex flex-wrap items-center gap-2">
                                     {state(m)}
                                     {fixed ? <Badge>{label(ROLES, m.role)}</Badge> : (
-                                        <select aria-label={`${tr('Role of', 'دور')} ${m.user.name}`} value={m.role} disabled={busy === `role-${m.id}`} onChange={(e) => act(`role-${m.id}`, () => patch(`/api/team/members/${m.user.id}/role`, { role: e.target.value }), tr('Role changed.', 'تغيّر الدور.'))} className={`${inputClass} h-8 w-auto px-2 text-xs`}>
+                                        <Select aria-label={`${tr('Role of', 'دور')} ${m.user.name}`} value={m.role} disabled={busy === `role-${m.id}`} onChange={(e) => act(`role-${m.id}`, () => patch(`/api/team/members/${m.user.id}/role`, { role: e.target.value }), tr('Role changed.', 'تغيّر الدور.'))} className={`${inputClass} h-8 w-auto px-2 text-xs`}>
                                             {GIVEN.map(([v, words]) => <option key={v} value={v}>{say(words)}</option>)}
-                                        </select>
+                                        </Select>
                                     )}
                                     {!fixed && m.seat && (working
                                         ? <>

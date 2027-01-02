@@ -1,6 +1,7 @@
 'use client';
 
 /** The desk of Finance: a bill in one line, a payment without a bill, the ledger, the numbers, the assistant and the settings. */
+import { Select } from '@components/Controls';
 import axios from 'axios';
 import { FileText, HandCoins, LineChart, ScrollText, SearchCheck, TrendingUp, Zap } from 'lucide-react';
 import { ReactNode, useState } from 'react';
@@ -72,7 +73,7 @@ export function Ledger({ onOpen }: { onOpen: (id: string) => void }) {
     const rows = data.lines.filter((l: Row) => !kind || l.type === kind);
     return (
         <div className="space-y-4">
-            <select aria-label={tr('Type', 'النوع')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('Everything', 'الكل')}</option>{KINDS.map(([v]) => <option key={v} value={v}>{label(KINDS, v)}</option>)}</select>
+            <Select aria-label={tr('Type', 'النوع')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}><option value="">{tr('Everything', 'الكل')}</option>{KINDS.map(([v]) => <option key={v} value={v}>{label(KINDS, v)}</option>)}</Select>
             <ul className="divide-y divide-carbon-100 rounded-2xl border border-carbon-200 bg-card">
                 {rows.map((l: Row) => (
                     <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-4 text-body-sm">
@@ -105,7 +106,7 @@ export function KeyFigures() {
                 <KpiCard accent="neutral" label={tr('Repeating each month', 'دخل متكرر شهريًا')} value={money(k.mrr, k.currency)} hint={tr('From repeating invoices', 'من الفواتير المتكررة')} />
                 <KpiCard accent="neutral" label={tr('Still owed to you', 'مستحق لك')} value={money(k.outstanding, k.currency)} />
             </div>
-            <Panel title={tr('Best customers', 'أفضل العملاء')} sub={r ? tr(`${num(r.invoice_count)} invoices, ${money(r.net_income, r.currency)} after refunds`, `${num(r.invoice_count)} فاتورة، ${money(r.net_income, r.currency)} بعد المسترد`) : undefined} action={<select aria-label={tr('Period', 'الفترة')} value={period} onChange={(e) => setPeriod(e.target.value)} className={cn(inputClass, 'h-9 w-auto')}><option value="month">{tr('This month', 'هذا الشهر')}</option><option value="quarter">{tr('This quarter', 'هذا الربع')}</option><option value="year">{tr('This year', 'هذه السنة')}</option></select>}>
+            <Panel title={tr('Best customers', 'أفضل العملاء')} sub={r ? tr(`${num(r.invoice_count)} invoices, ${money(r.net_income, r.currency)} after refunds`, `${num(r.invoice_count)} فاتورة، ${money(r.net_income, r.currency)} بعد المسترد`) : undefined} action={<Select aria-label={tr('Period', 'الفترة')} value={period} onChange={(e) => setPeriod(e.target.value)} className={cn(inputClass, 'h-9 w-auto')}><option value="month">{tr('This month', 'هذا الشهر')}</option><option value="quarter">{tr('This quarter', 'هذا الربع')}</option><option value="year">{tr('This year', 'هذه السنة')}</option></Select>}>
                 {!r ? <Loading /> : <Bars rows={r.by_client.slice(0, 10).map((c: Row) => ({ name: c.name, value: c.amount, text: money(c.amount, r.currency) }))} empty={tr('Nobody paid in this period.', 'لم يدفع أحد في هذه الفترة.')} />}
             </Panel>
         </div>

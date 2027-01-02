@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Logo from '@components/Brand/Logo';
+import Loops from '@components/Brand/Loops';
 import { Link, usePage } from '@/lib/inertia';
 import { useWords, type Words } from '@/modules/kit';
 
@@ -12,11 +13,13 @@ export default function Lost({ code, title, text, children }: { code: Words; tit
     const { say, tr } = useWords();
     const { user } = usePage().props.auth;
     return (
-        <main className="grid min-h-screen place-items-center bg-carbon-50 p-6 text-center">
+        <main className="flex min-h-dvh flex-col bg-carbon-50 p-6 text-center">
+            <div className="text-start"><Logo size="sm" /></div>
+            <div className="grid flex-1 place-items-center py-8">
             <div className="w-full max-w-md">
-                <div className="mb-8 flex justify-center"><Logo size="md" /></div>
-                <p className="text-body-sm tabular-nums text-carbon-500">{say(code)}</p>
-                <h1 className="mt-2 text-balance text-2xl font-bold text-carbon-900">{say(title)}</h1>
+                <div className="mb-6 flex justify-center"><Loops size={168} thin spin lit={1} /></div>
+                                <p className="text-body-sm tabular-nums text-carbon-500">{say(code)}</p>
+                <h1 className="mt-2 text-balance font-display text-3xl font-semibold text-carbon-900">{say(title)}</h1>
                 <p className="mx-auto mt-3 max-w-sm text-pretty text-body-sm text-carbon-600">{say(text)}</p>
                 <div className="mt-8 space-y-2">
                     {children}
@@ -24,6 +27,7 @@ export default function Lost({ code, title, text, children }: { code: Words; tit
                     <Link href="/docs" className={`${line} border-carbon-200 bg-card text-carbon-900 hover:border-carbon-400`}>{tr('Guides', 'الأدلة')}</Link>
                     <Link href="/contact" className={`${line} border-carbon-200 bg-card text-carbon-900 hover:border-carbon-400`}>{tr('Contact us', 'تواصل معنا')}</Link>
                 </div>
+            </div>
             </div>
         </main>
     );

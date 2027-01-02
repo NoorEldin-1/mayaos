@@ -1,12 +1,13 @@
 'use client';
 
+import { Check } from '@components/Controls';
 import { Head, useForm, usePage } from '@/lib/inertia';
 import { FormEventHandler } from 'react';
 import AuthLayout from '@components/Brand/AuthLayout';
 import InputField from '@components/Brand/InputField';
 import PrimaryButton from '@components/Brand/PrimaryButton';
 import SocialLogins from '@components/Brand/SocialLogins';
-import { AuthAlert, AuthHeading, AuthLink } from '@components/Brand/authParts';
+import { AuthAlert, AuthHeading, AuthLink, isEmail } from '@components/Brand/authParts';
 import { PageProps } from '@/Types';
 import { useTranslation } from '@hooks/useTranslation';
 import { BRAND } from '@/lib/brand';
@@ -32,7 +33,7 @@ export default function Login() {
     };
 
     return (
-        <AuthLayout>
+        <AuthLayout lit={Number(isEmail(data.email)) + Number(data.password !== '') + Number(processing)}>
             <Head title={t('auth.signIn')} />
 
             <AuthHeading title={t('auth.welcomeBack')} brand={BRAND} subtitle={t('auth.signInSub')} />
@@ -73,11 +74,10 @@ export default function Login() {
                 />
 
                 <label className="flex w-fit cursor-pointer select-none items-center gap-2 text-body-sm text-carbon-600">
-                    <input
+                    <Check
                         type="checkbox"
                         checked={data.remember}
                         onChange={e => setData('remember', e.target.checked)}
-                        className="size-4 rounded border-carbon-300 accent-pulse-600"
                     />
                     {t('auth.remember')}
                 </label>

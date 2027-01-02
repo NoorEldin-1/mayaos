@@ -1,5 +1,5 @@
 // The pages anybody can open, the guides, and a key for another program.
-import { BASE, PHONE, button, expect, go, test } from "./kit.mjs";
+import { BASE, PHONE, button, expect, go, test, dialog } from "./kit.mjs";
 
 test("every public link leads to a page", async ({ open }) => {
   test.setTimeout(120_000);
@@ -82,8 +82,9 @@ test("a key made in the settings runs what it was allowed", async ({ open }) => 
   await expect(page.locator("details[open] li").filter({ hasText: "get_revenue_report" })).toContainText("read");
   await page.screenshot({ path: "screens/docs_api.png" });
   await go(page, "/settings#tokens");
-  page.once("dialog", (d) => d.accept());
   await line.getByRole("button", { name: "Revoke" }).click();
+  await expect(dialog(page)).toContainText("lose access immediately");
+  await button(dialog(page), "Revoke").click();
   await expect(line).toHaveCount(0);
   expect((await call("list_customers")).status()).toBe(401);
 });

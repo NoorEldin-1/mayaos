@@ -52,13 +52,17 @@ export default function Profile() {
         <AppLayout>
             <Head title={title} />
             <PageHeader title={title} subtitle={tr('Your profile, plan, notifications and security.', 'ملفك واشتراكك وإشعاراتك وأمان حسابك.')} />
-            <Tabs tabs={TABS.map((key) => ({ key, label: names[key] }))} active={tab} onChange={choose} ariaLabel={tr('Account sections', 'أقسام الحساب')} />
+            <div className="items-start lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-6">
+            <Tabs side className="lg:sticky lg:top-20 lg:mb-0" tabs={TABS.map((key) => ({ key, label: names[key] }))} active={tab} onChange={choose} ariaLabel={tr('Account sections', 'أقسام الحساب')} />
+            <div className="min-w-0">
             {tab === 'subscription' ? <Subscription />
                 : tab === 'workspace' ? <Workspace />
                 : tab === 'notifications' ? <Alerts />
                 : !data ? <Loading error={error} reload={reload} />
                 : tab === 'security' ? <Security person={data.user} reload={reload} />
                 : <Person person={data.user} reload={reload} />}
+            </div>
+            </div>
         </AppLayout>
     );
 }

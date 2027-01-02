@@ -1,9 +1,11 @@
 'use client';
 
 /** The parts every business section is built from. */
+import { Check, DateInput, NumberInput, Select, type Changed } from '@components/Controls';
 import axios from 'axios';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Download, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check as Tick, ChevronLeft, ChevronRight, Copy, Download, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { FormEvent, ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Details, Stage, usePicked, type Item } from '@components/Scene';
 import AppLayout from '@components/Layout/AppLayout';
 import { SectionUsage } from '@components/Layout/UsageGauge';
 import Button from '@components/UI/Button';
@@ -118,7 +120,7 @@ export interface Tab {
 }
 
 /** One section: title, purpose, tabs kept in the address (#tasks), and the open tab. */
-export function Section({ module, tabs = [], start, admin, actions, children }: { module: string; tabs?: Tab[]; /** Opens here whatever the address says. */ start?: string; admin?: boolean; actions?: ReactNode; children: (tab: string, go: (tab: string) => void) => ReactNode }) {
+export function Section({ module, tabs = [], start, admin, actions, wide, children }: { module: string; /** It has a scene: these tabs, or all of them, use the whole width. */ wide?: boolean | readonly string[]; tabs?: Tab[]; /** Opens here whatever the address says. */ start?: string; admin?: boolean; actions?: ReactNode; children: (tab: string, go: (tab: string) => void) => ReactNode }) {
     const { t, tr, say } = useWords();
     const isAdmin = useIsAdmin();
     const isManager = useIsManager();
@@ -141,7 +143,7 @@ export function Section({ module, tabs = [], start, admin, actions, children }: 
     return (
         <AppLayout>
             <Head title={title} />
-            <div className="mx-auto max-w-6xl break-words">
+            <div className={cn('mx-auto break-words', wide === true || (Array.isArray(wide) && wide.includes(active)) ? 'max-w-[1560px]' : 'max-w-6xl')}>
                 <PageHeader title={title} subtitle={t(`module.${module}.mission`)} actions={admin && !isAdmin ? undefined : <>{counted && <SectionUsage section={counted} />}{actions}</>} />
                 {admin && !isAdmin ? (
                     <Empty icon={<Lock size={20} />} text={tr('Only admins of this workspace can open this section.', 'هذا القسم متاح لمديري مساحة العمل فقط.')} />
@@ -179,10 +181,10 @@ export function Loading({ error, reload }: { error?: string | null; reload?: () 
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info';
 const TONES: Record<Tone, string> = {
     neutral: 'bg-carbon-100 text-carbon-700',
-    good: 'bg-success-bg text-green-800 dark:text-green-300',
-    warn: 'bg-warning-bg text-orange-800 dark:text-orange-300',
-    bad: 'bg-error-bg text-red-800 dark:text-red-300',
-    info: 'bg-info-bg text-blue-800 dark:text-blue-300',
+    good: 'bg-success-bg text-success',
+    warn: 'bg-warning-bg text-warning',
+    bad: 'bg-error-bg text-error',
+    info: 'bg-info-bg text-info',
 };
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
     return <span className={cn('inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium', TONES[tone])}>{children}</span>;
@@ -211,8 +213,8 @@ export function Bars({ rows, empty, of }: { rows: { name: string; value: number;
                         <span dir="auto" className="min-w-0 truncate text-carbon-700">{r.name}</span>
                         <span className="shrink-0 font-medium tabular-nums text-carbon-900">{r.text}</span>
                     </div>
-                    <div className="h-2 rounded-e bg-carbon-100">
-                        <div className="h-2 rounded-e bg-carbon-700" style={{ width: `${r.value ? Math.min(100, Math.max((r.value / max) * 100, 1)) : 0}%` }} />
+                    <div className="h-2 rounded-full bg-carbon-200">
+                        <div className="h-2 rounded-full bg-blaze-500" style={{ width: `${r.value ? Math.min(100, Math.max((r.value / max) * 100, 1)) : 0}%` }} />
                     </div>
                 </li>
             ))}
@@ -225,7 +227,8 @@ export function Columns({ rows, series, format, title }: { rows: { name: string;
     const { tr } = useWords();
     const [at, setAt] = useState<number | null>(null);
     const max = Math.max(...rows.flatMap((r) => r.values), 1);
-    const inks = ['bg-carbon-800', 'bg-carbon-300'];
+    const [table, setTable] = useState(false);
+    const inks = ['bg-pulse-500', 'bg-carbon-300'];
     const row = at === null ? null : rows[at];
     return (
         <figure>
@@ -242,7 +245,7 @@ export function Columns({ rows, series, format, title }: { rows: { name: string;
             <div className="flex h-40 items-stretch gap-px border-b border-carbon-200 sm:gap-1" onMouseLeave={() => setAt(null)} aria-hidden>
                 {rows.map((r, i) => (
                     <div key={r.name} onMouseEnter={() => setAt(i)} onClick={() => setAt(i)} className={cn('flex min-w-0 flex-1 items-end justify-center gap-0.5 rounded-t', at === i && 'bg-carbon-50')}>
-                        {r.values.map((v, s) => <div key={series[s]} className={cn('w-full max-w-4 rounded-t', inks[s])} style={{ height: v > 0 ? `${Math.max((v / max) * 100, 1.5)}%` : 0 }} />)}
+                        {r.values.map((v, s) => <div key={series[s]} className={cn('w-full max-w-4 rounded-t', at === i && s === 0 ? 'bg-blaze-400' : inks[s])} style={{ height: v > 0 ? `${Math.max((v / max) * 100, 1.5)}%` : 0 }} />)}
                     </div>
                 ))}
             </div>
@@ -250,16 +253,16 @@ export function Columns({ rows, series, format, title }: { rows: { name: string;
                 <span>{rows[0]?.name}</span>
                 <span>{rows.at(-1)?.name}</span>
             </div>
-            <details className="mt-3 text-body-sm">
-                <summary className="cursor-pointer text-xs font-medium text-carbon-500 hover:text-carbon-900">{tr('Show as a table', 'عرض كجدول')}</summary>
-                <div className="relative mt-2 max-h-64 overflow-auto">
+            <div className="mt-3 text-body-sm">
+                <button type="button" aria-expanded={table} onClick={() => setTable(!table)} className="inline-flex items-center gap-1 rounded text-xs font-medium text-carbon-500 hover:text-carbon-900"><ChevronRight size={13} aria-hidden className={cn('transition-transform', table ? 'rotate-90' : 'rtl:-scale-x-100')} />{tr('Show as a table', 'عرض كجدول')}</button>
+                {table && <div className="relative mt-2 max-h-64 overflow-auto">
                     <table className="w-full text-start tabular-nums">
                         <caption className="sr-only">{title}</caption>
                         <thead><tr className="text-xs text-carbon-500"><td />{series.map((s) => <th key={s} scope="col" className="py-1 text-end font-medium">{s}</th>)}</tr></thead>
                         <tbody>{rows.map((r) => <tr key={r.name} className="border-t border-carbon-100"><th scope="row" className="py-1 text-start font-normal text-carbon-600">{r.name}</th>{r.values.map((v, i) => <td key={series[i]} className="py-1 text-end">{format(v)}</td>)}</tr>)}</tbody>
                     </table>
-                </div>
-            </details>
+                </div>}
+            </div>
         </figure>
     );
 }
@@ -276,7 +279,7 @@ export function ShareLink({ path }: { path: string }) {
                 type="button" size="sm" variant="secondary" aria-label={tr('Copy link', 'نسخ الرابط')}
                 onClick={() => void navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
             >
-                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? <Tick size={14} /> : <Copy size={14} />}
             </Button>
         </div>
     );
@@ -328,12 +331,12 @@ export function Picker({ from, value, onChange, id, label, required, filter }: {
     const rows: Row[] = from === 'member' ? (data?.members ?? []).filter((m: Row) => !m.disabled).map((m: Row) => m.user) : (data?.data ?? []);
     const shown = filter ? rows.filter((r) => filter(r) || r.id === value) : rows;
     return (
-        <select id={id} aria-label={label} required={required} value={value} onChange={(e) => onChange(e.target.value, rows.find((r) => r.id === e.target.value))} className={cn(inputClass, 'h-10')}>
+        <Select id={id} aria-label={label} required={required} value={value} onChange={(e) => onChange(e.target.value, rows.find((r) => r.id === e.target.value))} className={cn(inputClass, 'h-10')}>
             <option value="">{data ? tr('None', 'بدون') : tr('Loading…', 'جارٍ التحميل…')}</option>
             {/* Keeps the choice until the list arrives. */}
             {value && !rows.some((r) => r.id === value) && <option value={value}>…</option>}
             {shown.map((r) => <option key={r.id} value={r.id}>{r.name ?? r.title}{r.company ? ` · ${r.company}` : ''}</option>)}
-        </select>
+        </Select>
     );
 }
 
@@ -347,7 +350,7 @@ export function FieldBox({ field, value, onChange, error, all = {} }: { field: F
         return (
             <div className="space-y-1 sm:col-span-2">
                 <label htmlFor={id} className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-carbon-800">
-                    <input {...common} required={false} type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} className="size-4 shrink-0 accent-pulse-600" />
+                    <Check {...common} required={false} type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} className="shrink-0" />
                     {label}
                 </label>
                 {note}
@@ -356,13 +359,16 @@ export function FieldBox({ field, value, onChange, error, all = {} }: { field: F
     }
     let control: ReactNode;
     if (field.type === 'custom') control = field.render!(value, onChange, all);
-    else if (field.type === 'select') control = <select {...common} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>{field.options!.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>;
+    else if (field.type === 'select') control = <Select {...common} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>{field.options!.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>;
     else if (field.type === 'ref' || field.type === 'member') control = <Picker id={id} from={field.type === 'member' ? 'member' : field.from!} required={field.required} value={value ?? ''} onChange={(v) => onChange(v)} />;
     else if (field.type === 'textarea') control = <textarea {...common} dir="auto" rows={field.rows ?? 4} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2 leading-relaxed')} />;
     else {
         const type = field.type === 'moment' ? 'datetime-local' : (field.type ?? 'text');
         const latin = ['email', 'tel', 'url', 'password'].includes(type);
-        control = <input {...common} type={type} autoComplete={type === 'password' ? 'new-password' : undefined} dir={latin ? 'ltr' : type === 'text' ? 'auto' : undefined} step={type === 'number' ? (field.step ?? 'any') : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', latin && 'rtl:text-right')} />;
+        const own = { ...common, value, onChange: (e: Changed) => onChange(e.target.value), className: cn(inputClass, 'h-10') };
+        if (type === 'date' || type === 'time' || type === 'datetime-local') control = <DateInput {...own} type={type} />;
+        else if (type === 'number') control = <NumberInput {...own} step={field.step ?? 'any'} />;
+        else control = <input {...common} type={type} autoComplete={type === 'password' ? 'new-password' : undefined} dir={latin ? 'ltr' : type === 'text' ? 'auto' : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', latin && 'rtl:text-right')} />;
     }
     return (
         <div className={cn('min-w-0 space-y-1.5', !field.half && 'sm:col-span-2')}>
@@ -413,7 +419,7 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
                 {asked.map((f) => <FieldBox key={f.name} field={f} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
             </div>
             {children}
-            {errors.form && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{errors.form}</p>}
+            {errors.form && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{errors.form}</p>}
             <div className="flex flex-wrap justify-end gap-2">
                 {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{tr('Cancel', 'إلغاء')}</Button>}
                 <Button type="submit" loading={busy}>{submit ?? tr('Save', 'حفظ')}</Button>
@@ -459,10 +465,10 @@ export function useDialogs() {
         form: (title: string, props: Parameters<typeof Form>[0]) =>
             open(title, <Form {...props} onCancel={close} onDone={(r) => { close(); props.onDone?.(r); }} />),
         confirm: (title: string, text: string, action: string, work: () => Promise<unknown>, onDone: () => void) =>
-            open(title, <Confirm text={text} action={action} work={work} onDone={onDone} />),
+            open(title, <Confirm text={text} action={action} work={work} onDone={onDone} />, 'ask'),
         remove: (what: string | (() => Promise<unknown>), label: string, onDone: () => void) => {
             const name = label || tr('this item', 'هذا العنصر');
-            open(tr('Delete', 'حذف'), <Confirm text={tr(`Delete “${name}”? This cannot be undone.`, `هل تريد حذف «${name}»؟ لا يمكن التراجع عن ذلك.`)} action={tr('Delete', 'حذف')} work={() => (typeof what === 'string' ? axios.delete(what) : what())} onDone={onDone} />);
+            open(tr('Delete', 'حذف'), <Confirm text={tr(`Delete “${name}”? This cannot be undone.`, `هل تريد حذف «${name}»؟ لا يمكن التراجع عن ذلك.`)} action={tr('Delete', 'حذف')} work={() => (typeof what === 'string' ? axios.delete(what) : what())} onDone={onDone} />, 'ask');
         },
     };
 }
@@ -502,6 +508,18 @@ interface ListProps {
     actions?: (row: Row, reload: () => void) => ReactNode;
     toolbar?: (reload: () => void) => ReactNode;
     onChanged?: () => void;
+    /** Changes when the rows were changed from outside, so they are read again. */
+    turn?: number;
+    /** The same rows as a picture over the table: what is written on each, how they are drawn, and more for the panel of the one that is picked. */
+    scene?: {
+        id: string;
+        label: Words;
+        eyebrow?: Words;
+        item: (row: Row) => Partial<Item>;
+        draw: (all: { items: Item[]; rows: Row[]; picked?: string; onPick: (item: { id: string }) => void }) => ReactNode;
+        more?: (row: Row, changed: () => void) => ReactNode;
+        kpis?: ReactNode;
+    };
 }
 
 const safeCell = (value: unknown): string => {
@@ -532,7 +550,7 @@ export function saveCsv(name: string, lines: unknown[][]): void {
 }
 
 /** Search, filters, add, change, delete, export: a table on wide screens and cards on phones. */
-export function Records({ resource, base = '/api/records', columns, fields, add, empty, filters = [], query = '', defaults, write = true, save, remove, addFields, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged }: ListProps) {
+export function Records({ resource, base = '/api/records', columns, fields, add, empty, filters = [], query = '', defaults, write = true, save, remove, addFields, canEdit = () => true, canDelete = () => true, onOpen, actions, toolbar, onChanged, turn = 0, scene }: ListProps) {
     const { tr, say, isRtl } = useWords();
     const dialogs = useDialogs();
     const { busy, run } = useRun();
@@ -549,6 +567,7 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
     const params = paramsFor(q);
     const url = `${base}/${resource}`;
     const { data, error, reload } = useApi<Row>(`${url}?page=${page}&${params}`);
+    useEffect(() => { if (turn) reload(); }, [turn, reload]);
     // The last row of the last page was deleted: go back to a page that has rows.
     if (data && page > data.last_page) setPage(data.last_page);
     const changed = () => { reload(); onChanged?.(); };
@@ -577,8 +596,11 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
     const addButton = add && write && <Button onClick={() => edit()}><Plus size={16} />{say(add)}</Button>;
     const narrowed = Boolean(q || Object.values(picked).some(Boolean));
     const arrows = [<ChevronLeft key="b" size={16} />, <ChevronRight key="f" size={16} />];
+    const items: Item[] = scene ? rows.map((row) => ({ id: row.id, title: name(row), onOpen: onOpen || (write && fields.length && canEdit(row)) ? () => open(row) : undefined, ...scene.item(row) })) : [];
+    const [item, pick] = usePicked(items);
+    const chosen = rows.find((r) => r.id === item?.id);
 
-    return (
+    const body = (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-0 flex-1 basis-48">
@@ -586,10 +608,10 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
                     <input type="search" dir="auto" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={tr('Search', 'بحث')} placeholder={tr('Search', 'بحث')} className={cn(inputClass, 'h-10 ps-9')} />
                 </div>
                 {filters.map((f) => (
-                    <select key={f.name} aria-label={say(f.label)} value={picked[f.name] ?? ''} onChange={(e) => { setPicked((s) => ({ ...s, [f.name]: e.target.value })); setPage(1); }} className={cn(inputClass, 'h-10 w-auto max-w-44')}>
+                    <Select key={f.name} aria-label={say(f.label)} value={picked[f.name] ?? ''} onChange={(e) => { setPicked((s) => ({ ...s, [f.name]: e.target.value })); setPage(1); }} className={cn(inputClass, 'h-10 w-auto max-w-44')}>
                         <option value="">{say(f.label)}: {tr('all', 'الكل')}</option>
                         {f.options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
-                    </select>
+                    </Select>
                 ))}
                 {fields.length > 0 && rows.length > 0 && (
                     <Button variant="secondary" loading={busy === 'csv'} aria-label={tr('Export as CSV', 'تصدير CSV')} title={tr('Export as CSV', 'تصدير CSV')} className="px-3" onClick={() => void run('csv', () => exportCsv(base, resource, paramsFor(typed.trim()), fields.filter((f) => f.type !== 'custom'), fields.filter((f) => f.type !== 'custom').map((f) => say(f.label))))}>
@@ -643,5 +665,13 @@ export function Records({ resource, base = '/api/records', columns, fields, add,
                 </>
             )}
         </div>
+    );
+    if (!scene) return body;
+    return (
+        <Stage
+            id={scene.id} label={say(scene.label)} kpis={scene.kpis} empty={rows.length ? undefined : <></>} list={body}
+            scene={<>{scene.draw({ items, rows, picked: item?.id, onPick: pick })}{data && data.last_page > 1 && <p className="mt-3 text-center text-xs text-carbon-500">{tr(`The scene shows page ${page} of ${data.last_page}, as in the list below.`, `المشهد يعرض الصفحة ${page} من ${data.last_page} كما في القائمة بالأسفل.`)}</p>}</>}
+            panel={<Details item={item} eyebrow={scene.eyebrow && say(scene.eyebrow)}>{chosen && scene.more?.(chosen, changed)}</Details>}
+        />
     );
 }

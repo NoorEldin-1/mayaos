@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from '@components/Controls';
 import axios from 'axios';
 import { ListChecks, RefreshCw, Search } from 'lucide-react';
 import { useState } from 'react';
@@ -8,7 +9,8 @@ import Panel from '@components/UI/Panel';
 import { useOrganization } from '@hooks/useOrganization';
 import { Link } from '@/lib/inertia';
 import { BusinessData, Competitors, GooglePosts } from './places';
-import { Boost, Details, Gaps, google, PROFILE, Stars } from './google/parts';
+import { ScoreScene } from '@/scenes/growth';
+import { Boost, Details, Gaps, google, LEVEL, LEVELS, PROFILE, Stars } from './google/parts';
 import { Columns, Empty, Loading, post, Row, Section, useApi, useIsManager, useRun, useWords, Words } from './kit';
 import { CHECKS, UrlForm } from './website';
 
@@ -35,12 +37,16 @@ export default function Google() {
         void run('plan', () => post('/api/google/tasks', { items })).then((r) => r && notice(r.created ? tr(`${r.created} tasks added to Time Management.`, `أُضيفت ${r.created} مهمة إلى إدارة الوقت.`) : tr('All of them are already tasks.', 'كلها مهام موجودة بالفعل.')));
     };
     return (
-        <Section module="google-scoring" tabs={[{ key: 'score', label: ['Score', 'الدرجة'] }, { key: 'tools', label: ['Posts and data', 'منشورات وبيانات'] }, { key: 'competitors', label: ['Competitors', 'المنافسون'] }]}>
+        <Section module="google-scoring" wide={['score']} tabs={[{ key: 'score', label: ['Score', 'الدرجة'] }, { key: 'tools', label: ['Posts and data', 'منشورات وبيانات'] }, { key: 'competitors', label: ['Competitors', 'المنافسون'] }]}>
             {(tab) => (tab === 'tools' ? <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2"><GooglePosts /><BusinessData name={org?.name ?? ''} /></div> : tab === 'competitors' ? <Competitors mine={last} /> : !data ? <Loading error={error} reload={reload} /> : (
                 <div className="space-y-5">
                     <Panel title={tr('Measure now', 'قِس الآن')} sub={tr('Four parts, each with the weight you give it. A part without data counts as zero.', 'أربعة أجزاء، لكل جزء الوزن الذي تحدده. والجزء الذي بلا بيانات يُحسب صفرًا.')} action={<Button size="sm" variant="secondary" loading={busy === 'again'} disabled={busy !== null} onClick={() => void run('again', () => google('calculate_score')).then(reload)}><RefreshCw size={14} />{tr('Count again', 'احسب من جديد')}</Button>}>
                         <UrlForm initial={data.website ?? ''} submit={tr('Measure', 'قِس')} busy={busy === 'score'} onSubmit={(url) => void run('score', () => post('/api/google/score', { url, language: lang })).then(reload)} />
                     </Panel>
+                    <ScoreScene
+                        last={last} parts={PARTS} tasks={data.tasks} levels={{ names: LEVELS, tones: LEVEL }}
+                        fixes={last ? [...last.parts.profile.missing.map((k: string) => ({ id: `profile-${k}`, title: say(PROFILE[k]) })), ...last.parts.failed.map((k: string) => ({ id: k, title: say(CHECKS[k].name) }))] : []}
+                    >
                     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                         <div className="space-y-5 lg:col-span-2">
                             {!last ? <Empty icon={<Search size={20} />} text={tr('Tick what your Google profile has, add your Google reviews in Reputation Intelligence, then measure.', 'علّم على ما يتوفر في ملفك على جوجل، وأضف تقييمات جوجل في قسم ذكاء السمعة، ثم قِس.')} /> : (
@@ -73,12 +79,12 @@ export default function Google() {
                                     </Panel>
                                 </>
                             )}
-                            <Boost tasks={data.tasks} reload={reload} />
+                            <div id="google-tasks" className="scroll-mt-20"><Boost tasks={data.tasks} reload={reload} /></div>
                         </div>
                         <div className="space-y-5">
                         <Panel title={tr('Your Google profile', 'ملفك على جوجل')} sub={tr('Tick what is true. Google shows this only to the owner, so it cannot be read for you.', 'علّم على ما هو صحيح. جوجل يعرض هذا للمالك فقط، فلا يمكن قراءته نيابة عنك.')}>
                             <ul className="space-y-3">
-                                {[...data.items, ...data.extras].map((k: string) => <li key={k}><label className="flex items-start gap-2.5 text-body-sm"><input type="checkbox" disabled={!manager || busy === 'tick'} checked={Boolean(ticks[k] ?? data.checklist[k])} onChange={(e) => tick(k, e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-pulse-600" /><span>{say(PROFILE[k])}{data.extras.includes(k) && <span className="text-carbon-500"> · {tr('not counted', 'لا يُحسب')}</span>}</span></label></li>)}
+                                {[...data.items, ...data.extras].map((k: string) => <li key={k}><label className="flex items-start gap-2.5 text-body-sm"><Check type="checkbox" disabled={!manager || busy === 'tick'} checked={Boolean(ticks[k] ?? data.checklist[k])} onChange={(e) => tick(k, e.target.checked)} className="mt-0.5 shrink-0" /><span>{say(PROFILE[k])}{data.extras.includes(k) && <span className="text-carbon-500"> · {tr('not counted', 'لا يُحسب')}</span>}</span></label></li>)}
                             </ul>
                         </Panel>
                         {manager && <Details profile={data.profile} reload={reload} />}
@@ -86,6 +92,7 @@ export default function Google() {
                         <Stars stars={data.stars} />
                         </div>
                     </div>
+                    </ScoreScene>
                 </div>
             ))}
         </Section>

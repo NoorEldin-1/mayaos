@@ -1,12 +1,14 @@
 'use client';
 
 /** Projects with their hours, the week as a sheet, and tasks as a board. */
+import { DateInput, Select } from '@components/Controls';
 import { FileText, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
 import { router } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { Badge, Empty, Form, inputClass, isoToday, Loading, Option, patch, post, Records, Row, useApi, useDialogs, useIsAdmin, useRun, useWords } from './kit';
+import { ProjectDials } from '@/scenes/time';
 import { stepsDone } from './steps';
 
 const STATE: readonly Option[] = [['active', ['Active', 'نشط']], ['done', ['Finished', 'منتهٍ']]];
@@ -20,6 +22,18 @@ export function Projects() {
     return (
         <Records
             resource="projects" write={admin} add={['Add a project', 'إضافة مشروع']} onChanged={reload}
+            scene={admin ? {
+                id: 'projects', label: ['how full each project is', 'نسبة امتلاء كل مشروع'], eyebrow: ['Project', 'المشروع'],
+                item: (r) => {
+                    const p = of(r);
+                    const over = p.percent !== null && p.percent > 100;
+                    return {
+                        id: r.id, title: r.name, status: over ? tr('Over the hours', 'تجاوز الساعات') : label(STATE, r.status), tone: over ? 'bad' : p.percent !== null && p.percent >= 80 ? 'warn' : r.status === 'active' ? 'good' : 'neutral', note: r.notes,
+                        facts: [[tr('Worked', 'ساعات العمل'), `${num(p.hours, 1)} ${tr('h', 'س')}`], [tr('Agreed', 'المتفق عليه'), r.budget_hours ? `${num(Number(r.budget_hours), 1)} ${tr('h', 'س')}` : null], [tr('Waits for an invoice', 'ينتظر الفوترة'), p.open_hours ? `${num(p.open_hours, 2)} ${tr('h', 'س')}${r.rate ? ` · ${money(p.open_value, data?.currency)}` : ''}` : null]],
+                    };
+                },
+                draw: ({ items, rows, picked, onPick }) => <ProjectDials items={items} picked={picked} onPick={onPick} shares={rows.map((r) => ({ percent: of(r).percent, text: r.budget_hours ? tr(`${num(of(r).hours, 1)} of ${num(Number(r.budget_hours), 1)} h`, `${num(of(r).hours, 1)} من ${num(Number(r.budget_hours), 1)} س`) : `${num(of(r).hours, 1)} ${tr('h', 'س')}` }))} />,
+            } : undefined}
             empty={['No projects yet. Give one a number of hours and an hourly price; the timer fills it, and an invoice takes the hours.', 'لا توجد مشاريع بعد. حدد لكل مشروع عدد ساعاته وسعر الساعة، فيملؤه المؤقت وتُحسب ساعاته في فاتورة.']}
             fields={[
                 { name: 'name', label: ['Project name', 'اسم المشروع'], required: true, hint: ['Hours with this name on the timer are counted here.', 'تُحسب هنا ساعات المؤقت المسجلة بهذا الاسم.'] },
@@ -106,7 +120,7 @@ export function Board({ status, people, onOpen }: { status: readonly Option[]; p
                                 <li key={t.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', t.id)} className="rounded-xl border border-carbon-200 bg-card p-3 text-body-sm">
                                     <button type="button" dir="auto" onClick={() => onOpen(t, reload)} className="block w-full rounded text-start font-medium [overflow-wrap:anywhere] hover:underline">{t.title}</button>
                                     <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-carbon-500">{t.due_at && <span className={cn(t.status !== 'done' && new Date(t.due_at) < new Date() && 'font-semibold text-error')}>{moment(t.due_at)}</span>}{t.assignee_id && <span dir="auto">{people.find((m) => m.user.id === t.assignee_id)?.user.name}</span>}{t.checklist.length > 0 && <span className="tabular-nums">{stepsDone(t.checklist)}</span>}</p>
-                                    <select aria-label={`${tr('Move', 'نقل')} ${t.title}`} value={t.status} onChange={(e) => move(t.id, e.target.value)} className="mt-2 h-8 rounded-lg border border-carbon-200 bg-card px-2 text-xs">{status.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+                                    <Select aria-label={`${tr('Move', 'نقل')} ${t.title}`} value={t.status} onChange={(e) => move(t.id, e.target.value)} className="mt-2 h-8 rounded-lg border border-carbon-200 bg-card px-2 text-xs">{status.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>
                                 </li>
                             ))}
                         </ul>
@@ -136,4 +150,4 @@ function Comments({ id, people }: { id: string; people: Row[] }) {
     );
 }
 
-export const monthInput = (value: string, onChange: (v: string) => void, name: string) => <input type="month" aria-label={name} value={value} onChange={(e) => e.target.value && onChange(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} />;
+export const monthInput = (value: string, onChange: (v: string) => void, name: string) => <DateInput type="month" aria-label={name} value={value} onChange={(e) => e.target.value && onChange(e.target.value)} className={cn(inputClass, 'h-10 w-auto')} />;

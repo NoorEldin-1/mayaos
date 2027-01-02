@@ -109,7 +109,7 @@ test("leads: delete, old links, intelligence, and a phone in Arabic", async ({ o
   await button(d, "Let the AI read the numbers").click();
   await expect(d).toContainText("Call the hot leads first");
   await d.getByRole("tab", { name: "Write a message" }).click();
-  await field(d, "Lead").selectOption(await field(d, "Lead").locator("option", { hasText: "Mona" }).getAttribute("value"));
+  await field(d, "Lead").selectOption({ label: /Mona/ });
   await button(d, "Write the message").click();
   await expect(d).toContainText("Hello Dr. Mona Adel, shall we talk?");
   await page.keyboard.press("Escape");
@@ -126,7 +126,7 @@ test("leads: delete, old links, intelligence, and a phone in Arabic", async ({ o
     await phone.waitForLoadState("networkidle");
     expect(await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
-  await phone.getByRole("button", { name: /Mona Adel/ }).first().click();
+  await phone.locator("main li").getByRole("button", { name: /Mona Adel/ }).first().click();
   await expect(phone.getByText("تحويل إلى صفقة")).toBeVisible();
   expect(await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await phone.screenshot({ path: "screens/lead_phone_ar.png", fullPage: true });

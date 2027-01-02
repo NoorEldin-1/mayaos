@@ -1,6 +1,7 @@
 'use client';
 
 /** Everything in the inbox that reads or writes with AI, and the WhatsApp templates. */
+import { Check } from '@components/Controls';
 import axios from 'axios';
 import { ArrowRight, Bot, Frown, Meh, Pause, Play, Smile, Sparkles, UserRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -45,7 +46,7 @@ function ChannelBoxes({ value, onChange }: { value: Channel[] | null; onChange: 
     const on = value?.length ? value : all.slice(0, 3);
     return (
         <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {all.map((c) => <label key={c} className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-pulse-600" checked={on.includes(c)} disabled={on.length === 1 && on[0] === c} onChange={() => onChange(on.includes(c) ? on.filter((x) => x !== c) : [...on, c])} />{channelName(c, lang)}</label>)}
+            {all.map((c) => <label key={c} className="flex items-center gap-2 text-sm"><Check type="checkbox" checked={on.includes(c)} disabled={on.length === 1 && on[0] === c} onChange={() => onChange(on.includes(c) ? on.filter((x) => x !== c) : [...on, c])} />{channelName(c, lang)}</label>)}
         </div>
     );
 }
@@ -125,8 +126,8 @@ export function AgentBar({ c, onChange, onUse }: { c: Conversation; onChange: (p
                 </div>
             )}
             {c.ai_draft && (
-                <div className="rounded-lg border border-border p-3">
-                    <p className="mb-1 text-muted-foreground">{tr('Draft of the agent', 'مسودة الوكيل')}</p>
+                <div className="rounded-2xl border border-pulse-500 bg-glass p-3.5">
+                    <p className="mb-1 font-semibold text-carbon-900">{tr('Draft of the agent', 'مسودة الوكيل')}</p>
                     <p dir="auto" className="max-h-28 overflow-y-auto whitespace-pre-line text-sm text-foreground">{c.ai_draft}</p>
                     <Button size="sm" variant="secondary" className="mt-2" onClick={() => onUse(c.ai_draft!)}>{tr('Use it', 'استخدامها')}</Button>
                 </div>

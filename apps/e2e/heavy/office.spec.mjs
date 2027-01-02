@@ -1,4 +1,4 @@
-import { button, day, dialog, expect, field, fill, go, kpi, needs, panel, remove, row, search, submit, test, toast } from "./kit.mjs";
+import { button, day, dialog, expect, field, fill, go, kpi, needs, panel, remove, row, search, submit, test, toast, holds } from "./kit.mjs";
 
 test("business details: refuse, save, and use them elsewhere", async ({ open }) => {
   const page = await open("office");
@@ -15,7 +15,7 @@ test("business details: refuse, save, and use them elsewhere", async ({ open }) 
   await toast(page, "Saved.");
   await page.reload();
   await expect(field(page, "Currency")).toHaveValue("AED");
-  await expect(field(page, "Time zone")).toHaveValue("Africa/Cairo");
+  await holds(field(page, "Time zone"), "Africa/Cairo");
   await go(page, "/finance#invoices");
   await button(page, "New invoice").first().click();
   await submit(page, { "Or write a name": "Dubai Cafe", Description: "Beans", "Unit price": "100" });

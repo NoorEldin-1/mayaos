@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Head } from '@/lib/inertia';
 import axios from 'axios';
@@ -178,7 +179,7 @@ function UserList({ go }: { go: Go }) {
                             {t('admin.users')}
                             <span className="rounded-full bg-carbon-100 px-2 py-0.5 font-mono text-[11px] font-medium text-carbon-500">{num(meta.total)}</span>
                         </h2>
-                        <select aria-label={tr('Role', 'الدور')} value={role} onChange={e => setRole(e.target.value)} className={cn(inputClass, 'h-9 w-auto')}><option value="">{tr('Role: all', 'الدور: الكل')}</option>{ROLES.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}<option value="platform">{tr('Platform admin', 'مدير المنصة')}</option></select>
+                        <Select aria-label={tr('Role', 'الدور')} value={role} onChange={e => setRole(e.target.value)} className={cn(inputClass, 'h-9 w-auto')}><option value="">{tr('Role: all', 'الدور: الكل')}</option>{ROLES.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}<option value="platform">{tr('Platform admin', 'مدير المنصة')}</option></Select>
                         <div className="relative w-full sm:w-[300px]">
                             <Search size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-carbon-400" />
                             <input
@@ -219,7 +220,7 @@ function UserList({ go }: { go: Go }) {
                                                 <div className="flex min-w-0 flex-col">
                                                     <span className="flex items-center gap-1.5 font-medium text-carbon-900">
                                                         <bdi>{u.name}</bdi>
-                                                        {u.isSuperAdmin && <span className="rounded bg-pulse-500/10 px-1.5 py-px text-[10px] font-semibold text-pulse-600">{t('admin.badge')}</span>}
+                                                        {u.isSuperAdmin && <span className="rounded bg-pulse-500/10 px-1.5 py-px text-[10px] font-semibold text-brand">{t('admin.badge')}</span>}
                                                     </span>
                                                     <span className="truncate text-[12px] text-carbon-500"><bdi>{u.email}</bdi></span>
                                                 </div>

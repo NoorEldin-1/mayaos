@@ -1,5 +1,5 @@
 import { Link } from '@/lib/inertia';
-import { BRAND, BRAND_LOGO_SRC } from '@/lib/brand';
+import { BRAND, BRAND_LOGO_SRC, BRAND_NAME_DARK_SRC, BRAND_NAME_LIGHT_SRC } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 
 interface LogoProps {
@@ -7,7 +7,7 @@ interface LogoProps {
     size?:      'xs' | 'sm' | 'md' | 'lg';
     className?: string;
     showName?:  boolean;
-    /** Text colour for the name; white is used on the brand-gradient panel. */
+    /** White is for a surface that is dark in both themes. */
     tone?:      'default' | 'white';
 }
 
@@ -18,14 +18,25 @@ const MARK: Record<'xs' | 'sm' | 'md' | 'lg', string> = {
     lg: 'size-12',
 };
 
+// The full logo is 630 by 163.
 const NAME: Record<'xs' | 'sm' | 'md' | 'lg', string> = {
-    xs: 'text-base',
-    sm: 'text-lg',
-    md: 'text-xl',
-    lg: 'text-3xl',
+    xs: 'h-[22px]',
+    sm: 'h-[26px]',
+    md: 'h-[30px]',
+    lg: 'h-11',
 };
 
-/** MayaOS mark + name. */
+/** The drawing of the logo: with the name, or the three loops alone. */
+export function Wordmark({ className, tone = 'default' }: { className?: string; tone?: 'default' | 'white' }) {
+    const cls = cn('w-auto shrink-0 select-none', className);
+    return (
+        <>
+            {tone === 'default' && <img src={BRAND_NAME_LIGHT_SRC} alt={BRAND} width={630} height={163} draggable={false} className={cn(cls, 'dark:hidden')} />}
+            <img src={BRAND_NAME_DARK_SRC} alt={BRAND} width={630} height={163} draggable={false} className={cn(cls, tone === 'default' && 'hidden dark:block')} />
+        </>
+    );
+}
+
 export default function Logo({
     href      = '/',
     size      = 'md',
@@ -34,27 +45,10 @@ export default function Logo({
     tone      = 'default',
 }: LogoProps) {
     const inner = (
-        <span dir="ltr" className={cn('inline-flex items-center gap-2.5', className)}>
-            <img
-                src={BRAND_LOGO_SRC}
-                alt={showName ? '' : BRAND}
-                aria-hidden={showName || undefined}
-                width={48}
-                height={48}
-                className={cn('shrink-0 select-none', MARK[size])}
-                draggable={false}
-            />
-            {showName && (
-                <span
-                    className={cn(
-                        'select-none font-display font-bold tracking-[-0.4px]',
-                        NAME[size],
-                        tone === 'white' ? 'text-white' : 'text-carbon-900',
-                    )}
-                >
-                    {BRAND}
-                </span>
-            )}
+        <span dir="ltr" className={cn('inline-flex items-center', className)}>
+            {showName
+                ? <Wordmark className={NAME[size]} tone={tone} />
+                : <img src={BRAND_LOGO_SRC} alt={BRAND} width={48} height={48} className={cn('shrink-0 select-none', MARK[size])} draggable={false} />}
         </span>
     );
 

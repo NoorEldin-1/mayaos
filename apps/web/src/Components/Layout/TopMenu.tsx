@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@/lib/inertia';
 import { Bot, Building2, ChevronDown, CircleUser, CreditCard, LogOut, Menu, Settings as SettingsIcon, Shield, ShieldOff } from 'lucide-react';
 import { PageProps } from '@/Types';
 import { useAgent } from '@stores/useAgent';
+import Palette from './Palette';
 import NotificationBell from './NotificationBell';
 import UsageGauge from './UsageGauge';
 import ThemeLangSwitcher from '@components/UI/ThemeLangSwitcher';
@@ -29,7 +30,7 @@ export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuCl
     const menuItem = 'flex w-full items-center gap-2.5 px-3.5 py-2 text-start text-sm text-carbon-900 hover:bg-carbon-50';
 
     return (
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-carbon-200 bg-carbon-0 px-4 sm:px-6">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-carbon-200 bg-glass px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-2">
                 {onMenuClick && (
                     <button
@@ -42,11 +43,11 @@ export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuCl
                     </button>
                 )}
                 {organization?.name && (
-                    <span className="hidden min-w-0 items-center gap-2 rounded-lg border border-carbon-200 bg-card px-3 py-1.5 text-body-sm md:flex">
+                    <span className="hidden min-w-0 items-center gap-2 text-body-sm md:flex">
                         <Building2 size={15} className="shrink-0 text-carbon-400" />
                         <span dir="auto" className="truncate font-medium text-carbon-900">{organization.name}</span>
                         {organization.subscription_tier && (
-                            <span className="shrink-0 rounded-full bg-pulse-50 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-pulse-600 dark:bg-pulse-500/10 dark:text-pulse-300">
+                            <span className="shrink-0 rounded-full bg-pulse-50 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-brand dark:bg-pulse-500/10 dark:text-pulse-300">
                                 {organization.subscription_tier}
                             </span>
                         )}
@@ -67,6 +68,7 @@ export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuCl
 
             {user && (
                 <div className="flex shrink-0 items-center gap-1">
+                    <Palette />
                     <UsageGauge />
                     {agent && !/^\/(ai-agent|admin)\b/.test(url) && (
                         <button type="button" onClick={() => useAgent.setState({ open: !talking })} aria-expanded={talking} aria-label={t('shell.agent')} title={t('shell.agent')} className={cn('flex size-9 items-center justify-center rounded-md text-carbon-600 transition-colors hover:bg-carbon-100 hover:text-carbon-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30', talking && 'bg-carbon-100 text-carbon-900')}>
@@ -85,7 +87,7 @@ export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuCl
                         >
                             {auth.picture
                                 ? <img src={auth.picture} alt="" width={28} height={28} className="size-7 shrink-0 rounded-full object-cover" />
-                                : <span className="flex size-7 items-center justify-center rounded-full bg-brand-gradient text-xs font-semibold text-white">{user.name?.charAt(0).toUpperCase() || 'U'}</span>}
+                                : <span className="flex size-7 items-center justify-center rounded-full bg-pulse-600 text-xs font-semibold text-white">{user.name?.charAt(0).toUpperCase() || 'U'}</span>}
                             <span dir="auto" className="hidden max-w-[160px] truncate font-medium sm:inline">{user.name}</span>
                             <ChevronDown size={15} className="text-carbon-400" />
                         </button>

@@ -1,6 +1,7 @@
 'use client';
 
 /** The whole workspace on one page: the numbers, what waits for a decision, every section, and the agent to ask. */
+import { Select } from '@components/Controls';
 import { ArrowRight, AudioLines, Check, CheckCircle2, ChevronDown, FileText, Lightbulb, MessageCircleQuestion, RefreshCw, RotateCw, Send, Sparkles, X } from 'lucide-react';
 import { FormEvent, ReactNode, useState } from 'react';
 import { channelName } from '@components/Inbox/parts';
@@ -10,6 +11,7 @@ import Panel from '@components/UI/Panel';
 import { Link, usePage } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { ask, useAgent } from '@stores/useAgent';
+import { CenterScene } from '@/scenes/center';
 import { Badge, inputClass, Loading, Option, post, Row, Section, useApi, useDialogs, useIsManager, useRun, useWords, Words } from './kit';
 import { aiNote } from './leads';
 import { ActivityLine } from './operations';
@@ -47,7 +49,7 @@ function Spark({ values }: { values: number[] }) {
     const top = Math.max(...values);
     if (top <= 0) return null;
     const points = values.map((v, i) => `${(i / (values.length - 1)) * 100},${27 - (v / top) * 25}`).join(' ');
-    return <svg aria-hidden viewBox="0 0 100 28" preserveAspectRatio="none" className="mt-3 h-8 w-full rtl:-scale-x-100"><polyline points={points} fill="none" stroke="currentColor" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" className="text-carbon-500" /></svg>;
+    return <svg aria-hidden viewBox="0 0 100 28" preserveAspectRatio="none" className="mt-3 h-8 w-full rtl:-scale-x-100"><polyline points={points} fill="none" stroke="currentColor" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" className="text-blaze-500" /></svg>;
 }
 
 /** What the numbers say without any AI. */
@@ -80,8 +82,8 @@ const Lines = ({ items }: { items: string[] }) => <ul className="list-disc space
 /** Why there is less than expected, or nothing. */
 function Note({ r }: { r: Row }) {
     const { tr, num } = useWords();
-    if (r.ai_error === 'unfounded_numbers') return <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-orange-800 dark:text-orange-300">{tr('The answer held numbers that are not in your data, so it is not shown.', 'احتوى الرد على أرقام ليست في بياناتك، لذلك لم يُعرض.')}</p>;
-    if (r.ai_failure) return <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-orange-800 dark:text-orange-300">{aiNote(tr, r)} {tr('Here is what your numbers say.', 'هذا ما تقوله أرقامك.')}</p>;
+    if (r.ai_error === 'unfounded_numbers') return <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{tr('The answer held numbers that are not in your data, so it is not shown.', 'احتوى الرد على أرقام ليست في بياناتك، لذلك لم يُعرض.')}</p>;
+    if (r.ai_failure) return <p role="alert" className="rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{aiNote(tr, r)} {tr('Here is what your numbers say.', 'هذا ما تقوله أرقامك.')}</p>;
     return r.left_out > 0 ? <p className="text-xs text-carbon-500">{tr(`Sentences left out because their numbers are not in your data: ${num(r.left_out)}`, `جمل حُذفت لأن أرقامها ليست في بياناتك: ${num(r.left_out)}`)}</p> : null;
 }
 
@@ -117,7 +119,7 @@ function Console({ data }: { data: Row }) {
             <p className="text-pretty text-body-sm text-carbon-600">{say(about.about)}</p>
             <form onSubmit={(e) => { e.preventDefault(); go(); }} className="space-y-3">
                 {work === 'ask' && <textarea dir="auto" rows={3} maxLength={2000} value={question} onChange={(e) => setQuestion(e.target.value)} aria-label={tr('Your question', 'سؤالك')} placeholder={tr('For example: what needs my attention today?', 'مثال: ما الذي يحتاج انتباهي اليوم؟')} className={cn(inputClass, 'resize-y py-2')} />}
-                {work === 'report' && <select aria-label={tr('Kind of report', 'نوع التقرير')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{KINDS.map(([v, name]) => <option key={v} value={v}>{say(name)}</option>)}</select>}
+                {work === 'report' && <Select aria-label={tr('Kind of report', 'نوع التقرير')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{KINDS.map(([v, name]) => <option key={v} value={v}>{say(name)}</option>)}</Select>}
                 <Button type="submit" loading={busy === 'work'} disabled={work === 'ask' && question.trim().length < 6}>{work === 'ask' ? tr('Ask', 'اسأل') : r ? tr('Write it again', 'أعد كتابته') : tr('Write it', 'اكتبه')}</Button>
             </form>
             {r && (
@@ -220,6 +222,7 @@ function Overview({ data, reload }: { data: Row; reload: () => void }) {
                         hint={<><span className="flex flex-wrap items-center justify-between gap-x-2"><span>{say(KPIS[k.key].hint(num(k.more ?? 0)))}</span>{k.change !== null && <span dir="ltr" className="tabular-nums" title={tr('The last five days beside the five before them', 'آخر خمسة أيام مقارنة بالخمسة التي قبلها')}>{k.change > 0 ? '+' : ''}{num(k.change)}%</span>}</span><Spark values={k.spark} /></>} />
                 ))}
             </div>
+            <CenterScene data={data} names={PULSE} show={show} />
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                 <Decisions data={data} reload={reload} />
                 <Panel title={tr('Needs attention', 'يحتاج انتباهك')} sub={tr('From every section', 'من كل الأقسام')} bodyClassName="p-2">
@@ -277,7 +280,7 @@ export default function CommandCenter() {
     const { data, error, reload } = useApi<Row>('/api/command-center');
     const dialogs = useDialogs();
     return (
-        <Section module="command-center" actions={data && (
+        <Section wide module="command-center" actions={data && (
             <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-carbon-500">{data.worker_online ? tr('Updated', 'آخر تحديث') : tr('The background service is stopped. Updated', 'خدمة الخلفية متوقفة. آخر تحديث')} {clock(data.updated_at)}</span>
                 <Button size="sm" variant="secondary" className="px-2" aria-label={tr('Refresh', 'تحديث')} onClick={reload}><RefreshCw size={15} /></Button>

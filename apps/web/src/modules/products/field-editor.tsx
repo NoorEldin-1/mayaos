@@ -135,7 +135,7 @@ export function FieldEditor({ entity, field, preset = {}, onDone, onCancel }: { 
                 {own && toggle('knowledgeIndexed', ['Share it with the AI assistant', 'مشاركته مع المساعد الذكي'], ['The assistant may tell customers what is written here.', 'قد يخبر المساعد العملاء بما يُكتب هنا.'])}
                 {own && entity === 'product_physical' && v.type === 'select' && toggle('isVariantAxis', ['Products can differ by it (variations)', 'يميز أشكال المنتج'], ['Such as size or colour.', 'مثل المقاس أو اللون.'])}
             </div>
-            {error && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{error}</p>}
+            {error && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{error}</p>}
             <div className="flex flex-wrap items-center justify-end gap-2">
                 {field && <span className="me-auto text-xs text-carbon-500">{group(field.group)} · {say(TYPES[field.type] ?? [field.type, field.type])}</span>}
                 <Button type="button" variant="ghost" onClick={onCancel ?? leave}>{tr('Cancel', 'إلغاء')}</Button>

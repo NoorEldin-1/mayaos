@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, NumberInput, Select, type NumberInputProps } from '@components/Controls';
 import axios from 'axios';
 import { ArrowDown, ArrowUp, Pencil, Play, Plus, RotateCw, Trash2, Workflow } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -11,6 +12,7 @@ import { Back, Badge, Empty, inputClass, Loading, Option, Picker, post, Row, Sec
 import { messageOf } from './messages';
 import { FLOW_TEMPLATES } from '@shared/flows';
 import { automations, detailOf, errorOf, RUN, RUN_TONE, STARTED, toolName } from './automations/flow';
+import { ChainScene, RunScene } from '@/scenes/system';
 import Rules from './automations/rules';
 
 /** The drawing brings a library of its own, so it is fetched when it is opened. */
@@ -86,15 +88,18 @@ const TEMPLATES: { name: Words; about: Words; make: (ar: boolean) => Row }[] = [
     },
 ];
 
+/** A value that is a number in some rules and words in others. */
+const Typed = ({ number, ...props }: NumberInputProps & { number: boolean }) => (number ? <NumberInput step="any" {...props} /> : <input dir="auto" {...props} value={props.value ?? ''} />);
+
 /** One question about what happened. */
 function Condition({ value, onChange }: { value: Row; onChange: (part: Row) => void }) {
     const { tr, say } = useWords();
-    const pick = (name: string, label: string, options: readonly Option[]) => <select aria-label={label} value={value[name]} onChange={(e) => onChange({ [name]: e.target.value })} className={cn(inputClass, 'h-10')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>;
+    const pick = (name: string, label: string, options: readonly Option[]) => <Select aria-label={label} value={value[name]} onChange={(e) => onChange({ [name]: e.target.value })} className={cn(inputClass, 'h-10')}>{options.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>;
     return (
         <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
             {pick('field', tr('What to look at', 'ما يُفحص'), FIELDS)}
             {pick('op', tr('Comparison', 'المقارنة'), OPS)}
-            {!['filled', 'empty'].includes(value.op) && <input required dir="auto" maxLength={500} type={['more', 'less'].includes(value.op) ? 'number' : 'text'} step="any" aria-label={tr('Value', 'القيمة')} placeholder={['contains', 'not_contains'].includes(value.op) ? tr('price, cost', 'سعر, بكام') : tr('Value', 'القيمة')} value={value.value ?? ''} onChange={(e) => onChange({ value: e.target.value })} className={cn(inputClass, 'h-10')} />}
+            {!['filled', 'empty'].includes(value.op) && <Typed number={['more', 'less'].includes(value.op)} required maxLength={500} aria-label={tr('Value', 'القيمة')} placeholder={['contains', 'not_contains'].includes(value.op) ? tr('price, cost', 'سعر, بكام') : tr('Value', 'القيمة')} value={value.value ?? ''} onChange={(e) => onChange({ value: e.target.value })} className={cn(inputClass, 'h-10')} />}
         </div>
     );
 }
@@ -115,7 +120,7 @@ function Trial({ body }: { body: () => Row }) {
     return (
         <Panel className="mt-4" title={tr('Try it without doing anything', 'جرّبها دون تنفيذ أي شيء')} sub={tr('Nothing is sent, saved or paid for.', 'لا يُرسل شيء ولا يُحفظ ولا يُدفع ثمنه.')}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {names.map(([k]) => <label key={k} className="space-y-1 text-xs text-carbon-500">{label(names, k)}<input dir="auto" aria-label={`${tr('Example', 'مثال')}: ${label(names, k)}`} type={k === 'amount' ? 'number' : 'text'} step="any" value={sample[k]} onChange={(e) => setSample({ ...sample, [k]: k === 'amount' ? (e.target.value === '' ? null : e.target.value) : e.target.value })} className={cn(inputClass, 'h-10')} /></label>)}
+                {names.map(([k]) => <label key={k} className="space-y-1 text-xs text-carbon-500">{label(names, k)}<Typed number={k === 'amount'} aria-label={`${tr('Example', 'مثال')}: ${label(names, k)}`} value={sample[k]} onChange={(e) => setSample({ ...sample, [k]: k === 'amount' ? (e.target.value === '' ? null : e.target.value) : e.target.value })} className={cn(inputClass, 'h-10')} /></label>)}
             </div>
             <Button type="button" size="sm" variant="secondary" className="mt-3" loading={busy === 'try'} onClick={go}>{tr('Show what happens', 'اعرض ما سيحدث')}</Button>
             {error && <p role="alert" className="mt-3 text-body-sm text-error">{error}</p>}
@@ -147,10 +152,10 @@ function Step({ step, trigger, channels, onChange }: { step: Row; trigger: strin
     return (
         <div className="space-y-3">
             {step.type === 'post' && (
-                <select required aria-label={tr('Channel', 'القناة')} value={step.integration_id} onChange={(e) => onChange({ integration_id: e.target.value })} className={cn(inputClass, 'h-10')}>
+                <Select required aria-label={tr('Channel', 'القناة')} value={step.integration_id} onChange={(e) => onChange({ integration_id: e.target.value })} className={cn(inputClass, 'h-10')}>
                     <option value="">{tr('Choose a channel', 'اختر قناة')}</option>
                     {channels.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.identifier}</option>)}
-                </select>
+                </Select>
             )}
             {key && (
                 <>
@@ -163,22 +168,22 @@ function Step({ step, trigger, channels, onChange }: { step: Row; trigger: strin
             )}
             {step.type === 'post' && (
                 <div className="space-y-2 text-sm">
-                    <label className="flex items-center gap-2.5"><input type="checkbox" className="size-4 accent-pulse-600" checked={step.use_image} onChange={(e) => onChange({ use_image: e.target.checked })} />{tr('Use the picture made before', 'استخدم الصورة التي أُنشئت قبلها')}</label>
-                    <label className="flex items-center gap-2.5"><input type="checkbox" className="size-4 accent-pulse-600" checked={step.publish} onChange={(e) => onChange({ publish: e.target.checked })} />{tr('Publish at once (otherwise it stays a draft)', 'انشر فورًا (وإلا يبقى مسودة)')}</label>
+                    <label className="flex items-center gap-2.5"><Check type="checkbox" checked={step.use_image} onChange={(e) => onChange({ use_image: e.target.checked })} />{tr('Use the picture made before', 'استخدم الصورة التي أُنشئت قبلها')}</label>
+                    <label className="flex items-center gap-2.5"><Check type="checkbox" checked={step.publish} onChange={(e) => onChange({ publish: e.target.checked })} />{tr('Publish at once (otherwise it stays a draft)', 'انشر فورًا (وإلا يبقى مسودة)')}</label>
                 </div>
             )}
-            {step.type === 'label' && <select aria-label={tr('Label', 'التصنيف')} value={step.label} onChange={(e) => onChange({ label: e.target.value })} className={cn(inputClass, 'h-10')}>{LABELS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>}
+            {step.type === 'label' && <Select aria-label={tr('Label', 'التصنيف')} value={step.label} onChange={(e) => onChange({ label: e.target.value })} className={cn(inputClass, 'h-10')}>{LABELS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>}
             {step.type === 'task' && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="space-y-1 text-xs text-carbon-500">{tr('Assigned to', 'مسندة إلى')}<Picker from="member" value={step.assignee_id ?? ''} onChange={(v) => onChange({ assignee_id: v })} /></label>
-                    <label className="space-y-1 text-xs text-carbon-500">{tr('Due after (days)', 'الموعد بعد (أيام)')}<input required type="number" min={0} max={365} value={step.due_days} onChange={(e) => onChange({ due_days: e.target.value })} className={cn(inputClass, 'h-10')} /></label>
+                    <label className="space-y-1 text-xs text-carbon-500">{tr('Due after (days)', 'الموعد بعد (أيام)')}<NumberInput required min={0} max={365} value={step.due_days} onChange={(e) => onChange({ due_days: e.target.value })} className={cn(inputClass, 'h-10')} /></label>
                 </div>
             )}
             {step.type === 'deal' && <label className="block space-y-1 text-xs text-carbon-500">{tr('Value (a number, or the amount of the event)', 'القيمة (رقم أو مبلغ الحدث)')}<input dir="ltr" maxLength={100} value={step.value ?? ''} onChange={(e) => onChange({ value: e.target.value })} className={cn(inputClass, 'h-10')} /></label>}
             {step.type === 'wait' && (
                 <div className="grid grid-cols-2 gap-3">
-                    <input required type="number" min={1} max={43_200 / unit} step={1} aria-label={tr('How long', 'المدة')} value={step.minutes === '' ? '' : Number(step.minutes) / unit} onChange={(e) => onChange({ minutes: e.target.value === '' ? '' : Number(e.target.value) * unit })} className={cn(inputClass, 'h-10')} />
-                    <select aria-label={tr('Unit', 'الوحدة')} value={String(unit)} onChange={(e) => { const next = Number(e.target.value); onChange({ minutes: step.minutes === '' ? '' : (Number(step.minutes) / unit) * next }); setUnit(next); }} className={cn(inputClass, 'h-10')}>{UNITS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select>
+                    <NumberInput required min={1} max={43_200 / unit} step={1} aria-label={tr('How long', 'المدة')} value={step.minutes === '' ? '' : Number(step.minutes) / unit} onChange={(e) => onChange({ minutes: e.target.value === '' ? '' : Number(e.target.value) * unit })} className={cn(inputClass, 'h-10')} />
+                    <Select aria-label={tr('Unit', 'الوحدة')} value={String(unit)} onChange={(e) => { const next = Number(e.target.value); onChange({ minutes: step.minutes === '' ? '' : (Number(step.minutes) / unit) * next }); setUnit(next); }} className={cn(inputClass, 'h-10')}>{UNITS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>
                 </div>
             )}
             {step.type === 'only_if' && <><Condition value={step.condition} onChange={(part) => onChange({ condition: { ...step.condition, ...part } })} /><p className="text-xs text-carbon-500">{tr('Otherwise the run ends here, without an error.', 'وإلا تنتهي العملية هنا دون خطأ.')}</p></>}
@@ -227,12 +232,12 @@ function Editor({ initial, onDone }: { initial: Row; onDone: (saved?: boolean) =
             <Back onClick={() => onDone()} />
             <Panel bodyClassName="space-y-5 p-5">
                 <label className="block space-y-1.5 text-sm font-medium">{tr('Name', 'الاسم')}<input required dir="auto" maxLength={255} value={value.name} onChange={(e) => set({ name: e.target.value })} className={cn(inputClass, 'h-10 font-normal')} /></label>
-                <label className="block space-y-1.5 text-sm font-medium">{tr('When', 'عندما')}<select value={value.trigger} onChange={(e) => set({ trigger: e.target.value })} className={cn(inputClass, 'h-10 font-normal')}>{TRIGGERS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select></label>
+                <label className="block space-y-1.5 text-sm font-medium">{tr('When', 'عندما')}<Select value={value.trigger} onChange={(e) => set({ trigger: e.target.value })} className={cn(inputClass, 'h-10 font-normal')}>{TRIGGERS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select></label>
                 {value.trigger === 'message.received' && <label className="block space-y-1.5 text-sm font-medium">{tr('Only if the message has one of these words', 'فقط إذا احتوت الرسالة على إحدى هذه الكلمات')}<input dir="auto" value={value.config.contains ?? ''} onChange={(e) => set({ config: { ...value.config, contains: e.target.value } })} placeholder={tr('price, cost', 'سعر, بكام')} className={cn(inputClass, 'h-10 font-normal')} /><span className="block text-xs font-normal text-carbon-500">{tr('Separate them with commas. Empty means every message.', 'افصل بينها بفاصلة. تركها فارغة يعني كل الرسائل.')}</span></label>}
                 {value.trigger === 'schedule' && (
                     <div className="grid grid-cols-2 gap-3">
-                        <label className="space-y-1.5 text-sm font-medium">{tr('Day', 'اليوم')}<select value={String(value.config.weekday ?? '')} onChange={(e) => set({ config: { ...value.config, weekday: e.target.value } })} className={cn(inputClass, 'h-10 font-normal')}>{DAYS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</select></label>
-                        <label className="space-y-1.5 text-sm font-medium">{tr('Hour', 'الساعة')}<select value={String(value.config.hour ?? 9)} onChange={(e) => set({ config: { ...value.config, hour: e.target.value } })} className={cn(inputClass, 'h-10 font-normal')}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select></label>
+                        <label className="space-y-1.5 text-sm font-medium">{tr('Day', 'اليوم')}<Select value={String(value.config.weekday ?? '')} onChange={(e) => set({ config: { ...value.config, weekday: e.target.value } })} className={cn(inputClass, 'h-10 font-normal')}>{DAYS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select></label>
+                        <label className="space-y-1.5 text-sm font-medium">{tr('Hour', 'الساعة')}<Select value={String(value.config.hour ?? 9)} onChange={(e) => set({ config: { ...value.config, hour: e.target.value } })} className={cn(inputClass, 'h-10 font-normal')}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</Select></label>
                     </div>
                 )}
                 {!['schedule', 'manual'].includes(value.trigger) && (
@@ -258,14 +263,14 @@ function Editor({ initial, onDone }: { initial: Row; onDone: (saved?: boolean) =
                 ))}
             </ol>
             <div className="mt-4 flex flex-wrap items-center gap-3">
-                <select aria-label={tr('Add a step', 'إضافة خطوة')} value="" disabled={steps.length >= 10} onChange={(e) => e.target.value && set({ steps: [...steps, { type: e.target.value, ...BLANK[e.target.value] }] })} className={cn(inputClass, 'h-10 w-auto')}>
+                <Select aria-label={tr('Add a step', 'إضافة خطوة')} value="" disabled={steps.length >= 10} onChange={(e) => e.target.value && set({ steps: [...steps, { type: e.target.value, ...BLANK[e.target.value] }] })} className={cn(inputClass, 'h-10 w-auto')}>
                     <option value="">{tr('+ Add a step', '+ إضافة خطوة')}</option>
                     {STEPS.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}
-                </select>
-                <label className="flex items-center gap-2.5 text-sm font-medium"><input type="checkbox" className="size-4 accent-pulse-600" checked={Boolean(value.active)} onChange={(e) => set({ active: e.target.checked })} />{tr('Turned on', 'مفعّلة')}</label>
+                </Select>
+                <label className="flex items-center gap-2.5 text-sm font-medium"><Check type="checkbox" checked={Boolean(value.active)} onChange={(e) => set({ active: e.target.checked })} />{tr('Turned on', 'مفعّلة')}</label>
                 <Button type="submit" className="ms-auto" loading={busy} disabled={!steps.length}>{tr('Save', 'حفظ')}</Button>
             </div>
-            {error && <p role="alert" className="mt-3 rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{error}</p>}
+            {error && <p role="alert" className="mt-3 rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{error}</p>}
             {steps.length > 0 && <Trial body={made} />}
         </form>
     );
@@ -281,7 +286,7 @@ function List({ onEdit, onDraw }: { onEdit: (row: Row) => void; onDraw: (flow: R
     const nameOf = (type: string) => (STEPS.some(([v]) => v === type) ? label(STEPS, type) : toolName(type, lang === 'ar'));
     const draw = (id: string) => void run(`${id}draw`, () => automations('get_flow', { flow_id: id })).then((r) => r && onDraw(r.flow));
     return (
-        <div className="space-y-6">
+        <ChainScene rows={data.automations} nameOf={nameOf} startOf={(trigger) => label(STARTS, trigger)} onOpen={admin ? (a) => (a.kind === 'graph' ? draw(a.id) : onEdit(a)) : undefined}><div className="space-y-6">
             {data.automations.length > 0 && (
                 <ul className="space-y-3">
                     {data.automations.map((a: Row) => (
@@ -323,7 +328,7 @@ function List({ onEdit, onDraw }: { onEdit: (row: Row) => void; onDraw: (flow: R
                     </ul>
                 </section>
             ) : !data.automations.length && <Empty icon={<Workflow size={20} />} text={tr('No automations yet. An admin can add them.', 'لا توجد أتمتة بعد. يمكن للمدير إضافتها.')} />}
-        </div>
+        </div></ChainScene>
     );
 }
 
@@ -335,10 +340,10 @@ function Runs() {
     if (!data) return <Loading error={error} reload={reload} />;
     if (!data.runs.length) return <Empty text={tr('Nothing has run yet. Each run and its steps are listed here.', 'لم يعمل شيء بعد. تُعرض هنا كل عملية وخطواتها.')} />;
     return (
-        <div className="space-y-3">
+        <RunScene runs={data.runs} states={RUN} tones={RUN_TONE} startedBy={STARTED}><div className="space-y-3">
             <div className="flex justify-end"><Button size="sm" variant="secondary" onClick={reload}><RotateCw size={14} />{tr('Refresh', 'تحديث')}</Button></div>
             {data.runs.map((r: Row) => (
-                <details key={r.id} className="rounded-2xl border border-carbon-200 bg-card p-4">
+                <details key={r.id} id={`run-${r.id}`} className="rounded-2xl border border-carbon-200 bg-card p-4">
                     <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-body-sm"><Badge tone={RUN_TONE[r.status]}>{label(RUN, r.status)}</Badge><b dir="auto" className="min-w-0 flex-1 basis-40">{r.name ?? tr('Deleted automation', 'أتمتة محذوفة')}</b><span className="text-xs text-carbon-500">{label(STARTED, r.started_by)} · <time>{moment(r.created_at)}</time></span></summary>
                     <ol className="mt-4 space-y-3 border-t border-carbon-100 pt-4 text-body-sm">
                         {r.log.map((s: Row, i: number) => <li key={i}><span className={cn('font-medium', !s.ok && 'text-error')}>{i + 1}. {s.type === 'filter' ? label(STEPS, 'only_if') : STEPS.some(([v]) => v === s.type) ? label(STEPS, s.type) : toolName(s.type, lang === 'ar')}{!s.ok && ` · ${tr('failed', 'فشلت')}`}{s.stopped && ` · ${s.type === 'filter' || s.type === 'only_if' ? tr('not true, so it ended here', 'غير متحقق فانتهت هنا') : tr('not reached', 'لم تصل إليها')}`}</span><p dir="auto" className="whitespace-pre-wrap text-carbon-600 [overflow-wrap:anywhere]">{s.type === 'wait' ? <Wait minutes={Number(s.detail)} /> : detailOf(s.detail, s.type, lang)}</p></li>)}
@@ -349,7 +354,7 @@ function Runs() {
                     {admin && r.status === 'failed' && <Button size="sm" variant="secondary" className="mt-4" loading={busy === r.id} onClick={() => void run(r.id, () => post(`/api/automations/runs/${r.id}/retry`), tr('Started again from the first step.', 'بدأت من جديد من أول خطوة.')).then(reload)}>{tr('Run again', 'إعادة التشغيل')}</Button>}
                 </details>
             ))}
-        </div>
+        </div></RunScene>
     );
 }
 
@@ -357,7 +362,7 @@ export default function Automations() {
     const [edit, setEdit] = useState<Row | null>(null);
     const [flow, setFlow] = useState<Row | null>(null);
     return (
-        <Section module="smart-automations" tabs={[{ key: 'automations', label: ['Automations', 'الأتمتة'] }, { key: 'rules', label: ['Simple rules', 'قواعد بسيطة'] }, { key: 'runs', label: ['Runs', 'السجل'] }]}>
+        <Section module="smart-automations" wide={['automations', 'runs']} tabs={[{ key: 'automations', label: ['Automations', 'الأتمتة'] }, { key: 'rules', label: ['Simple rules', 'قواعد بسيطة'] }, { key: 'runs', label: ['Runs', 'السجل'] }]}>
             {(tab) => (tab === 'runs' ? <Runs /> : tab === 'rules' ? <Rules /> : flow ? <FlowEditor flow={flow} onDone={() => setFlow(null)} /> : edit ? <Editor initial={edit} onDone={() => setEdit(null)} /> : <List onEdit={setEdit} onDraw={setFlow} />)}
         </Section>
     );

@@ -54,6 +54,7 @@ export const test = base.extend({
       // A visitor from an address of their own does not share the limits of the others.
       if (ip) await context.route(`${BASE}/**`, (route) => route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": ip } }));
       const page = await context.newPage();
+      teach(page);
       watch(page, problems);
       return page;
     });
@@ -62,10 +63,39 @@ export const test = base.extend({
   },
 });
 
+/** Our own lists answer to the same call as those of the browser: selectOption("value"), ({ label }) or ({ index }). */
+function teach(page) {
+  const locator = Object.getPrototypeOf(page.locator("body"));
+  if (locator.taught) return;
+  locator.taught = true;
+  const native = locator.selectOption;
+  locator.selectOption = async function (want, options) {
+    if (await this.evaluate((e) => e.tagName === "SELECT", undefined, options)) return native.call(this, want, options);
+    const pick = typeof want === "string" ? { value: want } : want;
+    await this.click(options);
+    const all = (await choices(this)).getByRole("option");
+    await (pick.index !== undefined ? all.nth(pick.index) : pick.label !== undefined ? all.and(this.page().getByRole("option", { name: pick.label, exact: true })).first() : all.and(this.page().locator(`[data-value="${String(pick.value).replace(/["\\]/g, "\\$&")}"]`))).click(options);
+  };
+}
+/** What an open list offers. */
+export const choices = async (list) => list.page().locator(`[id="${await list.and(list.page().getByRole("combobox")).getAttribute("aria-controls")}"]`);
+/** How many choices a list has: looks, and closes it again. */
+export async function offers(list, count) {
+  await list.click();
+  await expect((await choices(list)).getByRole("option")).toHaveCount(count);
+  // An open list answers to the name of its button too.
+  const button = list.and(list.page().getByRole("combobox"));
+  await button.press("Escape");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+}
+/** The value behind a list or a date, whatever words it shows. */
+export const holds = (input, value) => expect(input).toHaveAttribute("data-value", value);
+
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const field = (scope, label) => scope.getByLabel(new RegExp(`^${escape(label)}( \\*)?$`));
 export const button = (scope, name) => scope.getByRole("button", { name, exact: true });
-export const dialog = (page) => page.getByRole("dialog");
+/** The window that is open: a form, or a question before something is deleted. */
+export const dialog = (page) => page.getByRole("dialog").or(page.locator('[role="alertdialog"][aria-modal="true"]').filter({ visible: true }));
 export const row = (page, text) => page.locator("tbody tr, main li").filter({ hasText: text }).filter({ visible: true });
 /** A card with a title: numbers at the top, or a box of the page. */
 export const panel = (page, title) => page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
@@ -77,9 +107,9 @@ export async function fill(scope, values) {
   for (const [label, value] of Object.entries(values)) {
     const input = field(scope, label).first();
     await input.waitFor();
-    const kind = await input.evaluate((e) => (e.tagName === "INPUT" ? e.type : e.tagName));
-    if (kind === "SELECT") await input.selectOption(value === "" ? "" : { label: value });
-    else if (kind === "checkbox") await input.setChecked(value);
+    const kind = await input.evaluate((e) => e.getAttribute("role") ?? (e.tagName === "INPUT" ? e.type : e.tagName));
+    if (kind === "SELECT" || (kind === "combobox" && (await input.evaluate((e) => e.tagName === "BUTTON")))) await input.selectOption(value === "" ? "" : { label: value });
+    else if (["checkbox", "radio", "switch"].includes(kind)) await input.setChecked(value);
     else await input.fill(String(value));
   }
 }
@@ -104,10 +134,13 @@ export async function remove(page, label) {
   await expect(dialog(page)).toBeHidden();
 }
 
-/** The browser itself refuses an empty field that must be filled. */
+/** An empty field that must be filled is refused, and the screen says so in our words. */
 export async function needs(page, label) {
   await dialog(page).locator('button[type="submit"]').click();
-  await expect(field(dialog(page), label).first()).toHaveJSProperty("validity.valid", false);
+  // A list or a tick box keeps what the form reads inside of it.
+  await expect.poll(() => field(dialog(page), label).first().evaluate((e) => (e.matches("button") ? e.querySelector("input") : e).validity.valid)).toBe(false);
+  // Most forms say it in a note of ours, a few beside the field.
+  await expect(page.locator('[role="alert"][popover]').or(dialog(page).getByText(/ is required\.$/)).first()).toBeVisible();
   await expect(dialog(page)).toBeVisible();
 }
 

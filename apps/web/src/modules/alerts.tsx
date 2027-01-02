@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from '@components/Controls';
 import axios from 'axios';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -63,7 +64,7 @@ function Switches({ saved }: { saved: Row }) {
                                     <span className="block text-body-sm font-medium text-carbon-900">{say(name)}</span>
                                     <span className="block text-pretty text-xs text-carbon-500">{say(about)}</span>
                                 </span>
-                                <input type="checkbox" checked={Boolean(prefs[group][key])} onChange={() => flip(group, key)} className="mt-0.5 size-5 shrink-0 accent-pulse-600" />
+                                <Check type="checkbox" checked={Boolean(prefs[group][key])} onChange={() => flip(group, key)} className="mt-0.5 shrink-0" />
                             </label>
                         ))}
                     </fieldset>

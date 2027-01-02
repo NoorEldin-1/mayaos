@@ -176,7 +176,7 @@ export function ImportWizard({ entity, fields, known, roots = [], ask, template,
                     </li>
                 ))}
             </ol>
-            {error && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{error}</p>}
+            {error && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{error}</p>}
 
             {step === 'file' && (
                 <>
@@ -239,7 +239,7 @@ export function ImportWizard({ entity, fields, known, roots = [], ask, template,
                         </section>
                     )}
                     {!createMissing && refused.length > 0 && <button type="button" disabled={busy} onClick={() => void check(true)} className="rounded text-start text-body-sm font-medium text-carbon-900 underline underline-offset-2">{shape ? tr('Create what is missing for me: categories, tags, choices and add-ons', 'أنشئ الناقص: التصنيفات والوسوم والاختيارات والإضافات') : tr('Create what is missing for me: tags and add-ons', 'أنشئ الناقص: الوسوم والإضافات')}</button>}
-                    {good === 0 && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-red-800 dark:text-red-300">{refused.length ? tr('No row of this file can be imported. Put right what is listed below and try again.', 'لا يمكن استيراد أي صف من هذا الملف. صحّح ما في القائمة وحاول مرة أخرى.') : tr('Everybody in this file is already here.', 'كل من في هذا الملف موجودون بالفعل.')}</p>}
+                    {good === 0 && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{refused.length ? tr('No row of this file can be imported. Put right what is listed below and try again.', 'لا يمكن استيراد أي صف من هذا الملف. صحّح ما في القائمة وحاول مرة أخرى.') : tr('Everybody in this file is already here.', 'كل من في هذا الملف موجودون بالفعل.')}</p>}
                     {refused.length > 0 && <Button size="sm" variant="secondary" onClick={saveRefused}><Download size={14} />{tr(`Download the ${num(refused.length)} rows to fix`, `تنزيل الصفوف المطلوب تصحيحها (${num(refused.length)})`)}</Button>}
                     <ul aria-label={tr('Rows of the file', 'صفوف الملف')} className="divide-y divide-carbon-100 rounded-xl border border-carbon-200">
                         {shown.map((r) => {

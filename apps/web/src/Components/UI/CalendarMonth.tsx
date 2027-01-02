@@ -87,7 +87,7 @@ export default function CalendarMonth() {
                                     <span className={clsx(
                                         'inline-flex w-6 h-6 items-center justify-center rounded-full text-xs mb-1 tabular-nums',
                                         isToday
-                                            ? 'bg-brand-gradient text-white font-semibold shadow-card'
+                                            ? 'bg-pulse-600 text-white font-semibold shadow-card'
                                             : 'text-carbon-600 font-medium'
                                     )}>
                                         {day.date()}
@@ -110,7 +110,7 @@ export default function CalendarMonth() {
                                                 // A bottom border instead of text-decoration: one continuous
                                                 // line under both the label and the arrow, so they can't
                                                 // sit at different heights.
-                                                className="mt-0.5 ms-1 inline-flex items-center gap-0.5 border-b border-current leading-tight text-[11px] font-medium text-pulse-600 cursor-pointer hover:opacity-80"
+                                                className="mt-0.5 ms-1 inline-flex items-center gap-0.5 border-b border-current leading-tight text-[11px] font-medium text-brand cursor-pointer hover:opacity-80"
                                             >
                                                 {expanded ? t('calendar.showLess') : t('calendar.more').replace('{n}', String(hidden))}
                                                 <span

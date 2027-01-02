@@ -7,6 +7,7 @@ import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
 import Panel from '@components/UI/Panel';
 import Tabs from '@components/UI/Tabs';
+import { Dial, Wave } from '@components/Scene';
 import { METERS, SECTIONS } from '@/lib/sections';
 import { cn } from '@/lib/utils';
 import { Badge, Bars, Columns, Empty, Form, Loading, Option, Row, saveCsv, Section, useApi, useRun, useWords } from './kit';
@@ -35,7 +36,7 @@ function Body() {
     });
     return (
         <div className="space-y-5">
-            {share >= 0.8 && <p role="alert" className="rounded-xl bg-error-bg px-4 py-3 text-body-sm text-red-800 dark:text-red-300">{share >= 1 ? tr('This month’s limit is used up, so the AI has stopped. Raise the limit below to go on.', 'انتهى حد هذا الشهر فتوقف الذكاء الاصطناعي. ارفع الحد بالأسفل للمتابعة.') : tr(`${num(share * 100)}% of this month’s limit is used.`, `استُخدم ${num(share * 100)}% من حد هذا الشهر.`)}</p>}
+            {share >= 0.8 && <p role="alert" className="rounded-xl bg-error-bg px-4 py-3 text-body-sm text-error">{share >= 1 ? tr('This month’s limit is used up, so the AI has stopped. Raise the limit below to go on.', 'انتهى حد هذا الشهر فتوقف الذكاء الاصطناعي. ارفع الحد بالأسفل للمتابعة.') : tr(`${num(share * 100)}% of this month’s limit is used.`, `استُخدم ${num(share * 100)}% من حد هذا الشهر.`)}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Tabs className="mb-0 min-w-56 flex-1" ariaLabel={tr('Period', 'الفترة')} active={days} onChange={setDays} tabs={(['7', '30', '90'] as const).map((d) => ({ key: d, label: tr(`${d} days`, `${d} يومًا`) }))} />
                 <Button size="sm" variant="secondary" loading={busy === 'csv'} onClick={save}><Download size={14} />{tr('Save as CSV', 'حفظ CSV')}</Button>
@@ -46,7 +47,10 @@ function Body() {
                 <KpiCard accent="neutral" icon={ImageIcon} label={tr('Images', 'الصور')} value={num(data.images)} />
                 <KpiCard accent="neutral" icon={Coins} label={tr('Estimated cost', 'التكلفة التقديرية')} value={<span dir="ltr" className="block text-lg sm:text-2xl rtl:text-end">{usd(data.cost)}</span>} hint={data.unpriced ? tr(`${data.unpriced} requests without a known price`, `${data.unpriced} طلب بلا سعر معروف`) : undefined} />
             </div>
-            <Panel title={tr('Requests by day', 'الطلبات يوميًا')}><Columns title={tr('Requests by day', 'الطلبات يوميًا')} series={[tr('Requests', 'الطلبات')]} rows={data.daily.map((d: Row) => ({ name: day(d.day), values: [d.calls] }))} format={(n) => num(n)} /></Panel>
+            <div className={cn('grid grid-cols-1 items-stretch gap-5', share > 0 && 'lg:grid-cols-[minmax(0,1fr)_280px]')}>
+            <Panel title={tr('Requests by day', 'الطلبات يوميًا')}>{days !== '90' ? <Wave label={tr('Requests by day', 'الطلبات يوميًا')} bars={data.daily.map((d: Row, i: number, all: Row[]) => ({ id: d.day, label: day(d.day).split(' ').slice(0, 2).join(' '), value: d.calls, text: calls(d.calls), now: i === all.length - 1 }))} /> : <Columns title={tr('Requests by day', 'الطلبات يوميًا')} series={[tr('Requests', 'الطلبات')]} rows={data.daily.map((d: Row) => ({ name: day(d.day), values: [d.calls] }))} format={(n) => num(n)} />}</Panel>
+            {share > 0 && <div className="grid place-items-center rounded-2xl border border-carbon-200 bg-card p-4"><Dial value={share * 100} text={`${num(share * 100)}%`} label={tr('of the limit of this month', 'من حد هذا الشهر')} tone={share >= 1 ? 'bad' : share >= 0.8 ? 'warn' : undefined} /></div>}
+            </div>
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                 <Panel title={tr('By section', 'حسب القسم')}><Bars rows={data.by_feature.map((f: Row) => ({ name: label(FEATURES, f.name), value: f.calls, text: `${calls(f.calls)} · ${usd(f.cost)}` }))} empty={tr('No AI was used in this period.', 'لم يُستخدم الذكاء الاصطناعي في هذه الفترة.')} /></Panel>
                 <Panel title={tr('By person', 'حسب الشخص')}><Bars rows={data.by_person.map((f: Row) => ({ name: f.name === '-' ? tr('Automatic', 'تلقائي') : f.name, value: f.calls, text: `${calls(f.calls)} · ${usd(f.cost)}` }))} empty="—" /></Panel>
@@ -110,7 +114,7 @@ function Mine({ people }: { people: boolean }) {
             <Panel title={tr('AI this month', 'الذكاء الاصطناعي هذا الشهر')} sub={tr(`Day ${num(cycle.day)} of ${num(cycle.days)}. It starts again on ${day(cycle.resets)}.`, `اليوم ${num(cycle.day)} من ${num(cycle.days)}. يبدأ من جديد في ${day(cycle.resets)}.`)} action={!allowance.unlimited && <Badge tone={tone}>{say(words)}</Badge>}>
                 {allowance.unlimited ? <p className="text-body-sm text-carbon-600">{tr('Your plan has no limit on AI.', 'باقتك بلا حد على الذكاء الاصطناعي.')}</p> : (
                     <>
-                        <p className="mb-2 text-3xl font-bold tabular-nums">{share(allowance.percent_used)}</p>
+                        <div className="mb-3 flex justify-center"><Dial value={allowance.percent_used} text={share(allowance.percent_used)} label={tr('used this month', 'استُخدم هذا الشهر')} tone={allowance.status === 'exhausted' ? 'bad' : allowance.status === 'warning' ? 'warn' : undefined} /></div>
                         <ul><Meter name={tr('Used', 'المستخدم')} text={tr('of the allowance of your plan', 'من حصة باقتك')} percent={allowance.percent_used} status={allowance.status} /></ul>
                         {forecast.status === 'will_exceed' && allowance.percent_used < 100 && <p role="note" className="mt-4 rounded-xl bg-warning-bg px-4 py-3 text-body-sm">{forecast.projected_exhaust_day ? tr(`At this pace it runs out around day ${num(forecast.projected_exhaust_day)} of the month.`, `بهذا المعدل ينتهي نحو يوم ${num(forecast.projected_exhaust_day)} من الشهر.`) : tr('At this pace it runs out before the month ends.', 'بهذا المعدل ينتهي قبل نهاية الشهر.')}</p>}
                     </>

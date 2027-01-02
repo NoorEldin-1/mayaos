@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@components/Controls';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
 import KpiCard from '@components/UI/KpiCard';
@@ -45,7 +46,7 @@ function Diff({ versions, from }: { versions: Row[]; from: number }) {
     const changed = b ? ALL.filter(([k]) => written(a.shape[k]) !== written(b.shape[k])) : [];
     return (
         <div className="space-y-4">
-            <label className="flex flex-wrap items-center gap-2 text-body-sm">{tr('Compare with', 'قارن مع')}<select value={to} onChange={(e) => setTo(Number(e.target.value))} className={cn(inputClass, 'h-9 w-auto')}>{others.map((v) => <option key={v.version} value={v.version}>{tr('Version', 'الإصدار')} {num(v.version)}</option>)}</select></label>
+            <label className="flex flex-wrap items-center gap-2 text-body-sm">{tr('Compare with', 'قارن مع')}<Select value={to} onChange={(e) => setTo(Number(e.target.value))} className={cn(inputClass, 'h-9 w-auto')}>{others.map((v) => <option key={v.version} value={v.version}>{tr('Version', 'الإصدار')} {num(v.version)}</option>)}</Select></label>
             {!changed.length ? <p className="text-body-sm text-carbon-500">{tr('Both are the same.', 'الإصداران متطابقان.')}</p> : <ul className="max-h-[60vh] space-y-4 overflow-y-auto">{changed.map(([k, words]) => (
                 <li key={k} className="space-y-1.5 text-xs"><p className="text-body-sm font-medium">{say(words)}</p>
                     <div className="grid gap-2 sm:grid-cols-2">{([[to, b!.shape[k]], [from, a.shape[k]]] as const).map(([n, v]) => <div key={n} className="min-w-0"><p className="mb-1 text-carbon-500">{tr('Version', 'الإصدار')} {num(n)}</p><pre dir="auto" className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-carbon-100 p-3 font-sans">{written(v) || '—'}</pre></div>)}</div></li>
