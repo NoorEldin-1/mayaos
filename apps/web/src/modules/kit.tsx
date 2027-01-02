@@ -31,13 +31,15 @@ export function useWords() {
     const ar = lang === 'ar';
     const locale = ar ? 'ar-EG-u-nu-latn' : 'en-GB';
     const day = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+    // In Arabic text the sign of the dollar would jump in front of its letters.
+    const dollars = ar ? '\u200eUS$$\u200e' : 'US$$';
     return {
         t, lang, isRtl,
         tr: (en: string, arabic: string) => (ar ? arabic : en),
         say: (words: Words) => words[ar ? 1 : 0],
         label: (options: readonly Option[], value: unknown) => options.find(([v]) => v === value)?.[1][ar ? 1 : 0] ?? String(value ?? ''),
         num: (n: number, digits = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(n),
-        money: (n: number, currency = 'USD') => new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n),
+        money: (n: number, currency = 'USD') => new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n).replace('US$', dollars),
         /** A calendar day: the same everywhere in the world. */
         day: (d: string | null | undefined) => (d ? new Intl.DateTimeFormat(locale, { ...day, timeZone: 'UTC' }).format(new Date(d)) : '—'),
         month: (m: string) => new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(`${m}-01T00:00:00Z`)),

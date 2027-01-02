@@ -24,7 +24,7 @@ function Body() {
     const { data, error, reload } = useApi<Row>(`/api/usage?days=${days}`);
     const { busy, run, notice } = useRun();
     if (!data) return <Loading error={error} reload={reload} />;
-    const usd = (n: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 4 : 2 }).format(n);
+    const usd = (n: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 4 : 2 }).format(n).replace('US$', lang === 'ar' ? '\u200eUS$$\u200e' : 'US$$');
     const calls = (n: number) => tr(`${num(n)} requests`, `${num(n)} طلب`);
     const w = data.workspace;
     const parts = [data.monthly_limit ? data.month_calls / data.monthly_limit : 0, data.monthly_budget ? data.month_cost / data.monthly_budget : 0];

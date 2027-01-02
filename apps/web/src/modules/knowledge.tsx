@@ -118,7 +118,7 @@ export function Library({ scene }: { /** Drawn above the lists, where there is r
         })),
         { id: 'notes', title: tr('Written by you', 'كتبتها بنفسك'), icon: StickyNote, items: data.documents.map((d: Row): Thing => ({ id: d.id, title: d.title, ...state(d), note: why(d), when: day(d.updated_at), facts: [[tr('Kind', 'النوع'), label(TYPES, d.type)], [tr('Group', 'المجموعة'), d.category]], onOpen: () => edit(d.id), open: tr('Change it', 'تعديلها'), actions: press('documents', d) })) },
     ];
-    const pickFiles = <Button size="sm" loading={busy === 'upload'} onClick={() => input.current?.click()}><Upload size={15} />{tr('Upload files', 'رفع ملفات')}</Button>;
+    const pickFiles = <Button size="sm" className="shrink-0 whitespace-nowrap" loading={busy === 'upload'} onClick={() => input.current?.click()}><Upload size={15} />{tr('Upload files', 'رفع ملفات')}</Button>;
 
     const lists = (
         <div className="space-y-5">

@@ -44,7 +44,7 @@ export default function KpiCard({
                 )}
             </div>
             {/* An amount with its currency stays on one line in two columns of a phone. */}
-            <div className={cn('font-display font-bold leading-none tabular-nums text-carbon-900', typeof value === 'string' && value.length > 7 ? 'text-lg min-[400px]:text-2xl sm:text-3xl' : 'text-3xl')}>
+            <div className={cn('font-display font-bold leading-none tabular-nums text-carbon-900', typeof value === 'string' && value.replace(/[\u200e\u200f]/g, '').length > 7 ? 'text-lg min-[400px]:text-2xl sm:text-3xl' : 'text-3xl')}>
                 {value ?? <span className="inline-block h-7 w-12 animate-pulse rounded-md bg-carbon-100" />}
             </div>
             {hint && <div className="mt-1.5 text-xs text-carbon-500">{hint}</div>}

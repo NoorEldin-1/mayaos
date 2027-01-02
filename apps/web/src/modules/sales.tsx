@@ -250,7 +250,7 @@ function Overview({ summary, currency }: { summary: Row; currency: string }) {
         <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <KpiCard accent="neutral" icon={Users} label={tr('Leads', 'العملاء المحتملون')} value={num(leads.total)} hint={tr(`${num(leads.this_week)} this week, ${leads.qualified_rate}% qualified`, `${num(leads.this_week)} هذا الأسبوع، ${leads.qualified_rate}% مؤهلون`)} />
             <KpiCard accent="neutral" icon={Handshake} label={tr('Active deals', 'الصفقات النشطة')} value={num(open.count)} hint={tr(`${num(open.closing_soon)} close within 14 days`, `${num(open.closing_soon)} تُغلق خلال 14 يومًا`)} />
-            <KpiCard accent="neutral" icon={Aim} label={tr('Expected income', 'الدخل المتوقع')} value={<span className="text-2xl [overflow-wrap:anywhere]">{money(open.expected, currency)}</span>} hint={tr('Value × chance of winning', 'القيمة × احتمال الفوز')} />
+            <KpiCard accent="neutral" icon={Aim} label={tr('Expected income', 'الدخل المتوقع')} value={money(open.expected, currency)} hint={tr('Value × chance of winning', 'القيمة × احتمال الفوز')} />
             <KpiCard accent="neutral" icon={Gauge} label={tr('Average chance', 'متوسط الاحتمال')} value={open.avg_win === null ? '—' : `${open.avg_win}%`} hint={tr('Across open deals', 'في الصفقات المفتوحة')} />
         </div>
     );
