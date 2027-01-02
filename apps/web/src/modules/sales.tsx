@@ -265,6 +265,8 @@ function Pipeline({ currency, onChanged, open, setOpen, offer, summary }: { curr
     const rows: Row[] = deals.data?.data ?? [];
     const [past, setPast] = useState(false);
     const [turn, setTurn] = useState(0);
+    /** How many deals of a stage are drawn: hundreds at once would hold the page up. */
+    const [most, setMost] = useState<Record<string, number>>({});
     const of = useItems(currency);
     const nameOf = (d: Row): string | undefined => contacts.data?.data.find((c: Row) => c.id === d.contact_id)?.name;
     // Closed deals are history: what is open asks for somebody first.
@@ -291,7 +293,7 @@ function Pipeline({ currency, onChanged, open, setOpen, offer, summary }: { curr
                         {STAGES.map(([stage, name]) => {
                             const inside = rows.filter((d) => d.stage === stage);
                             // Closed deals pile up; the latest are enough here.
-                            const shown = ['won', 'lost'].includes(stage) ? inside.slice(0, 5) : inside;
+                            const shown = ['won', 'lost'].includes(stage) ? inside.slice(0, 5) : inside.slice(0, most[stage] ?? 20);
                             return (
                                 <section
                                     key={stage} aria-label={say(name)}
@@ -320,7 +322,8 @@ function Pipeline({ currency, onChanged, open, setOpen, offer, summary }: { curr
                                             </li>
                                         ))}
                                     </ul>
-                                    {inside.length > shown.length && <p className="mt-2 px-1 text-xs text-carbon-500">{tr(`and ${inside.length - shown.length} older`, `و${inside.length - shown.length} أقدم`)}</p>}
+                                    {inside.length > shown.length && !['won', 'lost'].includes(stage) && <Button variant="ghost" size="sm" className="mt-2 w-full" onClick={() => setMost((m) => ({ ...m, [stage]: shown.length + 50 }))}>{tr(`Show more (${inside.length - shown.length})`, `عرض المزيد (${inside.length - shown.length})`)}</Button>}
+                                    {inside.length > shown.length && ['won', 'lost'].includes(stage) && <p className="mt-2 px-1 text-xs text-carbon-500">{tr(`and ${inside.length - shown.length} older`, `و${inside.length - shown.length} أقدم`)}</p>}
                                 </section>
                             );
                         })}

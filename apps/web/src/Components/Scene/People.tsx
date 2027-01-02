@@ -21,7 +21,7 @@ export function People({ teams, picked, onPick }: { teams: readonly Team[]; pick
                     <div key={t.id} className="relative aspect-square w-full max-w-[330px]">
                         <svg viewBox="-100 -100 200 200" aria-hidden className="absolute inset-0 size-full"><ellipse rx={72} ry={66} fill="none" stroke={LINE[k % 3]} strokeWidth={1.3} transform="rotate(-16)" /><ellipse rx={72} ry={66} fill="none" stroke={LINE[(k + 1) % 3]} strokeWidth={0.8} strokeOpacity={0.5} transform="rotate(44)" /></svg>
                         <div className="absolute inset-0 m-auto flex h-20 w-32 flex-col items-center justify-center text-center">
-                            <p dir="auto" className="line-clamp-2 text-body-sm font-semibold text-carbon-900">{t.title}</p>
+                            <p dir="auto" className="line-clamp-2 w-full break-words text-body-sm font-semibold text-carbon-900">{t.title}</p>
                             <p className="text-xs tabular-nums text-carbon-500">{t.note ?? count}</p>
                             {left > 0 && <p className="text-xs text-carbon-500">{lang === 'ar' ? `و${left} بالأسفل` : `${left} more below`}</p>}
                         </div>

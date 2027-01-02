@@ -1,31 +1,21 @@
 // Every section that draws its work: with data, with nothing, for an ordinary member, and with a great deal of it.
-import { api, button, day, expect, go, test } from "./kit.mjs";
+import { button, expect, go, test } from "./kit.mjs";
 
 const SCENES = ["/dashboard", "/command-center", "/sales", "/marketing#overview", "/strategy", "/analytics", "/support", "/call-center", "/finance", "/products", "/products#orders", "/warehouse", "/hr", "/time", "/time#tasks", "/legal-advisor", "/website", "/reputation-intelligence", "/google-scoring", "/operations-hub", "/operations-hub#approvals", "/knowledge-base", "/usage", "/integrations", "/smart-automations"];
 const scene = (page) => page.getByRole("region", { name: /^Scene: / });
 const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
+/** What must be drawn in the workspace that has something of everything. */
+const DRAWN = ["/dashboard", "/command-center", "/sales", "/marketing#overview", "/analytics", "/support", "/call-center", "/finance", "/products#orders", "/warehouse", "/hr", "/time", "/legal-advisor", "/website", "/reputation-intelligence", "/operations-hub#approvals", "/knowledge-base", "/integrations", "/smart-automations"];
+
 test("with data: a thing is picked by the keyboard, the panel tells of it, and the list stands in", async ({ open }) => {
   test.setTimeout(240_000);
-  const page = await open("scenes");
-  await go(page, "/dashboard");
-  const soon = new Date(Date.now() + 86_400_000).toISOString();
-  for (const [url, body] of [
-    ["/api/records/deals", { title: "First deal", value: 900, stage: "new" }], ["/api/records/deals", { title: "Second deal", value: 300, stage: "qualified" }],
-    ["/api/support/tickets", { subject: "First ticket", contact_name: "Nora", priority: "urgent" }], ["/api/support/tickets", { subject: "Second ticket", contact_name: "Omar", priority: "normal" }],
-    ["/api/records/expenses", { category: "Rent", amount: 300, spent_on: day() }], ["/api/records/expenses", { category: "Coffee", amount: 30, spent_on: day() }],
-    ["/api/records/employees", { name: "First Person", department: "Kitchen", status: "active", leave_days: 21 }], ["/api/records/employees", { name: "Second Person", department: "Kitchen", status: "active", leave_days: 21 }],
-    ["/api/records/documents", { title: "First contract", kind: "contract", status: "active", content: "Text", ends_on: day(10) }], ["/api/records/documents", { title: "Second contract", kind: "contract", status: "active", content: "Text", ends_on: day(90) }],
-    ["/api/records/tasks", { title: "First task", priority: "normal", status: "todo", due_at: soon }], ["/api/records/tasks", { title: "Second task", priority: "high", status: "todo", due_at: soon }],
-    ["/api/knowledge/documents", { title: "First note", type: "article", body: "We open at nine." }], ["/api/knowledge/documents", { title: "Second note", type: "article", body: "We close at six." }],
-  ]) await api(page, "POST", url, body);
-
-  let drawn = 0;
+  const page = await open("owner");
   for (const path of SCENES) {
     await test.step(path, async () => {
       await go(page, path);
-      if (!(await scene(page).first().waitFor({ timeout: 6000 }).then(() => true, () => false))) return;
-      drawn++;
+      if (DRAWN.includes(path)) await expect(scene(page).first(), path).toBeVisible();
+      else if (!(await scene(page).first().waitFor({ timeout: 3000 }).then(() => true, () => false))) return;
       // Branches change what is drawn; the others are picked.
       const picks = scene(page).first().locator("button[aria-pressed]:not([data-branch]):visible:enabled");
       if ((await picks.count()) > 1) {
@@ -44,8 +34,6 @@ test("with data: a thing is picked by the keyboard, the panel tells of it, and t
       expect(await wide(page), path).toBeLessThanOrEqual(0);
     });
   }
-  // Those without anything to draw here are told apart in the tests of their own section.
-  expect(drawn).toBeGreaterThanOrEqual(14);
 });
 
 test("with nothing in it, every section still says what it is for", async ({ open }) => {
@@ -54,7 +42,7 @@ test("with nothing in it, every section still says what it is for", async ({ ope
   for (const path of SCENES) {
     await go(page, path);
     await expect(page.locator("main h1, main h2").first(), path).toBeVisible();
-    expect((await page.locator("main").innerText()).trim().length, path).toBeGreaterThan(60);
+    await expect(async () => expect((await page.locator("main").innerText()).trim().length, path).toBeGreaterThan(60)).toPass({ timeout: 10_000 });
     expect(await wide(page), path).toBeLessThanOrEqual(0);
   }
 });
@@ -84,4 +72,10 @@ test("five hundred deals and three hundred tickets: drawn soon, and never as a c
     expect(Date.now() - began, path).toBeLessThan(3000);
     expect(await wide(page), path).toBeLessThanOrEqual(0);
   }
+  // A stage draws some of its deals, and more when asked.
+  await go(page, "/sales");
+  const stage = page.locator('section[aria-label="Qualified"]');
+  await expect(stage.locator("li")).toHaveCount(20);
+  await button(stage, "Show more (105)").click();
+  await expect(stage.locator("li")).toHaveCount(70);
 });

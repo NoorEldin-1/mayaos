@@ -17,6 +17,7 @@ const PRIVATE = [
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 360, height: 640 } };
 const problems = [];
 const controls = {};
+let read = 0;
 
 /** Runs in the page: words whose colour is too near to what lies behind them (4.5 to 1, or 3 to 1 when large). Words over pictures and mixed colours are left to the eye. */
 function faint() {
@@ -27,7 +28,8 @@ function faint() {
     const layers = [];
     for (let e = el; e; e = e.parentElement) {
       const s = getComputedStyle(e);
-      if (s.backgroundImage !== "none" || Number(s.opacity) < 1) return null;
+      // The lights behind the whole page are too faint to count.
+      if ((s.backgroundImage !== "none" && !e.matches(".app-lights")) || Number(s.opacity) < 1) return null;
       const c = read(s.backgroundColor);
       if (!c) return null;
       if (c[3] > 0) layers.push(c);
@@ -36,6 +38,7 @@ function faint() {
     return null;
   };
   const found = new Set();
+  let measured = 0;
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const el = walk.currentNode.parentElement;
@@ -47,10 +50,11 @@ function faint() {
     if (!color || !back) continue;
     const [a, b] = [light(over(color, back)), light(back)].sort((x, y) => y - x);
     const ratio = (a + 0.05) / (b + 0.05);
+    measured++;
     const size = parseFloat(s.fontSize);
     if (ratio < (size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5)) found.add(`${ratio.toFixed(1)} "${words.slice(0, 40)}" ${String(el.className).slice(0, 60)}`);
   }
-  return [...found].slice(0, 6);
+  return { lines: [...found].slice(0, 6), measured };
 }
 
 async function visit(page, where, path) {
@@ -79,7 +83,9 @@ async function visit(page, where, path) {
     const native = await page.evaluate(() => [...document.querySelectorAll("select, input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week], input[type=number], input[type=checkbox], input[type=radio], input[type=color], input[type=range], input[type=file]")]
       .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).opacity !== "0" && !e.closest("[aria-hidden=true]"); }).map((e) => e.outerHTML.slice(0, 80)));
     if (native.length) report(`${native.length} native controls: ${native[0]}`);
-    for (const line of await page.evaluate(faint)) report(`hard to read: ${line}`);
+    const { lines, measured } = await page.evaluate(faint);
+    read += measured;
+    for (const line of lines) report(`hard to read: ${line}`);
     if (at !== path.split(/[?#]/)[0]) report(`ended at ${at}`);
     if (text < 40) report("the page is empty");
     if (extra > 1) report(`${extra}px wider than the screen`);
@@ -134,6 +140,7 @@ for (const [i, r] of (await Promise.allSettled(runs.map((r) => run(browser, ...r
 }
 await browser.close();
 await writeFile("screens/controls.json", JSON.stringify(controls, (k, v) => (v instanceof Set ? [...v].sort() : v)));
+console.log(`${read} pieces of text measured for contrast.`);
 for (const p of [...new Set(problems)]) console.log(`PROBLEM ${p}`);
 console.log(problems.length ? `${problems.length} problems` : "Every screen is fine.");
 process.exit(problems.length ? 1 : 0);
