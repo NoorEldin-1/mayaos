@@ -86,7 +86,7 @@ export function Customer({ id, onBack, timeline }: { id: string; onBack: () => v
                         </div>
                     )}
                     <Panel title={tr('Interest', 'درجة الاهتمام')} action={<span className="text-body font-bold tabular-nums">{num(score.value)}<span className="font-normal text-carbon-500"> / 100</span></span>}>
-                        <div className="h-2 rounded-full bg-carbon-100"><div className="h-2 rounded-full bg-carbon-800" style={{ width: `${score.value}%` }} /></div>
+                        <div className="h-2 rounded-full bg-carbon-100"><div className="h-2 rounded-full bg-blaze-500" style={{ width: `${score.value}%` }} /></div>
                         {score.reasons.length > 0
                             ? <ul className="mt-4 space-y-1.5 text-body-sm text-carbon-700">{score.reasons.map((r: Row) => <li key={r.key} className="flex justify-between gap-3"><span>{say(REASONS[r.key])}</span><span dir="ltr" className="tabular-nums text-carbon-500">+{r.points}</span></li>)}</ul>
                             : <p className="mt-4 text-body-sm text-carbon-500">{tr('Nothing is known about them yet.', 'لا نعرف عنه شيئًا بعد.')}</p>}

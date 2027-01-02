@@ -101,7 +101,7 @@ function Score({ detail, onDone }: { detail: Row; onDone: () => void }) {
     const ask = () => run('score', () => sales('auto_score_deal', { deal_id: detail.deal_id, language: lang })).then((r) => { if (r) { if (r.ai_failure) notice(aiNote(tr, r)); onDone(); } });
     return (
         <Panel title={tr('Chance of winning', 'احتمال الفوز')} action={<span className="text-body font-bold tabular-nums">{score.prob}%</span>}>
-            <div className="h-2 rounded-full bg-carbon-100"><div className="h-2 rounded-full bg-carbon-800" style={{ width: `${score.prob}%` }} /></div>
+            <div className="h-2 rounded-full bg-carbon-100"><div className="h-2 rounded-full bg-blaze-500" style={{ width: `${score.prob}%` }} /></div>
             <p className="mt-2 text-xs text-carbon-500">{score.updated_at ? <>{tr('Scored by the AI', 'قيّمها الذكاء الاصطناعي')} · {moment(score.updated_at)}{score.confidence !== null && <> · {tr('confidence', 'درجة الثقة')} {score.confidence}%</>}</> : tr('The usual chance of this stage.', 'الاحتمال المعتاد لهذه المرحلة.')}</p>
             {points.length > 1 && (
                 <figure className="mt-4">

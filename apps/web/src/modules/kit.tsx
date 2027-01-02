@@ -214,7 +214,7 @@ export function Bars({ rows, empty, of }: { rows: { name: string; value: number;
                         <span className="shrink-0 font-medium tabular-nums text-carbon-900">{r.text}</span>
                     </div>
                     <div className="h-2 rounded-full bg-carbon-200">
-                        <div className="h-2 rounded-full bg-carbon-600" style={{ width: `${r.value ? Math.min(100, Math.max((r.value / max) * 100, 1)) : 0}%` }} />
+                        <div className="h-2 rounded-full bg-blaze-500" style={{ width: `${r.value ? Math.min(100, Math.max((r.value / max) * 100, 1)) : 0}%` }} />
                     </div>
                 </li>
             ))}
@@ -228,7 +228,7 @@ export function Columns({ rows, series, format, title }: { rows: { name: string;
     const [at, setAt] = useState<number | null>(null);
     const max = Math.max(...rows.flatMap((r) => r.values), 1);
     const [table, setTable] = useState(false);
-    const inks = ['bg-carbon-500', 'bg-carbon-300'];
+    const inks = ['bg-pulse-500', 'bg-carbon-300'];
     const row = at === null ? null : rows[at];
     return (
         <figure>

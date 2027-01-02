@@ -60,7 +60,7 @@ export default function AnalyticsPanel() {
                 {
                     label: t('analytics.daily'),
                     data: counts,
-                    backgroundColor: dark ? '#827F80' : '#8C8889',
+                    backgroundColor: '#F72278',
                     hoverBackgroundColor: '#FFB42D',
                     borderRadius: 6,
                     borderSkipped: false,
