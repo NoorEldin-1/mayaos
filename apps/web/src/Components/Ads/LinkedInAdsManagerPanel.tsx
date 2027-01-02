@@ -174,6 +174,7 @@ export default function LinkedInAdsManagerPanel() {
 
     const toggleStatus = async (c: RemoteCampaign) => {
         const next = isLive(c) ? 'PAUSED' : 'ACTIVE';
+        if (next === 'ACTIVE' && !(await askFirst({ title: `Launch "${c.name}"?`, text: 'It goes live on LinkedIn and starts spending its budget.', action: 'Launch', calm: true }))) return;
         setToggling({ id: c.id, next });
         setError(null);
         try {

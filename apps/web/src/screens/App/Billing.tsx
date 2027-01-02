@@ -133,7 +133,7 @@ export default function Billing() {
     return (
         <AppLayout>
             <Head title={t('app.billing')} />
-            <div className="mx-auto flex max-w-[1200px] flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <PageHeader
                     className="mb-0"
                     eyebrow={t('page.eyebrow.account')}

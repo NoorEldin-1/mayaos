@@ -1,4 +1,4 @@
-import { api, button, expect, fill, go, kpi, panel, row, submit, test, toast } from "./kit.mjs";
+import { api, button, expect, fill, go, kpi, panel, row, submit, sure, test, toast } from "./kit.mjs";
 
 test("call page: hours, a booking, a call back, and a booking by voice", async ({ open }) => {
   const page = await open("line");
@@ -81,6 +81,7 @@ test("page: colour, questions, catalog, search description, numbers, copy", asyn
   await button(page, "Green").click();
   await page.getByLabel(/^Description for search engines/).fill("Fresh coffee for offices in Cairo, roasted every morning.");
   await button(page, "Publish").click();
+  await sure(page, "Publish");
   await toast(page, "Saved.");
   const saved = (await api(page, "GET", "/api/records/pages")).data[0];
   const visitor = await open(null, { ip: "203.0.113.42" });
@@ -113,6 +114,7 @@ test("watching a website", async ({ open }) => {
   await expect(button(page, "Check now")).toBeEnabled({ timeout: 40_000 });
   await page.screenshot({ path: "screens/deep_watch.png", fullPage: true });
   await button(page, "Stop watching example.com").click();
+  await sure(page, "Stop watching");
   await expect(page.getByText("No website is watched yet.")).toBeVisible();
 });
 

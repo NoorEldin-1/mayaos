@@ -35,7 +35,7 @@ export default function AskBar() {
     return (
         <>
             <div role="search" aria-label={tr('The agent', 'الوكيل')} className="mx-auto mb-3 hidden w-full max-w-3xl shrink-0 px-6 sm:block">
-                <div className="flex items-center gap-1.5 rounded-full border border-carbon-300 bg-card py-1 pe-1.5 ps-4 shadow-card focus-within:border-blaze-400">
+                <div className="field-box flex items-center gap-1.5 rounded-full border border-carbon-300 bg-card py-1 pe-1.5 ps-4 shadow-card">
                     <Bot size={17} aria-hidden className="shrink-0 text-warning" />
                     <input dir="auto" maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} aria-label={tr('Ask MayaOS', 'اسأل MayaOS')} placeholder={tr('Ask about anything here, or ask for something to be done', 'اسأل عن أي شيء هنا أو اطلب تنفيذ عمل')} className="h-9 min-w-0 flex-1 bg-transparent px-2 text-body-sm text-carbon-900 outline-none placeholder:text-carbon-500" />
                     <button type="button" onClick={() => useAgent.setState({ open: true, voice: true })} aria-label={tr('Talk to MayaOS', 'تحدث مع MayaOS')} title={tr('Talk to MayaOS', 'تحدث مع MayaOS')} className={`${round} text-carbon-600 hover:bg-carbon-100 hover:text-carbon-900`}><AudioLines size={17} /></button>

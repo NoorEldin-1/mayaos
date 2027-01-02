@@ -323,3 +323,57 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
     box-shadow: 0 0 0 1000px hsl(var(--card)) inset;
     transition: background-color 9999s;
 }
+
+/* ── Writing ─────────────────────────────────────────────────────────────────
+   One look for every field that is being written in, in both themes: its own
+   border takes the accent and a soft halo of the same colour lies around it.
+   A field without a border leaves that to what holds it: `.field-box` is a
+   frame around a field, `.field-row` a row with only a line under it.
+   These rules are outside the layers, so they hold whatever utilities a field has. */
+:root { --field: var(--state-info); }
+
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden'], .bg-transparent, .opacity-0),
+textarea:not(.bg-transparent),
+button[role='combobox'] {
+    &[aria-invalid='true'] { --field: var(--state-error); }
+}
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden'], .bg-transparent, .opacity-0):focus,
+textarea:not(.bg-transparent):focus,
+button[role='combobox']:is(:focus-visible, [aria-expanded='true']),
+.field-box:has(:is(input:not([type='checkbox'], [type='radio']), textarea):focus) {
+    border-color: rgb(var(--field));
+    box-shadow: 0 0 0 3px rgb(var(--field) / .16);
+    /* Seen only where the system replaces our colours. */
+    outline: 2px solid transparent;
+    caret-color: rgb(var(--field));
+    transition: border-color .15s ease-out, box-shadow .15s ease-out;
+}
+.field-box:has([aria-invalid='true']) { --field: var(--state-error); }
+.field-row:has(:is(input, textarea):focus) {
+    border-bottom-color: rgb(var(--field));
+    caret-color: rgb(var(--field));
+    transition: border-color .15s ease-out;
+}
+/* The one inside draws nothing of its own. */
+:is(input, textarea):is(.bg-transparent, .opacity-0):focus { box-shadow: none; outline: 2px solid transparent; }
+input:-webkit-autofill:not(.bg-transparent):not([type='checkbox']):not([type='radio']):focus {
+    box-shadow: 0 0 0 3px rgb(var(--field) / .16), 0 0 0 1000px hsl(var(--card)) inset;
+}
+
+/* ── A card whose title stands beside its fields ───────────────────────────── */
+.split-card { container-type: inline-size; }
+.split-card > div { display: grid; grid-template-columns: minmax(0, 1fr); }
+.split-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; border-bottom: 1px solid rgb(var(--carbon-100)); }
+@container (min-width: 46rem) {
+    .split-card > div { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); }
+    .split-head { flex-direction: column; justify-content: flex-start; gap: 1rem; border-bottom: 0; border-inline-end: 1px solid rgb(var(--carbon-100)); }
+}
+
+@container (min-width: 100rem) {
+    .split-card .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ── The public pages on a wide window, or zoomed out ──────────────────────────
+   Their words and spaces grow a little with the window, so they fill it instead of standing
+   small in the middle. Never below the usual size, and zooming in works as before. */
+html:has(.site) { font-size: max(16px, calc(16px + (100vw - 1536px) * .004)); }

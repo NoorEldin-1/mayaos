@@ -73,7 +73,7 @@ const H2 = 'font-display text-h3 text-carbon-900';
 
 function Code({ children }: { children: string }) {
     return (
-        <pre className="overflow-x-auto rounded-xl border border-[#3E3D40] bg-ink p-4 font-mono text-[13px] leading-relaxed text-cream">
+        <pre className="overflow-x-auto rounded-xl border border-[#3E3D40] bg-ink p-4 font-mono text-[0.8125rem] leading-relaxed text-cream">
             {children}
         </pre>
     );
@@ -105,7 +105,7 @@ export default function DocsApi() {
             </MarketingHero>
 
             <div dir="ltr" lang="en">
-                <Container className="max-w-4xl pb-24 pt-10">
+                <Container className="pb-24 pt-10">
                     <div className="flex flex-col gap-14 text-start">
                         <section className="flex flex-col gap-4">
                             <h2 className={H2}>Quickstart</h2>
@@ -176,7 +176,7 @@ export default function DocsApi() {
                                             {g.items.map(([m, path, desc]) => (
                                                 <li key={m + path} className="flex flex-col gap-1.5 px-5 py-3.5 sm:flex-row sm:items-center sm:gap-4">
                                                     <span className="flex shrink-0 items-center gap-2.5 sm:w-[300px]">
-                                                        <span className={cn('w-[58px] rounded-md border px-1.5 py-0.5 text-center font-mono text-[11px] font-bold', METHOD[m])}>{m}</span>
+                                                        <span className={cn('w-[58px] rounded-md border px-1.5 py-0.5 text-center font-mono text-[0.6875rem] font-bold', METHOD[m])}>{m}</span>
                                                         <code className="font-mono text-body-sm text-carbon-900">{path}</code>
                                                     </span>
                                                     <span className="text-body-sm text-carbon-500">{desc}</span>
@@ -195,7 +195,7 @@ export default function DocsApi() {
                             {!spec ? <Loading error={error} reload={reload} /> : engines.map(([path, actions, reads]) => (
                                 <details key={path} className="group min-w-0 rounded-2xl border border-carbon-200 bg-card">
                                     <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
-                                        <span className={cn('w-[58px] rounded-md border px-1.5 py-0.5 text-center font-mono text-[11px] font-bold', METHOD.POST)}>POST</span>
+                                        <span className={cn('w-[58px] rounded-md border px-1.5 py-0.5 text-center font-mono text-[0.6875rem] font-bold', METHOD.POST)}>POST</span>
                                         <code className="min-w-0 flex-1 break-all font-mono text-body-sm text-carbon-900">{path}</code>
                                         <span className="hidden text-body-sm text-carbon-500 sm:inline">{actions.length} actions</span>
                                         <ChevronDown size={16} aria-hidden className="shrink-0 text-carbon-400 transition-transform group-open:rotate-180" />
@@ -205,7 +205,7 @@ export default function DocsApi() {
                                         const needed: string[] = a.properties.input.required ?? [];
                                         return (
                                             <li key={a.title} className="px-5 py-3">
-                                                <p className="flex flex-wrap items-center gap-2"><code className="font-mono text-body-sm font-semibold text-carbon-900">{a.title}</code><span className="rounded-md border border-carbon-200 px-1.5 py-0.5 text-[11px] text-carbon-500">{reads.includes(a.title) ? 'read' : 'write'}</span></p>
+                                                <p className="flex flex-wrap items-center gap-2"><code className="font-mono text-body-sm font-semibold text-carbon-900">{a.title}</code><span className="rounded-md border border-carbon-200 px-1.5 py-0.5 text-[0.6875rem] text-carbon-500">{reads.includes(a.title) ? 'read' : 'write'}</span></p>
                                                 {fields.length > 0 && <p className="mt-1.5 break-words font-mono text-[12.5px] leading-relaxed text-carbon-500">{fields.map((f) => (needed.includes(f) ? `${f}*` : f)).join(', ')}</p>}
                                             </li>
                                         );

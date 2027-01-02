@@ -22,7 +22,7 @@ export default function Blog() {
             />
 
             {/* Featured post */}
-            <Container className="max-w-5xl pb-8 pt-4">
+            <Container className="pb-8 pt-4">
                 <Link
                     href={`/blog/${featuredId}`}
                     className="group block overflow-hidden rounded-2xl border border-carbon-200 bg-card transition-colors hover:border-carbon-300"
@@ -50,7 +50,7 @@ export default function Blog() {
             </Container>
 
             {/* Grid */}
-            <Container className="max-w-5xl pb-24">
+            <Container className="pb-24">
                 <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                     {restIds.map(id => (
                         <Link

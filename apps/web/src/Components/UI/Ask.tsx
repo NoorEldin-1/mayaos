@@ -14,16 +14,18 @@ interface Question {
     text: string;
     /** The button says what happens, never just "OK". */
     action: string;
+    /** What can be taken back again gets a calm button; the rest the one of a danger. */
+    calm?: boolean;
 }
 const useAsk = create<{ now: (Question & { answer: (yes: boolean) => void }) | null }>(() => ({ now: null }));
 
-/** Asks before something that cannot be taken back. Opens above any window. */
+/** Asks before something that matters: what cannot be taken back, leaves the workspace or reaches a customer. Opens above any window. */
 export const askFirst = (question: Question): Promise<boolean> => new Promise((resolve) => {
     useAsk.getState().now?.answer(false);
     useAsk.setState({ now: { ...question, answer: (yes) => { useAsk.setState({ now: null }); resolve(yes); } } });
 });
 
-function Asking({ title, text, action, answer }: Question & { answer: (yes: boolean) => void }) {
+function Asking({ title, text, action, calm, answer }: Question & { answer: (yes: boolean) => void }) {
     const { lang } = useTranslation();
     const box = useRef<HTMLDivElement>(null);
     useWindow(box, { onLeave: () => answer(false), onGone: () => answer(false) });
@@ -39,7 +41,7 @@ function Asking({ title, text, action, answer }: Question & { answer: (yes: bool
                 </div>
                 <div className="flex shrink-0 justify-end gap-2 border-t border-carbon-100 px-6 py-4">
                     <Button type="button" variant="ghost" autoFocus onClick={() => answer(false)}>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</Button>
-                    <Button type="button" variant="danger" onClick={() => answer(true)}>{action}</Button>
+                    <Button type="button" variant={calm ? 'primary' : 'danger'} onClick={() => answer(true)}>{action}</Button>
                 </div>
             </div>
         </div>,

@@ -439,7 +439,7 @@ export default function StrategyPanel() {
     );
 
     return (
-        <div className="mx-auto max-w-[1560px]">
+        <div>
             <PageHeader
                 eyebrow={t('page.eyebrow.ai')}
                 title={t('strat.title')}
@@ -468,7 +468,7 @@ export default function StrategyPanel() {
             )}
 
             {!strategy ? (
-                <div className="max-w-[860px]">{briefCard}</div>
+                <div>{briefCard}</div>
             ) : (
                 <>
                 <PlanScene plan={strategy} channels={integrations.filter((i) => strategy.channels?.includes(i.id))} drafts={drafts} />

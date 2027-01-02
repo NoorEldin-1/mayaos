@@ -38,7 +38,7 @@ function Finder({ onLeave }: { onLeave: () => void }) {
     };
     return (
         <Window soft onLeave={onLeave} aria-label={tr('Go to a section', 'الانتقال إلى قسم')} className="max-w-xl sm:mb-[18vh]">
-            <div className="flex items-center gap-2.5 border-b border-carbon-200 px-4">
+            <div className="field-row flex items-center gap-2.5 border-b border-carbon-200 px-4">
                 <Search size={17} aria-hidden className="shrink-0 text-carbon-500" />
                 <input autoFocus dir="auto" role="combobox" aria-expanded aria-controls={id} aria-activedescendant={found[on] ? `${id}-${on}` : undefined} aria-label={tr('Name of a section', 'اسم القسم')} value={words} onKeyDown={key} onChange={(e) => { setWords(e.target.value); setAt(0); }} placeholder={tr('Where do you want to go?', 'إلى أين تريد الذهاب؟')} className="h-14 min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-carbon-500" />
             </div>

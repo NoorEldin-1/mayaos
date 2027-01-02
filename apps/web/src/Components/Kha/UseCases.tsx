@@ -22,7 +22,7 @@ export default function UseCases() {
         <Section>
             <SectionHeading eyebrow={t('kha.use.eyebrow')} title={t('kha.use.title')} subtitle={t('personas.subtitle')} />
 
-            <div className="mt-12 grid gap-6 lg:grid-cols-[300px_1fr]">
+            <div className="mt-12 grid gap-6 lg:grid-cols-[18.75rem_1fr]">
                 <div role="tablist" aria-orientation="vertical" className="flex gap-2 overflow-x-auto lg:flex-col">
                     {TABS.map(tab => {
                         const on = tab.key === active;
@@ -53,7 +53,7 @@ export default function UseCases() {
                         <Current size={22} strokeWidth={1.9} />
                     </span>
                     <h3 className="mt-6 font-display text-h3 tracking-[-0.5px] text-carbon-900">{t(`personas.${active}.title`)}</h3>
-                    <p className="mt-3 max-w-[620px] text-body-lg leading-relaxed text-carbon-500">{t(`personas.${active}.body`)}</p>
+                    <p className="mt-3 max-w-[38.75rem] text-body-lg leading-relaxed text-carbon-500">{t(`personas.${active}.body`)}</p>
 
                     <div className="mt-8 border-t border-carbon-200 pt-7">
                         <p className="text-caption font-semibold text-carbon-400">{t('kha.use.ai')}</p>

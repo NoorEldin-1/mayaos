@@ -1,5 +1,5 @@
 // Building a site from words to visitors: the plan, the site, changes in words and by hand, publishing, the form, domains.
-import { api, button, dialog, expect, field, fill, go, panel, PHONE, remove, submit, test, toast } from "./kit.mjs";
+import { api, button, dialog, expect, field, fill, go, panel, PHONE, remove, submit, sure, test, toast } from "./kit.mjs";
 
 const frame = (page) => page.frameLocator('iframe[title="The site"]');
 const fits = async (page, name) => {
@@ -103,6 +103,7 @@ test("from a description to a published site with visitors", async ({ open }) =>
   await button(page, "Delta Roasters").click();
   await button(page, "Publishing").click();
   await button(dialog(page), "Take it down").click();
+  await sure(page, "Take it down");
   await toast(page, "The site is offline.");
   visitor.allowed.add(404);
   expect((await visitor.goto("/w/delta-roasters")).status()).toBe(404);

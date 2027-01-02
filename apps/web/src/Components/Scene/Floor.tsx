@@ -35,7 +35,7 @@ export function Floor({ rooms, picked, onPick, none }: { rooms: readonly { id: s
                 <div key={r.id} className="rounded-3xl border border-carbon-200 bg-glass p-4">
                     <p className="mb-3 flex flex-wrap items-baseline gap-x-2 text-body-sm font-semibold text-carbon-900"><span dir="auto">{r.title}</span>{r.note && <span className="text-xs font-normal text-carbon-500">{r.note}</span>}</p>
                     {!r.bays.length ? <p className="text-body-sm text-carbon-500">{none}</p> : (
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]">
                             {r.bays.slice(0, 12).map((b) => (
                                 <button key={b.id} type="button" aria-label={spoken(b)} aria-pressed={b.id === picked} onClick={() => onPick(b)} className={cn('min-w-0 rounded-2xl border px-3 pb-3 pt-1 text-start transition-colors', b.id === picked ? 'border-blaze-400 bg-carbon-100' : 'border-carbon-200 bg-card hover:border-carbon-300 hover:bg-carbon-100')}>
                                     <Block full={b.full} tone={b.tone} />

@@ -1,5 +1,5 @@
 // Licenses, keys, plans and what a customer sees of them. Billing is not enforced here: the other tests are running.
-import { PHONE, api, button, dialog, expect, field, fill, go, kpi, panel, submit, test } from "./kit.mjs";
+import { PHONE, api, button, dialog, expect, field, fill, go, kpi, panel, submit, sure, test } from "./kit.mjs";
 
 test("licenses: an exception, a section switched off, more time and the story", async ({ open }) => {
   const page = await open("boss");
@@ -25,6 +25,7 @@ test("licenses: an exception, a section switched off, more time and the story", 
   const box = page.getByRole("checkbox", { name: "Google Scoring" });
   // The box follows the answer of the server, not the press.
   await box.click();
+  await sure(page, "Close the section");
   await expect(box).not.toBeChecked();
   const customer = await open("guard", PHONE);
   await go(customer, "/google-scoring");

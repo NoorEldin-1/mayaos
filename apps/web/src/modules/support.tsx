@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import { Select } from '@components/Controls';
 import { AlertTriangle, Clock, LifeBuoy, Sparkles, UserX } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -97,9 +98,9 @@ function Help() {
     if (!settings) return <Loading />;
     const set = (help_enabled: boolean) => void run('set', () => axios.put('/api/business-settings', { help_enabled })).then(reload);
     return (
-        <Panel title={tr('Public help page', 'صفحة المساعدة العامة')} sub={tr('Customers search your published articles, and open a ticket when they find no answer.', 'يبحث العملاء في مقالاتك المنشورة، ويفتحون تذكرة إذا لم يجدوا إجابة.')}>
+        <Panel split title={tr('Public help page', 'صفحة المساعدة العامة')} sub={tr('Customers search your published articles, and open a ticket when they find no answer.', 'يبحث العملاء في مقالاتك المنشورة، ويفتحون تذكرة إذا لم يجدوا إجابة.')}>
             {settings.help_enabled ? (
-                <div className="max-w-xl space-y-4"><ShareLink path={`/help/${settings.slug}`} />{admin && <Button variant="secondary" loading={busy === 'set'} onClick={() => set(false)}>{tr('Close the page', 'إغلاق الصفحة')}</Button>}</div>
+                <div className="space-y-4"><ShareLink path={`/help/${settings.slug}`} />{admin && <Button variant="secondary" loading={busy === 'set'} onClick={() => void askFirst({ title: tr('Close the help page?', 'إغلاق صفحة المساعدة؟'), text: tr('Customers who open the link find it closed until you open it again. Your articles stay.', 'العملاء الذين يفتحون الرابط سيجدونها مغلقة حتى تفتحها من جديد، وتبقى مقالاتك.'), action: tr('Close the page', 'إغلاق الصفحة') }).then((yes) => yes && set(false))}>{tr('Close the page', 'إغلاق الصفحة')}</Button>}</div>
             ) : admin ? <Button loading={busy === 'set'} onClick={() => set(true)}>{tr('Open the page', 'فتح الصفحة')}</Button> : <Empty text={tr('An admin can open this page.', 'يمكن للمدير فتح هذه الصفحة.')} />}
         </Panel>
     );
@@ -116,7 +117,7 @@ export default function Support() {
         setOpen(wanted);
     }, []);
     return (
-        <Section module="support" wide={['tickets']} tabs={[{ key: 'tickets', label: ['Tickets', 'التذاكر'] }, { key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'articles', label: ['Articles', 'المقالات'] }, { key: 'help', label: ['Help page', 'صفحة المساعدة'] }, { key: 'macros', label: ['Ready replies', 'ردود جاهزة'] }, { key: 'team', label: ['Performance', 'الأداء'], admin: true }, { key: 'settings', label: ['Settings', 'الإعدادات'] }]}>
+        <Section module="support" tabs={[{ key: 'tickets', label: ['Tickets', 'التذاكر'] }, { key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'articles', label: ['Articles', 'المقالات'] }, { key: 'help', label: ['Help page', 'صفحة المساعدة'] }, { key: 'macros', label: ['Ready replies', 'ردود جاهزة'] }, { key: 'team', label: ['Performance', 'الأداء'], admin: true }, { key: 'settings', label: ['Settings', 'الإعدادات'] }]}>
             {(tab, go) => (
                 <>
                     {tab === 'tickets' && (open ? <Ticket id={open} onBack={() => setOpen(null)} /> : <Tickets onOpen={setOpen} />)}

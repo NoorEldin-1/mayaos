@@ -33,7 +33,7 @@ export default function BlogPost({ id }: Props) {
                 title={t('blog.post.notFound.title')}
                 description={t('blog.post.notFound.body')}
             >
-                <section className="mx-auto flex max-w-[640px] flex-col items-center px-5 py-24 text-center">
+                <section className="mx-auto flex max-w-[40rem] flex-col items-center px-5 py-24 text-center">
                     <IconTile icon={FileQuestion} accent="pulse" size="lg" />
                     <h1 className="mt-6 font-display text-3xl font-bold tracking-[-1px] text-carbon-900 sm:text-4xl">{t('blog.post.notFound.title')}</h1>
                     <p className="mt-4 mb-8 leading-relaxed text-carbon-500">{t('blog.post.notFound.body')}</p>
@@ -53,7 +53,7 @@ export default function BlogPost({ id }: Props) {
 
     return (
         <MarketingLayout title={title} description={excerpt}>
-            <article className="mx-auto max-w-[720px] px-5 pb-24 pt-12 text-start lg:px-8">
+            <article className="mx-auto max-w-[max(45rem,48vw)] px-5 pb-24 pt-12 text-start lg:px-8">
                 <Link href="/blog" className="mb-8 inline-flex items-center text-body-sm font-medium text-carbon-500 transition-colors hover:text-carbon-900">
                     {t('blog.backToList')}
                 </Link>
@@ -72,7 +72,7 @@ export default function BlogPost({ id }: Props) {
                     {excerpt}
                 </p>
 
-                <div className="flex flex-col gap-5 text-[16px] leading-[1.85] text-carbon-700">
+                <div className="flex flex-col gap-5 text-[1rem] leading-[1.85] text-carbon-700">
                     {bodyKeys.map(k => {
                         const value = t(`blog.post.${id}.body.${k}`);
                         if (k.startsWith('h')) {

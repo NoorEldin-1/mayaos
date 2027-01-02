@@ -1,4 +1,4 @@
-import { button, dialog, expect, fill, go, kpi, needs, panel, remove, row, search, submit, test, toast, holds } from "./kit.mjs";
+import { button, dialog, expect, fill, go, kpi, needs, panel, remove, row, search, submit, sure, test, toast, holds } from "./kit.mjs";
 
 const side = (page, label) => page.locator("label").filter({ hasText: label }).getByRole("combobox");
 let help;
@@ -54,6 +54,7 @@ test("help page: open it, a visitor searches, reads, writes; then close it", asy
   await expect(row(page, "How long is delivery?").locator("td").nth(2)).toHaveText("1");
   await page.getByRole("tab", { name: "Help page" }).click();
   await button(page, "Close the page").click();
+  await sure(page, "Close the page");
   await expect(button(page, "Open the page")).toBeVisible();
   visitor.allowed.add(404);
   await visitor.goto(help);

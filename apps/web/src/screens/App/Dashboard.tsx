@@ -46,7 +46,7 @@ export default function Dashboard() {
         <AppLayout>
             <Head title={t('app.launches')} />
 
-            <div className="mx-auto flex max-w-[1560px] flex-col gap-5">
+            <div className="flex flex-col gap-5">
                 <PageHeader
                     className="mb-1"
                     eyebrow={

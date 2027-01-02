@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import { Check } from '@components/Controls';
 import { Check as Tick, Copy, ExternalLink, Globe, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
@@ -141,7 +142,7 @@ function Editor({ row, onBack }: { row: Row; onBack: () => void }) {
                 <Panel title={published ? tr('Published', 'منشورة') : tr('Not published', 'غير منشورة')} bodyClassName="space-y-3 p-5">
                     {published && <><ShareLink path={`/s/${row.slug}`} /><a href={`/s/${row.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-body-sm font-medium underline underline-offset-2">{tr('Open the page', 'فتح الصفحة')}<ExternalLink size={14} /></a></>}
                     <Button className="w-full" loading={busy === 'save'} onClick={() => save()}>{tr('Save', 'حفظ')}</Button>
-                    <Button className="w-full" variant="secondary" loading={busy === 'publish'} onClick={() => save(!published)}>{published ? tr('Take it down', 'إيقاف النشر') : tr('Publish', 'نشر')}</Button>
+                    <Button className="w-full" variant="secondary" loading={busy === 'publish'} onClick={() => void (published ? askFirst({ title: tr('Take the page down?', 'إيقاف نشر الصفحة؟'), text: tr('Its link stops working for visitors. The text stays here, and you can publish it again.', 'سيتوقف رابطها عن العمل للزوار. يبقى النص هنا ويمكنك نشره من جديد.'), action: tr('Take it down', 'إيقاف النشر') }) : askFirst({ title: tr('Publish the page?', 'نشر الصفحة؟'), text: tr('Anybody with its link can read it, with the changes you have on screen.', 'سيتمكن كل من لديه الرابط من قراءتها بالتعديلات الظاهرة أمامك.'), action: tr('Publish', 'نشر'), calm: true })).then((yes) => yes && save(!published))}>{published ? tr('Take it down', 'إيقاف النشر') : tr('Publish', 'نشر')}</Button>
                     <Button className="w-full" variant="ghost" loading={busy === 'convert'} onClick={() => void run('convert', () => post(`/api/website/pages/${row.id}/convert`)).then((r) => { if (r) window.location.assign(`/website?site=${r.id}#build`); })}>{tr('Open it in the site builder', 'افتحها في باني المواقع')}</Button>
                     <p className="text-xs text-carbon-500">{tr('The page stays as it is. Once the site is published, this address opens the site.', 'تبقى الصفحة كما هي، وبعد نشر الموقع يفتح هذا العنوان الموقع.')}</p>
                 </Panel>
@@ -187,7 +188,7 @@ function Pages() {
 
 export default function Website() {
     return (
-        <Section module="website" wide={['check', 'pages']} tabs={[{ key: 'check', label: ['Check my site', 'فحص الموقع'] }, { key: 'build', label: ['Site builder', 'باني المواقع'] }, { key: 'pages', label: ['My pages', 'صفحاتي'] }, { key: 'domains', label: ['Domains', 'الدومينات'] }, { key: 'visitors', label: ['Visitors', 'الزوار'] }, { key: 'watch', label: ['Watching', 'المراقبة'] }]}>
+        <Section module="website" tabs={[{ key: 'check', label: ['Check my site', 'فحص الموقع'] }, { key: 'build', label: ['Site builder', 'باني المواقع'] }, { key: 'pages', label: ['My pages', 'صفحاتي'] }, { key: 'domains', label: ['Domains', 'الدومينات'] }, { key: 'visitors', label: ['Visitors', 'الزوار'] }, { key: 'watch', label: ['Watching', 'المراقبة'] }]}>
             {(tab) => (tab === 'build' ? <Build /> : tab === 'pages' ? <Pages /> : tab === 'domains' ? <Domains /> : tab === 'visitors' ? <Visitors /> : tab === 'watch' ? <Watch /> : <Audit />)}
         </Section>
     );

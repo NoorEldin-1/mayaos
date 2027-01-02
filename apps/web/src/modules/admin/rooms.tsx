@@ -157,7 +157,7 @@ function Brakes() {
         ? dialogs.confirm(tr('Let the AI work again', 'إعادة تشغيل الذكاء الاصطناعي'), tr('Every workspace can use the AI from the next request.', 'تستطيع كل المساحات استخدامه من الطلب التالي.'), tr('Let it work', 'تشغيل'), () => put({ ai_emergency_stop: false }), reload)
         : dialogs.confirm(tr('Stop all AI now', 'إيقاف كل الذكاء الاصطناعي الآن'), tr('No workspace, agent or background job can ask the AI until you let it work again.', 'لن تستطيع أي مساحة أو وكيل أو مهمة خلفية طلب الذكاء الاصطناعي حتى تعيد تشغيله.'), tr('Stop it', 'إيقاف'), () => put({ ai_emergency_stop: true }), reload));
     return (
-        <Panel title={tr('Brakes and prices of the AI', 'حدود وأسعار الذكاء الاصطناعي')} action={<Button size="sm" variant={settings.ai_emergency_stop ? 'primary' : 'danger'} onClick={flip}>{settings.ai_emergency_stop ? tr('Let the AI work again', 'إعادة تشغيل الذكاء الاصطناعي') : tr('Stop all AI now', 'إيقاف كل الذكاء الاصطناعي الآن')}</Button>}>
+        <Panel split title={tr('Brakes and prices of the AI', 'حدود وأسعار الذكاء الاصطناعي')} action={<Button size="sm" variant={settings.ai_emergency_stop ? 'primary' : 'danger'} onClick={flip}>{settings.ai_emergency_stop ? tr('Let the AI work again', 'إعادة تشغيل الذكاء الاصطناعي') : tr('Stop all AI now', 'إيقاف كل الذكاء الاصطناعي الآن')}</Button>}>
             {settings.ai_emergency_stop && <p role="alert" className="mb-5 rounded-xl bg-error-bg px-4 py-3 text-body-sm">{tr('All AI is stopped.', 'كل الذكاء الاصطناعي متوقف.')}</p>}
             <Form
                 key={JSON.stringify(settings)} initial={settings} keepEmpty

@@ -176,6 +176,7 @@ export default function GoogleAdsManagerPanel() {
 
     const toggleStatus = async (c: RemoteCampaign) => {
         const next = isLive(c) ? 'PAUSED' : 'ACTIVE';
+        if (next === 'ACTIVE' && !(await askFirst({ title: `Launch "${c.name}"?`, text: 'It goes live on Google Ads and starts spending its budget.', action: 'Launch', calm: true }))) return;
         setToggling({ id: c.id, next });
         setError(null);
         try {

@@ -139,7 +139,7 @@ export function Workspace({ target, currency, onBack, onChanged }: { target: Tar
                             <span className="block text-sm font-medium text-carbon-800">{tr('Products and services', 'المنتجات والخدمات')}</span>
                             {products.length > 0 && (
                                 <ul className="mt-2 flex flex-wrap gap-1.5">{products.map((p, i) => (
-                                    <li key={i} className="inline-flex max-w-full items-center rounded-lg border border-carbon-200 bg-carbon-50 text-body-sm">
+                                    <li key={i} className="field-box inline-flex max-w-full items-center rounded-lg border border-carbon-200 bg-carbon-50 text-body-sm">
                                         {editing === i
                                             ? <input autoFocus dir="auto" value={p} aria-label={tr('Name of the product', 'اسم المنتج')} onChange={(e) => setProducts(products.map((x, n) => (n === i ? e.target.value : x)))} onBlur={settle} onKeyDown={(e) => { if (['Enter', 'Escape'].includes(e.key)) settle(); }} className="h-8 w-40 bg-transparent px-2 outline-none" />
                                             : <button type="button" dir="auto" title={tr('Press to change', 'اضغط للتعديل')} onClick={() => setEditing(i)} className="min-w-0 px-2 py-1 text-start [overflow-wrap:anywhere]">{p}</button>}

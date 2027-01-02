@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import axios from 'axios';
 import { ChangeEvent, useRef } from 'react';
 import Button from '@components/UI/Button';
@@ -36,7 +37,7 @@ export default function Person({ person, reload }: { person: Row; reload: () => 
     };
 
     return (
-        <div className="max-w-3xl space-y-5">
+        <div className="space-y-5">
             <Panel>
                 <div className="flex flex-wrap items-center gap-4">
                     {person.picture
@@ -50,18 +51,18 @@ export default function Person({ person, reload }: { person: Row; reload: () => 
                     <div className="flex flex-wrap gap-2">
                         <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" onChange={upload} className="sr-only" tabIndex={-1} aria-label={tr('Choose a picture', 'اختيار صورة')} />
                         <Button size="sm" variant="secondary" loading={busy === 'picture'} onClick={() => file.current?.click()}>{tr('Change picture', 'تغيير الصورة')}</Button>
-                        {person.picture && <Button size="sm" variant="ghost" loading={busy === 'remove'} onClick={() => void run('remove', () => picture(null)).then((r) => r && again())}>{tr('Remove', 'إزالة')}</Button>}
+                        {person.picture && <Button size="sm" variant="ghost" loading={busy === 'remove'} onClick={() => void askFirst({ title: tr('Remove your picture?', 'إزالة صورتك؟'), text: tr('The first letter of your name is shown instead.', 'سيظهر أول حرف من اسمك بدلًا منها.'), action: tr('Remove', 'إزالة') }).then((yes) => yes && run('remove', () => picture(null)).then((r) => r && again()))}>{tr('Remove', 'إزالة')}</Button>}
                     </div>
                 </div>
             </Panel>
-            <Panel title={t('profile.section.account')}>
+            <Panel split title={t('profile.section.account')}>
                 <Form
                     key={person.email} initial={{ ...person, timezone: zone }}
                     fields={[
-                        { name: 'name', label: ['Full name', 'الاسم الكامل'], required: true },
-                        { name: 'email', label: ['Email address', 'البريد الإلكتروني'], type: 'email', required: true },
-                        { name: 'current_password', label: ['Current password', 'كلمة المرور الحالية'], type: 'password', required: true, when: (v) => person.has_password && String(v.email).trim().toLowerCase() !== person.email.toLowerCase(), hint: ['Needed to change your email. We tell your old address too.', 'مطلوبة لتغيير بريدك، وسنُعلم عنوانك القديم أيضًا.'] },
-                        { name: 'timezone', label: ['Time zone', 'المنطقة الزمنية'], type: 'select', options: list },
+                        { name: 'name', label: ['Full name', 'الاسم الكامل'], required: true, half: true },
+                        { name: 'email', label: ['Email address', 'البريد الإلكتروني'], type: 'email', required: true, half: true },
+                        { name: 'current_password', label: ['Current password', 'كلمة المرور الحالية'], type: 'password', required: true, half: true, when: (v) => person.has_password && String(v.email).trim().toLowerCase() !== person.email.toLowerCase(), hint: ['Needed to change your email. We tell your old address too.', 'مطلوبة لتغيير بريدك، وسنُعلم عنوانك القديم أيضًا.'] },
+                        { name: 'timezone', label: ['Time zone', 'المنطقة الزمنية'], type: 'select', options: list, half: true },
                     ]}
                     save={(body) => axios.put('/api/profile', body).then((r) => r.data)}
                     onDone={(r: Row) => { notice(r.email_changed ? tr(`Saved. Open the link we sent to ${r.user.email}.`, `تم الحفظ. افتح الرابط الذي أرسلناه إلى ${r.user.email}.`) : t('profile.profileSaved')); again(); }}
@@ -85,7 +86,7 @@ function Leave({ person }: { person: Row }) {
         onDone: () => window.location.assign('/login'),
     });
     return (
-        <Panel title={t('profile.section.danger')}>
+        <Panel split title={t('profile.section.danger')}>
             <p className="mb-4 text-pretty text-body-sm text-carbon-600">{t('profile.deleteWarning')}</p>
             <Button variant="secondary" className="text-error" onClick={ask}>{t('profile.deleteAccount')}</Button>
         </Panel>

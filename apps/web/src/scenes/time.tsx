@@ -126,7 +126,7 @@ export function ShiftScene({ data, from, onOpen, children }: { data: Row; from: 
 export function ProjectDials({ items, shares, picked, onPick }: { items: Item[]; shares: { percent: number | null; text: string }[]; picked?: string; onPick: (item: { id: string }) => void }) {
     const { tr } = useWords();
     return (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]">
             {items.map((p, i) => {
                 const { percent, text } = shares[i];
                 return (

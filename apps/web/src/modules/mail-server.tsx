@@ -26,9 +26,9 @@ export default function MailServer() {
     const test = () => void run('test', () => post(`${PATH}/test`, to.trim() ? { to: to.trim() } : {}), tr('The test email was sent. Your emails now leave from this server.', 'أُرسلت رسالة التجربة. رسائلك تخرج من هذا الخادم الآن.')).then((r) => r && setData(r));
 
     return (
-        <div className="max-w-3xl space-y-5">
+        <div className="space-y-5">
             <Panel
-                title={tr('Your mail server', 'خادم بريدك')}
+                split title={tr('Your mail server', 'خادم بريدك')}
                 sub={data.platform_ready
                     ? tr('Emails to your customers leave from here. Without it they leave from the address of the platform.', 'تخرج منه رسائل البريد إلى عملائك. وبدونه تخرج من عنوان المنصة.')
                     : tr('Emails to your customers leave from here. Without it no email can be sent.', 'تخرج منه رسائل البريد إلى عملائك. وبدونه لا يمكن إرسال أي رسالة.')}
@@ -53,7 +53,7 @@ export default function MailServer() {
                 />
             </Panel>
             {s && (
-                <Panel title={tr('Send a test email', 'إرسال رسالة تجربة')} sub={tr('The server is used only after a test succeeds.', 'لا نستخدم الخادم إلا بعد نجاح التجربة.')}>
+                <Panel split title={tr('Send a test email', 'إرسال رسالة تجربة')} sub={tr('The server is used only after a test succeeds.', 'لا نستخدم الخادم إلا بعد نجاح التجربة.')}>
                     <div className="flex flex-wrap items-center gap-2">
                         <input type="email" dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} aria-label={tr('Send the test to', 'إرسال التجربة إلى')} placeholder={s.from_address} className={`${inputClass} h-10 min-w-0 flex-1 basis-56 rtl:text-right`} />
                         <Button type="button" loading={busy === 'test'} onClick={test}>{busy !== 'test' && <Send size={16} className="rtl:-scale-x-100" />}{tr('Send test', 'إرسال تجربة')}</Button>

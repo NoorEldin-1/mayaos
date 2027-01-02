@@ -1,10 +1,9 @@
 import { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-/** Width-limited content block used by public pages. */
-export function Container({ size = 'lg', className, children }: { size?: 'sm' | 'md' | 'lg'; className?: string; children: ReactNode }) {
-    const max = size === 'sm' ? 'max-w-3xl' : size === 'md' ? 'max-w-5xl' : 'max-w-6xl';
-    return <section className={cn('mx-auto w-full px-5 lg:px-8', max, className)}>{children}</section>;
+/** The content block of the public pages. All of them have one width, and it grows with the window (`max-w-site`). */
+export function Container({ className, children }: { className?: string; children: ReactNode }) {
+    return <section className={cn('mx-auto w-full max-w-site px-5 lg:px-8', className)}>{children}</section>;
 }
 
 /** White surface card used by public pages. */
@@ -34,7 +33,7 @@ export function Tag({ className, children }: { className?: string; children: Rea
 /** Long-form document card (terms, privacy, data deletion). */
 export function DocCard({ children }: { children: ReactNode }) {
     return (
-        <Container size="sm" className="pb-24">
+        <Container className="pb-24">
             <SiteCard className="flex flex-col divide-y divide-carbon-200 px-7 sm:px-10">{children}</SiteCard>
         </Container>
     );
@@ -42,7 +41,7 @@ export function DocCard({ children }: { children: ReactNode }) {
 
 export function DocSection({ title, index, children }: { title: ReactNode; index?: number; children: ReactNode }) {
     return (
-        <div className="py-7 text-start">
+        <div className="grid gap-x-12 gap-y-2.5 py-7 text-start lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]">
             <h2 className="flex items-baseline gap-3 font-display text-h4 text-carbon-900">
                 {index !== undefined && (
                     <span className="font-mono text-caption font-semibold text-carbon-400" dir="ltr">
@@ -51,7 +50,7 @@ export function DocSection({ title, index, children }: { title: ReactNode; index
                 )}
                 <span>{title}</span>
             </h2>
-            <div className="mt-2.5 text-body leading-relaxed text-carbon-600">{children}</div>
+            <div className="min-w-0 text-body leading-relaxed text-carbon-600">{children}</div>
         </div>
     );
 }

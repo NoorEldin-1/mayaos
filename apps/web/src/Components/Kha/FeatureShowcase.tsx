@@ -41,10 +41,10 @@ export default function FeatureShowcase({ showHeading = true }: { showHeading?: 
                                 <p className="mt-5 text-caption font-semibold text-brand">
                                     {t(`features.${row.key}.eyebrow`)}
                                 </p>
-                                <h3 className="mt-2 font-display text-[28px] font-bold leading-tight tracking-[-0.6px] text-carbon-900">
+                                <h3 className="mt-2 font-display text-[1.75rem] font-bold leading-tight tracking-[-0.6px] text-carbon-900">
                                     {t(`features.${row.key}.title`)}
                                 </h3>
-                                <p className="mt-4 max-w-[480px] text-body-lg leading-relaxed text-carbon-500">
+                                <p className="mt-4 max-w-[30rem] text-body-lg leading-relaxed text-carbon-500">
                                     {t(`features.${row.key}.body`)}
                                 </p>
                                 <Link

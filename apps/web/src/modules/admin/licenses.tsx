@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import { Check, Select } from '@components/Controls';
 import axios from 'axios';
 import { Copy, Download } from 'lucide-react';
@@ -106,7 +107,7 @@ export function LicensePanel({ id }: { id: string }) {
             <Panel title={tr('Sections of this workspace', 'أقسام هذه المساحة')}>
                 <ul className="divide-y divide-carbon-100">{data.modules.map((m: Row) => (
                     <li key={m.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 text-body-sm">
-                        <label className="flex min-w-0 flex-1 basis-44 items-center gap-2.5 font-medium"><Check type="checkbox" checked={m.enabled} disabled={busy === m.key} onChange={(e) => { const enabled = e.target.checked; void run(m.key, () => axios.put(`${url}/modules/${m.key}`, { enabled }).then((r) => r.data as Row)).then((r) => r && setData(r)); }} />{label(SECTIONS, m.key)}</label>
+                        <label className="flex min-w-0 flex-1 basis-44 items-center gap-2.5 font-medium"><Check type="checkbox" checked={m.enabled} disabled={busy === m.key} onChange={(e) => { const enabled = e.target.checked; void (enabled ? Promise.resolve(true) : askFirst({ title: tr(`Close ${label(SECTIONS, m.key)} for this workspace?`, `إغلاق ${label(SECTIONS, m.key)} لهذه المساحة؟`), text: tr('Its people can no longer open the section. Their data stays, and is back when you open it again.', 'لن يتمكن أفرادها من فتح القسم. تبقى بياناتهم وتعود عند فتحه من جديد.'), action: tr('Close the section', 'إغلاق القسم') })).then((yes) => yes && run(m.key, () => axios.put(`${url}/modules/${m.key}`, { enabled }).then((r) => r.data as Row)).then((r) => r && setData(r))); }} />{label(SECTIONS, m.key)}</label>
                         {!m.included && <Badge tone="warn">{tr('Not in the plan', 'ليس في الباقة')}</Badge>}
                         <span className="text-xs tabular-nums text-carbon-500">{usd(m.spent)}{(m.monthly_usd_cap ?? m.plan_usd) ? ` / ${usd(m.monthly_usd_cap ?? m.plan_usd)}` : ''}{m.meter && ` · ${num(m.meter.used)}${m.meter.limit === null ? '' : ` / ${num(m.meter.limit)}`}`}{m.overage > 0 && <b className="text-error"> +{usd(m.overage)}</b>}</span>
                         <Button size="sm" variant="ghost" aria-label={`${tr('Budget', 'الميزانية')}: ${label(SECTIONS, m.key)}`} onClick={() => section(m)}>{tr('Budget', 'الميزانية')}</Button>

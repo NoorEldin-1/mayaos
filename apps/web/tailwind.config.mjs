@@ -21,6 +21,8 @@ export default {
     darkMode: 'class',
     theme: {
         extend: {
+            // The public pages: a laptop sees them as they were, a wider window or a zoomed-out one is still filled.
+            maxWidth: { site: 'max(80rem, 82vw)' },
             fontFamily: {
                 // Every stack lists IBM Plex Sans Arabic right after the Latin face, so
                 // Arabic glyphs use the design system's Arabic font in any class.
@@ -109,15 +111,15 @@ export default {
                 forth:               'var(--color-9)',
             },
             fontSize: {
-                display:   ['96px', { lineHeight: '1.05', letterSpacing: '-4px', fontWeight: '700' }],
-                h1:        ['48px', { lineHeight: '1.1', letterSpacing: '-1.5px', fontWeight: '700' }],
-                h2:        ['36px', { lineHeight: '1.15', letterSpacing: '-1px', fontWeight: '700' }],
-                h3:        ['24px', { lineHeight: '1.3', fontWeight: '700' }],
-                h4:        ['20px', { lineHeight: '1.3', fontWeight: '700' }],
-                'body-lg': ['18px', { lineHeight: '1.6' }],
-                body:      ['15px', { lineHeight: '1.6' }],
-                'body-sm': ['14px', { lineHeight: '1.5' }],
-                caption:   ['12px', { lineHeight: '1.4', letterSpacing: '0.2px' }],
+                display:   ['6rem', { lineHeight: '1.05', letterSpacing: '-4px', fontWeight: '700' }],
+                h1:        ['3rem', { lineHeight: '1.1', letterSpacing: '-1.5px', fontWeight: '700' }],
+                h2:        ['2.25rem', { lineHeight: '1.15', letterSpacing: '-1px', fontWeight: '700' }],
+                h3:        ['1.5rem', { lineHeight: '1.3', fontWeight: '700' }],
+                h4:        ['1.25rem', { lineHeight: '1.3', fontWeight: '700' }],
+                'body-lg': ['1.125rem', { lineHeight: '1.6' }],
+                body:      ['0.9375rem', { lineHeight: '1.6' }],
+                'body-sm': ['0.875rem', { lineHeight: '1.5' }],
+                caption:   ['0.75rem', { lineHeight: '1.4', letterSpacing: '0.2px' }],
             },
             borderRadius: {
                 DEFAULT: '8px',

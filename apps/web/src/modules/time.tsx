@@ -233,7 +233,7 @@ function Shifts() {
 
 export default function Time() {
     return (
-        <Section module="time" wide={['timer', 'tasks', 'shifts', 'projects']} tabs={[{ key: 'timer', label: ['Timer', 'المؤقت'] }, { key: 'tasks', label: ['Tasks', 'المهام'] }, { key: 'calendar', label: ['Calendar', 'التقويم'] }, { key: 'planner', label: ['Planner', 'المخطط'], admin: true }, { key: 'shifts', label: ['Shifts', 'الورديات'] }, { key: 'projects', label: ['Projects', 'المشاريع'] }, { key: 'timesheet', label: ['Week sheet', 'كشف الأسبوع'] }]}>
+        <Section module="time" tabs={[{ key: 'timer', label: ['Timer', 'المؤقت'] }, { key: 'tasks', label: ['Tasks', 'المهام'] }, { key: 'calendar', label: ['Calendar', 'التقويم'] }, { key: 'planner', label: ['Planner', 'المخطط'], admin: true }, { key: 'shifts', label: ['Shifts', 'الورديات'] }, { key: 'projects', label: ['Projects', 'المشاريع'] }, { key: 'timesheet', label: ['Week sheet', 'كشف الأسبوع'] }]}>
             {(tab) => <>{tab === 'timer' && <Timer />}{tab === 'tasks' && <Tasks />}{tab === 'calendar' && <TimeCalendar priorities={PRIORITY} statuses={STATUS} />}{tab === 'planner' && <Planner />}{tab === 'shifts' && <Shifts />}{tab === 'projects' && <Projects />}{tab === 'timesheet' && <Timesheet />}</>}
         </Section>
     );

@@ -1,6 +1,7 @@
 'use client';
 
-import { Head, useForm, usePage, router } from '@/lib/inertia';
+import { signOut } from '@/lib/leave';
+import { Head, useForm, usePage } from '@/lib/inertia';
 import { FormEventHandler } from 'react';
 import { ArrowLeft, ArrowRight, MailCheck } from 'lucide-react';
 import AuthLayout from '@components/Brand/AuthLayout';
@@ -24,7 +25,7 @@ export default function VerifyEmail({ email }: VerifyEmailProps) {
     };
 
     const logout = () => {
-        router.post('/logout');
+        void signOut(lang === 'ar');
     };
 
     const Arrow = isRtl ? ArrowLeft : ArrowRight;

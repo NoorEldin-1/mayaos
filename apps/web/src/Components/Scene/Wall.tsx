@@ -6,7 +6,7 @@ import { Item, LINE, spoken, Under } from './parts';
 /** Things known by their picture: large photos with the name, the amount and the state under each. */
 export function Wall({ items, picked, onPick }: { items: readonly Item[]; picked?: string; onPick: (item: Item) => void }) {
     return (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
             {items.map((i, k) => (
                 <button key={i.id} type="button" aria-label={spoken(i)} aria-pressed={i.id === picked} onClick={() => onPick(i)} className={cn('group min-w-0 overflow-hidden rounded-2xl border text-start transition-colors', i.id === picked ? 'border-blaze-400 bg-carbon-100' : 'border-carbon-200 bg-card hover:border-carbon-300')}>
                     <span className="block aspect-[4/3] overflow-hidden bg-carbon-100">

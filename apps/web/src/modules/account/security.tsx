@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import axios from 'axios';
 import { Copy, Laptop, Smartphone } from 'lucide-react';
 import { FormEvent, useState } from 'react';
@@ -14,7 +15,7 @@ const PATH = '/api/profile';
 
 export default function Security({ person, reload }: { person: Row; reload: () => void }) {
     return (
-        <div className="max-w-3xl space-y-5">
+        <div className="space-y-5">
             <Password person={person} reload={reload} />
             <TwoFactor />
             <Devices />
@@ -51,7 +52,7 @@ function Password({ person, reload }: { person: Row; reload: () => void }) {
     };
 
     return (
-        <Panel title={t('profile.section.security')} sub={!person.has_password && person.provider_name ? t('profile.socialAccount').replace('{provider}', person.provider_name) : undefined}>
+        <Panel split title={t('profile.section.security')} sub={!person.has_password && person.provider_name ? t('profile.socialAccount').replace('{provider}', person.provider_name) : undefined}>
             <form onSubmit={(e) => void save(e)} className="space-y-4">
                 {person.has_password && <InputField label={t('profile.currentPassword')} name="current_password" type="password" autoComplete="current-password" required value={data.current_password} onChange={set('current_password')} error={errors.current_password} />}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -76,7 +77,7 @@ function TwoFactor() {
     const [code, setCode] = useState('');
     const [wrong, setWrong] = useState('');
     const title = tr('Two-factor authentication', 'التحقق بخطوتين');
-    if (!data) return <Panel title={title}><Loading error={error} reload={reload} /></Panel>;
+    if (!data) return <Panel split title={title}><Loading error={error} reload={reload} /></Panel>;
 
     // Whoever signs in with another account has no password, and proves it with a code.
     const proof: Field[] = data.has_password
@@ -106,7 +107,7 @@ function TwoFactor() {
     });
 
     return (
-        <Panel title={title} sub={tr('A code from your phone at every sign-in, so your password alone opens nothing.', 'كود من هاتفك عند كل دخول، فلا تكفي كلمة المرور وحدها.')} action={data.enabled ? <Badge tone="good">{tr('On', 'مفعّل')}</Badge> : <Badge>{tr('Off', 'متوقف')}</Badge>}>
+        <Panel split title={title} sub={tr('A code from your phone at every sign-in, so your password alone opens nothing.', 'كود من هاتفك عند كل دخول، فلا تكفي كلمة المرور وحدها.')} action={data.enabled ? <Badge tone="good">{tr('On', 'مفعّل')}</Badge> : <Badge>{tr('Off', 'متوقف')}</Badge>}>
             {!data.enabled && !setup && (
                 <Button loading={busy === 'start'} onClick={start}>{data.pending ? tr('Continue the setup', 'متابعة الإعداد') : tr('Turn on', 'تفعيل')}</Button>
             )}
@@ -154,13 +155,13 @@ function Devices() {
     const { busy, run } = useRun();
     const { data, error, reload } = useApi<{ sessions: Row[] }>(`${PATH}/sessions`);
     const done = tr('Signed out.', 'تم تسجيل الخروج.');
-    const end = (id: string) => void run(id, () => post(`${PATH}/sessions/${id}/revoke`), done).then((r) => r && reload());
-    const others = () => void run('others', () => post(`${PATH}/sessions/revoke-others`), done).then((r) => r && reload());
+    const end = async (id: string, device: string) => await askFirst({ title: tr('Sign out this device?', 'تسجيل الخروج من هذا الجهاز؟'), text: tr(`“${device}” will need the password to open your account again.`, `سيحتاج «${device}» إلى كلمة المرور ليفتح حسابك من جديد.`), action: tr('Sign out', 'خروج') }) && void run(id, () => post(`${PATH}/sessions/${id}/revoke`), done).then((r) => r && reload());
+    const others = async () => await askFirst({ title: tr('Sign out the other devices?', 'تسجيل الخروج من الأجهزة الأخرى؟'), text: tr('Every device except this one will need the password again.', 'ستحتاج كل الأجهزة عدا هذا إلى كلمة المرور من جديد.'), action: tr('Sign out the others', 'خروج من الباقي') }) && void run('others', () => post(`${PATH}/sessions/revoke-others`), done).then((r) => r && reload());
 
     return (
         <Panel
-            title={tr('Devices where you are signed in', 'الأجهزة المسجل عليها حسابك')} bodyClassName="px-5"
-            action={data && data.sessions.length > 1 && <Button size="sm" variant="secondary" loading={busy === 'others'} onClick={others}>{tr('Sign out the others', 'خروج من الباقي')}</Button>}
+            split title={tr('Devices where you are signed in', 'الأجهزة المسجل عليها حسابك')} bodyClassName="px-5"
+            action={data && data.sessions.length > 1 && <Button size="sm" variant="secondary" loading={busy === 'others'} onClick={() => void others()}>{tr('Sign out the others', 'خروج من الباقي')}</Button>}
         >
             {!data ? <div className="py-5"><Loading error={error} reload={reload} /></div> : (
                 <ul className="divide-y divide-carbon-100">
@@ -175,7 +176,7 @@ function Devices() {
                                 </p>
                                 <p className="text-xs text-carbon-500">{moment(s.last_active)}{s.ip && <> · <bdi dir="ltr">{s.ip}</bdi></>}</p>
                             </div>
-                            {!s.current && <Button size="sm" variant="ghost" loading={busy === s.id} onClick={() => end(s.id)}>{tr('Sign out', 'خروج')}</Button>}
+                            {!s.current && <Button size="sm" variant="ghost" loading={busy === s.id} onClick={() => void end(s.id, s.device)}>{tr('Sign out', 'خروج')}</Button>}
                         </li>
                     ))}
                 </ul>

@@ -18,7 +18,7 @@ export default function MarketingLayout({ title, description, children }: Props)
             <Head title={title}>
                 {description && <meta name="description" content={description} />}
             </Head>
-            <div className="flex min-h-screen flex-col bg-carbon-50 font-sans text-carbon-900">
+            <div className="site flex min-h-screen flex-col bg-carbon-50 font-sans text-carbon-900">
                 <Nav />
                 <main className="relative flex-1 overflow-x-clip">{children}</main>
                 <Footer />
@@ -44,9 +44,9 @@ export function MarketingHero({
     return (
         <section className="relative overflow-hidden">
             <div aria-hidden className="pointer-events-none absolute inset-0 hidden overflow-hidden [mask-image:linear-gradient(#000_45%,transparent_96%)] md:block"><span className="absolute -end-24 -top-16 opacity-60"><Loops size={420} thin spin /></span></div>
-            <div className="relative mx-auto w-full max-w-5xl px-5 pb-8 pt-14 text-start sm:pt-20 lg:px-8">
+            <div className="relative mx-auto w-full max-w-site px-5 pb-8 pt-14 text-start sm:pt-20 lg:px-8">
                 {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-                <h1 dir="auto" className="mt-3 max-w-2xl text-balance font-display text-4xl font-semibold leading-[1.1] tracking-[-1px] text-carbon-900 rtl:leading-[1.3] rtl:tracking-normal sm:text-[52px]">
+                <h1 dir="auto" className="mt-3 max-w-2xl text-balance font-display text-4xl font-semibold leading-[1.1] tracking-[-1px] text-carbon-900 rtl:leading-[1.3] rtl:tracking-normal sm:text-[3.25rem]">
                     {title}
                     {accent && <> <GradientText italic>{accent}</GradientText></>}
                 </h1>

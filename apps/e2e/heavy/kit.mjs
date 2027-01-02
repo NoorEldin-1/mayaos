@@ -123,6 +123,14 @@ export async function submit(page, values = {}, { error } = {}) {
   else await expect(d).toBeHidden();
 }
 
+/** The question that is asked before something that matters. */
+export const question = (page) => page.locator('[role="alertdialog"][aria-modal="true"]').filter({ has: page.locator("#ask-text") });
+/** Presses the button that says what will happen, and the question goes. */
+export async function sure(page, action) {
+  await button(question(page), action).click();
+  await expect(question(page)).toHaveCount(0);
+}
+
 /** Presses delete on a row, first changes their mind, then means it. */
 export async function remove(page, label) {
   await button(page, label).click();

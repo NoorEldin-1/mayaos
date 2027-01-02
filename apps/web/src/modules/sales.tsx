@@ -433,7 +433,7 @@ export default function Sales() {
         </div>
     );
     return (
-        <Section module="sales" wide={['pipeline', 'leads', 'contacts']} start={linked.lead ? 'leads' : linked.customer ? 'contacts' : undefined} actions={actions} tabs={[{ key: 'pipeline', label: ['Pipeline', 'الصفقات'] }, { key: 'leads', label: ['Leads', 'العملاء المحتملون'] }, { key: 'contacts', label: ['Contacts', 'العملاء'] }, { key: 'follow-up', label: ['Follow-up', 'المتابعة'] }, { key: 'quotes', label: ['Quotes', 'عروض الأسعار'] }, { key: 'forecast', label: ['Forecast', 'التوقعات'] }, { key: 'performance', label: ['Performance', 'الأداء'] }]}>
+        <Section module="sales" start={linked.lead ? 'leads' : linked.customer ? 'contacts' : undefined} actions={actions} tabs={[{ key: 'pipeline', label: ['Pipeline', 'الصفقات'] }, { key: 'leads', label: ['Leads', 'العملاء المحتملون'] }, { key: 'contacts', label: ['Contacts', 'العملاء'] }, { key: 'follow-up', label: ['Follow-up', 'المتابعة'] }, { key: 'quotes', label: ['Quotes', 'عروض الأسعار'] }, { key: 'forecast', label: ['Forecast', 'التوقعات'] }, { key: 'performance', label: ['Performance', 'الأداء'] }]}>
             {(tab, go) => target ? <Workspace key={target.deal_id ?? target.contact_id} target={target} currency={currency} onBack={() => setTarget(null)} onChanged={reload} /> : (
                 <>
                     {summary && ((tab === 'pipeline' && !deal) || (tab === 'leads' && !lead)) && <Overview summary={summary} currency={currency} />}

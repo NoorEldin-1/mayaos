@@ -47,7 +47,7 @@ export default function Evaluate() {
     return (
         <MarketingLayout title={tr('Is it right for your business?', 'هل يناسب نشاطك؟')} description={tr('Answer five short questions and see how the platform fits your work.', 'أجب عن خمسة أسئلة قصيرة واعرف كيف تناسب المنصة عملك.')}>
             <MarketingHero eyebrow={tr('Two minutes', 'دقيقتان')} title={tr('Is it right for your business?', 'هل يناسب نشاطك؟')} subtitle={tr('Five short questions, no sign-up. Your answers are not saved.', 'خمسة أسئلة قصيرة من غير تسجيل. إجاباتك لا تُحفظ.')} />
-            <Container className="max-w-2xl pb-24 pt-4">
+            <Container className="pb-24 pt-4">
                 <section aria-label={tr('Questions', 'الأسئلة')} className="rounded-2xl border border-carbon-200 bg-card p-5 sm:p-8">
                     <p className="text-xs font-medium text-carbon-500">{last ? tr('Last step', 'الخطوة الأخيرة') : tr(`Question ${num(step + 1)} of ${num(QUESTIONS.length)}`, `السؤال ${num(step + 1)} من ${num(QUESTIONS.length)}`)}</p>
                     <h2 ref={title} tabIndex={-1} className="mt-2 text-balance font-display text-h4 text-carbon-900 outline-none">{last ? tr('Tell us about one problem you want to solve', 'احكِ لنا عن مشكلة تريد حلها') : say(QUESTIONS[step].q)}</h2>

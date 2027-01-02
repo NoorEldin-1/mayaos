@@ -1,5 +1,5 @@
 // The team: invite, join by link, change a role, pause a seat and give it back.
-import { button, dialog, expect, field, fill, go, PHONE, submit, test, toast } from "./kit.mjs";
+import { button, dialog, expect, field, fill, go, PHONE, submit, sure, test, toast } from "./kit.mjs";
 
 const person = (page, name) => page.locator("main li").filter({ hasText: name });
 
@@ -27,6 +27,7 @@ test("invite somebody, who joins with the link and is paused and resumed", async
   visitor.allowed.add(403);
   await go(page, "/settings#team");
   await page.getByLabel("Role of Nour Newbie").selectOption({ label: "Agent" });
+  await sure(page, "Change the role");
   await toast(page, "Role changed.");
   await button(page, "Pause Nour Newbie").click();
   await submit(page, { Reason: "Long leave" });

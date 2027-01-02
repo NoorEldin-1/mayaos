@@ -32,7 +32,7 @@ export default function Tools() {
             />
 
             <div dir="ltr">
-                <Container className="max-w-5xl pb-24 pt-4">
+                <Container className="pb-24 pt-4">
                     <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                         {TOOLS.map(t => (
                             <a

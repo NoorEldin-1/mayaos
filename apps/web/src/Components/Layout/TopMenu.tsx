@@ -1,5 +1,6 @@
+import { signOut } from '@/lib/leave';
 import { useEffect, useRef, useState } from 'react';
-import { Link, router, usePage } from '@/lib/inertia';
+import { Link, usePage } from '@/lib/inertia';
 import { Bot, Building2, ChevronDown, CircleUser, CreditCard, LogOut, Menu, Settings as SettingsIcon, Shield, ShieldOff } from 'lucide-react';
 import { PageProps } from '@/Types';
 import { useAgent } from '@stores/useAgent';
@@ -13,7 +14,7 @@ import { useTranslation } from '@hooks/useTranslation';
 export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuClick?: () => void; onStopImpersonating?: () => void }) {
     const { props: { auth, organization, impersonating, agent }, url } = usePage<PageProps>();
     const talking = useAgent((s) => s.open);
-    const { t } = useTranslation();
+    const { t, lang } = useTranslation();
     const user = auth.user;
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
@@ -115,7 +116,7 @@ export default function TopMenu({ onMenuClick, onStopImpersonating }: { onMenuCl
                                 <button
                                     type="button"
                                     role="menuitem"
-                                    onClick={() => { setOpen(false); router.post('/logout'); }}
+                                    onClick={() => { setOpen(false); void signOut(lang === 'ar'); }}
                                     className="flex w-full items-center gap-2.5 border-t border-carbon-100 px-3.5 py-2 text-start text-sm text-error hover:bg-error-bg"
                                 >
                                     <LogOut size={15} /> {t('app.signOut')}

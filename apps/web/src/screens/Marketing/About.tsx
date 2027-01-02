@@ -19,7 +19,7 @@ export default function About() {
         <MarketingLayout title={`${t('site.nav.about')} · ${BRAND}`} description={t('kha.footer.tagline')}>
             <MarketingHero eyebrow={t('site.nav.about')} title={t('site.about.title')} accent={BRAND} subtitle={t('kha.footer.tagline')} />
 
-            <Container className="max-w-5xl py-16">
+            <Container className="py-16">
                 <div className="grid items-start gap-10 lg:grid-cols-[1fr_1.2fr]">
                     <SectionHeading align="start" eyebrow={t('site.about.what')} title={`${t('kha.hero.title.1')} ${t('kha.hero.title.2')}`} subtitle={t('kha.hero.subtitle')} />
                     <div className="flex flex-col gap-4">
@@ -38,7 +38,7 @@ export default function About() {
 
             <StatBand stats={stats} />
 
-            <Container size="sm" className="py-20 text-center">
+            <Container className="py-20 text-center">
                 <SectionHeading eyebrow={t('site.about.who')} title={t('site.about.whoBody')} />
             </Container>
 

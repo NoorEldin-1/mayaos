@@ -32,7 +32,7 @@ export default function RecordingPill() {
                 <>
                     <span className="relative flex size-2.5 shrink-0" aria-hidden><span className="absolute inset-0 animate-ping rounded-full bg-error opacity-60 motion-reduce:hidden" /><span className="size-2.5 rounded-full bg-error" /></span>
                     <div className="min-w-0 flex-1">
-                        <input value={title} maxLength={160} dir="auto" aria-label={tr('Name of the recording', 'اسم التسجيل')} placeholder={mode === 'mic' ? tr('Voice note', 'ملاحظة صوتية') : tr('Name this meeting', 'سمِّ هذا الاجتماع')} onChange={(e) => useRecorder.setState({ title: e.target.value })} className="w-full min-w-0 bg-transparent text-sm font-medium text-carbon-900 outline-none placeholder:text-carbon-400" />
+                        <div className="field-row border-b border-transparent"><input value={title} maxLength={160} dir="auto" aria-label={tr('Name of the recording', 'اسم التسجيل')} placeholder={mode === 'mic' ? tr('Voice note', 'ملاحظة صوتية') : tr('Name this meeting', 'سمِّ هذا الاجتماع')} onChange={(e) => useRecorder.setState({ title: e.target.value })} className="w-full min-w-0 bg-transparent text-sm font-medium text-carbon-900 outline-none placeholder:text-carbon-400" /></div>
                         <p className="flex items-center gap-1.5 text-xs tabular-nums text-carbon-500"><Icon size={12} aria-hidden /><span dir="ltr">{clock(seconds)} / {clock(LONGEST[mode])}</span></p>
                     </div>
                     <button type="button" onClick={dropRecording} aria-label={tr('Cancel the recording', 'إلغاء التسجيل')} title={tr('Cancel the recording', 'إلغاء التسجيل')} className={round}><X size={17} /></button>

@@ -37,7 +37,7 @@ export default function Post({ id }: Props) {
         <AppLayout>
             <Head title={t('post.details')} />
 
-            <div className="max-w-2xl mx-auto w-full py-6 space-y-4">
+            <div className="w-full space-y-4">
                 <Link
                     href="/calendar"
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-carbon-500 hover:text-carbon-900 transition-colors"

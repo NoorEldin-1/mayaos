@@ -1,5 +1,5 @@
 // The admin panel of the platform. Nothing here switches AI off or starts maintenance: the other tests are running.
-import { button, dialog, expect, field, fill, go, kpi, panel, PHONE, remove, row, search, submit, test } from "./kit.mjs";
+import { button, dialog, expect, field, fill, go, kpi, panel, PHONE, remove, row, search, submit, sure, test } from "./kit.mjs";
 
 test("customers: find a workspace, change its plan, suspend it, open it again", async ({ open }) => {
   const page = await open("boss");
@@ -64,6 +64,7 @@ test("customers by money and by section, on a phone too", async ({ open }) => {
   await field(page, "Workspace name").fill("Studio boss");
   const box = page.getByRole("checkbox", { name: "Warehouse: Studio boss" });
   await box.click();
+  await sure(page, "Close the section");
   await expect(box).not.toBeChecked();
   await box.click();
   await expect(box).toBeChecked();

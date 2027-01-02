@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import { Check, Select } from '@components/Controls';
 import axios from 'axios';
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
@@ -226,7 +227,7 @@ function SectionGrid({ onOpen }: { onOpen: (id: string) => void }) {
     const [page, setPage] = useState(1);
     const [typed, setTyped, q] = useSearch(() => setPage(1));
     const { data, error, reload } = useApi<Row>(`/api/admin/sections?${new URLSearchParams({ q, page: String(page) })}`);
-    const flip = (c: Row, key: string) => void run(`${c.id}${key}`, () => axios.put(`/api/admin/licenses/${c.id}/modules/${key}`, { enabled: c.sections[key] === 'switched_off' })).then(reload);
+    const flip = async (c: Row, key: string) => (c.sections[key] === 'switched_off' || await askFirst({ title: tr(`Close ${label(SECTIONS, key)} for ${c.name}?`, `إغلاق ${label(SECTIONS, key)} لمساحة ${c.name}؟`), text: tr('Its people can no longer open the section. Their data stays, and is back when you open it again.', 'لن يتمكن أفرادها من فتح القسم. تبقى بياناتهم وتعود عند فتحه من جديد.'), action: tr('Close the section', 'إغلاق القسم') })) && void run(`${c.id}${key}`, () => axios.put(`/api/admin/licenses/${c.id}/modules/${key}`, { enabled: c.sections[key] === 'switched_off' })).then(reload);
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap gap-2"><SearchBox value={typed} onChange={setTyped} label={tr('Workspace name', 'اسم مساحة العمل')} /></div>

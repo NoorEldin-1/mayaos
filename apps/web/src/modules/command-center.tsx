@@ -280,7 +280,7 @@ export default function CommandCenter() {
     const { data, error, reload } = useApi<Row>('/api/command-center');
     const dialogs = useDialogs();
     return (
-        <Section wide module="command-center" actions={data && (
+        <Section module="command-center" actions={data && (
             <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-carbon-500">{data.worker_online ? tr('Updated', 'آخر تحديث') : tr('The background service is stopped. Updated', 'خدمة الخلفية متوقفة. آخر تحديث')} {clock(data.updated_at)}</span>
                 <Button size="sm" variant="secondary" className="px-2" aria-label={tr('Refresh', 'تحديث')} onClick={reload}><RefreshCw size={15} /></Button>

@@ -1,6 +1,7 @@
 'use client';
 
 /** One customer in every section, and the lists that say who to talk to next. */
+import { askFirst } from '@components/UI/Ask';
 import { CalendarClock, GitMerge, Upload } from 'lucide-react';
 import { ChangeEvent, FormEvent, ReactNode, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -249,7 +250,7 @@ function Duplicates({ onDone }: { onDone: () => void }) {
             <p className="text-body-sm text-carbon-600">{tr('Choose the one to keep. Deals, orders, invoices and notes of the others move to it.', 'اختر من تبقيه. تنتقل إليه صفقات الآخرين وطلباتهم وفواتيرهم وملاحظاتهم.')}</p>
             {data.groups.map((g: Row[]) => (
                 <ul key={g[0].id} className="divide-y divide-carbon-100 rounded-xl border border-carbon-200 px-3">
-                    {g.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-body-sm"><div className="min-w-0"><Name><b>{r.name}</b></Name><p className="text-xs text-carbon-500 [overflow-wrap:anywhere]">{[r.phone, r.email, label(SOURCES, r.source), day(r.created_at)].filter(Boolean).join(' · ')}</p></div><Button size="sm" variant="secondary" loading={busy === r.id} disabled={Boolean(busy)} aria-label={`${tr('Keep', 'إبقاء')} ${r.name}`} onClick={() => merge(g, r)}>{tr('Keep', 'إبقاء')}</Button></li>)}
+                    {g.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-body-sm"><div className="min-w-0"><Name><b>{r.name}</b></Name><p className="text-xs text-carbon-500 [overflow-wrap:anywhere]">{[r.phone, r.email, label(SOURCES, r.source), day(r.created_at)].filter(Boolean).join(' · ')}</p></div><Button size="sm" variant="secondary" loading={busy === r.id} disabled={Boolean(busy)} aria-label={`${tr('Keep', 'إبقاء')} ${r.name}`} onClick={() => void askFirst({ title: tr(`Keep ${r.name}?`, `إبقاء ${r.name}؟`), text: tr(`${g.length - 1} other records are joined into this one. They cannot be taken apart again.`, `تُضم السجلات الأخرى (${g.length - 1}) إلى هذا السجل، ولا يمكن فصلها بعد ذلك.`), action: tr('Merge them', 'دمجها') }).then((yes) => yes && merge(g, r))}>{tr('Keep', 'إبقاء')}</Button></li>)}
                 </ul>
             ))}
             {data.groups.length >= 50 && <Badge>{tr('The first 50', 'أول 50')}</Badge>}

@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import { FlaskConical, Pencil, Plus, RotateCw, Trash2, Workflow } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import KpiCard from '@components/UI/KpiCard';
@@ -106,7 +107,7 @@ export default function Rules() {
                             <Badge tone={r.enabled ? 'good' : 'neutral'}>{r.enabled ? tr('On', 'مفعّلة') : tr('Off', 'متوقفة')}</Badge>
                             {admin && (
                                 <div className="flex items-center gap-1">
-                                    <Button size="sm" variant="secondary" loading={busy === r.automation_id} onClick={() => void run(r.automation_id, () => automations('toggle_rule', { automation_id: r.automation_id, enabled: !r.enabled })).then(reload)}>{r.enabled ? tr('Turn off', 'إيقاف') : tr('Turn on', 'تفعيل')}</Button>
+                                    <Button size="sm" variant="secondary" loading={busy === r.automation_id} onClick={() => void (r.enabled ? askFirst({ title: tr(`Turn off “${r.name}”?`, `إيقاف «${r.name}»؟`), text: tr('It no longer starts by itself, and what it did for you has to be done by hand until you turn it on.', 'لن تبدأ من نفسها، وستحتاج إلى القيام بعملها يدويًا حتى تفعّلها من جديد.'), action: tr('Turn off', 'إيقاف') }) : Promise.resolve(true)).then((yes) => yes && run(r.automation_id, () => automations('toggle_rule', { automation_id: r.automation_id, enabled: !r.enabled })).then(reload))}>{r.enabled ? tr('Turn off', 'إيقاف') : tr('Turn on', 'تفعيل')}</Button>
                                     <Button size="sm" variant="ghost" className="px-2" aria-label={`${tr('Try', 'تجربة')}: ${r.name}`} onClick={() => dialogs.open(r.name, <Trial rule={r} />)}><FlaskConical size={15} /></Button>
                                     <Button size="sm" variant="ghost" className="px-2" aria-label={`${tr('Edit', 'تعديل')}: ${r.name}`} onClick={() => edit(r)}><Pencil size={15} /></Button>
                                     <Button size="sm" variant="ghost" className="px-2" aria-label={`${tr('Delete', 'حذف')}: ${r.name}`} onClick={() => dialogs.remove(() => automations('delete_rule', { automation_id: r.automation_id }), r.name, reload)}><Trash2 size={15} /></Button>

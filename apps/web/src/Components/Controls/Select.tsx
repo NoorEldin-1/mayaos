@@ -92,7 +92,7 @@ export function Select({ value, defaultValue, required, name, children, onChange
                 ref={(el) => { button.current = el; if (typeof ref === 'function') ref(el); else if (ref) ref.current = el; }}
                 aria-haspopup="listbox" aria-expanded={open} aria-controls={id} aria-required={required || undefined} aria-activedescendant={open && at >= 0 ? `${id}-${at}` : undefined}
                 onClick={() => (open ? close() : show())} onKeyDown={(e) => { onKeyDown?.(e); if (!e.defaultPrevented) keys(e); }}
-                className={cn('relative inline-flex min-w-0 max-w-full cursor-pointer items-center justify-between gap-2 text-start focus-visible:ring-2 focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-60', className, open && 'border-carbon-400')}
+                className={cn('relative inline-flex min-w-0 max-w-full cursor-pointer items-center justify-between gap-2 text-start disabled:cursor-not-allowed disabled:opacity-60', className, open && 'border-carbon-400')}
             >
                 <bdi className="min-w-0 flex-1 truncate">{now?.text || '\u00a0'}</bdi>
                 <ChevronDown size={15} aria-hidden className={cn('shrink-0 text-carbon-500 transition-transform', open && 'rotate-180')} />
@@ -101,7 +101,7 @@ export function Select({ value, defaultValue, required, name, children, onChange
             </button>
             <Pop anchor={button} open={open} onClose={close}>
                 {many && (
-                    <div className="flex shrink-0 items-center gap-2 border-b border-carbon-200 px-3">
+                    <div className="flex shrink-0 items-center gap-2 border-b border-carbon-200 px-3 field-row">
                         <Search size={15} aria-hidden className="shrink-0 text-carbon-500" />
                         <input ref={search} value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} onKeyDown={keys} dir="auto" autoComplete="off" aria-controls={id} aria-activedescendant={at >= 0 ? `${id}-${at}` : undefined} aria-label={tr('Look in the list', 'ابحث في القائمة')} placeholder={tr('Look in the list', 'ابحث في القائمة')} className="h-11 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-carbon-400" />
                     </div>

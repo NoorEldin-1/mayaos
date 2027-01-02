@@ -1,4 +1,4 @@
-import { act, api, button, csvFile, day, dialog, expect, field, go, job, kpi, needs, panel, PHONE, remove, row, search, submit, test, toast, walk } from "./kit.mjs";
+import { act, api, button, csvFile, day, dialog, expect, field, go, job, kpi, needs, panel, PHONE, remove, row, search, submit, sure, test, toast, walk } from "./kit.mjs";
 
 const label = (page, text) => page.locator("label").filter({ hasText: text });
 const run = (page, name) => page.locator("details").filter({ hasText: name });
@@ -53,6 +53,7 @@ test("editor: every step, order, variables, refusals, and a run that does it all
   await save(page);
   await expect(row(page, "Everything")).toContainText("On");
   await button(page, "Run now: Everything").click();
+  await sure(page, "Run now");
   await toast(page, "Started. See Runs for the result.");
   const log = await ended(page, "Everything", "Done");
   for (const text of ["Written for you: A tip about coffee", "Finished: Written for you", "Draft for Page robots", "Check the post", "New lead", "#1"]) await expect(log).toContainText(text);
@@ -142,12 +143,14 @@ test("a failed run says why, is repeated on request, and an automation that is o
   const log = await ended(page, "Answer leads", "Failed");
   await expect(log).toContainText("This step needs a customer conversation");
   await button(log, "Run again").click();
+  await sure(page, "Run again");
   await toast(page, "Started again from the first step.");
   await expect(async () => { await button(page, "Refresh").click(); await expect(run(page, "Answer leads").filter({ hasText: "Failed" })).toHaveCount(2, { timeout: 1500 }); }).toPass({ timeout: 30_000 });
   await go(page, "/operations-hub");
   await expect(page.getByRole("link", { name: /Automations that failed this week/ })).toContainText("2");
   await go(page, "/smart-automations");
   await button(row(page, "Answer leads"), "Turn off").click();
+  await sure(page, "Turn off");
   await expect(row(page, "Answer leads")).toContainText("Off");
   await api(page, "POST", "/api/records/contacts", { name: "Quiet one" });
   await expect(await ended(page, "On lead", "Done")).toContainText("Quiet one");
@@ -325,6 +328,7 @@ test("reputation: an offer for an angry customer, competitors, and a yes in the 
   await button(bean, "This is one").click();
   await expect(bean).not.toContainText("not checked");
   await button(bean, "Stop watching: Bean House").click();
+  await sure(page, "Stop watching");
   await expect(bean).toContainText("Not watched");
   await button(bean, "Remove: Bean House").click();
   await submit(page, { Why: "no" }, { error: "few words" });

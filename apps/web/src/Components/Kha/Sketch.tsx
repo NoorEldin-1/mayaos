@@ -81,7 +81,7 @@ export function Week() {
     return (
         <div className="grid h-44 grid-cols-7 gap-1.5">{days.map((d, i) => (
             <div key={d} className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-carbon-200 bg-carbon-50 p-1.5">
-                <span className="truncate text-center text-[11px] text-carbon-500">{d}</span>
+                <span className="truncate text-center text-[0.6875rem] text-carbon-500">{d}</span>
                 {Array.from({ length: [1, 2, 0, 3, 1, 2, 1][i] }, (_, k) => <span key={k} className="h-5 rounded-md" style={{ background: LINE[(i + k) % 4] }} />)}
             </div>
         ))}</div>

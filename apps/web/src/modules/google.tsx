@@ -37,7 +37,7 @@ export default function Google() {
         void run('plan', () => post('/api/google/tasks', { items })).then((r) => r && notice(r.created ? tr(`${r.created} tasks added to Time Management.`, `أُضيفت ${r.created} مهمة إلى إدارة الوقت.`) : tr('All of them are already tasks.', 'كلها مهام موجودة بالفعل.')));
     };
     return (
-        <Section module="google-scoring" wide={['score']} tabs={[{ key: 'score', label: ['Score', 'الدرجة'] }, { key: 'tools', label: ['Posts and data', 'منشورات وبيانات'] }, { key: 'competitors', label: ['Competitors', 'المنافسون'] }]}>
+        <Section module="google-scoring" tabs={[{ key: 'score', label: ['Score', 'الدرجة'] }, { key: 'tools', label: ['Posts and data', 'منشورات وبيانات'] }, { key: 'competitors', label: ['Competitors', 'المنافسون'] }]}>
             {(tab) => (tab === 'tools' ? <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2"><GooglePosts /><BusinessData name={org?.name ?? ''} /></div> : tab === 'competitors' ? <Competitors mine={last} /> : !data ? <Loading error={error} reload={reload} /> : (
                 <div className="space-y-5">
                     <Panel title={tr('Measure now', 'قِس الآن')} sub={tr('Four parts, each with the weight you give it. A part without data counts as zero.', 'أربعة أجزاء، لكل جزء الوزن الذي تحدده. والجزء الذي بلا بيانات يُحسب صفرًا.')} action={<Button size="sm" variant="secondary" loading={busy === 'again'} disabled={busy !== null} onClick={() => void run('again', () => google('calculate_score')).then(reload)}><RefreshCw size={14} />{tr('Count again', 'احسب من جديد')}</Button>}>

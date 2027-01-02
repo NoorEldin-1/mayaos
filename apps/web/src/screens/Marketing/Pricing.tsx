@@ -60,7 +60,7 @@ export default function Pricing() {
             </MarketingHero>
 
             {/* Plans grid */}
-            <section className="mx-auto grid w-full max-w-6xl gap-5 px-5 pb-20 pt-6 md:grid-cols-3 lg:px-8">
+            <section className="mx-auto grid w-full max-w-site gap-5 px-5 pb-20 pt-6 md:grid-cols-3 lg:px-8">
                 {PLANS.map(p => {
                     const plan: Row | undefined = p.key === 'free' ? { amount_monthly: 0, amount_yearly: 0 } : paid?.[p.key.toUpperCase()];
                     // Taken off sale in the admin.
@@ -120,7 +120,7 @@ export default function Pricing() {
                 })}
             </section>
 
-            <section className="mx-auto w-full max-w-3xl px-5 pb-24 lg:px-8">
+            <section className="mx-auto w-full max-w-site px-5 pb-24 lg:px-8">
                 <h2 className="text-center font-display text-h2 text-carbon-900">{t('pricing.faq.title')}</h2>
                 <div className="mt-8 divide-y divide-carbon-200 rounded-2xl border border-carbon-200 bg-card">
                     {FAQS.map(qKey => (

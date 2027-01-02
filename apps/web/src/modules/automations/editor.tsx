@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import { Check, Select } from '@components/Controls';
 import { type Connection, useEdgesState, useNodesState } from '@xyflow/react';
 import { History, List as ListIcon, Play, RotateCcw, Sparkles, Workflow } from 'lucide-react';
@@ -90,6 +91,7 @@ export default function FlowEditor({ flow: given, onDone }: { flow: Row; onDone:
         if (fresh && live.current) setFlow(fresh.flow);
     };
     const start = async () => {
+        if (!test && !(await askFirst({ title: tr('Run it for real?', 'التشغيل الفعلي؟'), text: tr('Test mode is off: the steps are carried out at once, also those that write to customers.', 'وضع التجربة مغلق: تُنفَّذ الخطوات فورًا، بما فيها ما يراسل العملاء.'), action: tr('Run once', 'شغّله مرة'), calm: true }))) return;
         const id = !flow.id || changed ? await save() : flow.id;
         if (!id) return;
         const done = await run('run', () => automations('run_flow', { flow_id: id }));

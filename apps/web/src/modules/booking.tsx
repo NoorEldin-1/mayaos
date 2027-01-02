@@ -81,7 +81,7 @@ export function CallTimes({ settings, reload }: { settings: Row; reload: () => v
     const save = () => void run('hours', () => axios.put('/api/business-settings', { call_hours: hours, booking_minutes: minutes ? Number(minutes) : null }), tr('Saved.', 'تم الحفظ.')).then(reload);
     const time = (name: string, value: string, onChange: (v: string) => void) => <DateInput type="time" required aria-label={name} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-9 w-auto min-w-0 flex-1 px-2')} />;
     return (
-        <Panel title={tr('Opening hours and booking', 'مواعيد العمل والحجز')} sub={tr(`Local time: ${settings.timezone}`, `التوقيت المحلي: ${settings.timezone}`)}>
+        <Panel split title={tr('Opening hours and booking', 'مواعيد العمل والحجز')} sub={tr(`Local time: ${settings.timezone}`, `التوقيت المحلي: ${settings.timezone}`)}>
             <form className="space-y-4 text-body-sm" onSubmit={(e) => { e.preventDefault(); save(); }}>
                 <label className="flex items-center gap-2.5 font-medium"><Check type="checkbox" checked={!hours} onChange={(e) => setHours(e.target.checked ? null : Object.fromEntries([0, 1, 2, 3, 4].map((d) => [d, ['09:00', '17:00']])))} />{tr('Answers day and night', 'يرد ليلًا ونهارًا')}</label>
                 {hours && (

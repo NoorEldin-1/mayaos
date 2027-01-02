@@ -108,7 +108,7 @@ function Settings() {
     const zones = Intl.supportedValuesOf('timeZone');
     const list = (zones.includes(settings.timezone) ? zones : [settings.timezone, ...zones]).map((z: string) => [z, [z, z]] as const);
     return (
-        <Panel className="max-w-2xl" title={tr('Business details', 'بيانات النشاط')} sub={tr('Used by invoices, reminders, automations, calls and everything the AI writes for you.', 'تستخدمها الفواتير والتذكيرات والأتمتة والمكالمات وكل ما يكتبه الذكاء الاصطناعي لك.')}>
+        <Panel split title={tr('Business details', 'بيانات النشاط')} sub={tr('Used by invoices, reminders, automations, calls and everything the AI writes for you.', 'تستخدمها الفواتير والتذكيرات والأتمتة والمكالمات وكل ما يكتبه الذكاء الاصطناعي لك.')}>
             <Form
                 keepEmpty initial={settings}
                 fields={[
@@ -130,7 +130,7 @@ function Settings() {
 export default function Operations() {
     const hub = useHub();
     return (
-        <Section module="operations-hub" wide={['approvals']} tabs={[{ key: 'today', label: ['Today', 'اليوم'] }, { key: 'approvals', label: ['Approvals', 'الموافقات'], count: hub.data?.stats.in_queue || undefined }, { key: 'meetings', label: ['Meetings', 'الاجتماعات'] }, { key: 'goals', label: ['Goals', 'الأهداف'] }, { key: 'week', label: ['Week', 'الأسبوع'] }, { key: 'numbers', label: ['Numbers', 'الأرقام'] }, { key: 'hub', label: ['AI hub', 'إعدادات المركز'], admin: true }, { key: 'settings', label: ['Business details', 'بيانات النشاط'], admin: true }]}>
+        <Section module="operations-hub" tabs={[{ key: 'today', label: ['Today', 'اليوم'] }, { key: 'approvals', label: ['Approvals', 'الموافقات'], count: hub.data?.stats.in_queue || undefined }, { key: 'meetings', label: ['Meetings', 'الاجتماعات'] }, { key: 'goals', label: ['Goals', 'الأهداف'] }, { key: 'week', label: ['Week', 'الأسبوع'] }, { key: 'numbers', label: ['Numbers', 'الأرقام'] }, { key: 'hub', label: ['AI hub', 'إعدادات المركز'], admin: true }, { key: 'settings', label: ['Business details', 'بيانات النشاط'], admin: true }]}>
             {(tab, go) => (tab === 'settings' ? <Settings /> : tab === 'approvals' ? <Approvals {...hub} /> : tab === 'numbers' ? <Analytics data={hub.data} /> : tab === 'hub' ? <HubSettings {...hub} /> : tab === 'meetings' ? <Meetings /> : tab === 'goals' ? <Goals /> : tab === 'week' ? <Week /> : <Today hub={hub.data} go={go} />)}
         </Section>
     );

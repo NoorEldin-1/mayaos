@@ -64,7 +64,7 @@ export function GoogleData() {
                 title={tr('What we do with your Google data', 'ماذا نفعل ببياناتك من جوجل')}
                 subtitle={tr('Connecting a Google account is optional: MayaOS works without it. These are all the permissions we may ask for, and what each one is for. Each is asked only when you connect the part that needs it.', 'ربط حساب جوجل اختياري، ويعمل MayaOS بدونه. هذه كل الصلاحيات التي قد نطلبها وسبب كل منها. ولا تُطلب أي صلاحية إلا عند ربط الجزء الذي يحتاجها.')}
             />
-            <ul className={`${card} mx-auto mt-12 max-w-4xl divide-y divide-carbon-200`}>
+            <ul className={`${card} mt-12 divide-y divide-carbon-200`}>
                 {GOOGLE_SCOPES.map((s) => (
                     <li key={s.scope} className="p-5 sm:p-6">
                         <h3 className="text-body font-semibold text-carbon-900">{say(s.name)}</h3>
@@ -73,7 +73,7 @@ export function GoogleData() {
                     </li>
                 ))}
             </ul>
-            <div className={`${card} mx-auto mt-6 max-w-4xl p-5 sm:p-6`}>
+            <div className={`${card} mt-6 p-5 sm:p-6`}>
                 <h3 className="font-display text-h4 text-carbon-900">{tr('Limited Use', 'الاستخدام المحدود')}</h3>
                 <p className="mt-3 text-body-sm leading-relaxed text-carbon-700">{tr(`MayaOS's use and transfer of information received from Google APIs to any other app will adhere to the Google API Services User Data Policy, including the Limited Use requirements.`, 'يلتزم استخدام MayaOS للمعلومات الواردة من واجهات جوجل ونقلها إلى أي تطبيق آخر بسياسة بيانات المستخدم لخدمات Google API، بما فيها متطلبات الاستخدام المحدود.')}</p>
                 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer" className={`${link} mt-3 inline-flex items-center gap-1.5 text-body-sm`}>{tr('Read the Google API Services User Data Policy', 'اقرأ سياسة بيانات المستخدم لخدمات Google API')}<ExternalLink size={14} /></a>

@@ -30,7 +30,7 @@ export default function CodeInput({ label, name, value, onChange, error, ...rest
                     className="absolute inset-0 z-10 size-full cursor-text opacity-0"
                 />
                 <div aria-hidden className="grid grid-cols-6 gap-2">{Array.from({ length: LONG }, (_, i) => (
-                    <span key={i} className={cn('grid h-14 place-items-center rounded-xl border bg-card font-display text-2xl font-semibold tabular-nums text-carbon-900 transition-colors', error ? 'border-error' : value[i] ? 'border-carbon-400' : 'border-carbon-200', on && i === at && 'border-blaze-400 ring-2 ring-blaze-400/40')}>{value[i]}</span>
+                    <span key={i} className={cn('grid h-14 place-items-center rounded-xl border bg-card font-display text-2xl font-semibold tabular-nums text-carbon-900 transition-colors', error ? 'border-error' : value[i] ? 'border-carbon-400' : 'border-carbon-200', on && i === at && 'border-info ring-[3px] ring-info/15')}>{value[i]}</span>
                 ))}</div>
             </div>
             {error && <p id={`${id}-msg`} dir="auto" className="mt-1.5 text-caption text-error">{error}</p>}

@@ -37,7 +37,7 @@ export default function Status() {
     return (
         <MarketingLayout title={title} description={tr('Is MayaOS working right now?', 'هل تعمل MayaOS الآن؟')}>
             <MarketingHero eyebrow={title} title={tr('Is MayaOS working?', 'هل تعمل MayaOS الآن؟')} subtitle={tr('Checked every five minutes. This page refreshes by itself.', 'نفحصها كل خمس دقائق، وتتحدث هذه الصفحة تلقائيًا.')} />
-            <Container size="sm" className="space-y-5 pb-24 pt-6 text-start">
+            <Container className="space-y-5 pb-24 pt-6 text-start">
                 {!data ? <Loading error={error && tr('The status could not be read. If the app does not open either, we are probably having a problem.', 'تعذرت قراءة الحالة. إذا كان التطبيق لا يفتح أيضًا فغالبًا لدينا مشكلة.')} reload={reload} /> : <>
                     <div role="status" className={cn('flex items-center gap-3 rounded-2xl border p-5', data.ok && !error ? 'border-success-border bg-success-bg' : 'border-warning-border bg-warning-bg')}>
                         <Icon className={cn('shrink-0', data.ok && !error ? 'text-success' : 'text-warning')} />

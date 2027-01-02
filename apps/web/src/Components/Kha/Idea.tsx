@@ -21,8 +21,8 @@ export default function Idea() {
     }, []);
     return (
         <section id="how" className="scroll-mt-16 border-y border-carbon-200 bg-carbon-0">
-            <div className="mx-auto w-full max-w-6xl px-5 py-20 lg:px-8">
-                <h2 className="max-w-2xl text-balance font-display text-3xl font-semibold leading-tight text-carbon-900 sm:text-[40px]">{tr('Three loops around one core', 'ثلاث حلقات حول قلب واحد')}</h2>
+            <div className="mx-auto w-full max-w-site px-5 py-20 lg:px-8">
+                <h2 className="max-w-2xl text-balance font-display text-3xl font-semibold leading-tight text-carbon-900 sm:text-[2.5rem]">{tr('Three loops around one core', 'ثلاث حلقات حول قلب واحد')}</h2>
                 <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-16">
                     <div className="hidden lg:block"><div className="sticky top-28 grid place-items-center py-10"><Loops size={400} thin spin lit={lit} /></div></div>
                     <ol ref={list}>{PARTS.map(([name, body], i) => (

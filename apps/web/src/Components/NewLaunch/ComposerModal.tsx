@@ -1,3 +1,4 @@
+import { askFirst } from '@components/UI/Ask';
 import { DateInput } from '@components/Controls';
 import { useRef, useState, type ReactNode } from 'react';
 import PostEditor from './PostEditor';
@@ -116,6 +117,7 @@ export default function ComposerModal({ integrations, selectedDate, onClose, onS
     const removeMedia = (id: string) => setMedia((prev) => prev.filter((m) => m.id !== id));
 
     const save = async (asDraft: boolean) => {
+        if (!asDraft && !schedule && !(await askFirst({ title: t('composer.now.title'), text: t('composer.now.text'), action: t('composer.now.action'), calm: true }))) return;
         setLoading(true);
         setError(null);
         try {

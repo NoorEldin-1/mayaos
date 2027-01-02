@@ -182,7 +182,7 @@ export function FinanceSettings({ settings, reload }: { settings: Row | null; re
     if (!settings) return <Loading />;
     return (
         <div className="space-y-5">
-            <Panel className="max-w-2xl" title={tr('Invoices', 'الفواتير')}>
+            <Panel split title={tr('Invoices', 'الفواتير')}>
                 <Form
                     keepEmpty initial={settings}
                     fields={[

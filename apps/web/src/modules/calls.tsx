@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import axios from 'axios';
 import { RefreshCw, Sparkles } from 'lucide-react';
 import { useState } from 'react';
@@ -105,16 +106,16 @@ function Setup() {
     if (!settings) return <Loading />;
     const save = (body: Row) => axios.put('/api/business-settings', body);
     return (
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-            <Panel title={tr('Call page', 'صفحة الاتصال')} sub={tr('Customers open the link and talk from the browser. Put it on your website, in your bio or behind a QR code.', 'يفتح العملاء الرابط ويتحدثون من المتصفح. ضعه في موقعك أو نبذتك أو خلف رمز QR.')}>
+        <div className="space-y-5">
+            <Panel split title={tr('Call page', 'صفحة الاتصال')} sub={tr('Customers open the link and talk from the browser. Put it on your website, in your bio or behind a QR code.', 'يفتح العملاء الرابط ويتحدثون من المتصفح. ضعه في موقعك أو نبذتك أو خلف رمز QR.')}>
                 <div className="space-y-4">
                     {settings.call_enabled && <ShareLink path={`/call/${settings.slug}`} />}
-                    {admin ? <Button variant={settings.call_enabled ? 'secondary' : 'primary'} loading={busy === 'set'} onClick={() => void run('set', () => save({ call_enabled: !settings.call_enabled })).then(reload)}>{settings.call_enabled ? tr('Stop taking calls', 'إيقاف استقبال المكالمات') : tr('Start taking calls', 'بدء استقبال المكالمات')}</Button> : !settings.call_enabled && <Empty text={tr('An admin can turn calls on.', 'يمكن للمدير تشغيل المكالمات.')} />}
+                    {admin ? <Button variant={settings.call_enabled ? 'secondary' : 'primary'} loading={busy === 'set'} onClick={() => void (settings.call_enabled ? askFirst({ title: tr('Stop taking calls?', 'إيقاف استقبال المكالمات؟'), text: tr('Customers who open the call page cannot talk until you start it again. Past calls stay.', 'لن يستطيع من يفتح صفحة الاتصال التحدث حتى تشغلها من جديد، وتبقى المكالمات السابقة.'), action: tr('Stop taking calls', 'إيقاف استقبال المكالمات') }) : Promise.resolve(true)).then((yes) => yes && run('set', () => save({ call_enabled: !settings.call_enabled })).then(reload))}>{settings.call_enabled ? tr('Stop taking calls', 'إيقاف استقبال المكالمات') : tr('Start taking calls', 'بدء استقبال المكالمات')}</Button> : !settings.call_enabled && <Empty text={tr('An admin can turn calls on.', 'يمكن للمدير تشغيل المكالمات.')} />}
                     <p className="text-pretty text-xs text-carbon-500">{tr('It answers from your catalog, your published articles and the business description. Ordinary phone numbers are set up below.', 'يجيب من الكتالوج ومقالاتك المنشورة ووصف نشاطك. أما أرقام الهاتف العادية فإعدادها بالأسفل.')}</p>
                 </div>
             </Panel>
             {admin && (
-                <Panel title={tr('How it answers', 'طريقة الرد')}>
+                <Panel split title={tr('How it answers', 'طريقة الرد')}>
                     <Form
                         keepEmpty initial={settings}
                         fields={[
@@ -152,7 +153,7 @@ export default function Calls() {
     const of = useItems();
     const [open, setOpen] = useState<Row | null>(null);
     return (
-        <Section module="call-center" wide={['calls']} tabs={[{ key: 'calls', label: ['Calls', 'المكالمات'] }, { key: 'appointments', label: ['Appointments', 'المواعيد'] }, { key: 'insights', label: ['Insights', 'التحليل'] }, { key: 'setup', label: ['Setup', 'الإعداد'] }]}>
+        <Section module="call-center" tabs={[{ key: 'calls', label: ['Calls', 'المكالمات'] }, { key: 'appointments', label: ['Appointments', 'المواعيد'] }, { key: 'insights', label: ['Insights', 'التحليل'] }, { key: 'setup', label: ['Setup', 'الإعداد'] }]}>
             {(tab) => (tab === 'setup' ? <Setup /> : tab === 'appointments' ? <Appointments /> : tab === 'insights' ? <CallInsights /> : open ? <Call call={open} onBack={() => setOpen(null)} /> : (
                 <><Numbers /><Records
                     resource="calls" fields={[]} onOpen={setOpen}

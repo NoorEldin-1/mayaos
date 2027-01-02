@@ -93,7 +93,7 @@ export default function Admin() {
     return (
         <AppLayout>
             <Head title={t('admin.title')} />
-            <div className="mx-auto max-w-[1200px] break-words">
+            <div className="break-words">
                 <PageHeader eyebrow={t('page.eyebrow.admin')} title={t('admin.title')} subtitle={t('admin.sub')} />
                 <Tabs tabs={ROOMS.map(r => ({ key: r.key, label: say(r.label) }))} active={room} onChange={(key) => go(key)} ariaLabel={t('admin.title')} />
                 <Room key={`${room}/${id ?? ''}`} go={go} id={id} />

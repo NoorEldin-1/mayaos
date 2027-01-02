@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import { Select } from '@components/Controls';
 import { Mail, Plus, Send, Sparkles, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -196,7 +197,7 @@ function Results({ id, onBack }: { id: string; onBack: () => void }) {
             <Back onClick={onBack} />
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0"><h2 dir="auto" className="text-xl font-bold">{data.name}</h2><p className="mt-1 flex flex-wrap items-center gap-2 text-body-sm text-carbon-500"><Badge tone={TONE[data.status]}>{label(STATUS, data.status)}</Badge><span>{moment(data.finished_at ?? data.started_at ?? data.scheduled_at)}</span></p></div>
-                {moving && <Button variant="secondary" loading={busy === 'stop'} onClick={() => void run('stop', () => post(`/api/marketing/email/${id}/stop`)).then((r) => r && (r.status === 'draft' ? onBack() : reload()))}><Square size={14} />{tr('Stop', 'إيقاف')}</Button>}
+                {moving && <Button variant="secondary" loading={busy === 'stop'} onClick={() => void askFirst({ title: tr('Stop this email?', 'إيقاف هذه الرسالة؟'), text: tr('Whoever did not get it yet will not get it. What already left cannot be taken back.', 'من لم تصله بعد لن تصله، وما خرج بالفعل لا يمكن سحبه.'), action: tr('Stop sending', 'إيقاف الإرسال') }).then((yes) => yes && run('stop', () => post(`/api/marketing/email/${id}/stop`)).then((r) => r && (r.status === 'draft' ? onBack() : reload())))}><Square size={14} />{tr('Stop', 'إيقاف')}</Button>}
             </div>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <KpiCard accent="neutral" label={tr('Sent', 'أُرسلت')} value={num(counts.sent)} hint={counts.waiting ? tr(`${num(counts.waiting)} waiting`, `${num(counts.waiting)} في الانتظار`) : undefined} />

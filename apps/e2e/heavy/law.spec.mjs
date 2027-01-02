@@ -1,5 +1,5 @@
 // The legal adviser: laws come in at the platform, questions and documents of a workspace are answered from them.
-import { button, dialog, expect, fill, go, panel, PHONE, remove, row, submit, test, toast } from "./kit.mjs";
+import { button, dialog, expect, fill, go, panel, PHONE, remove, row, submit, sure, test, toast } from "./kit.mjs";
 
 const NOTICE = "A written notice of 60 days is required before terminating an indefinite contract.";
 const LAW = `${NOTICE}\n\nEvery employee takes twenty one days of paid holiday in each year of service.\n\nWages are paid through a bank once in every month, in the currency of the kingdom.`;
@@ -108,6 +108,7 @@ test("a law comes in, and questions and documents are answered from it", async (
   await button(boss, "Rules of the legal adviser").click();
   await submit(boss, { "How close an article must be to answer": "0.6" });
   await row(boss, "Labour law").getByRole("button", { name: "Switch off" }).click();
+  await sure(boss, "Switch off");
   await expect(row(boss, "Labour law")).toContainText("Off");
   await remove(boss, "Delete: Labour law");
   await expect(boss.getByText("No laws yet.")).toBeVisible();

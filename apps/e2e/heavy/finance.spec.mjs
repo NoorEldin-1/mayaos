@@ -1,4 +1,4 @@
-import { button, csv, csvFile, day, dialog, expect, field, go, kpi, panel, remove, row, search, shownDay, submit, test, toast, holds } from "./kit.mjs";
+import { button, csv, csvFile, day, dialog, expect, field, go, kpi, panel, remove, row, search, shownDay, submit, sure, test, toast, holds } from "./kit.mjs";
 
 const upload = (page, file) => page.locator('main input[type="file"]').setInputFiles(file);
 
@@ -72,14 +72,19 @@ test("invoices: sent, paid, undone, void, overdue, and the overview after them",
     await submit(page, { "Or write a name": name, Description: "Coffee", "Unit price": price, "Tax %": "0", Date: from, Due: to });
     await expect(row(page, name)).toBeVisible();
   }
-  for (const name of ["Blue Door", "Late Cafe", "Void Shop"]) await button(row(page, name), "Mark as sent").click();
+  for (const name of ["Blue Door", "Late Cafe", "Void Shop"]) {
+    await button(row(page, name), "Mark as sent").click();
+    await sure(page, "Yes, it was sent");
+  }
   await expect(row(page, "Late Cafe")).toContainText("Overdue");
   await expect(button(page, "Edit #1")).toHaveCount(0);
   await expect(button(page, "Delete #1")).toHaveCount(0);
   await button(row(page, "Void Shop"), "Void").click();
+  await sure(page, "Void it");
   await expect(row(page, "Void Shop")).toContainText("Void");
   await expect(button(row(page, "Void Shop"), "Mark as sent")).toHaveCount(0);
   await button(row(page, "Blue Door"), "Mark as paid").click();
+  await sure(page, "Yes, it is paid");
   await expect(row(page, "Blue Door")).toContainText("Paid");
   await page.getByRole("tab", { name: "Overview" }).click();
   await expect(kpi(page, "Income this month")).toContainText("EGP 2,851.14");
@@ -91,6 +96,7 @@ test("invoices: sent, paid, undone, void, overdue, and the overview after them",
   await expect(panel(page, "Income and expenses, last 12 months").locator("tbody tr").last()).toContainText("EGP 4,750.75");
   await page.getByRole("tab", { name: "Invoices" }).click();
   await button(row(page, "Blue Door"), "Undo payment").click();
+  await sure(page, "Undo it");
   await expect(row(page, "Blue Door")).toContainText("Sent");
   await remove(page, "Delete #4");
   await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Void" });
@@ -129,6 +135,7 @@ test("bank: import, repeat, match, unmatch, new expense", async ({ open }) => {
   await expect(row(page, "Blue Door")).toContainText("Paid");
   // Money that is in the bank cannot be marked as unpaid here.
   await button(row(page, "Blue Door"), "Undo payment").click();
+  await sure(page, "Undo it");
   await toast(page, "Unmatch it first.");
   await page.getByRole("tab", { name: "Bank" }).click();
   await button(row(page, "TRANSFER BLUE DOOR"), "Unmatch").click();

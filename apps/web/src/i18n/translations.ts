@@ -449,6 +449,10 @@ const en: Dict = {
 
     // ───── Settings ─────
     'settings.title':              'Settings',
+    'composer.now.title': "Publish it now?",
+    'composer.now.text': "Everybody who follows the account can see it at once. It cannot be taken back from here.",
+    'composer.now.action': "Publish now",
+    'settings.general.sub': "The name people see in this workspace, and how links in your posts are shortened.",
     'settings.tab.general':        'General',
     'settings.tab.team':           'Team',
     'settings.tab.email':          'Email',
@@ -1297,6 +1301,10 @@ const ar: Dict = {
 
     // ───── Settings ─────
     'settings.title':              'الإعدادات',
+    'composer.now.title': "النشر الآن؟",
+    'composer.now.text': "سيراه كل متابعي الحساب فورًا، ولا يمكن سحبه من هنا.",
+    'composer.now.action': "نشر الآن",
+    'settings.general.sub': "الاسم الظاهر في مساحة العمل، وطريقة اختصار الروابط في منشوراتك.",
     'settings.tab.general':        'عام',
     'settings.tab.team':           'الفريق',
     'settings.tab.email':          'البريد',

@@ -43,11 +43,11 @@ export default function HeroSplit() {
     const leaves: Item[] = now.leaves.map((l) => ({ id: l.id, title: say(l.title), status: say(l.status), tone: l.tone, value: l.value, facts: l.by && [[tr('Came by', 'وصل عبر'), say(l.by)]], note: say(l.note) }));
     const [item, pick] = usePicked(leaves);
     return (
-        <section className="mx-auto w-full max-w-7xl px-5 pb-20 pt-12 sm:pt-16 lg:px-8">
+        <section className="mx-auto w-full max-w-site px-5 pb-20 pt-12 sm:pt-16 lg:px-8">
             <div className="grid items-end gap-6 lg:grid-cols-[1.35fr_1fr] lg:gap-14">
                 <div>
                     <p className="text-body-sm font-semibold text-brand">{t('kha.hero.eyebrow')}</p>
-                    <h1 className="mt-3 text-balance font-display text-[42px] font-semibold leading-[1.05] tracking-[-1.5px] text-carbon-900 rtl:leading-[1.25] rtl:tracking-normal sm:text-6xl lg:text-[68px]">
+                    <h1 className="mt-3 text-balance font-display text-[2.625rem] font-semibold leading-[1.05] tracking-[-1.5px] text-carbon-900 rtl:leading-[1.25] rtl:tracking-normal sm:text-6xl lg:text-[4.25rem]">
                         {t('kha.hero.title.1')} {t('kha.hero.title.2')}
                     </h1>
                 </div>
@@ -62,7 +62,7 @@ export default function HeroSplit() {
 
             <section id="preview" aria-label={tr('An example of the workspace', 'مثال على مساحة العمل')} className="mt-12 scroll-mt-20">
                 <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-carbon-500"><Example /><span>{tr('Pick a part, then something in it.', 'اختر قسمًا، ثم شيئًا منه.')}</span></div>
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+                <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18.75rem]">
                     <div className="min-w-0 rounded-3xl border border-carbon-200 bg-card p-4 sm:p-5">
                         <Tree
                             core={{ value: String(PARTS.reduce((n, p) => n + p.leaves.length, 0)), label: tr('things today', 'عنصرًا اليوم') }}

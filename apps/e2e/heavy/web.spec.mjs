@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { api, button, expect, field, fill, go, panel, PHONE, remove, row, submit, test, toast } from "./kit.mjs";
+import { api, button, expect, field, fill, go, panel, PHONE, remove, row, submit, sure, test, toast } from "./kit.mjs";
 
 test("calls: turn on, greeting, a visitor asks and leaves a number, then a lead", async ({ open }) => {
   const page = await open("web");
@@ -68,6 +68,7 @@ test("calls: turn on, greeting, a visitor asks and leaves a number, then a lead"
   await expect(page.locator("tbody tr")).toHaveCount(3);
   await page.getByRole("tab", { name: "Setup" }).click();
   await button(page, "Stop taking calls").click();
+  await sure(page, "Stop taking calls");
   await expect(link).toHaveCount(0);
   visitor.allowed.add(404);
   await visitor.goto(url);
@@ -114,6 +115,7 @@ test("pages: write, edit everything, publish, a visitor becomes a lead, take dow
   await page.getByLabel("Section text").nth(1).fill("Every day");
   await page.locator("label").filter({ hasText: "Button text" }).locator("input").fill("Get a sample");
   await button(page, "Publish").click();
+  await sure(page, "Publish");
   await toast(page, "Saved.");
   const url = await page.getByRole("link", { name: /\/s\// }).first().getAttribute("href");
 
@@ -136,6 +138,7 @@ test("pages: write, edit everything, publish, a visitor becomes a lead, take dow
   await expect(visitor.getByRole("heading", { name: "Web Coffee" })).toBeVisible();
   await expect(button(visitor, "Send")).toHaveCount(0);
   await button(page, "Take it down").click();
+  await sure(page, "Take it down");
   await expect(button(page, "Publish")).toBeVisible();
   visitor.allowed.add(404);
   await visitor.reload();

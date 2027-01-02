@@ -1,10 +1,11 @@
 'use client';
 
+import { signOut } from '@/lib/leave';
 import { ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { LockKeyhole } from 'lucide-react';
 import LockedSection from '@components/Layout/LockedSection';
-import { afterSignIn, router, sendOn, usePage } from '@/lib/inertia';
+import { afterSignIn, sendOn, usePage } from '@/lib/inertia';
 import { sectionOfUrl } from '@/lib/sections';
 
 /** The API enforces access; these only send people to the page that fits them. */
@@ -35,7 +36,7 @@ function SeatPaused({ workspace }: { workspace: string }) {
                 <span className="mx-auto grid size-12 place-items-center rounded-xl bg-carbon-100 text-carbon-500"><LockKeyhole size={22} /></span>
                 <h1 className="text-xl font-bold">{ar ? 'مقعدك موقوف مؤقتًا' : 'Your seat is paused'}</h1>
                 <p className="text-pretty text-body-sm text-carbon-600">{ar ? <>لا يمكنك فتح <bdi>{workspace}</bdi> حتى يعيد أحد المسؤولين تشغيل مقعدك. حسابك وبياناتك كما هي.</> : <>You cannot open <bdi>{workspace}</bdi> until an admin resumes your seat. Your account and your data are unchanged.</>}</p>
-                <button type="button" onClick={() => void router.post('/logout')} className="rounded-lg bg-carbon-900 px-4 py-2 text-body-sm font-semibold text-carbon-0">{ar ? 'تسجيل الخروج' : 'Sign out'}</button>
+                <button type="button" onClick={() => void signOut(ar)} className="rounded-lg bg-carbon-900 px-4 py-2 text-body-sm font-semibold text-carbon-0">{ar ? 'تسجيل الخروج' : 'Sign out'}</button>
             </div>
         </main>
     );

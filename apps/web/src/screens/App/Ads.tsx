@@ -311,7 +311,7 @@ export default function Ads() {
                 action: action === 'pause' ? 'Pause' : 'Resume',
             });
             if (!ok) return;
-        }
+        } else if (action === 'launch' && !(await askFirst({ title: `Launch "${c.name}"?`, text: 'It goes live on Meta and starts spending its budget.', action: 'Launch', calm: true }))) return;
         try {
             await axios.post(`/api/ads/campaigns/${c.id}/${action}`);
             const reserved = c.buying_type === 'RESERVED';

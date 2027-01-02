@@ -42,7 +42,7 @@ export default function Hiring() {
             />
 
             <div dir="ltr">
-                <Container size="md" className="max-w-4xl pb-14 pt-4">
+                <Container className="pb-14 pt-4">
                     <div className="grid gap-4 sm:grid-cols-3">
                         {PERKS.map(({ icon, h, b }) => (
                             <SiteCard key={h} className="p-5 text-start">
@@ -54,7 +54,7 @@ export default function Hiring() {
                     </div>
                 </Container>
 
-                <Container size="md" className="max-w-4xl pb-24">
+                <Container className="pb-24">
                     <h2 className="text-start font-display text-h3 text-carbon-900">Open positions</h2>
                     <div className="mt-6 flex flex-col gap-3">
                         {ROLES.map(r => (

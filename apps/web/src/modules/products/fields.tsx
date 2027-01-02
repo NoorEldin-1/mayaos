@@ -166,7 +166,7 @@ export function TagInput({ value, onChange, label }: { value: string[]; onChange
     };
     return (
         <div onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
-            <div className={cn(inputClass, 'flex min-h-10 flex-wrap items-center gap-1.5 py-1.5 focus-within:border-carbon-400')}>
+            <div className={cn(inputClass, 'field-box flex min-h-10 flex-wrap items-center gap-1.5 py-1.5')}>
                 {value.map((id) => { const name = tags.find((t) => t.id === id)?.name ?? '…'; return <Chip key={id} label={`${tr('Remove tag', 'إزالة وسم')} ${name}`} onRemove={() => onChange(value.filter((v) => v !== id))}>{name}</Chip>; })}
                 {!full && <input aria-label={label} dir="auto" value={q} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onKeyDown={onKey} placeholder={value.length ? '' : tr('Type a tag', 'اكتب وسمًا')} className="min-w-24 flex-1 bg-transparent text-sm outline-none placeholder:text-carbon-400" />}
             </div>

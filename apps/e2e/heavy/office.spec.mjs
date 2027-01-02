@@ -1,4 +1,4 @@
-import { button, day, dialog, expect, field, fill, go, kpi, needs, panel, remove, row, search, submit, test, toast, holds } from "./kit.mjs";
+import { button, day, dialog, expect, field, fill, go, kpi, needs, panel, remove, row, search, submit, sure, test, toast, holds } from "./kit.mjs";
 
 test("business details: refuse, save, and use them elsewhere", async ({ open }) => {
   const page = await open("office");
@@ -21,6 +21,7 @@ test("business details: refuse, save, and use them elsewhere", async ({ open }) 
   await submit(page, { "Or write a name": "Dubai Cafe", Description: "Beans", "Unit price": "100" });
   await expect(row(page, "Dubai Cafe")).toContainText("AED 105");
   await button(row(page, "Dubai Cafe"), "Mark as sent").click();
+  await sure(page, "Yes, it was sent");
   await expect(row(page, "Dubai Cafe")).toContainText("Sent");
   await go(page, "/operations-hub#settings");
   await fill(page, { Currency: "USD" });

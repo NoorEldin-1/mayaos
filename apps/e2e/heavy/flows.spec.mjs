@@ -1,5 +1,5 @@
 // Automations that are drawn: by hand, by pulling lines, from a list on a phone, by the AI and from outside. And the simple rules.
-import { api, button, choices, dialog, expect, field, fill, go, job, kpi, PHONE, remove, row, submit, test, toast } from "./kit.mjs";
+import { api, button, choices, dialog, expect, field, fill, go, job, kpi, PHONE, remove, row, submit, sure, test, toast } from "./kit.mjs";
 
 const node = (page, id) => page.locator(`.react-flow__node[data-id="${id}"]`);
 const side = (page) => page.getByRole("complementary", { name: "The chosen step" });
@@ -44,6 +44,7 @@ test("two branches with conditions: tried first, then done for real", async ({ o
   await expect(node(page, "n3")).toContainText("Tried only");
   await field(page, "Test mode").uncheck();
   await button(page, "Run once").click();
+  await sure(page, "Run once");
   await expect(outcome(page)).toContainText("Done");
   await expect(node(page, "n3")).toContainText("Done");
   await node(page, "n3").click();
@@ -120,6 +121,7 @@ test("a loop, made in the list instead of the drawing", async ({ open }) => {
   await task(step(5), "All: {{nodes.n4.value}}");
   await field(page, "Test mode").uncheck();
   await button(page, "Run once").click();
+  await sure(page, "Run once");
   await expect(outcome(page)).toContainText("Done");
   await go(page, "/time#tasks");
   for (const title of ["Greet Ali", "Greet Mona", "All: Greet Ali, Greet Mona"]) await expect(row(page, title).first()).toBeVisible();
@@ -159,6 +161,7 @@ test("the AI draws it, and it starts when a task is added", async ({ open }) => 
   await expect(row(page, "Call about: the late parcel")).toHaveCount(1);
   await go(page, "/smart-automations");
   await button(row(page, "Tell me about tasks"), "Turn off").click();
+  await sure(page, "Turn off");
   await expect(row(page, "Tell me about tasks")).toContainText("Off");
 });
 
@@ -252,6 +255,7 @@ test("apps are connected with a key that is never shown again", async ({ open })
   await button(page, "Test Slack").click();
   await expect(page.getByRole("status").filter({ hasText: "Slack has no way to check this" })).toBeVisible();
   await button(page, "Switch off Slack").click();
+  await sure(page, "Switch off");
   await expect(app("Slack")).toContainText("Off");
   await button(page, "Switch on Slack").click();
   await expect(app("Slack")).toContainText("Connected");
@@ -275,6 +279,7 @@ test("a request of a flow never reaches our own network, and the step says so", 
   await fill(side(page), { Section: "Connected apps", Action: "HTTP request (call an API / webhook)", "Address (link)": "http://127.0.0.1:3000/api/health" });
   await field(page, "Test mode").uncheck();
   await button(page, "Run once").click();
+  await sure(page, "Run once");
   await expect(outcome(page)).toContainText("Failed");
   await node(page, "n1").click();
   await expect(side(page).getByRole("region", { name: "Last run of this step" })).toContainText("not allowed");

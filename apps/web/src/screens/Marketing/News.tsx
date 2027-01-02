@@ -22,13 +22,13 @@ export default function News() {
                 subtitle={t('news.hero.subtitle')}
             />
 
-            <Container size="sm" className="pb-24 pt-4">
+            <Container className="pb-24 pt-4">
                 <ol className="relative flex flex-col gap-6 border-s border-carbon-200 ps-6 sm:ps-8">
                     {RELEASES.map((r, i) => (
                         <li key={r.id} className="relative">
                             <span
                                 aria-hidden
-                                className={`absolute -start-[31px] top-7 size-3 rounded-full ring-4 ring-carbon-50 sm:-start-[39px] ${i === 0 ? 'bg-pulse-600' : 'bg-carbon-300'}`}
+                                className={`absolute -start-[1.9375rem] top-7 size-3 rounded-full ring-4 ring-carbon-50 sm:-start-[2.4375rem] ${i === 0 ? 'bg-pulse-600' : 'bg-carbon-300'}`}
                             />
                             <article className="rounded-2xl border border-carbon-200 bg-card p-6 text-start sm:p-7">
                                 <div className="flex flex-wrap items-center gap-3">
@@ -37,7 +37,7 @@ export default function News() {
                                     </span>
                                     <span className="text-caption text-carbon-500">{t(`news.release.${r.id}.date`)}</span>
                                 </div>
-                                <h2 className="mt-3 font-display text-h4 leading-tight text-carbon-900 sm:text-[22px]">{t(`news.release.${r.id}.title`)}</h2>
+                                <h2 className="mt-3 font-display text-h4 leading-tight text-carbon-900 sm:text-[1.375rem]">{t(`news.release.${r.id}.title`)}</h2>
                                 <ul className="mt-4 flex flex-col gap-2.5">
                                     {Array.from({ length: r.itemCount }, (_, i) => i + 1).map(idx => (
                                         <li key={idx} className="flex gap-3 text-body-sm leading-relaxed text-carbon-600">

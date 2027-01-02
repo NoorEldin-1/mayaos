@@ -14,7 +14,7 @@ export default function FaqSplit() {
 
     return (
         <Section id="faq" className="scroll-mt-20">
-            <div className="grid gap-12 lg:grid-cols-[360px_1fr]">
+            <div className="grid gap-12 lg:grid-cols-[22.5rem_1fr]">
                 <div className="self-start lg:sticky lg:top-24">
                     <SectionHeading align="start" eyebrow={t('kha.faq.eyebrow')} title={t('kha.faq.title')} subtitle={t('faq.subtitle.long')} />
                     <div className="mt-8 rounded-2xl border border-carbon-200 bg-carbon-50 p-5 text-start">

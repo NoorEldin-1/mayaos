@@ -8,6 +8,7 @@ import axios from 'axios';
 import AppLayout from '@components/Layout/AppLayout';
 import PageHeader from '@components/UI/PageHeader';
 import Tabs from '@components/UI/Tabs';
+import Panel from '@components/UI/Panel';
 import { useTranslation } from '@hooks/useTranslation';
 import Alerts from '@/modules/alerts';
 import MailServer from '@/modules/mail-server';
@@ -172,7 +173,7 @@ export default function Settings() {
                 />
 
                 {tab === 'general' && settings && (
-                    <div className="bg-card border border-carbon-200 rounded-2xl p-6 max-w-[560px] flex flex-col gap-5">
+                    <Panel split title={t('settings.tab.general')} sub={t('settings.general.sub')} bodyClassName="grid gap-5 p-5 md:grid-cols-2">
                         {/* Name */}
                         <div className="flex flex-col gap-[8px]">
                             <label htmlFor="org-name" className="text-[13px] font-medium text-carbon-700">{t('settings.orgName')}</label>
@@ -199,7 +200,7 @@ export default function Settings() {
                             </Select>
                         </div>
 
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between md:col-span-2">
                             <span className="text-[12px] text-carbon-500">{t('settings.plan')}: <span className="rounded-full bg-pulse-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">{settings.subscription_tier}</span></span>
                             <button
                                 onClick={save}
@@ -209,7 +210,7 @@ export default function Settings() {
                                 {saving ? t('settings.saving') : t('settings.save')}
                             </button>
                         </div>
-                    </div>
+                    </Panel>
                 )}
 
                 {tab === 'notifications' && <Alerts />}
@@ -219,16 +220,12 @@ export default function Settings() {
                 {tab === 'email' && <MailServer />}
 
                 {tab === 'tokens' && (
-                    <div className="flex flex-col gap-[16px] max-w-[900px]">
+                    <div className="flex flex-col gap-[16px]">
                         {/* Create form */}
-                        {!admin ? <p className="rounded-2xl border border-carbon-200 bg-card p-5 text-[14px] text-carbon-500">{t('tokens.adminsOnly')}</p> : <div className="bg-card border border-carbon-200 rounded-2xl p-5 flex flex-col gap-4">
-                            <div className="flex flex-col gap-[4px]">
-                                <h2 className="text-body font-bold text-carbon-900">{t('tokens.create.title')}</h2>
-                                <p className="text-[12px] text-carbon-500">
+                        {!admin ? <p className="rounded-2xl border border-carbon-200 bg-card p-5 text-[14px] text-carbon-500">{t('tokens.adminsOnly')}</p> : <Panel split title={t('tokens.create.title')} bodyClassName="flex flex-col gap-4 p-5" sub={<>
                                     {t('tokens.create.body1')} <code dir="ltr" className="px-1 py-0.5 rounded bg-carbon-100 font-mono text-[11px]">/api/v1/*</code>.{' '}
                                     {t('tokens.create.body2')}
-                                </p>
-                            </div>
+                                </>}>
 
                             <div className="flex flex-col gap-[8px]">
                                 <label htmlFor="token-name" className="text-[12px] font-medium text-carbon-700">{t('tokens.name')}</label>
@@ -310,7 +307,7 @@ export default function Settings() {
                                     </div>
                                 </div>
                             )}
-                        </div>}
+                        </Panel>}
 
                         {/* Existing tokens */}
                         <div className="bg-card border border-carbon-200 rounded-2xl overflow-x-auto">

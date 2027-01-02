@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { api, button, dialog, expect, fill, go, panel, remove, row, submit, test, toast } from "./kit.mjs";
+import { api, button, dialog, expect, fill, go, panel, remove, row, submit, sure, test, toast } from "./kit.mjs";
 
 const label = (page, text) => page.locator("label").filter({ hasText: text });
 const addStep = (page, name) => page.getByRole("combobox", { name: "Add a step" }).selectOption({ label: name });
@@ -51,6 +51,7 @@ test("automation: conditions, trial, a deal, a wait, and cancelling it", async (
   await expect(run).toContainText("Office Olga · 2500");
   await expect(run).toContainText("Goes on at");
   await button(run, "Cancel this run").click();
+  await sure(page, "Cancel the run");
   await toast(page, "Cancelled.");
   await expect(run).toContainText("Cancelled");
   await go(page, "/sales");
@@ -174,6 +175,7 @@ test("the agent beside every page: knows the record, plans, asks, and moves alon
   const asks = page.getByRole("checkbox", { name: /Ask before anything goes out/ });
   await expect(asks).toBeChecked();
   await asks.click();
+  await sure(page, "Stop asking");
   await toast(page, "Saved.");
   await page.reload();
   await expect(asks).not.toBeChecked();

@@ -22,7 +22,6 @@ interface Props {
     none: string;
 }
 const MOST = 8;
-const NODE = 196;
 
 /** A core, its branches, and the things of the branch that is picked. */
 export function Tree({ core, branches, active, onBranch, leaves, picked, onLeaf, none }: Props) {
@@ -79,11 +78,13 @@ export function Tree({ core, branches, active, onBranch, leaves, picked, onLeaf,
 
     const H = Math.max(500, branches.length * 58 + 16);
     const X = (x: number) => (isRtl ? w - x : x);
-    const size = w < 900 ? 128 : 148;
+    // On a wide page the whole tree opens up, so it does not stand in one half of it.
+    const size = w < 900 ? 128 : Math.min(200, Math.max(148, w * 0.1));
+    const NODE = Math.min(320, Math.max(196, w * 0.16));
     const rows = spread(branches.length, H, 76);
-    const nodeAt = size + 44;
+    const nodeAt = size + Math.max(44, w * 0.06);
     const from = { x: nodeAt + NODE, y: rows[at] ?? H / 2 };
-    const reach = Math.min(190, Math.max(56, (w - from.x) * 0.24));
+    const reach = Math.min(420, Math.max(56, (w - from.x) * 0.24));
     const ends = fan(shown?.length || 4, reach, H - 28, from).map((e) => ({ ...e, y: e.y + 14 }));
     const wide = w - from.x - reach - 22;
     return (

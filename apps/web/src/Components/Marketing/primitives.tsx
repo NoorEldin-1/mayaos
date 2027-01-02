@@ -171,7 +171,7 @@ export function SectionHeading({
             )}
         >
             {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-            <h2 className="mt-3 font-display text-3xl font-bold leading-[1.12] tracking-[-1px] text-carbon-900 sm:text-[40px]">
+            <h2 className="mt-3 font-display text-3xl font-bold leading-[1.12] tracking-[-1px] text-carbon-900 sm:text-[2.5rem]">
                 {title}
             </h2>
             {subtitle && (
@@ -204,7 +204,7 @@ export function Section({
                 className,
             )}
         >
-            <div className="mx-auto w-full max-w-6xl px-5 lg:px-8">{children}</div>
+            <div className="mx-auto w-full max-w-site px-5 lg:px-8">{children}</div>
         </section>
     );
 }

@@ -53,8 +53,8 @@ function Switches({ saved }: { saved: Row }) {
     const save = () => void run('save', () => axios.put(PATH, { notification_prefs: prefs }), tr('Notification preferences saved.', 'تم حفظ تفضيلات الإشعارات.')).then((r) => r && setChanged(false));
 
     return (
-        <Panel className="max-w-3xl" title={tr('Notifications', 'الإشعارات')} sub={tr('Choose what we tell you about.', 'اختر ما تريد أن نخبرك به.')} action={<Button size="sm" disabled={!changed} loading={busy === 'save'} onClick={save}>{tr('Save', 'حفظ')}</Button>}>
-            <div className="space-y-7">
+        <Panel split title={tr('Notifications', 'الإشعارات')} sub={tr('Choose what we tell you about.', 'اختر ما تريد أن نخبرك به.')} action={<Button size="sm" disabled={!changed} loading={busy === 'save'} onClick={save}>{tr('Save', 'حفظ')}</Button>}>
+            <div className="grid items-start gap-x-12 gap-y-7 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
                 {GROUPS.map(([group, title, lines]) => (
                     <fieldset key={title[0]} className="space-y-3.5">
                         <legend className="mb-3 text-caption font-semibold text-carbon-500">{say(title)}</legend>

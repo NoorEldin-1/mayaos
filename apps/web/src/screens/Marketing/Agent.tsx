@@ -44,7 +44,7 @@ export default function Agent() {
             />
 
             <div dir="ltr">
-                <Container size="md" className="max-w-4xl pb-12 pt-4">
+                <Container className="pb-12 pt-4">
                     <div className="overflow-hidden rounded-2xl border border-[#3E3D40] bg-ink shadow-modal">
                         <div className="flex items-center gap-3 border-b border-[#3E3D40] px-4 py-3">
                             <div className="flex items-center gap-1.5">
@@ -61,7 +61,7 @@ export default function Agent() {
                                 <p className="px-5 pt-4 text-caption font-semibold text-[#A4A1A0] sm:px-6">
                                     # {s.label}
                                 </p>
-                                <pre className="overflow-x-auto px-5 pb-4 pt-2 font-mono text-[13px] leading-relaxed text-cream sm:px-6">
+                                <pre className="overflow-x-auto px-5 pb-4 pt-2 font-mono text-[0.8125rem] leading-relaxed text-cream sm:px-6">
                                     <span className="select-none text-pulse-400">$ </span>{s.code}
                                 </pre>
                             </div>
@@ -69,7 +69,7 @@ export default function Agent() {
                     </div>
                 </Container>
 
-                <Container className="max-w-5xl pb-16">
+                <Container className="pb-16">
                     <div className="grid gap-5 sm:grid-cols-2">
                         {FEATURES.map(([h, b]) => (
                             <SiteCard key={h} hover className="p-6">
@@ -80,7 +80,7 @@ export default function Agent() {
                     </div>
                 </Container>
 
-                <Container size="md" className="max-w-4xl pb-24">
+                <Container className="pb-24">
                     <SiteCard className="flex flex-col items-center p-8 text-center sm:p-10">
                         <IconTile icon={BookOpen} accent="mixed" />
                         <h3 className="mt-5 font-display text-h3 text-carbon-900">Get the docs</h3>

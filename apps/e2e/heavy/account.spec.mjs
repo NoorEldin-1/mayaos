@@ -1,6 +1,6 @@
 // The person's own account: the second step at sign-in, devices, the password, notifications, and a small screen in Arabic.
 import { createHmac } from "node:crypto";
-import { button, dialog, expect, field, fill, go, panel, PHONE, submit, test, toast } from "./kit.mjs";
+import { button, dialog, expect, field, fill, go, panel, PHONE, submit, sure, test, toast } from "./kit.mjs";
 
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const nowStep = () => Math.floor(Date.now() / 30_000);
@@ -65,6 +65,7 @@ test("two steps: turn on, sign in with a code and a recovery code, turn off", as
   const devices = panel(page, "Devices where you are signed in").getByRole("listitem");
   await expect(devices.filter({ hasText: "This device" })).toHaveCount(1);
   await button(page, "Sign out the others").click();
+  await sure(page, "Sign out the others");
   await expect(devices).toHaveCount(1);
   for (const gone of [visitor, second]) {
     gone.allowed.add(401);
@@ -97,6 +98,7 @@ test("profile: name, picture, and an email that needs the password", async ({ op
   await page.getByLabel("Choose a picture").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png });
   await expect(page.getByAltText("Your picture")).toBeVisible();
   await button(page, "Remove").click();
+  await sure(page, "Remove");
   await expect(page.getByAltText("Your picture")).toHaveCount(0);
 
   page.allowed.add(422);

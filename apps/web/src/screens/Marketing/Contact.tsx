@@ -39,7 +39,7 @@ export default function Contact() {
                 subtitle={t('site.contact.sub')}
             />
 
-            <Container className="max-w-5xl pb-16 pt-6">
+            <Container className="pb-16 pt-6">
                 <div className="grid gap-5 sm:grid-cols-2">
                     {channels.map(c => {
                         const cls = 'group flex h-full flex-col rounded-2xl border border-carbon-200 bg-card p-6 text-start transition-colors hover:border-carbon-300';

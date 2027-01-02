@@ -1,4 +1,4 @@
-import { act, api, button, csvFile, day, dialog, expect, field, go, kpi, panel, row, submit, test, toast, walk } from "./kit.mjs";
+import { act, api, button, csvFile, day, dialog, expect, field, go, kpi, panel, row, submit, sure, test, toast, walk } from "./kit.mjs";
 
 test("quote: write, send, the customer accepts it on a phone, and the deal is won", async ({ open }) => {
   const page = await open("grow");
@@ -66,6 +66,7 @@ test("one customer in every section, follow-up, import, duplicates, performance"
   await button(page, "Duplicates").click();
   await expect(dialog(page)).toContainText("Hana Twin");
   await button(dialog(page), "Keep Hana Omar").click();
+  await sure(page, "Merge them");
   await expect(dialog(page)).toContainText("Nobody shares an email");
   await page.keyboard.press("Escape");
   await expect(row(page, "Hana Twin")).toHaveCount(0);
@@ -119,6 +120,7 @@ test("payments in parts, a link for the customer, and the statement", async ({ o
   await button(page, "Back").click();
   await expect(row(page, "Nile Cafe")).toContainText("Partly paid");
   await button(row(page, "Nile Cafe"), "Mark as paid").click();
+  await sure(page, "Yes, it is paid");
   await expect(button(row(page, "Nile Cafe"), "Undo payment")).toBeVisible();
   await go(page, "/finance#reports");
   await expect(kpi(page, "Income")).toContainText("EGP 1,000");

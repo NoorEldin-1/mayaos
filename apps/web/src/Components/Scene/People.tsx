@@ -12,7 +12,7 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) 
 export function People({ teams, picked, onPick }: { teams: readonly Team[]; picked?: string; onPick: (person: Item) => void }) {
     const { lang } = useTranslation();
     return (
-        <div className="grid grid-cols-1 justify-items-center gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 justify-items-center gap-5 sm:grid-cols-2 2xl:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
             {teams.map((t, k) => {
                 const shown = t.people.slice(0, MOST);
                 const count = t.count ?? t.people.length;

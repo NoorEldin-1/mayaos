@@ -49,7 +49,7 @@ export default function Compare() {
             />
 
             <div dir="ltr">
-                <Container className="max-w-5xl pb-24 pt-4">
+                <Container className="pb-24 pt-4">
                     <div className="overflow-x-auto rounded-2xl border border-carbon-200 bg-card">
                         <table className="w-full min-w-[640px] text-body-sm">
                             <thead>

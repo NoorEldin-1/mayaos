@@ -44,7 +44,7 @@ ${form.message}`
                 subtitle={t('enterprise.hero.subtitle')}
             />
 
-            <Container className="max-w-5xl pb-24 pt-4">
+            <Container className="pb-24 pt-4">
                 <div className="grid gap-10 lg:grid-cols-2">
                     <div className="flex flex-col gap-6 text-start">
                         <h2 className="font-display text-h3 text-carbon-900">{t('enterprise.features.title')}</h2>

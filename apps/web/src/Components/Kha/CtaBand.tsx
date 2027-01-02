@@ -17,10 +17,10 @@ export default function CtaBand({ title, subtitle, primary, secondary }: Props) 
 
     return (
         <section className="px-5 pb-24 lg:px-8">
-            <div className="relative mx-auto w-full max-w-6xl overflow-hidden rounded-3xl border border-carbon-200 bg-ink px-6 py-14 text-start sm:px-12 sm:py-20">
+            <div className="relative mx-auto w-full max-w-site overflow-hidden rounded-3xl border border-carbon-200 bg-ink px-6 py-14 text-start sm:px-12 sm:py-20">
                 <span aria-hidden className="pointer-events-none absolute -end-20 top-1/2 -translate-y-1/2 opacity-70 max-sm:opacity-25"><Loops size={400} thin spin /></span>
                 <div className="relative">
-                    <h2 className="max-w-xl text-balance font-display text-3xl font-semibold leading-tight text-cream sm:text-[40px]">
+                    <h2 className="max-w-xl text-balance font-display text-3xl font-semibold leading-tight text-cream sm:text-[2.5rem]">
                         {title ?? t('kha.cta.title')}
                     </h2>
                     <p className="mt-4 max-w-lg text-body-lg text-cream/80">{subtitle ?? t('kha.cta.subtitle')}</p>

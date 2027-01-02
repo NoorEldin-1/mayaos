@@ -59,7 +59,7 @@ export default function Nav() {
                         : 'border-b border-transparent',
                 )}
             >
-                <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 lg:px-8">
+                <div className="mx-auto flex h-16 max-w-site items-center justify-between gap-4 px-5 lg:px-8">
                     <Logo size="sm" href="/" className="shrink-0" />
 
                     {/* desktop links */}

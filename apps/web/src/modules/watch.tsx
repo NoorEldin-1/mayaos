@@ -1,6 +1,7 @@
 'use client';
 
 /** Websites opened every day, how a page does, and the extra parts of a page. */
+import { askFirst } from '@components/UI/Ask';
 import { Check } from '@components/Controls';
 import axios from 'axios';
 import { Activity, Plus, RefreshCw, Trash2 } from 'lucide-react';
@@ -23,7 +24,7 @@ export function Watch() {
                 <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                     {data.monitors.map((m: Row) => (
                         <Panel key={m.id} title={<span dir="ltr" className="[overflow-wrap:anywhere]">{new URL(m.url).host}</span>} sub={m.checked_at ? tr(`Checked ${moment(m.checked_at)}`, `آخر فحص ${moment(m.checked_at)}`) : undefined} action={<Badge tone={m.down_since ? 'bad' : m.problem ? 'warn' : 'good'}>{m.down_since ? tr('Does not open', 'لا يفتح') : m.problem ? tr('Being checked again', 'يُعاد فحصه') : tr('Works', 'يعمل')}</Badge>}>
-                            <div className="mb-4 flex items-end justify-between gap-3"><p className="font-display text-4xl font-bold tabular-nums">{m.score ?? '—'}<span className="text-body font-medium text-carbon-500"> / 100</span></p><span className="flex gap-1"><Button size="sm" variant="secondary" loading={busy === m.id} onClick={() => void run(m.id, () => post(`/api/website/monitors/${m.id}/check`)).then(reload)}><RefreshCw size={14} />{tr('Check now', 'افحص الآن')}</Button>{admin && <Button size="sm" variant="ghost" className="px-2" aria-label={`${tr('Stop watching', 'إيقاف مراقبة')} ${new URL(m.url).host}`} onClick={() => void run('stop', () => axios.delete(`/api/website/monitors/${m.id}`)).then(reload)}><Trash2 size={14} /></Button>}</span></div>
+                            <div className="mb-4 flex items-end justify-between gap-3"><p className="font-display text-4xl font-bold tabular-nums">{m.score ?? '—'}<span className="text-body font-medium text-carbon-500"> / 100</span></p><span className="flex gap-1"><Button size="sm" variant="secondary" loading={busy === m.id} onClick={() => void run(m.id, () => post(`/api/website/monitors/${m.id}/check`)).then(reload)}><RefreshCw size={14} />{tr('Check now', 'افحص الآن')}</Button>{admin && <Button size="sm" variant="ghost" className="px-2" aria-label={`${tr('Stop watching', 'إيقاف مراقبة')} ${new URL(m.url).host}`} onClick={() => void askFirst({ title: tr(`Stop watching ${new URL(m.url).host}?`, `إيقاف مراقبة ${new URL(m.url).host}؟`), text: tr('Its scores are deleted, and nobody is told when it does not open.', 'تُحذف درجاته، ولن يصل تنبيه لأحد إذا توقف.'), action: tr('Stop watching', 'إيقاف المراقبة') }).then((yes) => yes && run('stop', () => axios.delete(`/api/website/monitors/${m.id}`)).then(reload))}><Trash2 size={14} /></Button>}</span></div>
                             {m.problem && <p dir="auto" className="mb-4 rounded-lg bg-error-bg p-3 text-body-sm">{m.problem}</p>}
                             {m.history.length > 1 && <Columns title={tr('Score by day', 'الدرجة باليوم')} series={[tr('Score', 'الدرجة')]} rows={m.history.map((h: Row) => ({ name: day(h.day), values: [h.score] }))} format={(n) => num(n)} />}
                         </Panel>

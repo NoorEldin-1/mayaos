@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import { Select } from '@components/Controls';
 import axios from 'axios';
 import { Pause, Play, Trash2, UserMinus } from 'lucide-react';
@@ -42,9 +43,9 @@ export default function Team() {
     const state = (m: Row) => (m.disabled ? <Badge tone="bad">{tr('Disabled', 'معطّل')}</Badge> : m.seat?.status === 'paused' ? <Badge tone="warn">{tr('Paused', 'موقوف مؤقتًا')}</Badge> : m.seat?.status === 'reclaimed' ? <Badge>{tr('No seat', 'بلا مقعد')}</Badge> : <Badge tone="good">{tr('Active', 'نشط')}</Badge>);
 
     return (
-        <div className="max-w-4xl space-y-5">
+        <div className="space-y-5">
             {admin && (
-                <Panel title={tr('Invite somebody', 'دعوة شخص')} sub={tr('They get a link that works for seven days.', 'يصله رابط صالح لسبعة أيام.')}>
+                <Panel split title={tr('Invite somebody', 'دعوة شخص')} sub={tr('They get a link that works for seven days.', 'يصله رابط صالح لسبعة أيام.')}>
                     {full && <p role="status" className="mb-4 rounded-lg bg-warning-bg px-3 py-2 text-body-sm text-warning">{tr('Every seat of your plan is taken.', 'كل مقاعد باقتك مشغولة.')}</p>}
                     <Form
                         key={data.invitations.map((i: Row) => i.id).join()}
@@ -69,13 +70,13 @@ export default function Team() {
             )}
 
             {data.invitations.length > 0 && (
-                <Panel title={tr('Waiting to join', 'بانتظار الانضمام')} bodyClassName="px-5 py-2">
+                <Panel split title={tr('Waiting to join', 'بانتظار الانضمام')} bodyClassName="px-5 py-2">
                     <ul className="divide-y divide-carbon-100">
                         {data.invitations.map((i: Row) => (
                             <li key={i.id} className="space-y-3 py-3">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div className="min-w-0 text-body-sm"><bdi className="block font-medium [overflow-wrap:anywhere]">{i.email}</bdi><span className="text-xs text-carbon-500">{label(ROLES, i.role)} · {tr('until', 'حتى')} {day(i.expires_at)}</span></div>
-                                    {admin && <Button size="sm" variant="secondary" loading={busy === i.id} aria-label={`${tr('Take back', 'سحب')} ${i.email}`} onClick={() => act(i.id, () => axios.delete(`/api/team/invitations/${i.id}`), tr('Invitation taken back.', 'سُحبت الدعوة.'))}>{tr('Take back', 'سحب')}</Button>}
+                                    {admin && <Button size="sm" variant="secondary" loading={busy === i.id} aria-label={`${tr('Take back', 'سحب')} ${i.email}`} onClick={() => void askFirst({ title: tr('Take the invitation back?', 'سحب الدعوة؟'), text: tr(`The link sent to ${i.email} stops working.`, `سيتوقف الرابط المرسل إلى ${i.email} عن العمل.`), action: tr('Take back', 'سحب') }).then((yes) => yes && act(i.id, () => axios.delete(`/api/team/invitations/${i.id}`), tr('Invitation taken back.', 'سُحبت الدعوة.')))}>{tr('Take back', 'سحب')}</Button>}
                                 </div>
                                 {i.link && <ShareLink path={new URL(i.link).pathname} />}
                             </li>
@@ -85,7 +86,7 @@ export default function Team() {
             )}
 
             <Panel
-                title={tr('Members', 'الأعضاء')} bodyClassName="px-5 py-2"
+                split title={tr('Members', 'الأعضاء')} bodyClassName="px-5 py-2"
                 sub={`${seats.limit === null ? tr(`${seats.used} seats in use`, `${seats.used} مقعد مستخدم`) : tr(`${seats.used} of ${seats.limit} seats in use`, `${seats.used} من ${seats.limit} مقعد مستخدم`)}${seats.paused ? tr(`, ${seats.paused} paused`, `، ${seats.paused} موقوف`) : ''}`}
             >
                 <ul className="divide-y divide-carbon-100">
@@ -102,7 +103,7 @@ export default function Team() {
                                 <div className="flex flex-wrap items-center gap-2">
                                     {state(m)}
                                     {fixed ? <Badge>{label(ROLES, m.role)}</Badge> : (
-                                        <Select aria-label={`${tr('Role of', 'دور')} ${m.user.name}`} value={m.role} disabled={busy === `role-${m.id}`} onChange={(e) => act(`role-${m.id}`, () => patch(`/api/team/members/${m.user.id}/role`, { role: e.target.value }), tr('Role changed.', 'تغيّر الدور.'))} className={`${inputClass} h-8 w-auto px-2 text-xs`}>
+                                        <Select aria-label={`${tr('Role of', 'دور')} ${m.user.name}`} value={m.role} disabled={busy === `role-${m.id}`} onChange={(e) => { const role = e.target.value; void askFirst({ title: tr('Change the role?', 'تغيير الدور؟'), text: tr(`${m.user.name} becomes ${label(ROLES, role)}. ${say(MEANING[role])}`, `يصبح دور ${m.user.name}: ${label(ROLES, role)}. ${say(MEANING[role])}`), action: tr('Change the role', 'تغيير الدور'), calm: true }).then((yes) => yes && act(`role-${m.id}`, () => patch(`/api/team/members/${m.user.id}/role`, { role }), tr('Role changed.', 'تغيّر الدور.'))); }} className={`${inputClass} h-8 w-auto px-2 text-xs`}>
                                             {GIVEN.map(([v, words]) => <option key={v} value={v}>{say(words)}</option>)}
                                         </Select>
                                     )}

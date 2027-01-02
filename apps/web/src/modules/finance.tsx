@@ -1,5 +1,6 @@
 'use client';
 
+import { askFirst } from '@components/UI/Ask';
 import { AlertTriangle, ArrowDownUp, Landmark, TrendingUp, Wallet } from 'lucide-react';
 import axios from 'axios';
 import { useSearchParams } from 'next/navigation';
@@ -81,7 +82,15 @@ function Invoices({ settings, wanted: asked, onShown }: { settings: Row | null; 
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
     if (open) return <Invoice row={open} onBack={() => setOpen(null)} />;
     if (!settings || !places) return <Loading />;
-    const set = (r: Row, status: string, reload: () => void) => void run(r.id + status, () => post(`/api/finance/invoices/${r.id}/status`, { status })).then(reload);
+    const ask = (r: Row, status: string) => {
+        const name = `#${r.number}`;
+        const sum = money(r.total, r.currency);
+        if (status === 'void') return askFirst({ title: tr(`Void invoice ${name}?`, `إلغاء الفاتورة ${name}؟`), text: tr(`The ${sum} is no longer owed. A void invoice cannot be opened again.`, `لن يكون مبلغ ${sum} مستحقًا، ولا يمكن إعادة فتح فاتورة ملغاة.`), action: tr('Void it', 'إلغاء الفاتورة') });
+        if (status === 'paid') return askFirst({ title: tr(`Is invoice ${name} paid?`, `هل دُفعت الفاتورة ${name}؟`), text: tr(`${sum} is recorded as received from ${r.customer_name}.`, `يُسجَّل استلام ${sum} من ${r.customer_name}.`), action: tr('Yes, it is paid', 'نعم، دُفعت'), calm: true });
+        if (r.status === 'paid') return askFirst({ title: tr(`Undo the payment of ${name}?`, `التراجع عن دفع ${name}؟`), text: tr(`${sum} goes back to what is owed and leaves the income.`, `يعود مبلغ ${sum} إلى المستحقات ويخرج من الدخل.`), action: tr('Undo it', 'تراجع') });
+        return askFirst({ title: tr(`Was invoice ${name} sent?`, `هل أُرسلت الفاتورة ${name}؟`), text: tr(`It counts as owed from now on and can no longer be edited. This does not message ${r.customer_name}.`, `تُحسب من الآن ضمن المستحقات ولا يمكن تعديلها. هذا لا يرسل رسالة إلى ${r.customer_name}.`), action: tr('Yes, it was sent', 'نعم، أُرسلت'), calm: true });
+    };
+    const set = async (r: Row, status: string, reload: () => void) => await ask(r, status) && void run(r.id + status, () => post(`/api/finance/invoices/${r.id}/status`, { status })).then(reload);
     return (
         <Records
             resource="invoices" onOpen={setOpen} add={['New invoice', 'فاتورة جديدة']} toolbar={(reload) => <Shortcuts reload={reload} onOpen={show} />}
@@ -115,10 +124,10 @@ function Invoices({ settings, wanted: asked, onShown }: { settings: Row | null; 
             }}
             actions={(r, reload) => (
                 <>
-                    {r.status === 'draft' && <Button size="sm" loading={busy === `${r.id}sent`} onClick={() => set(r, 'sent', reload)}>{tr('Mark as sent', 'تم الإرسال')}</Button>}
-                    {r.status === 'sent' && <Button size="sm" loading={busy === `${r.id}paid`} onClick={() => set(r, 'paid', reload)}>{tr('Mark as paid', 'تم الدفع')}</Button>}
-                    {r.status === 'sent' && !r.paid_amount && <Button size="sm" variant="ghost" loading={busy === `${r.id}void`} onClick={() => set(r, 'void', reload)}>{tr('Void', 'إلغاء')}</Button>}
-                    {r.status === 'paid' && !r.credited && <Button size="sm" variant="ghost" loading={busy === `${r.id}sent`} onClick={() => set(r, 'sent', reload)}>{tr('Undo payment', 'تراجع عن الدفع')}</Button>}
+                    {r.status === 'draft' && <Button size="sm" loading={busy === `${r.id}sent`} onClick={() => void set(r, 'sent', reload)}>{tr('Mark as sent', 'تم الإرسال')}</Button>}
+                    {r.status === 'sent' && <Button size="sm" loading={busy === `${r.id}paid`} onClick={() => void set(r, 'paid', reload)}>{tr('Mark as paid', 'تم الدفع')}</Button>}
+                    {r.status === 'sent' && !r.paid_amount && <Button size="sm" variant="ghost" loading={busy === `${r.id}void`} onClick={() => void set(r, 'void', reload)}>{tr('Void', 'إلغاء')}</Button>}
+                    {r.status === 'paid' && !r.credited && <Button size="sm" variant="ghost" loading={busy === `${r.id}sent`} onClick={() => void set(r, 'sent', reload)}>{tr('Undo payment', 'تراجع عن الدفع')}</Button>}
                 </>
             )}
         />

@@ -76,7 +76,7 @@ export function Countries({ value, onChange, error, label }: { value: string[]; 
         <div className="min-w-0 space-y-1.5">
             <label htmlFor={id} className="block text-sm font-medium text-carbon-800">{label}</label>
             <div className="relative">
-                <div className={cn('flex flex-wrap items-center gap-1.5 rounded-lg border bg-card px-2.5 py-2 focus-within:border-carbon-400', error ? 'border-error' : 'border-carbon-200')}>
+                <div className={cn('field-box flex flex-wrap items-center gap-1.5 rounded-lg border bg-card px-2.5 py-2', error ? 'border-error' : 'border-carbon-200')}>
                     {value.map((c) => (
                         <span key={c} className="inline-flex max-w-full items-center gap-1 rounded-full bg-carbon-100 py-0.5 pe-1 ps-2.5 text-xs font-medium text-carbon-700">
                             <bdi className="truncate">{name(c)}</bdi>

@@ -161,5 +161,5 @@ export function Library({ scene }: { /** Drawn above the lists, where there is r
 }
 
 export default function Knowledge() {
-    return <Section module="knowledge-base" wide>{() => <Library scene />}</Section>;
+    return <Section module="knowledge-base">{() => <Library scene />}</Section>;
 }

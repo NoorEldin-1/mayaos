@@ -122,7 +122,7 @@ export interface Tab {
 }
 
 /** One section: title, purpose, tabs kept in the address (#tasks), and the open tab. */
-export function Section({ module, tabs = [], start, admin, actions, wide, children }: { module: string; /** It has a scene: these tabs, or all of them, use the whole width. */ wide?: boolean | readonly string[]; tabs?: Tab[]; /** Opens here whatever the address says. */ start?: string; admin?: boolean; actions?: ReactNode; children: (tab: string, go: (tab: string) => void) => ReactNode }) {
+export function Section({ module, tabs = [], start, admin, actions, children }: { module: string; tabs?: Tab[]; /** Opens here whatever the address says. */ start?: string; admin?: boolean; actions?: ReactNode; children: (tab: string, go: (tab: string) => void) => ReactNode }) {
     const { t, tr, say } = useWords();
     const isAdmin = useIsAdmin();
     const isManager = useIsManager();
@@ -145,7 +145,7 @@ export function Section({ module, tabs = [], start, admin, actions, wide, childr
     return (
         <AppLayout>
             <Head title={title} />
-            <div className={cn('mx-auto break-words', wide === true || (Array.isArray(wide) && wide.includes(active)) ? 'max-w-[1560px]' : 'max-w-6xl')}>
+            <div className="break-words">
                 <PageHeader title={title} subtitle={t(`module.${module}.mission`)} actions={admin && !isAdmin ? undefined : <>{counted && <SectionUsage section={counted} />}{actions}</>} />
                 {admin && !isAdmin ? (
                     <Empty icon={<Lock size={20} />} text={tr('Only admins of this workspace can open this section.', 'هذا القسم متاح لمديري مساحة العمل فقط.')} />
@@ -289,7 +289,7 @@ export function ShareLink({ path }: { path: string }) {
 
 /* ── Forms ────────────────────────────────────────────────────────────── */
 
-export const inputClass = 'w-full min-w-0 rounded-lg border border-carbon-200 bg-card px-3 text-sm text-carbon-900 outline-none transition-colors placeholder:text-carbon-400 focus:border-carbon-400 focus:ring-2 focus:ring-carbon-900/5 disabled:opacity-60';
+export const inputClass = 'w-full min-w-0 rounded-lg border border-carbon-200 bg-card px-3 text-sm text-carbon-900 outline-none transition-colors placeholder:text-carbon-400 disabled:opacity-60';
 
 export interface Field {
     name: string;
@@ -417,7 +417,7 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
     };
     return (
         <form onSubmit={(e) => void onSubmit(e)} className="space-y-5">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {asked.map((f) => <FieldBox key={f.name} field={f} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
             </div>
             {children}

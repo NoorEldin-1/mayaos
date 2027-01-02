@@ -1,5 +1,5 @@
 // The marketing page: what was published, campaigns, emails to customers and reports.
-import { api, BASE, button, day, dialog, expect, field, fill, go, kpi, panel, PHONE, remove, row, submit, test, toast, offers } from "./kit.mjs";
+import { api, BASE, button, day, dialog, expect, field, fill, go, kpi, panel, PHONE, remove, row, submit, sure, test, toast, offers } from "./kit.mjs";
 
 const post = (page, text) => page.locator("main li").filter({ hasText: text });
 
@@ -119,6 +119,7 @@ test("reports: make one, let AI sum it up, share it, stop sharing", async ({ ope
   await expect(visitor.getByRole("heading", { name: "Spring report" })).toBeVisible();
   await expect(visitor.getByText("You published 5 posts")).toBeVisible();
   await button(page, "Stop sharing").click();
+  await sure(page, "Stop sharing");
   await expect(link).toHaveCount(0);
   visitor.allowed.add(404);
   await go(visitor, path);
@@ -192,6 +193,7 @@ test("making content: by hand, for a channel that is not connected, and changed 
   await expect(box.getByAltText("File 1 of the post")).toBeVisible();
   page.allowed.add(422);
   await button(box, "Publish now").click();
+  await sure(page, "Publish now");
   await toast(page, "Connect X in Integrations first");
   await expect(field(box, "Caption")).toHaveValue("Written by a person");
   await button(box, "Save draft").click();

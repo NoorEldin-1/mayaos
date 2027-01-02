@@ -22,8 +22,8 @@ export function Workspace() {
     const { say } = useWords();
     const admin = useIsAdmin();
     return (
-        <Panel className="max-w-3xl" bodyClassName="px-2 py-1.5">
-            <ul>
+        <Panel bodyClassName="p-2">
+            <ul className="grid gap-1 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
                 {PLACES.filter(([, , , , only]) => admin || !only).map(([href, icon, name, about]) => (
                     <li key={href}>
                         <Link href={href} className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-carbon-50">
@@ -57,7 +57,7 @@ export function Subscription() {
     ];
     return (
         <Panel
-            className="max-w-3xl" title={tr('Subscription', 'الاشتراك')} sub={<bdi>{data.workspace}</bdi>}
+            split title={tr('Subscription', 'الاشتراك')} sub={<bdi>{data.workspace}</bdi>}
             action={<Link href="/billing" className="inline-flex h-8 shrink-0 items-center rounded-lg bg-carbon-900 px-3 text-xs font-semibold text-carbon-0">{tr('Manage billing', 'إدارة الاشتراك')}</Link>}
         >
             <p className="flex flex-wrap items-baseline gap-2.5">

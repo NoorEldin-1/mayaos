@@ -25,7 +25,7 @@ export default function AuthLayout({ children, lit = 0 }: { children: ReactNode;
             <aside className="hidden border-e border-carbon-200 bg-carbon-0 p-10 lg:flex lg:flex-col xl:p-12">
                 <div><Logo size="md" /></div>
                 <div className="flex flex-1 items-center py-10">
-                    <div className="relative h-[360px] w-full max-w-[540px]">
+                    <div className="relative h-[360px] w-full max-w-[33.75rem]">
                         <svg aria-hidden viewBox="0 0 100 360" preserveAspectRatio="none" className="absolute inset-y-0 start-[168px] h-full w-16 rtl:-scale-x-100 xl:w-24">
                             {ROWS.map((y, i) => <path key={y} d={`M0 180C50 180 50 ${y} 100 ${y}`} fill="none" stroke={LINE[i]} strokeWidth={2} vectorEffect="non-scaling-stroke" className="transition-opacity duration-500" opacity={i < lit ? 1 : 0.3} />)}
                         </svg>

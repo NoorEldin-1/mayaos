@@ -56,7 +56,7 @@ export function PhoneSetup() {
     const nameOf = (id: string | null) => data.configs.find((c: Row) => c.config_id === id)?.name;
     return (
         <>
-            <Panel title={tr('Phone numbers', 'أرقام الهاتف')} sub={tr('The assistant answers ordinary phone calls through your Twilio account.', 'يرد المساعد على المكالمات العادية من خلال حسابك في تويليو.')} action={admin && data.connected ? <Button size="sm" onClick={() => number()}><Plus size={14} />{tr('Add a number', 'إضافة رقم')}</Button> : undefined}>
+            <Panel split title={tr('Phone numbers', 'أرقام الهاتف')} sub={tr('The assistant answers ordinary phone calls through your Twilio account.', 'يرد المساعد على المكالمات العادية من خلال حسابك في تويليو.')} action={admin && data.connected ? <Button size="sm" onClick={() => number()}><Plus size={14} />{tr('Add a number', 'إضافة رقم')}</Button> : undefined}>
                 <div className="space-y-4 text-body-sm">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         {data.connected ? <span><Badge tone="good">{tr('Connected', 'متصل')}</Badge> <bdi dir="ltr" className="text-carbon-500">{data.account}</bdi></span> : <p className="text-carbon-700">{tr('Setup is needed: connect your Twilio account first.', 'يلزم الإعداد: اربط حسابك في تويليو أولًا.')}</p>}
@@ -92,7 +92,7 @@ export function PhoneSetup() {
                     )}
                 </div>
             </Panel>
-            <Panel title={tr('Phone assistant', 'مساعد الهاتف')} sub={tr('Who answers your phone numbers, and how.', 'من يرد على أرقامك، وكيف.')} action={manager ? <Button size="sm" variant="secondary" onClick={() => persona()}><Plus size={14} />{tr('New assistant', 'مساعد جديد')}</Button> : undefined}>
+            <Panel split title={tr('Phone assistant', 'مساعد الهاتف')} sub={tr('Who answers your phone numbers, and how.', 'من يرد على أرقامك، وكيف.')} action={manager ? <Button size="sm" variant="secondary" onClick={() => persona()}><Plus size={14} />{tr('New assistant', 'مساعد جديد')}</Button> : undefined}>
                 {!data.configs.length ? <p className="text-body-sm text-carbon-500">{tr('None yet. A simple assistant with your business name answers until you add one.', 'لا يوجد بعد. يرد مساعد بسيط باسم نشاطك حتى تضيف واحدًا.')}</p> : (
                     <ul className="divide-y divide-carbon-100 text-body-sm">
                         {data.configs.map((c: Row) => (
