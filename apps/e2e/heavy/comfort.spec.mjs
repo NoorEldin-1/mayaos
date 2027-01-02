@@ -55,10 +55,12 @@ for (const lang of ["en", "ar"]) {
     const under = () => page.evaluate(() => {
       const list = document.querySelector('[role="tablist"]');
       const on = list.querySelector('[aria-selected="true"]').getBoundingClientRect();
-      const dot = list.parentElement.querySelector("svg circle").getBoundingClientRect();
+      const dot = list.parentElement.querySelector(":scope > svg circle").getBoundingClientRect();
       return Math.abs(on.left + on.width / 2 - (dot.left + dot.width / 2));
     });
     await go(page, "/finance");
+    await expect(page.getByRole("tab", { selected: true })).toBeVisible();
+    await expect(page.getByRole("tablist").locator("xpath=..").locator(":scope > svg circle")).toBeVisible();
     await expect.poll(under).toBeLessThan(3);
     await page.getByRole("tab").nth(4).click();
     await expect.poll(under).toBeLessThan(3);
@@ -66,6 +68,7 @@ for (const lang of ["en", "ar"]) {
 
     const phone = await open("rebrand", { ...PHONE, lang });
     await go(phone, "/finance");
+    await expect(phone.getByRole("tab", { selected: true })).toBeVisible();
     const all = phone.getByRole("button", { name: lang === "ar" ? "كل الأجزاء" : "All parts", exact: true });
     await all.click();
     const list = phone.getByRole("list", { name: lang === "ar" ? "كل الأجزاء" : "All parts" });
@@ -82,7 +85,7 @@ for (const lang of ["en", "ar"]) {
 for (const theme of ["light", "dark"]) {
   test(`a field in focus: its own box lights up softly, with no second box inside (${theme})`, async ({ open }) => {
     const page = await open("rebrand");
-    await page.addInitScript((t) => localStorage.setItem("kha.theme", t), theme);
+    await page.addInitScript((t) => { try { localStorage.setItem("kha.theme", t); } catch { /* a page without storage */ } }, theme);
     const look = (on) => on.evaluate((e) => { const s = getComputedStyle(e); return { shadow: s.boxShadow, border: s.borderTopColor, under: s.borderBottomColor }; });
     await go(page, "/settings");
     const name = page.locator("#org-name");
@@ -122,6 +125,7 @@ test("a wide window, or a zoomed-out one, is filled", async ({ open }) => {
   const visitor = await open(null, { ip: "10.48.0.2", viewport: { width: 2560, height: 1300 } });
   for (const path of ["/", "/pricing", "/features", "/about", "/contact", "/privacy-policy"]) {
     await visitor.goto(path);
+    await expect(visitor.locator("main h1").first()).toBeVisible();
     const share = await visitor.evaluate(() => { const b = document.querySelector("main h1").closest(".max-w-site").getBoundingClientRect(); return b.width / window.innerWidth; });
     expect(share, path).toBeGreaterThan(0.8);
     await visitor.screenshot({ path: `screens/comfort-wide-site${path.replace(/\//g, "_")}.jpg`, type: "jpeg", quality: 60 });
