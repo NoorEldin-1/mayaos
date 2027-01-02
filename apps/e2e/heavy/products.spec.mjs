@@ -131,6 +131,7 @@ test("stock: in, out, corrections, two warehouses", async ({ open }) => {
   await submit(page, { Product: "Beans", Reason: "Damage (out)", Quantity: "100" }, { error: "Only 7 in this warehouse." });
   await submit(page, { Reason: "Purchase (in)", Quantity: "0" }, { error: "cannot be zero" });
   await button(dialog(page), "Cancel").click();
+  await button(dialog(page), "Discard").click();
 
   // The first move made a warehouse by itself, and it cannot go while goods lie in it.
   await tab(page, "Warehouses");
