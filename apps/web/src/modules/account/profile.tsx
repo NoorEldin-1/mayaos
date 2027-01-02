@@ -51,7 +51,7 @@ export default function Person({ person, reload }: { person: Row; reload: () => 
                     <div className="flex flex-wrap gap-2">
                         <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" onChange={upload} className="sr-only" tabIndex={-1} aria-label={tr('Choose a picture', 'اختيار صورة')} />
                         <Button size="sm" variant="secondary" loading={busy === 'picture'} onClick={() => file.current?.click()}>{tr('Change picture', 'تغيير الصورة')}</Button>
-                        {person.picture && <Button size="sm" variant="ghost" loading={busy === 'remove'} onClick={() => void askFirst({ title: tr('Remove your picture?', 'إزالة صورتك؟'), text: tr('The first letter of your name is shown instead.', 'سيظهر أول حرف من اسمك بدلًا منها.'), action: tr('Remove', 'إزالة') }).then((yes) => yes && run('remove', () => picture(null)).then((r) => r && again()))}>{tr('Remove', 'إزالة')}</Button>}
+                        {person.picture && <Button size="sm" variant="ghost" loading={busy === 'remove'} onClick={() => void askFirst({ title: tr('Remove your picture?', 'إزالة صورتك؟'), text: tr('The first letter of your name is shown instead.', 'سيظهر أول حرف من اسمك بدلًا منها.'), action: tr('Remove', 'إزالة') }).then((yes) => (yes ? run('remove', () => picture(null)).then((r) => r && again()) : undefined))}>{tr('Remove', 'إزالة')}</Button>}
                     </div>
                 </div>
             </Panel>

@@ -15,7 +15,7 @@ interface InputFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'c
 export const inputCls = (invalid?: string | boolean) =>
     cn(
         'h-11 w-full rounded-lg border bg-card px-4 text-body-sm text-carbon-900 outline-none transition-colors',
-        'placeholder:text-carbon-400 focus:border-carbon-300 focus:ring-2 focus:ring-pulse-500/15',
+        'placeholder:text-carbon-400',
         invalid ? 'border-error' : 'border-carbon-200',
     );
 

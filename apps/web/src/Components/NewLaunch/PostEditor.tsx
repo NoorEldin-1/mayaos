@@ -57,8 +57,8 @@ export default function PostEditor({ content, onChange, placeholder, maxLength, 
     return (
         <div className={clsx('flex flex-col gap-1.5', className)}>
             <div className={clsx(
-                'overflow-hidden rounded-xl border bg-card transition-colors',
-                overLimit ? 'border-error' : 'border-carbon-200 focus-within:border-carbon-300 focus-within:ring-2 focus-within:ring-pulse-500/15'
+                'field-box overflow-hidden rounded-xl border bg-card',
+                overLimit ? 'border-error' : 'border-carbon-200'
             )}>
                 {/* Toolbar */}
                 <div className="flex items-center gap-0.5 border-b border-carbon-100 bg-carbon-50 px-1.5 py-1">

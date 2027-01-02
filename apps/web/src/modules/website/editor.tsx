@@ -308,7 +308,7 @@ function Publish({ site, onDone }: { site: Row; onDone: (site: Row) => void }) {
                 {!domains.length && <span className="block text-xs font-normal text-carbon-500">{tr('Connect a domain in the Domains tab first.', 'اربط دومينًا من تبويب الدومينات أولًا.')}</span>}
             </label>
             <div className="flex flex-wrap justify-end gap-2">
-                {live && <Button type="button" variant="secondary" loading={busy === 'unpublish'} onClick={() => void askFirst({ title: tr('Take the site down?', 'إيقاف نشر الموقع؟'), text: tr('Visitors no longer reach it. Your pages stay here, and you can publish again.', 'لن يصل إليه الزوار. تبقى صفحاتك هنا ويمكنك نشره من جديد.'), action: tr('Take it down', 'إيقاف النشر') }).then((yes) => yes && send('unpublish', {}, tr('The site is offline.', 'توقف نشر الموقع.')))}>{tr('Take it down', 'إيقاف النشر')}</Button>}
+                {live && <Button type="button" variant="secondary" loading={busy === 'unpublish'} onClick={() => void askFirst({ title: tr('Take the site down?', 'إيقاف نشر الموقع؟'), text: tr('Visitors no longer reach it. Your pages stay here, and you can publish again.', 'لن يصل إليه الزوار. تبقى صفحاتك هنا ويمكنك نشره من جديد.'), action: tr('Take it down', 'إيقاف النشر') }).then((yes) => (yes ? send('unpublish', {}, tr('The site is offline.', 'توقف نشر الموقع.')) : undefined))}>{tr('Take it down', 'إيقاف النشر')}</Button>}
                 <Button type="submit" loading={busy === 'publish'}>{live ? tr('Publish again', 'نشر مرة أخرى') : tr('Publish', 'نشر')}</Button>
             </div>
         </form>

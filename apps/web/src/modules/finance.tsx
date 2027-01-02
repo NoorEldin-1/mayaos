@@ -212,7 +212,7 @@ export default function Finance() {
     const [linked] = useState(() => (search.get('case') ? 'collections' : search.get('invoice') ? 'invoices' : undefined));
     return (
         <Section
-            admin={!isManager} module="finance" start={linked} wide={['overview', 'invoices']}
+            admin={!isManager} module="finance" start={linked}
             tabs={[
                 { key: 'overview', label: ['Overview', 'نظرة عامة'], admin: true }, { key: 'invoices', label: ['Invoices', 'الفواتير'], admin: true }, { key: 'collections', label: ['Collections', 'التحصيل'] }, { key: 'expenses', label: ['Expenses', 'المصروفات'], admin: true },
                 { key: 'bank', label: ['Bank', 'البنك'], admin: true }, { key: 'ledger', label: ['Ledger', 'دفتر الحركات'], admin: true }, { key: 'recurring', label: ['Repeating', 'المتكررة'], admin: true }, { key: 'budgets', label: ['Budgets', 'الميزانيات'], admin: true },

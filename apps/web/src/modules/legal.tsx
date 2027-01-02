@@ -102,7 +102,7 @@ export default function Legal() {
         });
     return (
         <Section
-            module="legal-advisor" wide={['documents']}
+            module="legal-advisor"
             tabs={[
                 { key: 'documents', label: ['Documents', 'المستندات'], admin: true }, { key: 'ask', label: ['Ask', 'اسأل'] }, { key: 'check', label: ['Check a document', 'مراجعة مستند'] },
                 { key: 'templates', label: ['Templates', 'النماذج'], admin: true }, { key: 'dates', label: ['Dates', 'المواعيد'], admin: true },

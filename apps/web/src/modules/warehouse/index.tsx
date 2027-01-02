@@ -86,7 +86,7 @@ export default function Warehouse() {
     useEffect(() => { void load(); }, [load]);
     return (
         <Section
-            module="warehouse" wide={['overview']}
+            module="warehouse"
             tabs={[
                 { key: 'overview', label: ['Overview', 'نظرة عامة'] }, { key: 'items', label: ['Items', 'الأصناف'] }, { key: 'places', label: ['Places', 'الأماكن'] }, { key: 'shipments', label: ['Shipments', 'الشحنات'] },
                 { key: 'assistant', label: ['Assistant', 'المساعد'] }, { key: 'autopilot', label: ['Autopilot', 'الطيار الآلي'], admin: true },
