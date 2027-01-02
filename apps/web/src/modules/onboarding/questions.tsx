@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ColorInput, Select } from '@components/Controls';
+import { Check, ColorInput, Select, TextArea } from '@components/Controls';
 import { Check as Tick, Sparkles, Upload } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import Button from '@components/UI/Button';
@@ -150,7 +150,7 @@ export function QuestionField({ q, value, onChange, onEnhance }: { q: Question; 
     else if (q.type === 'color_picker') control = <Colors value={value} onChange={onChange} />;
     else if (q.type === 'multi_field') control = <Several q={q} value={value} onChange={onChange} id={id} />;
     else if (q.type === 'contacts') control = <Contacts value={value} onChange={onChange} labelled={label} />;
-    else if (q.type === 'textarea') control = <textarea {...words} rows={3} maxLength={4000} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2 leading-relaxed')} />;
+    else if (q.type === 'textarea') control = <TextArea {...words} rows={3} maxLength={4000} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2 leading-relaxed')} />;
     else control = <input {...words} type={q.type === 'url' ? 'url' : 'text'} dir={q.type === 'url' ? 'ltr' : 'auto'} maxLength={500} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', q.type === 'url' && 'rtl:text-right')} />;
     // One box says its own name. A group around it would only say it twice.
     const single = ['text', 'textarea', 'url'].includes(q.type) || (q.type === 'single_select' && q.options!.length > 6);

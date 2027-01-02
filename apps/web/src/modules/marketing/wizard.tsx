@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, DateInput, NumberInput } from '@components/Controls';
+import { Check, DateInput, NumberInput, TextArea } from '@components/Controls';
 import axios from 'axios';
 import { AlertTriangle, Check as Tick, ImageIcon, Images, RotateCw, Sparkles, Upload, X } from 'lucide-react';
 import { ReactNode, useId, useMemo, useRef, useState } from 'react';
@@ -44,7 +44,7 @@ export function Input({ label, value, onChange, error, hint, type = 'text', plac
         <div className="min-w-0 space-y-1.5">
             <label htmlFor={id} className="block text-sm font-medium text-carbon-800">{label}</label>
             {area
-                ? <textarea {...same} dir="auto" rows={area} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2', error && 'border-error')} />
+                ? <TextArea {...same} dir="auto" rows={area} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2', error && 'border-error')} />
                 : type === 'number' ? <NumberInput {...same} min={0} step="any" onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', error && 'border-error')} />
                     : type === 'date' ? <DateInput {...same} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', error && 'border-error')} />
                         : <input {...same} dir={type === 'text' ? 'auto' : 'ltr'} type={type} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', error && 'border-error')} />}

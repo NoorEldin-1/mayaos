@@ -1,6 +1,7 @@
 'use client';
 
 /** From a few notes to an offer: the AI drafts it, a person sends it or turns it into a quote or an invoice. */
+import { TextArea } from '@components/Controls';
 import { Check, FileText, Sparkles, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -152,9 +153,9 @@ export function Workspace({ target, currency, onBack, onChanged }: { target: Tar
                                 <Button type="submit" variant="secondary" disabled={!adding.trim()}>{tr('Add', 'إضافة')}</Button>
                             </form>
                         </div>
-                        <label className="block space-y-1.5 text-sm font-medium text-carbon-800"><span>{tr('Terms of the offer', 'شروط العرض')}</span><textarea dir="auto" rows={3} value={offer} onChange={(e) => setOffer(e.target.value)} placeholder={tr('Discount, length, payment, what to stress', 'الخصم والمدة والدفع وما يجب إبرازه')} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
+                        <label className="block space-y-1.5 text-sm font-medium text-carbon-800"><span>{tr('Terms of the offer', 'شروط العرض')}</span><TextArea dir="auto" rows={3} value={offer} onChange={(e) => setOffer(e.target.value)} placeholder={tr('Discount, length, payment, what to stress', 'الخصم والمدة والدفع وما يجب إبرازه')} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
                         <div className="space-y-1.5">
-                            <label className="block space-y-1.5 text-sm font-medium text-carbon-800"><span>{tr('What the AI should know', 'ما يجب أن يعرفه الذكاء الاصطناعي')}</span><textarea dir="auto" rows={4} value={context} onChange={(e) => setContext(e.target.value)} placeholder={tr('Priorities, objections, tone', 'الأولويات والاعتراضات والأسلوب')} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
+                            <label className="block space-y-1.5 text-sm font-medium text-carbon-800"><span>{tr('What the AI should know', 'ما يجب أن يعرفه الذكاء الاصطناعي')}</span><TextArea dir="auto" rows={4} value={context} onChange={(e) => setContext(e.target.value)} placeholder={tr('Priorities, objections, tone', 'الأولويات والاعتراضات والأسلوب')} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
                             <Button size="sm" variant="ghost" loading={busy === 'context'} onClick={() => void suggest()}><Sparkles size={14} />{tr('Suggest this note', 'اقترح هذه الملاحظة')}</Button>
                         </div>
                         <Button className="w-full" loading={busy === 'generate'} disabled={!products.length} onClick={generate}><Sparkles size={16} />{shown ? tr('Write a new version', 'كتابة نسخة جديدة') : tr('Write the proposal', 'كتابة العرض')}</Button>

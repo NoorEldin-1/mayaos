@@ -1,7 +1,7 @@
 'use client';
 
 /** How support is doing, what the AI can tell about its tickets, and its rules. */
-import { Check, NumberInput, Select } from '@components/Controls';
+import { Check, NumberInput, Select, TextArea } from '@components/Controls';
 import { AlertTriangle, ArrowRightLeft, Bot, Check as Tick, Clock, Copy, Files, Gauge, LifeBuoy, Lightbulb, LucideIcon, MessageSquareText, Sparkles, Star, StickyNote, Timer } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
 import axios from 'axios';
@@ -293,7 +293,7 @@ export function DeskSettings() {
                 </Panel>
                 <Panel title={tr('Words of the AI', 'أسلوب الذكاء الاصطناعي')} bodyClassName="space-y-5 p-5">
                     <Line name={tr('Tone', 'النبرة')}><Select disabled={!admin} value={notes.reply_tone ?? 'professional'} onChange={(e) => set({ ai_instructions: { system_addendum: '', ...notes, reply_tone: e.target.value } })} className={cn(inputClass, 'h-10 w-auto')}>{TONES.map(([v, w]) => <option key={v} value={v}>{say(w)}</option>)}</Select></Line>
-                    <label className="block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Your own instructions', 'تعليماتك الخاصة')}<textarea dir="auto" rows={4} maxLength={4000} disabled={!admin} value={notes.system_addendum ?? ''} onChange={(e) => set({ ai_instructions: { reply_tone: 'professional', ...notes, system_addendum: e.target.value } })} placeholder={tr('For example: offer a new cup before a refund.', 'مثال: اعرض كوبًا بديلًا قبل رد المبلغ.')} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
+                    <label className="block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Your own instructions', 'تعليماتك الخاصة')}<TextArea dir="auto" rows={4} maxLength={4000} disabled={!admin} value={notes.system_addendum ?? ''} onChange={(e) => set({ ai_instructions: { reply_tone: 'professional', ...notes, system_addendum: e.target.value } })} placeholder={tr('For example: offer a new cup before a refund.', 'مثال: اعرض كوبًا بديلًا قبل رد المبلغ.')} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
                 </Panel>
                 <Panel title={tr('Always a person', 'دائمًا إلى شخص')} sub={tr('However sure the AI is.', 'مهما كانت ثقة الذكاء الاصطناعي.')} bodyClassName="space-y-5 p-5">
                     <Line name={tr('When the customer is angry', 'عندما يكون العميل غاضبًا')}>{toggle('escalate_on_negative_sentiment')}</Line>

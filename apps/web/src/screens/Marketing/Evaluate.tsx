@@ -1,5 +1,6 @@
 'use client';
 
+import { TextArea } from '@components/Controls';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import MarketingLayout, { MarketingHero } from '@components/Landing/MarketingLayout';
@@ -53,7 +54,7 @@ export default function Evaluate() {
                     <h2 ref={title} tabIndex={-1} className="mt-2 text-balance font-display text-h4 text-carbon-900 outline-none">{last ? tr('Tell us about one problem you want to solve', 'احكِ لنا عن مشكلة تريد حلها') : say(QUESTIONS[step].q)}</h2>
                     {last ? (
                         <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); void describe(); }}>
-                            <textarea required minLength={5} maxLength={2000} rows={4} dir="auto" aria-label={tr('Your problem', 'مشكلتك')} value={problem} onChange={(e) => setProblem(e.target.value)} placeholder={tr('For example: I lose track of who asked for a price.', 'مثال: أنسى من طلب عرض سعر.')} className={cn(inputClass, 'min-h-28 py-2.5')} />
+                            <TextArea required minLength={5} maxLength={2000} rows={4} dir="auto" aria-label={tr('Your problem', 'مشكلتك')} value={problem} onChange={(e) => setProblem(e.target.value)} placeholder={tr('For example: I lose track of who asked for a price.', 'مثال: أنسى من طلب عرض سعر.')} className={cn(inputClass, 'min-h-28 py-2.5')} />
                             <Button type="submit" loading={busy !== null}><Sparkles size={15} />{tr('How can it help?', 'كيف يمكن أن تساعد؟')}</Button>
                         </form>
                     ) : (

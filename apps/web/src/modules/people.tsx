@@ -2,9 +2,10 @@
 
 /** Attendance, payslips, papers and reviews of the team. */
 import { NumberInput, Select } from '@components/Controls';
-import { CalendarCheck, FileSpreadsheet, LogIn, LogOut, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarCheck, FileSpreadsheet, LogIn, LogOut, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
+import { Cell, LineRows } from '@components/UI/LineRows';
 import Panel from '@components/UI/Panel';
 import { useOrganization } from '@hooks/useOrganization';
 import { cn } from '@/lib/utils';
@@ -60,17 +61,15 @@ function PayLines({ value, onChange }: { value: Row[] | ''; onChange: (rows: Row
     const rows = value || [];
     const set = (i: number, part: Row) => onChange(rows.map((r, n) => (n === i ? { ...r, ...part } : r)));
     return (
-        <div className="space-y-2">
-            {rows.map((r, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-carbon-50 p-2">
-                    <Select aria-label={tr('Kind', 'النوع')} value={r.kind} onChange={(e) => set(i, { kind: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-36')}>{LINES.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select>
-                    <input required dir="auto" maxLength={255} aria-label={tr('What for', 'البيان')} placeholder={tr('What for', 'البيان')} value={r.label} onChange={(e) => set(i, { label: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-36')} />
-                    <NumberInput required min={0} step="any" aria-label={tr('Sum', 'المبلغ')} placeholder={tr('Sum', 'المبلغ')} value={r.amount} onChange={(e) => set(i, { amount: e.target.value })} className={cn(inputClass, 'h-10 flex-1 basis-24')} />
-                    <Button type="button" variant="ghost" className="px-2.5" aria-label={tr('Remove line', 'حذف البند')} onClick={() => onChange(rows.filter((_, n) => n !== i))}><Trash2 size={16} /></Button>
-                </div>
-            ))}
-            <Button type="button" size="sm" variant="secondary" onClick={() => onChange([...rows, { kind: 'bonus', label: '', amount: '' }])}><Plus size={14} />{tr('Add a line', 'إضافة بند')}</Button>
-        </div>
+        <LineRows rows={rows} cols="11rem minmax(0,1fr) 9rem" onAdd={() => onChange([...rows, { kind: 'bonus', label: '', amount: '' }])} onRemove={(i) => onChange(rows.filter((_, n) => n !== i))}>
+            {(r, i) => (
+                <>
+                    <Cell name={tr('Kind', 'النوع')}><Select aria-label={tr('Kind', 'النوع')} value={r.kind} onChange={(e) => set(i, { kind: e.target.value })} className={cn(inputClass, 'h-10')}>{LINES.map(([v, t]) => <option key={v} value={v}>{say(t)}</option>)}</Select></Cell>
+                    <Cell name={tr('What for', 'البيان')}><input required dir="auto" maxLength={255} aria-label={tr('What for', 'البيان')} value={r.label} onChange={(e) => set(i, { label: e.target.value })} className={cn(inputClass, 'h-10')} /></Cell>
+                    <Cell name={tr('Sum', 'المبلغ')}><NumberInput required min={0} step="any" aria-label={tr('Sum', 'المبلغ')} placeholder="0" value={r.amount} onChange={(e) => set(i, { amount: e.target.value })} className={cn(inputClass, 'h-10')} /></Cell>
+                </>
+            )}
+        </LineRows>
     );
 }
 
@@ -120,7 +119,7 @@ export function Payslips({ currency }: { currency: string }) {
                         {slips.map((p) => (
                             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                                 <div className="min-w-0"><p dir="auto" className="font-medium [overflow-wrap:anywhere]">{p.employee_name}</p><p className="text-xs tabular-nums text-carbon-500">{money(p.base, currency)}{p.lines.map((l: Row) => ` ${plus(l.kind) ? '+' : '−'} ${l.label} ${l.amount}`).join('')}{p.unpaid > 0 && ` − ${tr('unpaid leave', 'إجازة بدون راتب')} ${p.unpaid}`}</p></div>
-                                <span className="flex shrink-0 items-center gap-1"><b className="me-1 tabular-nums">{money(p.net, currency)}</b>{p.status === 'paid' ? <Badge tone="good">{tr('Paid', 'مصروفة')}</Badge> : <Button size="sm" variant="secondary" aria-label={`${tr('Change', 'تعديل')} ${p.employee_name}`} onClick={() => dialogs.form(p.employee_name, { fields: [{ name: 'lines', label: ['Additions and deductions', 'الإضافات والخصومات'], type: 'custom', render: (v, set) => <PayLines value={v} onChange={set} /> }], initial: { lines: p.lines }, save: (body) => patch(`/api/hr/payslips/${p.id}`, { lines: body.lines ?? [] }), onDone: reload })}>{tr('Change', 'تعديل')}</Button>}<Button size="sm" variant="ghost" aria-label={`${tr('View', 'عرض')} ${p.employee_name}`} onClick={() => dialogs.open(tr('Payslip', 'قسيمة راتب'), <Payslip slip={p} name={p.employee_name} currency={currency} />)}>{tr('View', 'عرض')}</Button></span>
+                                <span className="flex shrink-0 items-center gap-1"><b className="me-1 tabular-nums">{money(p.net, currency)}</b>{p.status === 'paid' ? <Badge tone="good">{tr('Paid', 'مصروفة')}</Badge> : <Button size="sm" variant="secondary" aria-label={`${tr('Change', 'تعديل')} ${p.employee_name}`} onClick={() => dialogs.form(p.employee_name, { fields: [{ name: 'lines', label: ['Additions and deductions', 'الإضافات والخصومات'], type: 'custom', big: true, render: (v, set) => <PayLines value={v} onChange={set} /> }], initial: { lines: p.lines }, save: (body) => patch(`/api/hr/payslips/${p.id}`, { lines: body.lines ?? [] }), onDone: reload })}>{tr('Change', 'تعديل')}</Button>}<Button size="sm" variant="ghost" aria-label={`${tr('View', 'عرض')} ${p.employee_name}`} onClick={() => dialogs.open(tr('Payslip', 'قسيمة راتب'), <Payslip slip={p} name={p.employee_name} currency={currency} />)}>{tr('View', 'عرض')}</Button></span>
                             </li>
                         ))}
                     </ul>

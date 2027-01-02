@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Select } from '@components/Controls';
+import { Check, Select, TextArea } from '@components/Controls';
 import { Window } from '@components/UI/Window';
 import { askFirst } from '@components/UI/Ask';
 import { useState, useEffect, type FormEvent } from 'react';
@@ -866,7 +866,7 @@ function WhatsAppTemplatesModal({ onClose }: { onClose: () => void }) {
 
                             <label className="flex flex-col gap-[5px]">
                                 <span className="text-[12px] text-carbon-500">{t('integrations.whatsapp.templateBody')}</span>
-                                <textarea
+                                <TextArea
                                     dir="auto"
                                     rows={3}
                                     value={body}

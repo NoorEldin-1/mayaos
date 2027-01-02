@@ -1,7 +1,7 @@
 'use client';
 
 import { askFirst } from '@components/UI/Ask';
-import { Select } from '@components/Controls';
+import { Select, TextArea } from '@components/Controls';
 import { Mail, Plus, Send, Sparkles, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -150,7 +150,7 @@ function Editor({ email, campaigns, ready, segments, onBack, onSaved }: { email:
                     <Panel title={tr('Write it with AI', 'اكتبها بالذكاء الاصطناعي')}>
                         <div className="space-y-3">
                             <ReadyPrompts feature="marketing" onPick={setBrief} />
-                            <textarea dir="auto" rows={3} value={brief} onChange={(e) => setBrief(e.target.value)} aria-label={tr('What is the email about?', 'عمّ تتحدث الرسالة؟')} placeholder={tr('What is the email about? For example: we open on Fridays from next week.', 'عمّ تتحدث الرسالة؟ مثال: سنعمل أيام الجمعة ابتداءً من الأسبوع القادم.')} className={cn(inputClass, 'py-2')} />
+                            <TextArea dir="auto" rows={3} value={brief} onChange={(e) => setBrief(e.target.value)} aria-label={tr('What is the email about?', 'عمّ تتحدث الرسالة؟')} placeholder={tr('What is the email about? For example: we open on Fridays from next week.', 'عمّ تتحدث الرسالة؟ مثال: سنعمل أيام الجمعة ابتداءً من الأسبوع القادم.')} className={cn(inputClass, 'py-2')} />
                             <Button variant="secondary" size="sm" loading={busy === 'write'} disabled={brief.trim().length < 3} onClick={write}><Sparkles size={14} />{tr('Write a draft', 'كتابة مسودة')}</Button>
                         </div>
                     </Panel>

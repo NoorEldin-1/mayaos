@@ -1,4 +1,4 @@
-import { NumberInput, Select } from '@components/Controls';
+import { NumberInput, Select, TextArea } from '@components/Controls';
 import { askFirst } from '@components/UI/Ask';
 import { AdsScene } from '@/scenes/ads';
 import { useEffect, useRef, useState } from 'react';
@@ -368,8 +368,8 @@ export default function LinkedInAdsManagerPanel() {
                             before anything is created. Campaigns are always created <b>paused</b>, and the ad creative
                             itself is attached afterwards in LinkedIn Campaign Manager.
                         </p>
-                        <textarea
-                            className={`${input} min-h-[80px] resize-y`}
+                        <TextArea
+                            className={`${input}`}
                             value={aiPrompt}
                             onChange={(e) => setAiPrompt(e.target.value)}
                             placeholder="Promote our B2B analytics platform to decision makers in the US and UK, $50/day, drive traffic to example.com/analytics"

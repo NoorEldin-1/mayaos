@@ -1,7 +1,7 @@
 'use client';
 
 import { askFirst } from '@components/UI/Ask';
-import { Check, DateInput, Select } from '@components/Controls';
+import { Check, DateInput, Select, TextArea } from '@components/Controls';
 import axios from 'axios';
 import { CalendarClock, Check as Tick, ImagePlus, Images, LayoutGrid, PenLine, Save, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -217,7 +217,7 @@ export function Editor({ info, mode, item, onDone }: { info: Row; mode: 'ai' | '
             <div className="space-y-1.5">
                 <label htmlFor={ids.topic} className="block text-sm font-medium text-carbon-800">{mode === 'ai' ? tr("What's the post about?", 'عمّ يتحدث المنشور؟') : tr('Title', 'العنوان')}</label>
                 {mode === 'ai'
-                    ? <textarea id={ids.topic} dir="auto" rows={2} maxLength={1000} value={topic} onChange={(e) => touch(setTopic)(e.target.value)} placeholder={tr('For example: summer sale, up to 40% off, ends Sunday', 'مثال: تخفيضات الصيف حتى 40%، تنتهي الأحد')} className={cn(inputClass, 'py-2 leading-relaxed')} />
+                    ? <TextArea id={ids.topic} dir="auto" rows={3} maxLength={1000} value={topic} onChange={(e) => touch(setTopic)(e.target.value)} placeholder={tr('For example: summer sale, up to 40% off, ends Sunday', 'مثال: تخفيضات الصيف حتى 40%، تنتهي الأحد')} className={cn(inputClass, 'py-2 leading-relaxed')} />
                     : <input id={ids.topic} dir="auto" maxLength={250} value={topic} onChange={(e) => touch(setTopic)(e.target.value)} className={cn(inputClass, 'h-10')} />}
                 {mode === 'manual' && <p className="text-xs text-carbon-500">{tr('Optional. Only your team sees it.', 'اختياري. يراه فريقك فقط.')}</p>}
             </div>
@@ -242,7 +242,7 @@ export function Editor({ info, mode, item, onDone }: { info: Row; mode: 'ai' | '
                             <label htmlFor={ids.caption} className="text-sm font-medium text-carbon-800">{tr('Caption', 'النص')}</label>
                             <span className={cn('text-xs tabular-nums', over ? 'font-semibold text-error' : 'text-carbon-500')}>{num(caption.length)}{limit ? ` / ${num(limit)}` : ''}</span>
                         </div>
-                        <textarea id={ids.caption} dir="auto" rows={6} maxLength={5000} value={caption} onChange={(e) => touch(setCaption)(e.target.value)} aria-invalid={over || undefined} placeholder={tr('Write your post', 'اكتب منشورك')} className={cn(inputClass, 'py-2 leading-relaxed', over && 'border-error')} />
+                        <TextArea id={ids.caption} dir="auto" rows={6} maxLength={5000} value={caption} onChange={(e) => touch(setCaption)(e.target.value)} aria-invalid={over || undefined} placeholder={tr('Write your post', 'اكتب منشورك')} className={cn(inputClass, 'py-2 leading-relaxed', over && 'border-error')} />
                         {over && <p className="text-xs text-error">{tr(`Longer than ${label(PLATFORMS, platform)} allows. It may be cut or refused.`, `أطول مما يسمح به ${label(PLATFORMS, platform)}. قد يُقص أو يُرفض.`)}</p>}
                     </div>
                     {variations.length > 1 && (

@@ -84,7 +84,7 @@ function ItemAdditions({ noun, item, onNew }: { noun: string; item: Row; onNew: 
                 </ul>
             )}
             {problem && <p role="alert" className="text-body-sm text-error">{problem}</p>}
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="form-foot flex flex-wrap items-center justify-end gap-2">
                 <Button variant="secondary" size="sm" className="me-auto" disabled={picked !== null} title={picked ? tr('Save your changes first.', 'احفظ تغييراتك أولًا.') : undefined} onClick={onNew}>{tr('New add-on', 'إضافة جديدة')}</Button>
                 <Button variant="ghost" onClick={leave}>{tr('Cancel', 'إلغاء')}</Button>
                 <Button loading={busy} disabled={JSON.stringify(now) === JSON.stringify(held)} onClick={() => void save()}>{tr('Save', 'حفظ')}</Button>

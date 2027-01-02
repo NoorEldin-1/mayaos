@@ -25,7 +25,7 @@ export function ServicesTab() {
     const files = useFiles();
     const additions = useItemAdditions();
     const defs = useDefs('service');
-    const edit = (reload: () => void, record?: Row) => open(record ? tr('Edit the service', 'تعديل الخدمة') : tr('Add a service', 'إضافة خدمة'), <ServiceForm record={record} onDone={(s) => { reload(); notice(record ? tr(`${s.name} was saved.`, `تم حفظ «${s.name}».`) : tr(`${s.name} was added.`, `تمت إضافة «${s.name}».`)); }} />);
+    const edit = (reload: () => void, record?: Row) => open(record ? tr('Edit the service', 'تعديل الخدمة') : tr('Add a service', 'إضافة خدمة'), <ServiceForm record={record} onDone={(s) => { reload(); notice(record ? tr(`${s.name} was saved.`, `تم حفظ «${s.name}».`) : tr(`${s.name} was added.`, `تمت إضافة «${s.name}».`)); }} />, 'wide');
     /** What matters most about each type, in a few words. */
     const detail = (s: Row): string => (s.type === 'time' ? tr(`${s.durationMin} min`, `${s.durationMin} دقيقة`) : s.type === 'task' ? s.taskType : s.type === 'instore' ? s.location : s.clientLocationRequired ? tr('At the customer', 'عند العميل') : tr('Flexible place', 'مكان مرن'));
     return (

@@ -1,7 +1,7 @@
 'use client';
 
 /** Taking an order, or changing one: the same questions both times. */
-import { NumberInput, Select } from '@components/Controls';
+import { NumberInput, Select, TextArea } from '@components/Controls';
 import { cloneElement, FormEvent, ReactElement, ReactNode, useId, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
 import { cn } from '@/lib/utils';
@@ -96,7 +96,7 @@ export function OrderForm({ order, onDone }: { order?: Row; onDone: (order: Row)
                     {(order || who === NEW) && <Label text={tr('Customer name', 'اسم العميل')} need wide={Boolean(order)} hint={order ? tr('Changes this order only, not the record of the customer.', 'يتغيّر في هذا الطلب فقط، وليس في سجل العميل.') : undefined}><input required dir="auto" maxLength={255} value={v.name} onChange={(e) => set({ name: e.target.value })} className={input} /></Label>}
                     <Label text={tr('Phone', 'الهاتف')} hint={tr('Who to call about this delivery.', 'من نتصل به بخصوص هذا التوصيل.')}><input type="tel" dir="ltr" maxLength={64} value={v.phone} onChange={(e) => set({ phone: e.target.value })} className={cn(input, 'rtl:text-right')} /></Label>
                     <Label text={tr('Email', 'البريد')}><input type="email" dir="ltr" maxLength={255} value={v.email} onChange={(e) => set({ email: e.target.value })} className={cn(input, 'rtl:text-right')} /></Label>
-                    <Label text={tr('Delivery address', 'عنوان التوصيل')} wide hint={tr('Kept with this order, because one person may order to different places.', 'يُحفظ مع هذا الطلب، لأن الشخص نفسه قد يطلب إلى أماكن مختلفة.')}><textarea dir="auto" rows={2} maxLength={500} value={v.address} onChange={(e) => set({ address: e.target.value })} className={cn(inputClass, 'py-2')} /></Label>
+                    <Label text={tr('Delivery address', 'عنوان التوصيل')} wide hint={tr('Kept with this order, because one person may order to different places.', 'يُحفظ مع هذا الطلب، لأن الشخص نفسه قد يطلب إلى أماكن مختلفة.')}><TextArea dir="auto" rows={3} maxLength={500} value={v.address} onChange={(e) => set({ address: e.target.value })} className={cn(inputClass, 'py-2')} /></Label>
                 </div>
             </Part>
             <Part title={tr('Items', 'البنود')}>
@@ -119,11 +119,11 @@ export function OrderForm({ order, onDone }: { order?: Row; onDone: (order: Row)
                             <Select value={v.warehouseId} onChange={(e) => set({ warehouseId: e.target.value })} className={input}><option value="">{tr('Not set', 'غير محدد')}</option>{places.map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</Select>
                         </Label>
                     )}
-                    <Label text={tr('Notes', 'ملاحظات')} wide hint={tr('Anything the warehouse or the driver should know.', 'ما يجب أن يعرفه المستودع أو المندوب.')}><textarea dir="auto" rows={2} maxLength={5000} value={v.notes} onChange={(e) => set({ notes: e.target.value })} className={cn(inputClass, 'py-2')} /></Label>
+                    <Label text={tr('Notes', 'ملاحظات')} wide hint={tr('Anything the warehouse or the driver should know.', 'ما يجب أن يعرفه المستودع أو المندوب.')}><TextArea dir="auto" rows={3} maxLength={5000} value={v.notes} onChange={(e) => set({ notes: e.target.value })} className={cn(inputClass, 'py-2')} /></Label>
                 </div>
             </Part>
             {problem && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{problem}</p>}
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="form-foot flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="ghost" onClick={leave}>{tr('Cancel', 'إلغاء')}</Button>
                 <Button type="submit" loading={busy}>{order ? tr('Save changes', 'حفظ التعديلات') : tr('Place order', 'تسجيل الطلب')}</Button>
             </div>

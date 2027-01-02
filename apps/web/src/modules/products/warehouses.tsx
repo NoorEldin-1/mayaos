@@ -89,7 +89,7 @@ export function WarehousesTab({ onStock }: { onStock: () => void }) {
     const files = useFiles();
     const defs = useDefs('warehouse');
     const [inside, setInside] = useState<string | null>(null);
-    const edit = (reload: () => void, record?: Row) => open(record ? tr('Edit the warehouse', 'تعديل المستودع') : tr('Add a warehouse', 'إضافة مستودع'), <WarehouseForm record={record} onDone={(w) => { reload(); notice(record ? tr(`${w.name} was saved.`, `تم حفظ «${w.name}».`) : tr(`${w.name} was added.`, `تمت إضافة «${w.name}».`)); }} />);
+    const edit = (reload: () => void, record?: Row) => open(record ? tr('Edit the warehouse', 'تعديل المستودع') : tr('Add a warehouse', 'إضافة مستودع'), <WarehouseForm record={record} onDone={(w) => { reload(); notice(record ? tr(`${w.name} was saved.`, `تم حفظ «${w.name}».`) : tr(`${w.name} was added.`, `تمت إضافة «${w.name}».`)); }} />, 'roomy');
     return (
         <>
             {inside && <Inside id={inside} onBack={() => setInside(null)} />}

@@ -1,4 +1,4 @@
-import { DateInput, NumberInput, Select } from '@components/Controls';
+import { DateInput, NumberInput, Select, TextArea } from '@components/Controls';
 import { askFirst } from '@components/UI/Ask';
 import { AdsScene } from '@/scenes/ads';
 import { useEffect, useRef, useState } from 'react';
@@ -592,8 +592,8 @@ export default function TwitterAdsManagerPanel() {
                             Describe what you want to promote and to whom. Claude drafts the spec — you review it, pick the
                             post to promote, and create it. Campaigns are always created <b>paused</b>.
                         </p>
-                        <textarea
-                            className={`${input} min-h-[80px] resize-y`}
+                        <TextArea
+                            className={`${input}`}
                             value={aiPrompt}
                             onChange={(e) => setAiPrompt(e.target.value)}
                             placeholder="Boost engagement on our new product launch post in Saudi Arabia and the UAE, $20/day for two weeks"

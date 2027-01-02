@@ -2,9 +2,10 @@
 
 /** Goods on their way in or out. The stock changes when a shipment is completed. */
 import { NumberInput, Select, Suggest } from '@components/Controls';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
+import { Cell, LineRows } from '@components/UI/LineRows';
 import { cn } from '@/lib/utils';
 import { Badge, Empty, Field, inputClass, isoToday, Loading, Option, Row, Tone, useDialogs, useRun, useWords } from '../kit';
 import { useAction } from '../products/list';
@@ -28,16 +29,14 @@ function Goods({ value, onChange }: { value: Row[] | ''; onChange: (rows: Row[])
     const rows = value && value.length ? value : [blank];
     const set = (i: number, change: Row) => onChange(rows.map((r, n) => (n === i ? { ...r, ...change } : r)));
     return (
-        <div className="space-y-2">
-            {rows.map((r, i) => (
-                <div key={i} className="flex items-center gap-2">
-                    <Suggest required offers={offers} dir="auto" aria-label={tr('Item code', 'كود الصنف')} placeholder={tr('Item code', 'كود الصنف')} value={r.sku} onChange={(e) => { setQ(e.target.value); set(i, { sku: e.target.value }); }} className={cn(inputClass, 'h-10 flex-1')} />
-                    <NumberInput required min={1} step={1} aria-label={tr('Quantity', 'الكمية')} value={r.quantity} onChange={(e) => set(i, { quantity: e.target.value })} className={cn(inputClass, 'h-10 w-20')} />
-                    <Button type="button" variant="ghost" className="px-2.5" disabled={rows.length === 1} aria-label={tr('Remove line', 'حذف البند')} onClick={() => onChange(rows.filter((_, n) => n !== i))}><Trash2 size={16} /></Button>
-                </div>
-            ))}
-            <Button type="button" variant="secondary" size="sm" onClick={() => onChange([...rows, blank])}><Plus size={14} />{tr('Add a line', 'إضافة بند')}</Button>
-        </div>
+        <LineRows rows={rows} least={1} cols="minmax(0,1fr) 8rem" onAdd={() => onChange([...rows, blank])} onRemove={(i) => onChange(rows.filter((_, n) => n !== i))}>
+            {(r, i) => (
+                <>
+                    <Cell name={tr('Item code', 'كود الصنف')}><Suggest required offers={offers} dir="auto" aria-label={tr('Item code', 'كود الصنف')} placeholder={tr('Item code', 'كود الصنف')} value={r.sku} onChange={(e) => { setQ(e.target.value); set(i, { sku: e.target.value }); }} className={cn(inputClass, 'h-10')} /></Cell>
+                    <Cell name={tr('Quantity', 'الكمية')}><NumberInput required min={1} step={1} aria-label={tr('Quantity', 'الكمية')} value={r.quantity} onChange={(e) => set(i, { quantity: e.target.value })} className={cn(inputClass, 'h-10')} /></Cell>
+                </>
+            )}
+        </LineRows>
     );
 }
 
@@ -52,7 +51,7 @@ export function Shipments() {
     const form = (s?: Row) => {
         const fields: Field[] = [
             { name: 'type', label: ['Direction', 'الاتجاه'], type: 'select', options: TYPE, half: true }, { name: 'warehouse_id', label: ['Warehouse', 'المستودع'], type: 'ref', from: 'warehouses', half: true },
-            ...(s ? [] : [{ name: 'items', label: ['Items', 'الأصناف'], type: 'custom', render: (v, set) => <Goods value={v} onChange={set} /> } as Field]),
+            ...(s ? [] : [{ name: 'items', label: ['Items', 'الأصناف'], type: 'custom', big: true, render: (v, set) => <Goods value={v} onChange={set} /> } as Field]),
             { name: 'carrier', label: ['Carrier', 'شركة الشحن'], half: true }, { name: 'tracking_number', label: ['Tracking number', 'رقم التتبع'], half: true },
             { name: 'expected_date', label: ['Expected on', 'موعد الوصول'], type: 'date', half: true }, { name: 'shipping_cost', label: ['Shipping cost', 'تكلفة الشحن'], type: 'number', half: true, hint: ['Written in the expenses when it is completed.', 'تُسجل في المصروفات عند الإكمال.'] },
             { name: 'customer_id', label: ['Customer', 'العميل'], type: 'ref', from: 'contacts' }, { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea', rows: 2 },

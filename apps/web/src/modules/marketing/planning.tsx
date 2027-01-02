@@ -1,6 +1,6 @@
 'use client';
 
-import { Check } from '@components/Controls';
+import { Check, TextArea } from '@components/Controls';
 import axios from 'axios';
 import { AlertTriangle, CalendarCheck2, CalendarDays, CalendarPlus, ChevronDown, FileText, ImageIcon, Images, Layers, Pencil, Plus, Send, Sparkles, Trash2 } from 'lucide-react';
 import { ReactNode, useEffect, useId, useState } from 'react';
@@ -88,7 +88,7 @@ function Wizard({ info, onStarted }: { info: Row; onStarted: (id: string) => voi
             </div>
             <div className="space-y-1.5">
                 <label htmlFor={ids[1]} className="block text-sm font-medium text-carbon-800">{tr('Theme', 'الفكرة العامة')}</label>
-                <textarea id={ids[1]} dir="auto" rows={3} maxLength={500} value={form.topic} onChange={(e) => set('topic')(e.target.value)} placeholder={tr('For example: why fresh roasting makes better coffee at home', 'مثال: لماذا يصنع التحميص الطازج قهوة أفضل في المنزل')} className={cn(inputClass, 'py-2 leading-relaxed')} />
+                <TextArea id={ids[1]} dir="auto" rows={3} maxLength={500} value={form.topic} onChange={(e) => set('topic')(e.target.value)} placeholder={tr('For example: why fresh roasting makes better coffee at home', 'مثال: لماذا يصنع التحميص الطازج قهوة أفضل في المنزل')} className={cn(inputClass, 'py-2 leading-relaxed')} />
                 <p className="text-xs text-carbon-500">{tr('At least 10 letters. Every post serves this theme.', '10 أحرف على الأقل. كل منشور يخدم هذه الفكرة.')}</p>
             </div>
             <Checks title={tr('Channels', 'القنوات')} options={info.connected.map((p: string) => [p, label(PLATFORMS, p)])} picked={platforms} onChange={setPlatforms} hint={tr('Only connected channels are shown.', 'تظهر القنوات المربوطة فقط.')} />

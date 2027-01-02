@@ -1,7 +1,7 @@
 'use client';
 
 /** The people of the team: their files, their logins, and what the AI sees in the numbers. */
-import { Check } from '@components/Controls';
+import { Check, TextArea } from '@components/Controls';
 import { AlertTriangle, Banknote, CalendarOff, Check as Tick, Copy, KeyRound, ListPlus, LucideIcon, MessagesSquare, Scale, Shuffle, Sparkles, Trash2, Upload, UserCheck, Users } from 'lucide-react';
 import axios from 'axios';
 import { useMemo, useRef, useState } from 'react';
@@ -161,7 +161,7 @@ function Several({ onDone }: { onDone: () => void }) {
     return (
         <div className="space-y-4">
             <p className="text-body-sm text-carbon-600">{tr('Paste rows from a spreadsheet, or choose a CSV file. The first line names the columns: Name, Email, Phone, Job title, Department, Role, Status, ID. Only the name is needed.', 'ألصق صفوفًا من جدول بيانات أو اختر ملف CSV. السطر الأول لأسماء الأعمدة: الاسم، البريد، الهاتف، المسمى الوظيفي، القسم، الدور، الحالة، رقم الموظف. الاسم وحده مطلوب.')}</p>
-            <textarea dir="auto" rows={8} value={text} onChange={(e) => write(e.target.value)} aria-label={tr('People', 'الموظفون')} placeholder={tr('Name\tEmail\tJob title', 'الاسم\tالبريد\tالمسمى الوظيفي')} className={cn(inputClass, 'py-2 font-mono text-xs')} />
+            <TextArea dir="auto" rows={8} value={text} onChange={(e) => write(e.target.value)} aria-label={tr('People', 'الموظفون')} placeholder={tr('Name\tEmail\tJob title', 'الاسم\tالبريد\tالمسمى الوظيفي')} className={cn(inputClass, 'py-2 font-mono text-xs')} />
             <input ref={file} type="file" accept=".csv,text/csv,.txt" aria-label={tr('CSV file', 'ملف CSV')} className="sr-only" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readCsv(f).then(write); }} />
             <label className="flex items-center gap-2 text-body-sm"><Check type="checkbox" checked={partial} onChange={(e) => setPartial(e.target.checked)} />{tr('Add the right rows even when others have a mistake', 'إضافة الصفوف الصحيحة حتى لو كان في غيرها خطأ')}</label>
             {bad.length > 0 && <div role="alert" className="max-h-48 overflow-y-auto rounded-lg bg-error-bg p-3 text-body-sm text-error"><p className="font-semibold">{tr('Correct these rows:', 'صحّح هذه الصفوف:')}</p><ul className="mt-1 space-y-0.5">{bad.map((b) => <li key={b.index}>{num(b.index + 1)}. <span dir="auto">{people[b.index]?.name ?? '—'}</span>: {tr(...(WHY[b.reason] ?? WHY.not_an_object))}</li>)}</ul></div>}
@@ -216,7 +216,7 @@ function TeamIntelligence({ onMoved }: { onMoved: () => void }) {
                 {TOOLS.map((t) => <button key={t.key} type="button" aria-pressed={t.key === tool} disabled={busy !== null} onClick={() => setTool(t.key)} className={cn('flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-start text-body-sm', t.key === tool ? 'border-carbon-900 bg-carbon-50 font-semibold' : 'border-carbon-200 text-carbon-600 hover:bg-carbon-50')}><t.icon size={15} className="shrink-0" />{say(t.label)}</button>)}
             </div>
             <p className="text-body-sm text-carbon-600">{say(it.what)}</p>
-            {tool === 'discussion' && <textarea dir="auto" rows={6} maxLength={50_000} value={text} onChange={(e) => setText(e.target.value)} aria-label={tr('Discussion', 'النقاش')} className={cn(inputClass, 'py-2')} />}
+            {tool === 'discussion' && <TextArea dir="auto" rows={6} maxLength={50_000} value={text} onChange={(e) => setText(e.target.value)} aria-label={tr('Discussion', 'النقاش')} className={cn(inputClass, 'py-2')} />}
             {r && (
                 <div aria-live="polite" className="space-y-4 rounded-xl border border-carbon-200 p-4 text-body-sm">
                     {r.ai_failure && <p className="flex items-start gap-2 text-carbon-600"><AlertTriangle size={16} className="mt-0.5 shrink-0" />{aiNote(tr, r)}</p>}

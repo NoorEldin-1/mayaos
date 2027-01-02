@@ -104,7 +104,7 @@ export function CatalogForm({ defs, record, fixed = {}, memory, skip = [], speci
             ))}
             {extra?.(values, set, errors)}
             {problem && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{problem}</p>}
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="form-foot flex flex-wrap items-center justify-end gap-2">
                 <Button type="button" variant="ghost" onClick={leave}>{tr('Cancel', 'إلغاء')}</Button>
                 <Button type="submit" loading={busy} disabled={blocked}>{submit}</Button>
             </div>

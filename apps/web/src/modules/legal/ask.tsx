@@ -1,11 +1,12 @@
 'use client';
 
+import { TextArea } from '@components/Controls';
 import { Loader2, MessageSquarePlus, Send, ShieldAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Button from '@components/UI/Button';
 import Panel from '@components/UI/Panel';
 import { cn } from '@/lib/utils';
-import { inputClass, Loading, Row, useRun, useWords } from '../kit';
+import { Loading, Row, useRun, useWords } from '../kit';
 import { messageOf } from '../messages';
 import { Citations, Coverage, legal, Notice, Sure } from './parts';
 
@@ -75,12 +76,13 @@ export default function Ask() {
                     <div ref={end} />
                 </div>
                 {!talk.length && <div className="mb-4 flex flex-wrap gap-2">{EXAMPLES.map((e) => <button key={e[0]} type="button" onClick={() => setText(lang === 'ar' ? e[1] : e[0])} className="rounded-lg border border-carbon-200 px-3 py-2 text-start text-xs text-carbon-700 transition-colors hover:border-carbon-400">{lang === 'ar' ? e[1] : e[0]}</button>)}</div>}
-                <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="mt-4 flex items-end gap-2">
-                    <textarea
-                        dir="auto" rows={2} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} aria-label={tr('Your question', 'سؤالك')} placeholder={tr('Your question', 'سؤالك')}
-                        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} className={cn(inputClass, 'min-w-0 flex-1 resize-none py-3')}
+                <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="field-box mt-4 rounded-2xl border border-carbon-200 bg-card">
+                    <TextArea
+                        chat
+                        dir="auto" rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} aria-label={tr('Your question', 'سؤالك')} placeholder={tr('Your question', 'سؤالك')}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} className="block w-full bg-transparent px-4 pb-1 pt-3 text-sm leading-relaxed text-carbon-900 outline-none placeholder:text-carbon-400"
                     />
-                    <Button type="submit" loading={busy === 'ask'} disabled={text.trim().length < 3 || !about.use.limits.chat_enabled} aria-label={tr('Ask', 'اسأل')}><Send size={16} className="rtl:-scale-x-100" /></Button>
+                    <div className="flex justify-end px-2 pb-2"><Button type="submit" loading={busy === 'ask'} disabled={text.trim().length < 3 || !about.use.limits.chat_enabled} aria-label={tr('Ask', 'اسأل')}><Send size={16} className="rtl:-scale-x-100" /></Button></div>
                 </form>
             </Panel>
             <Panel title={tr('Earlier questions', 'أسئلة سابقة')} action={<Button size="sm" variant="secondary" disabled={!talk.length} onClick={fresh}><MessageSquarePlus size={15} />{tr('New', 'جديد')}</Button>}>

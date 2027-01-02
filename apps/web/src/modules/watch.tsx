@@ -2,7 +2,7 @@
 
 /** Websites opened every day, how a page does, and the extra parts of a page. */
 import { askFirst } from '@components/UI/Ask';
-import { Check } from '@components/Controls';
+import { Check, TextArea } from '@components/Controls';
 import axios from 'axios';
 import { Activity, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import Button from '@components/UI/Button';
@@ -64,14 +64,14 @@ export function PageExtras({ content, set }: { content: Row; set: (part: Row) =>
                 {faq.map((f, i) => (
                     <div key={i} className="space-y-2 border-t border-carbon-200 pt-3">
                         <div className="flex gap-2"><input required dir="auto" maxLength={300} aria-label={`${tr('Question', 'السؤال')} ${i + 1}`} placeholder={tr('Question', 'السؤال')} value={f.q} onChange={(e) => change(i, { q: e.target.value })} className={cn(inputClass, 'h-10 min-w-0 font-medium')} /><Button variant="ghost" className="px-2.5" aria-label={`${tr('Remove question', 'حذف السؤال')} ${i + 1}`} onClick={() => set({ faq: faq.filter((_, n) => n !== i) })}><Trash2 size={16} /></Button></div>
-                        <textarea dir="auto" rows={2} maxLength={2000} aria-label={`${tr('Answer', 'الإجابة')} ${i + 1}`} placeholder={tr('Answer', 'الإجابة')} value={f.a} onChange={(e) => change(i, { a: e.target.value })} className={cn(inputClass, 'py-2 leading-relaxed')} />
+                        <TextArea dir="auto" rows={3} maxLength={2000} aria-label={`${tr('Answer', 'الإجابة')} ${i + 1}`} placeholder={tr('Answer', 'الإجابة')} value={f.a} onChange={(e) => change(i, { a: e.target.value })} className={cn(inputClass, 'py-2 leading-relaxed')} />
                     </div>
                 ))}
                 {faq.length < 20 && <Button variant="secondary" size="sm" onClick={() => set({ faq: [...faq, { q: '', a: '' }] })}><Plus size={14} />{tr('Add a question', 'إضافة سؤال')}</Button>}
             </fieldset>
             <label className="flex items-center gap-2.5 text-sm font-medium"><Check type="checkbox" checked={Boolean(content.products)} onChange={(e) => set({ products: e.target.checked })} />{tr('Show my catalog with prices', 'عرض الكتالوج بالأسعار')}</label>
             <div role="group" aria-label={tr('Colour', 'اللون')} className="flex flex-wrap items-center gap-2 text-sm font-medium"><span className="me-1">{tr('Colour', 'اللون')}</span>{Object.entries(COLORS).map(([key, c]) => <button key={key} type="button" aria-label={say(c.name)} aria-pressed={(content.color ?? 'ink') === key} onClick={() => set({ color: key })} style={{ backgroundColor: c.hex }} className={cn('size-9 rounded-full border-2 border-carbon-0', (content.color ?? 'ink') === key && 'ring-2 ring-carbon-900')} />)}</div>
-            <label className="block space-y-1.5 text-sm font-medium">{tr('Description for search engines', 'الوصف لمحركات البحث')}<textarea dir="auto" rows={2} maxLength={300} value={content.description ?? ''} onChange={(e) => set({ description: e.target.value })} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /><span className="block text-xs font-normal tabular-nums text-carbon-500">{tr(`${(content.description ?? '').length} letters; 50 to 160 is best.`, `${(content.description ?? '').length} حرفًا، والأفضل من 50 إلى 160.`)}</span></label>
+            <label className="block space-y-1.5 text-sm font-medium">{tr('Description for search engines', 'الوصف لمحركات البحث')}<TextArea dir="auto" rows={3} maxLength={300} value={content.description ?? ''} onChange={(e) => set({ description: e.target.value })} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /><span className="block text-xs font-normal tabular-nums text-carbon-500">{tr(`${(content.description ?? '').length} letters; 50 to 160 is best.`, `${(content.description ?? '').length} حرفًا، والأفضل من 50 إلى 160.`)}</span></label>
         </>
     );
 }

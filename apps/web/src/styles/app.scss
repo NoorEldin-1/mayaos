@@ -377,3 +377,31 @@ input:-webkit-autofill:not(.bg-transparent):not([type='checkbox']):not([type='ra
    Their words and spaces grow a little with the window, so they fill it instead of standing
    small in the middle. Never below the usual size, and zooming in works as before. */
 html:has(.site) { font-size: max(16px, calc(16px + (100vw - 1536px) * .004)); }
+
+/* ── Room to write ─────────────────────────────────────────────────────────────
+   A text area grows with its words. No corner to pull, and no line that hides above the first one. */
+.write { field-sizing: content; resize: none; overflow-y: auto; overscroll-behavior: contain; }
+.write-long { max-height: min(65dvh, 40rem); }
+.write-chat { max-height: min(40dvh, 18rem); }
+
+/* ── Forms in a window ─────────────────────────────────────────────────────────
+   The fields are tall enough to write in, and the buttons stay in sight however long the form is. */
+.window-body .form-grid .h-10 { height: 2.75rem; }
+.window-body:has(.form-foot) { padding-bottom: 0; scroll-padding-block: 1rem 6rem; }
+.window-body .form-foot { position: sticky; bottom: 0; z-index: 10; margin-inline: -1.5rem; padding: .875rem 1.5rem; border-top: 1px solid rgb(var(--carbon-100)); background: hsl(var(--card)); }
+.window-full .window-body > form { display: flex; min-height: 100%; flex-direction: column; }
+.window-full .form-foot { margin-top: auto; }
+.window-full .write-long { max-height: none; }
+
+/* ── Lines of an invoice, a quote or a purchase ────────────────────────────────
+   A table where there is room for one, and a small card for each line where there is not. */
+.lines { container-type: inline-size; }
+.line { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; border-bottom: 1px solid rgb(var(--carbon-200)); padding-block: .875rem; }
+.line:last-child { border-bottom: 0; }
+.line > :first-child { grid-column: 1 / -1; }
+.line > .line-off { justify-self: end; }
+@container (min-width: 40rem) {
+    .line { grid-template-columns: var(--cols); align-items: start; padding-block: .5rem; border-bottom: 0; }
+    .line > :first-child { grid-column: auto; }
+    .line ~ .line .line-name { display: none; }
+}

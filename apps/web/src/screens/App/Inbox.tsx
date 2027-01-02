@@ -1,6 +1,6 @@
 'use client';
 
-import { Check } from '@components/Controls';
+import { Check, TextArea } from '@components/Controls';
 import { Window } from '@components/UI/Window';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link } from '@/lib/inertia';
@@ -1050,10 +1050,11 @@ export default function Inbox() {
                                                 </button>
                                             </div>
                                         ) : (
-                                            <textarea
+                                            <TextArea
+                                                chat
                                                 ref={replyRef}
                                                 dir="auto"
-                                                rows={2}
+                                                rows={3}
                                                 value={draft}
                                                 onChange={e => onDraftChange(e.target.value)}
                                                 onBlur={() => signalTyping(false)}
@@ -1062,7 +1063,7 @@ export default function Inbox() {
                                                 }}
                                                 placeholder={t('inbox.replyTo').replace(':name', selected.contact_name).replace(':channel', ch)}
                                                 aria-label={t('inbox.replyTo').replace(':name', selected.contact_name).replace(':channel', ch)}
-                                                className="block max-h-40 min-h-[64px] w-full resize-none border-0 bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted-foreground md:text-sm"
+                                                className="block w-full border-0 bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted-foreground md:text-sm"
                                             />
                                         )}
 
@@ -1258,7 +1259,7 @@ function ComposeModal({ conversations, onClose, onSent }: {
     const field = 'w-full rounded-lg border border-carbon-200 bg-card px-3 py-2.5 text-sm text-carbon-900 outline-none placeholder:text-carbon-400 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30';
 
     return (
-        <Window soft onLeave={onClose} aria-label={t('inbox.compose.title')} className="p-5">
+        <Window soft onLeave={onClose} aria-label={t('inbox.compose.title')} className="max-w-[max(42rem,32vw)] p-5">
                 <div className="mb-3 flex items-center justify-between">
                     <h2 className="text-sm font-bold text-carbon-900">{t('inbox.compose.title')}</h2>
                     <button type="button" onClick={onClose} aria-label={t('common.close')} className="rounded-lg p-1 text-carbon-400 hover:bg-carbon-100">
@@ -1299,9 +1300,9 @@ function ComposeModal({ conversations, onClose, onSent }: {
                         <p className="text-xs text-carbon-500">{t('inbox.compose.recipients')}: {picked.length}</p>
                     )}
 
-                    <textarea
+                    <TextArea
                         dir="auto"
-                        rows={4}
+                        rows={7}
                         value={body}
                         onChange={e => setBody(e.target.value)}
                         placeholder={t('inbox.compose.message')}

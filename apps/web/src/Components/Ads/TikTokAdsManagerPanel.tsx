@@ -1,4 +1,4 @@
-import { NumberInput, Select } from '@components/Controls';
+import { NumberInput, Select, TextArea } from '@components/Controls';
 import { askFirst } from '@components/UI/Ask';
 import { AdsScene } from '@/scenes/ads';
 import { useEffect, useRef, useState } from 'react';
@@ -415,8 +415,8 @@ export default function TikTokAdsManagerPanel() {
                             Describe what you want to promote and to whom. Claude drafts the spec — you review and edit it
                             before anything is created. Campaigns are always created <b>paused</b>.
                         </p>
-                        <textarea
-                            className={`${input} min-h-[80px] resize-y`}
+                        <TextArea
+                            className={`${input}`}
                             value={aiPrompt}
                             onChange={(e) => setAiPrompt(e.target.value)}
                             placeholder="Promote our summer collection to women 25-40 in the UAE, $30/day, drive traffic to example.com/summer"

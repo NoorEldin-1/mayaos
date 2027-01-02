@@ -1,7 +1,7 @@
 'use client';
 
 /** The desk of Finance: a bill in one line, a payment without a bill, the ledger, the numbers, the assistant and the settings. */
-import { Select } from '@components/Controls';
+import { Select, TextArea } from '@components/Controls';
 import axios from 'axios';
 import { FileText, HandCoins, LineChart, ScrollText, SearchCheck, TrendingUp, Zap } from 'lucide-react';
 import { ReactNode, useState } from 'react';
@@ -151,7 +151,7 @@ export function Assistant({ onOpen }: { onOpen: (id: string) => void }) {
                     {task === BRIEF && (
                         <div className="space-y-3">
                             <input dir="auto" aria-label={tr('Customer name', 'اسم العميل')} placeholder={tr('Customer name', 'اسم العميل')} value={customer} onChange={(e) => setCustomer(e.target.value)} className={cn(inputClass, 'h-10')} />
-                            <textarea dir="auto" rows={3} aria-label={tr('What did you do, and for how much?', 'ما الذي قمت به وبكم؟')} placeholder={tr('What did you do, and for how much?', 'ما الذي قمت به وبكم؟')} value={brief} onChange={(e) => setBrief(e.target.value)} className={cn(inputClass, 'py-2')} />
+                            <TextArea dir="auto" rows={3} aria-label={tr('What did you do, and for how much?', 'ما الذي قمت به وبكم؟')} placeholder={tr('What did you do, and for how much?', 'ما الذي قمت به وبكم؟')} value={brief} onChange={(e) => setBrief(e.target.value)} className={cn(inputClass, 'py-2')} />
                         </div>
                     )}
                     <Button loading={busy === task} disabled={task === BRIEF && !brief.trim()} onClick={() => void ask()}>{r ? tr('Ask again', 'اسأل مرة أخرى') : tr('Ask', 'اسأل')}</Button>

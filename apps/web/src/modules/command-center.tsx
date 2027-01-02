@@ -1,7 +1,7 @@
 'use client';
 
 /** The whole workspace on one page: the numbers, what waits for a decision, every section, and the agent to ask. */
-import { Select } from '@components/Controls';
+import { Select, TextArea } from '@components/Controls';
 import { ArrowRight, AudioLines, Check, CheckCircle2, ChevronDown, FileText, Lightbulb, MessageCircleQuestion, RefreshCw, RotateCw, Send, Sparkles, X } from 'lucide-react';
 import { FormEvent, ReactNode, useState } from 'react';
 import { channelName } from '@components/Inbox/parts';
@@ -118,7 +118,7 @@ function Console({ data }: { data: Row }) {
             </div>
             <p className="text-pretty text-body-sm text-carbon-600">{say(about.about)}</p>
             <form onSubmit={(e) => { e.preventDefault(); go(); }} className="space-y-3">
-                {work === 'ask' && <textarea dir="auto" rows={3} maxLength={2000} value={question} onChange={(e) => setQuestion(e.target.value)} aria-label={tr('Your question', 'سؤالك')} placeholder={tr('For example: what needs my attention today?', 'مثال: ما الذي يحتاج انتباهي اليوم؟')} className={cn(inputClass, 'resize-y py-2')} />}
+                {work === 'ask' && <TextArea dir="auto" rows={3} maxLength={2000} value={question} onChange={(e) => setQuestion(e.target.value)} aria-label={tr('Your question', 'سؤالك')} placeholder={tr('For example: what needs my attention today?', 'مثال: ما الذي يحتاج انتباهي اليوم؟')} className={cn(inputClass, 'py-2.5 leading-relaxed')} />}
                 {work === 'report' && <Select aria-label={tr('Kind of report', 'نوع التقرير')} value={kind} onChange={(e) => setKind(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{KINDS.map(([v, name]) => <option key={v} value={v}>{say(name)}</option>)}</Select>}
                 <Button type="submit" loading={busy === 'work'} disabled={work === 'ask' && question.trim().length < 6}>{work === 'ask' ? tr('Ask', 'اسأل') : r ? tr('Write it again', 'أعد كتابته') : tr('Write it', 'اكتبه')}</Button>
             </form>

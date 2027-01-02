@@ -1,7 +1,7 @@
 'use client';
 
 import { askFirst } from '@components/UI/Ask';
-import { Check } from '@components/Controls';
+import { Check, TextArea } from '@components/Controls';
 import { Check as Tick, Copy, ExternalLink, Globe, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { SiteScene } from '@/scenes/growth';
@@ -124,13 +124,13 @@ function Editor({ row, onBack }: { row: Row; onBack: () => void }) {
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
                 <Panel className="lg:col-span-2" title={tr('Page text', 'نص الصفحة')} bodyClassName="space-y-5 p-5">
                     <label className="block space-y-1.5 text-sm font-medium">{tr('Title', 'العنوان')}<input dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} className={cn(inputClass, 'h-10 font-normal')} /></label>
-                    <label className="block space-y-1.5 text-sm font-medium">{tr('Line under the title', 'السطر تحت العنوان')}<textarea dir="auto" rows={2} value={content.tagline ?? ''} onChange={(e) => set({ tagline: e.target.value })} className={cn(area, 'font-normal')} /></label>
+                    <label className="block space-y-1.5 text-sm font-medium">{tr('Line under the title', 'السطر تحت العنوان')}<TextArea dir="auto" rows={3} value={content.tagline ?? ''} onChange={(e) => set({ tagline: e.target.value })} className={cn(area, 'font-normal')} /></label>
                     {content.sections.map((s: Row, i: number) => (
                         <fieldset key={i} className="space-y-2 rounded-xl bg-carbon-50 p-4">
                             <legend className="sr-only">{tr('Section', 'قسم')} {i + 1}</legend>
                             <div className="flex gap-2"><input dir="auto" aria-label={tr('Section title', 'عنوان القسم')} value={s.heading} onChange={(e) => section(i, { heading: e.target.value })} className={cn(inputClass, 'h-10 font-semibold')} /><Button variant="ghost" className="px-2.5" aria-label={tr('Remove section', 'حذف القسم')} onClick={() => set({ sections: content.sections.filter((_: Row, n: number) => n !== i) })}><Trash2 size={16} /></Button></div>
-                            <textarea dir="auto" rows={3} aria-label={tr('Section text', 'نص القسم')} value={s.body ?? ''} onChange={(e) => section(i, { body: e.target.value })} className={area} />
-                            <textarea dir="auto" rows={Math.max(2, s.items?.length ?? 0)} aria-label={tr('List, one per line', 'قائمة، عنصر في كل سطر')} placeholder={tr('List, one per line', 'قائمة، عنصر في كل سطر')} value={(s.items ?? []).join('\n')} onChange={(e) => section(i, { items: e.target.value.split('\n') })} className={area} />
+                            <TextArea dir="auto" rows={3} aria-label={tr('Section text', 'نص القسم')} value={s.body ?? ''} onChange={(e) => section(i, { body: e.target.value })} className={area} />
+                            <TextArea dir="auto" rows={Math.max(2, s.items?.length ?? 0)} aria-label={tr('List, one per line', 'قائمة، عنصر في كل سطر')} placeholder={tr('List, one per line', 'قائمة، عنصر في كل سطر')} value={(s.items ?? []).join('\n')} onChange={(e) => section(i, { items: e.target.value.split('\n') })} className={area} />
                         </fieldset>
                     ))}
                     <Button variant="secondary" size="sm" onClick={() => set({ sections: [...content.sections, { heading: tr('New section', 'قسم جديد'), body: '', items: [] }] })}><Plus size={14} />{tr('Add a section', 'إضافة قسم')}</Button>

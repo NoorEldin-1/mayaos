@@ -1,6 +1,6 @@
 'use client';
 
-import { Select } from '@components/Controls';
+import { Select, TextArea } from '@components/Controls';
 import { useState, FormEventHandler } from 'react';
 import { Check, Send } from 'lucide-react';
 import MarketingLayout, { MarketingHero } from '@components/Landing/MarketingLayout';
@@ -92,7 +92,7 @@ ${form.message}`
 
                             <div className="flex flex-col gap-1.5">
                                 <label htmlFor="ent-msg" className={LABEL}>{t('enterprise.form.message')}</label>
-                                <textarea
+                                <TextArea
                                     id="ent-msg"
                                     rows={4}
                                     value={form.message}

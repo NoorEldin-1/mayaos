@@ -1,6 +1,7 @@
 'use client';
 
 /** The conversation with the agent: what was said, what was done, and what waits for a yes. On its page and in the panel beside every other one. */
+import { TextArea } from '@components/Controls';
 import { AudioLines, Check, CircleAlert, ListChecks, Mic, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { lazy, ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import Loops from '@components/Brand/Loops';
@@ -8,7 +9,7 @@ import Button from '@components/UI/Button';
 import { Link } from '@/lib/inertia';
 import { cn } from '@/lib/utils';
 import { answerCard, ask, Card, decide, Done, Turn, useAgent } from '@stores/useAgent';
-import { Badge, inputClass, Row, useWords } from './kit';
+import { Badge, Row, useWords } from './kit';
 import { localize } from './messages';
 import { ENTITIES } from './shared';
 import { useVoice } from './voice';
@@ -130,15 +131,17 @@ export function Talk({ empty, className }: { empty: (say: (text: string) => void
                 <div ref={end} />
             </div>
             <form onSubmit={(e) => { e.preventDefault(); void say(draft); }} className="border-t border-carbon-100 p-3">
-                <div className="flex items-end gap-2">
-                    <textarea dir="auto" rows={1} maxLength={4000} value={draft} onChange={(e) => useAgent.setState({ draft: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void say(draft); } }} aria-label={tr('Your message', 'رسالتك')} placeholder={voice.listening ? tr('Listening…', 'أسمعك…') : tr('Write or speak', 'اكتب أو تحدث')} className={cn(inputClass, 'max-h-40 min-h-10 min-w-0 flex-1 resize-y py-2')} />
-                    {voice.canListen && <Button type="button" variant={voice.listening ? 'danger' : 'secondary'} className="px-3" aria-label={voice.listening ? tr('Stop listening', 'إيقاف الاستماع') : tr('Speak', 'تحدث')} onClick={() => { if (voice.listening) voice.stop(); else void voice.listen().then((said) => { if (said) void say(said); }); }}>{voice.listening ? <X size={16} /> : <Mic size={16} />}</Button>}
-                    <Button type="submit" className="px-3" disabled={!draft.trim() || Boolean(busy)} aria-label={tr('Send', 'إرسال')}><Send size={16} className="rtl:-scale-x-100" /></Button>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1">
-                    <Button type="button" size="sm" variant="ghost" className="px-2" onClick={() => { voice.stop(); setAloud(false); useAgent.setState({ voice: true }); }}><AudioLines size={14} />{tr('Voice conversation', 'محادثة صوتية')}</Button>
-                    <Button type="button" size="sm" variant="ghost" className={cn('px-2', planFirst && 'bg-carbon-100 text-carbon-900')} aria-pressed={planFirst} title={tr('Shows the steps before anything is done', 'يعرض الخطوات قبل تنفيذ أي شيء')} onClick={() => useAgent.setState({ planFirst: !planFirst })}><ListChecks size={14} />{tr('Plan first', 'الخطة أولًا')}</Button>
-                    <Button type="button" size="sm" variant="ghost" className={cn('px-2', aloud && 'bg-carbon-100 text-carbon-900')} aria-pressed={aloud} onClick={() => { if (aloud) voice.stop(); setAloud(!aloud); }}>{aloud ? <Volume2 size={14} /> : <VolumeX size={14} />}{tr('Read answers aloud', 'قراءة الردود بصوت')}</Button>
+                <div className="field-box rounded-2xl border border-carbon-200 bg-card">
+                    <TextArea chat dir="auto" rows={3} maxLength={4000} value={draft} onChange={(e) => useAgent.setState({ draft: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void say(draft); } }} aria-label={tr('Your message', 'رسالتك')} placeholder={voice.listening ? tr('Listening…', 'أسمعك…') : tr('Write or speak', 'اكتب أو تحدث')} className="block w-full bg-transparent px-4 pb-1 pt-3 text-sm leading-relaxed text-carbon-900 outline-none placeholder:text-carbon-400" />
+                    <div className="flex flex-wrap items-center gap-1 px-2 pb-2">
+                        <Button type="button" size="sm" variant="ghost" className="px-2" onClick={() => { voice.stop(); setAloud(false); useAgent.setState({ voice: true }); }}><AudioLines size={14} />{tr('Voice conversation', 'محادثة صوتية')}</Button>
+                        <Button type="button" size="sm" variant="ghost" className={cn('px-2', planFirst && 'bg-carbon-100 text-carbon-900')} aria-pressed={planFirst} title={tr('Shows the steps before anything is done', 'يعرض الخطوات قبل تنفيذ أي شيء')} onClick={() => useAgent.setState({ planFirst: !planFirst })}><ListChecks size={14} />{tr('Plan first', 'الخطة أولًا')}</Button>
+                        <Button type="button" size="sm" variant="ghost" className={cn('px-2', aloud && 'bg-carbon-100 text-carbon-900')} aria-pressed={aloud} onClick={() => { if (aloud) voice.stop(); setAloud(!aloud); }}>{aloud ? <Volume2 size={14} /> : <VolumeX size={14} />}{tr('Read answers aloud', 'قراءة الردود بصوت')}</Button>
+                        <span className="ms-auto flex items-center gap-2">
+                            {voice.canListen && <Button type="button" variant={voice.listening ? 'danger' : 'secondary'} className="px-3" aria-label={voice.listening ? tr('Stop listening', 'إيقاف الاستماع') : tr('Speak', 'تحدث')} onClick={() => { if (voice.listening) voice.stop(); else void voice.listen().then((said) => { if (said) void say(said); }); }}>{voice.listening ? <X size={16} /> : <Mic size={16} />}</Button>}
+                            <Button type="submit" className="px-3" disabled={!draft.trim() || Boolean(busy)} aria-label={tr('Send', 'إرسال')}><Send size={16} className="rtl:-scale-x-100" /></Button>
+                        </span>
+                    </div>
                 </div>
             </form>
             {spoken && <Suspense><VoiceMode onClose={() => useAgent.setState({ voice: false })} /></Suspense>}

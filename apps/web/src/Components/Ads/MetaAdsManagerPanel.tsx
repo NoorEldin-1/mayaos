@@ -1,4 +1,4 @@
-import { NumberInput, Select } from '@components/Controls';
+import { NumberInput, Select, TextArea } from '@components/Controls';
 import { askFirst } from '@components/UI/Ask';
 import { AdsScene } from '@/scenes/ads';
 import { useEffect, useRef, useState } from 'react';
@@ -398,7 +398,7 @@ export default function MetaAdsManagerPanel() {
                             and edit, and it&apos;s created <b>paused</b> — nothing spends until you launch it.
                         </p>
                         <div className="flex flex-col gap-[10px]">
-                            <textarea className={input} rows={3}
+                            <TextArea className={input} rows={3}
                                 placeholder='e.g. "Promote our summer collection to women 25-40 in UAE and Saudi, $15/day, drive traffic to our website"'
                                 value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} disabled={aiLoading} />
                             <div className="flex gap-[8px]">
@@ -512,7 +512,7 @@ export default function MetaAdsManagerPanel() {
 
                                     <label className="flex flex-col gap-[4px] text-[12px] text-carbon-500">
                                         Primary text
-                                        <textarea className={input} rows={2} value={draft.message}
+                                        <TextArea className={input} rows={3} value={draft.message}
                                             onChange={(e) => setDraft({ ...draft, message: e.target.value })} />
                                     </label>
 

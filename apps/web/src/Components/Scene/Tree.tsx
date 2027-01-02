@@ -80,11 +80,11 @@ export function Tree({ core, branches, active, onBranch, leaves, picked, onLeaf,
     const X = (x: number) => (isRtl ? w - x : x);
     // On a wide page the whole tree opens up, so it does not stand in one half of it.
     const size = w < 900 ? 128 : Math.min(200, Math.max(148, w * 0.1));
-    const NODE = Math.min(320, Math.max(196, w * 0.16));
+    const NODE = Math.min(360, Math.max(196, w * 0.16));
     const rows = spread(branches.length, H, 76);
     const nodeAt = size + Math.max(44, w * 0.06);
     const from = { x: nodeAt + NODE, y: rows[at] ?? H / 2 };
-    const reach = Math.min(420, Math.max(56, (w - from.x) * 0.24));
+    const reach = Math.min(760, Math.max(56, (w - from.x) * (w > 1300 ? 0.36 : 0.24)));
     const ends = fan(shown?.length || 4, reach, H - 28, from).map((e) => ({ ...e, y: e.y + 14 }));
     const wide = w - from.x - reach - 22;
     return (

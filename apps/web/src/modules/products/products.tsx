@@ -82,7 +82,7 @@ export function ProductsTab({ go, onStock }: { go: (tab: string) => void; onStoc
     const defs = options.profile?.sellsPhysical === false ? digital : [...physical, ...digital.filter((d) => !physical.some((p) => p.key === d.key))];
     const currency: string = options.currency ?? 'USD';
     const changed = () => { onStock(); void load('categories', 'tags', 'options'); };
-    const edit = (reload: () => void, record?: Row) => open(record ? tr('Edit the product', 'تعديل المنتج') : tr('Add a product', 'إضافة منتج'), <ProductForm record={record} onWarehouse={() => go('warehouses')} onDone={(p) => { reload(); notice(record ? tr(`${p.name} was saved.`, `تم حفظ «${p.name}».`) : tr(`${p.name} was added.`, `تمت إضافة «${p.name}».`)); }} />);
+    const edit = (reload: () => void, record?: Row) => open(record ? tr('Edit the product', 'تعديل المنتج') : tr('Add a product', 'إضافة منتج'), <ProductForm record={record} onWarehouse={() => go('warehouses')} onDone={(p) => { reload(); notice(record ? tr(`${p.name} was saved.`, `تم حفظ «${p.name}».`) : tr(`${p.name} was added.`, `تمت إضافة «${p.name}».`)); }} />, 'wide');
     return (
         <>
             {variants && <Variations product={variants.row} onBack={() => { variants.reload(); setVariants(null); }} />}

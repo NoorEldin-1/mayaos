@@ -1,5 +1,5 @@
 // The parts that every page shares: questions before what matters, the thread of tabs, fields in focus, and pages that fill a wide window.
-import { api, button, expect, go, PHONE, question, row, sure, test } from "./kit.mjs";
+import { api, button, dialog, expect, field, go, PHONE, question, row, sure, test } from "./kit.mjs";
 
 test("signing out is asked first: Cancel stays, the button leaves", async ({ open }) => {
   // A sign-in of its own, because leaving ends it.
@@ -130,4 +130,79 @@ test("a wide window, or a zoomed-out one, is filled", async ({ open }) => {
     expect(share, path).toBeGreaterThan(0.8);
     await visitor.screenshot({ path: `screens/comfort-wide-site${path.replace(/\//g, "_")}.jpg`, type: "jpeg", quality: 60 });
   }
+});
+
+test("a window has the room its form needs: lines as a table, the buttons in sight, and larger on request", async ({ open }) => {
+  const page = await open("rebrand");
+  await go(page, "/finance#invoices");
+  await button(page, "New invoice").first().click();
+  const d = dialog(page);
+  const box = async () => d.boundingBox();
+  await expect.poll(async () => (await box()).width).toBeGreaterThan(1000);
+  const save = d.locator('button[type="submit"]');
+  const inside = async () => { const [a, b] = [await box(), await save.boundingBox()]; return b.y >= a.y && b.y + b.height <= a.y + a.height + 1; };
+  expect(await inside()).toBe(true);
+  // One line of the table: everything about it stands side by side, and its sum is counted.
+  const tops = async () => Promise.all(["Description", "Quantity", "Unit price", "Discount"].map(async (n) => Math.round((await field(d, n).first().boundingBox()).y)));
+  expect(new Set(await tops()).size).toBe(1);
+  await field(d, "Description").fill("Beans");
+  await field(d, "Quantity").fill("3");
+  await field(d, "Unit price").fill("50");
+  await expect(d.locator("output").first()).toHaveText("150");
+  await button(d, "Add a line").click();
+  await expect(field(d, "Description").nth(1)).toBeFocused();
+  await page.screenshot({ path: "screens/comfort-window-invoice.png" });
+  // No field stands alone beside an empty place.
+  const holes = await d.locator(".form-grid").evaluate((grid) => {
+    const all = [...grid.children].map((e) => e.getBoundingClientRect());
+    const full = grid.getBoundingClientRect().width;
+    const rows = new Map();
+    for (const b of all) rows.set(Math.round(b.top), (rows.get(Math.round(b.top)) ?? 0) + b.width);
+    return [...rows.values()].filter((w) => w < full * 0.9).length;
+  });
+  expect(holes).toBe(0);
+  await button(d, "Make the window larger").click();
+  await expect.poll(async () => (await box()).width).toBeGreaterThan(1380);
+  expect(await inside()).toBe(true);
+  await page.screenshot({ path: "screens/comfort-window-full.png" });
+  await button(d, "Make the window smaller").click();
+  await expect.poll(async () => (await box()).width).toBeLessThan(1200);
+  // What was typed is still there, and leaving asks about it.
+  await expect(field(d, "Description").first()).toHaveValue("Beans");
+  await page.keyboard.press("Escape");
+  await button(page, "Discard").click();
+  await expect(d).toHaveCount(0);
+
+  const phone = await open("rebrand", { ...PHONE, lang: "ar" });
+  await go(phone, "/finance#invoices");
+  await button(phone, "فاتورة جديدة").first().click();
+  await expect(dialog(phone).locator('button[type="submit"]')).toBeInViewport();
+  await phone.screenshot({ path: "screens/comfort-window-phone.png" });
+});
+
+test("a text area grows with what is written, and the first line stays in sight", async ({ open }) => {
+  const page = await open("rebrand");
+  await go(page, "/ai-agent");
+  const say = page.getByLabel("Your message");
+  const height = async (on) => (await on.boundingBox()).height;
+  const first = await height(say);
+  expect(first).toBeGreaterThan(60);
+  await say.fill(Array.from({ length: 6 }, (_, i) => `Line ${i + 1} of a longer request`).join("\n"));
+  await expect.poll(() => height(say)).toBeGreaterThan(first + 40);
+  // All of it is seen, without scrolling inside.
+  expect(await say.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: "screens/comfort-writing.png" });
+  // A very long one scrolls inside, and the button to send it stays on the page.
+  await say.fill("word ".repeat(700));
+  await expect(button(page, "Send")).toBeInViewport();
+  await say.fill("");
+  await expect.poll(() => height(say)).toBeLessThanOrEqual(first + 1);
+  await expect(say).toHaveCSS("resize", "none");
+
+  await go(page, "/support");
+  await button(page, "Open a ticket").first().click();
+  const long = dialog(page).locator("textarea").first();
+  const before = await height(long);
+  await long.fill(Array.from({ length: 10 }, (_, i) => `Line ${i + 1}`).join("\n"));
+  await expect.poll(() => height(long)).toBeGreaterThan(before + 40);
 });

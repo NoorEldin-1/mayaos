@@ -57,7 +57,7 @@ export const regionField = (regions: Row[]): Field[] => (regions.length ? [{ nam
 export const invoiceFields = (settings: Row, regions: Row[]): Field[] => [
     { name: 'contact_id', label: ['Customer', 'العميل'], type: 'ref', from: 'contacts', half: true },
     { name: 'customer_name', label: ['Or write a name', 'أو اكتب الاسم'], half: true },
-    { name: 'items', label: ['Lines', 'البنود'], type: 'custom', render: (v, change) => <Lines discount value={v} onChange={change} /> },
+    { name: 'items', label: ['Lines', 'البنود'], type: 'custom', big: true, render: (v, change) => <Lines discount value={v} onChange={change} /> },
     ...regionField(regions),
     { name: 'tax_rate', label: ['Tax %', 'الضريبة %'], type: 'number', half: regions.length > 0, when: (v) => !byRegion(v) },
     { name: 'tax_inclusive', label: ['The prices already include the tax', 'الأسعار شاملة الضريبة'], type: 'switch' },

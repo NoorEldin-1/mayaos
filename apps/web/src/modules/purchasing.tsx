@@ -65,7 +65,7 @@ export function Purchases({ currency, onStock }: { currency: string; onStock: ()
             resource="purchases" add={['New purchase', 'أمر شراء جديد']}
             fields={[
                 { name: 'supplier_id', label: ['Supplier', 'المورد'], type: 'ref', from: 'suppliers', half: true }, { name: 'warehouse_id', label: ['Warehouse', 'المستودع'], type: 'ref', from: 'warehouses', half: true },
-                { name: 'items', label: ['Products', 'المنتجات'], type: 'custom', render: (v, set) => <Lines cost value={v} onChange={set} /> },
+                { name: 'items', label: ['Products', 'المنتجات'], type: 'custom', big: true, render: (v, set) => <Lines cost value={v} onChange={set} /> },
                 { name: 'expected_on', label: ['Expected on', 'موعد الوصول'], type: 'date' }, { name: 'notes', label: ['Notes', 'ملاحظات'], type: 'textarea', rows: 2 },
             ]}
             empty={['No purchases yet. Order from a supplier here; receiving it fills the stock and writes the cost.', 'لا توجد أوامر شراء بعد. اطلب من المورد هنا، واستلام الطلب يزيد المخزون ويسجل التكلفة.']}

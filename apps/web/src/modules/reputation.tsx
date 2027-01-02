@@ -1,6 +1,6 @@
 'use client';
 
-import { FileDrop, Select } from '@components/Controls';
+import { FileDrop, Select, TextArea } from '@components/Controls';
 import { AlertTriangle, Lightbulb, MessageSquareWarning, RefreshCw, Smile, Sparkles, Star, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -80,7 +80,7 @@ function Review({ id, onBack }: { id: string; onBack: () => void }) {
                 <p dir="auto" className="whitespace-pre-wrap text-body text-carbon-800">{data.content}</p>
                 {data.url && <a href={data.url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-body-sm underline underline-offset-2">{tr('Open the review', 'فتح التقييم')}</a>}
                 <div className="mt-6 space-y-2 border-t border-carbon-100 pt-5">
-                    <label className="block space-y-1.5 text-sm font-medium">{tr('Reply', 'الرد')}<textarea dir="auto" rows={5} value={reply} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
+                    <label className="block space-y-1.5 text-sm font-medium">{tr('Reply', 'الرد')}<TextArea dir="auto" rows={5} value={reply} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
                     <p className="text-xs text-carbon-500">{tr('Copy the reply to where the review was written, then mark it as answered. MayaOS does not post it for you.', 'انسخ الرد إلى المكان الذي كُتب فيه التقييم، ثم علّم عليه كمُجاب. لا ينشره MayaOS نيابة عنك.')}</p>
                     <div className="flex flex-wrap items-center justify-end gap-2">
                         <Select aria-label={tr('Style', 'الأسلوب')} value={type} onChange={(e) => setType(e.target.value)} className={cn(inputClass, 'h-10 w-auto')}>{REPLIES.map(([key, name]) => <option key={key} value={key}>{say(name)}</option>)}</Select>

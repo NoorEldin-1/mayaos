@@ -19,7 +19,7 @@ export const QUOTE_FIELDS: Field[] = [
     { name: 'title', label: ['Offer', 'العرض'], required: true, hint: ['For example: monthly coffee supply.', 'مثل: توريد قهوة شهري.'] },
     { name: 'contact_id', label: ['Customer', 'العميل'], type: 'ref', from: 'contacts', half: true },
     { name: 'customer_name', label: ['Or write a name', 'أو اكتب الاسم'], half: true },
-    { name: 'items', label: ['Lines', 'البنود'], type: 'custom', render: (v, change) => <Lines value={v} onChange={change} /> },
+    { name: 'items', label: ['Lines', 'البنود'], type: 'custom', big: true, render: (v, change) => <Lines value={v} onChange={change} /> },
     { name: 'tax_rate', label: ['Tax %', 'الضريبة %'], type: 'number', half: true },
     { name: 'valid_until', label: ['Valid until', 'صالح حتى'], type: 'date', half: true, required: true },
     { name: 'deal_id', label: ['Deal', 'الصفقة'], type: 'ref', from: 'deals', hint: ['It is won by itself when the customer accepts.', 'تُكسب تلقائيًا عندما يقبل العميل.'] },

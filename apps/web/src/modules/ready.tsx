@@ -1,6 +1,7 @@
 'use client';
 
 /** Ready prompts from the platform's library, and the composer's AI writer that uses them. */
+import { TextArea } from '@components/Controls';
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -32,7 +33,7 @@ export function WritePost({ platform, onWrite }: { platform?: string; onWrite: (
     return (
         <div className="space-y-3 rounded-xl border border-carbon-200 p-4">
             <ReadyPrompts feature="content" onPick={setTopic} />
-            <textarea dir="auto" autoFocus rows={2} maxLength={500} value={topic} onChange={(e) => setTopic(e.target.value)} aria-label={tr('What is the post about?', 'عمّ يتحدث المنشور؟')} placeholder={tr('What is the post about?', 'عمّ يتحدث المنشور؟')} className={cn(inputClass, 'py-2')} />
+            <TextArea dir="auto" autoFocus rows={3} maxLength={500} value={topic} onChange={(e) => setTopic(e.target.value)} aria-label={tr('What is the post about?', 'عمّ يتحدث المنشور؟')} placeholder={tr('What is the post about?', 'عمّ يتحدث المنشور؟')} className={cn(inputClass, 'py-2')} />
             <div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" loading={busy === 'write'} disabled={!topic.trim()} onClick={write}><Sparkles size={14} />{tr('Write', 'اكتب')}</Button><Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>{tr('Cancel', 'إلغاء')}</Button><span className="text-xs text-carbon-500">{tr('It replaces the text of the post.', 'سيحل محل نص المنشور.')}</span></div>
         </div>
     );

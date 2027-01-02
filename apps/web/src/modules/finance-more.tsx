@@ -71,7 +71,7 @@ const REPEATING: Field[] = [
     { name: 'title', label: ['Title', 'العنوان'], required: true, hint: ['Written on every invoice or expense it makes.', 'يُكتب على كل فاتورة أو مصروف ينتج عنه.'] },
     { name: 'contact_id', label: ['Customer', 'العميل'], type: 'ref', from: 'contacts', half: true, when: isInvoice },
     { name: 'customer_name', label: ['Or write a name', 'أو اكتب الاسم'], half: true, when: isInvoice },
-    { name: 'items', label: ['Lines', 'البنود'], type: 'custom', render: (v, change) => <Lines discount value={v} onChange={change} />, when: isInvoice },
+    { name: 'items', label: ['Lines', 'البنود'], type: 'custom', big: true, render: (v, change) => <Lines discount value={v} onChange={change} />, when: isInvoice },
     { name: 'tax_rate', label: ['Tax %', 'الضريبة %'], type: 'number', when: isInvoice },
     { name: 'category', label: ['Category', 'التصنيف'], required: true, half: true, when: isExpense },
     { name: 'amount', label: ['Amount', 'المبلغ'], type: 'number', required: true, half: true, when: isExpense },

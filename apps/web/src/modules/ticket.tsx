@@ -1,7 +1,7 @@
 'use client';
 
 /** One ticket: what was said, the answer, and what the AI makes of it. */
-import { Select } from '@components/Controls';
+import { Select, TextArea } from '@components/Controls';
 import { ArrowRightLeft, Check, Gauge, Lightbulb, LucideIcon, MailWarning, MessageCircleQuestion, Paperclip, ShieldCheck, Sparkles, Timer, X } from 'lucide-react';
 import axios from 'axios';
 import { FormEvent, useRef, useState } from 'react';
@@ -181,7 +181,7 @@ export function Ticket({ id, onBack }: { id: string; onBack: () => void }) {
                             {note !== null && <p className="text-xs text-carbon-500">{tr('Written by the AI. Read it and correct it before you send it.', 'كتبه الذكاء الاصطناعي. اقرأه وصححه قبل إرساله.')}</p>}
                             {note && <AgentNote text={note} />}
                             {escalated && reach && <p className="flex items-start gap-2 rounded-lg border border-error-border bg-error-bg px-3 py-2 text-xs"><ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden />{tr('This ticket is escalated: approve the reply before it goes out.', 'هذه التذكرة مصعّدة: اعتمد الرد قبل إرساله.')}</p>}
-                            <textarea dir="auto" rows={5} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} aria-label={tr('Write a reply', 'اكتب ردًا')} placeholder={tr('Write a reply', 'اكتب ردًا')} className={cn(inputClass, 'py-2 leading-relaxed')} />
+                            <TextArea dir="auto" rows={5} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} aria-label={tr('Write a reply', 'اكتب ردًا')} placeholder={tr('Write a reply', 'اكتب ردًا')} className={cn(inputClass, 'py-2 leading-relaxed')} />
                             {files.length > 0 && <ul className="flex flex-wrap gap-2">{files.map((f, i) => <li key={f.url} className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-carbon-100 py-1 pe-1 ps-2.5 text-xs"><span dir="auto" className="truncate">{f.name}</span><button type="button" aria-label={`${tr('Remove', 'إزالة')} ${f.name}`} onClick={() => setFiles((all) => all.filter((_, j) => j !== i))} className="rounded-full p-1 hover:bg-carbon-200"><X size={12} /></button></li>)}</ul>}
                             {how ? <p className="text-xs text-carbon-500">{how}</p> : <p className="flex items-start gap-1.5 text-xs text-carbon-600"><MailWarning size={14} className="mt-0.5 shrink-0 text-warning" />{tr('There is no way to reach this customer from here, so the reply is only kept in the ticket.', 'لا توجد وسيلة للوصول إلى هذا العميل من هنا، لذلك يُحفظ الرد داخل التذكرة فقط.')}</p>}
                             <input ref={picker} type="file" multiple hidden aria-label={tr('Files for the reply', 'ملفات الرد')} onChange={(e) => attach(e.target.files)} />

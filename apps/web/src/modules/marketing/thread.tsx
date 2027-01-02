@@ -1,5 +1,6 @@
 'use client';
 
+import { TextArea } from '@components/Controls';
 import { EyeOff, MessageSquare, Send, Sparkles, Trash2, UserPlus } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
 import Button from '@components/UI/Button';
@@ -36,7 +37,7 @@ function Write({ label, action, onSend, initial = '', onCancel }: { label: strin
     };
     return (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-            <textarea dir="auto" rows={text.length > 80 ? 3 : 1} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} aria-label={label} placeholder={label} className={cn(inputClass, 'min-w-0 flex-1 basis-40 resize-y py-2')}
+            <TextArea dir="auto" chat rows={2} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} aria-label={label} placeholder={label} className={cn(inputClass, 'min-w-0 flex-1 basis-60 py-2.5 leading-relaxed')}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
             {onCancel && <Button type="button" size="sm" variant="secondary" onClick={onCancel}>{tr('Cancel', 'إلغاء')}</Button>}
             <Button type="submit" size="sm" loading={busy} disabled={!text.trim()}><Send size={14} className="rtl:-scale-x-100" />{action}</Button>

@@ -1,7 +1,7 @@
 'use client';
 
 /** The parts every business section is built from. */
-import { Check, DateInput, NumberInput, Select, type Changed } from '@components/Controls';
+import { Check, DateInput, NumberInput, Select, type Changed, TextArea } from '@components/Controls';
 import axios from 'axios';
 import { ArrowLeft, Check as Tick, ChevronLeft, ChevronRight, Copy, Download, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { FormEvent, ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -15,7 +15,7 @@ import { useTranslation } from '@hooks/useTranslation';
 import { Head, usePage } from '@/lib/inertia';
 import { sectionOfUrl } from '@/lib/sections';
 import { cn } from '@/lib/utils';
-import { useModalStore } from '@stores/useModalStore';
+import { type Look, useModalStore } from '@stores/useModalStore';
 import { useToastStore } from '@stores/useToastStore';
 import { fieldErrors, messageOf } from './messages';
 
@@ -304,6 +304,8 @@ export interface Field {
     step?: string;
     /** Two of these share a line. */
     half?: boolean;
+    /** Lines or a table: its window opens wide. */
+    big?: boolean;
     /** Asked only when this is true for the other answers. */
     when?: (all: Row) => boolean;
     render?: (value: any, onChange: (value: unknown) => void, all: Row) => ReactNode; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -342,15 +344,47 @@ export function Picker({ from, value, onChange, id, label, required, filter }: {
     );
 }
 
-export function FieldBox({ field, value, onChange, error, all = {} }: { field: Field; value: any; onChange: (value: unknown) => void; error?: string; all?: Row }) { // eslint-disable-line @typescript-eslint/no-explicit-any
+/** Short answers stand two in a row; what needs room, and whatever would leave a hole beside it, takes the row. */
+function rowsOf(fields: Field[]): Set<string> {
+    const alone = new Set<string>();
+    const runs: { kind: string; half: boolean; names: string[] }[] = [];
+    for (const f of fields) {
+        const kind = f.type === 'textarea' || (f.type === 'custom' && !f.half) ? 'long' : f.type === 'switch' ? 'switch' : 'short';
+        if (kind === 'long') alone.add(f.name);
+        const half = kind === 'short' && Boolean(f.half);
+        const last = runs.at(-1);
+        if (last && last.kind === kind && last.half === half) last.names.push(f.name);
+        else runs.push({ kind, half, names: [f.name] });
+    }
+    for (let i = 0; i < runs.length; i++) {
+        const run = runs[i];
+        if (run.kind === 'long' || run.names.length % 2 === 0) continue;
+        const next = runs[i + 1];
+        // The last of these and the first of those share a row.
+        if (next?.kind === run.kind && next.names.length % 2) { i++; continue; }
+        alone.add(run.half || run.kind === 'switch' ? run.names.at(-1)! : run.names[0]);
+    }
+    return alone;
+}
+
+/** How much room its window needs. */
+const roomFor = (fields: Field[]): Look => {
+    if (fields.some((f) => f.big)) return 'wide';
+    const size = fields.reduce((sum, f) => sum + (f.type === 'textarea' || f.type === 'custom' ? 2 : f.type === 'switch' ? 0.5 : 1), 0);
+    return size < 2 ? 'small' : size <= 3 ? 'form' : size <= 7 ? 'roomy' : 'wide';
+};
+
+export function FieldBox({ field, value, onChange, error, all = {}, full }: { /** Takes the whole row. Without it, what is not a half does. */ full?: boolean; field: Field; value: any; onChange: (value: unknown) => void; error?: string; all?: Row }) { // eslint-disable-line @typescript-eslint/no-explicit-any
     const { say } = useWords();
+    const row = full ?? (field.type === 'switch' || !field.half);
+    const rows = Math.max(3, field.rows ?? 4);
     const id = useId();
     const label = say(field.label);
     const common = { id, required: field.required, 'aria-invalid': Boolean(error), 'aria-describedby': error || field.hint ? `${id}-note` : undefined };
     const note = (error || field.hint) && <p id={`${id}-note`} className={cn('text-pretty text-xs', error ? 'text-error' : 'text-carbon-500')}>{error || say(field.hint!)}</p>;
     if (field.type === 'switch') {
         return (
-            <div className="space-y-1 sm:col-span-2">
+            <div className={cn('space-y-1', row && 'sm:col-span-2')}>
                 <label htmlFor={id} className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-carbon-800">
                     <Check {...common} required={false} type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} className="shrink-0" />
                     {label}
@@ -363,7 +397,7 @@ export function FieldBox({ field, value, onChange, error, all = {} }: { field: F
     if (field.type === 'custom') control = field.render!(value, onChange, all);
     else if (field.type === 'select') control = <Select {...common} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10')}>{field.options!.map(([v, text]) => <option key={v} value={v}>{say(text)}</option>)}</Select>;
     else if (field.type === 'ref' || field.type === 'member') control = <Picker id={id} from={field.type === 'member' ? 'member' : field.from!} required={field.required} value={value ?? ''} onChange={(v) => onChange(v)} />;
-    else if (field.type === 'textarea') control = <textarea {...common} dir="auto" rows={field.rows ?? 4} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2 leading-relaxed')} />;
+    else if (field.type === 'textarea') control = <TextArea {...common} dir="auto" rows={rows} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'py-2.5 leading-relaxed')} />;
     else {
         const type = field.type === 'moment' ? 'datetime-local' : (field.type ?? 'text');
         const latin = ['email', 'tel', 'url', 'password'].includes(type);
@@ -373,7 +407,7 @@ export function FieldBox({ field, value, onChange, error, all = {} }: { field: F
         else control = <input {...common} type={type} autoComplete={type === 'password' ? 'new-password' : undefined} dir={latin ? 'ltr' : type === 'text' ? 'auto' : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'h-10', latin && 'rtl:text-right')} />;
     }
     return (
-        <div className={cn('min-w-0 space-y-1.5', !field.half && 'sm:col-span-2')}>
+        <div className={cn('min-w-0 space-y-1.5', row && 'sm:col-span-2')}>
             {field.type === 'custom'
                 ? <span className="block text-sm font-medium text-carbon-800">{label}</span>
                 : <label htmlFor={id} className="block text-sm font-medium text-carbon-800">{label}{field.required && <span className="text-carbon-400" aria-hidden> *</span>}</label>}
@@ -384,17 +418,28 @@ export function FieldBox({ field, value, onChange, error, all = {} }: { field: F
 }
 
 /** Fields, their errors beside them, and one button. */
-export function Form({ fields, initial = {}, submit, save, onDone, onCancel, keepEmpty = false, children }: {
+export function Form({ fields, initial = {}, submit, save, onDone, onCancel, keepEmpty = false, pack = false, children }: {
     fields: Field[]; initial?: Row; submit?: string; save: (data: Row) => Promise<unknown>; onDone?: (result: any) => void; onCancel?: () => void; // eslint-disable-line @typescript-eslint/no-explicit-any
     /** Send emptied fields as null. Without it they are left out. */
-    keepEmpty?: boolean; children?: ReactNode;
+    keepEmpty?: boolean;
+    /** In a window: no holes between the fields, and the buttons stay in sight. */
+    pack?: boolean; children?: ReactNode;
 }) {
     const { tr, lang } = useWords();
     const [values, setValues] = useState<Row>(() => Object.fromEntries(fields.map((f) => [f.name, toInput(f, initial[f.name] ?? (f.type === 'select' ? f.options![0][0] : undefined))])));
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
     const sending = useRef(false);
+    const form = useRef<HTMLFormElement>(null);
     const asked = fields.filter((f) => !f.when || f.when(values));
+    const alone = pack ? rowsOf(asked) : null;
+    // Ready to write in, except on a phone, where the keyboard would cover the window.
+    useEffect(() => {
+        const first = pack && window.matchMedia('(pointer: fine)').matches ? form.current?.querySelector<HTMLInputElement>('.form-grid :is(input, textarea, button)') : null;
+        if (first?.matches('textarea, input:not([role], [type="checkbox"], [type="radio"], [type="file"])') && !first.value) first.focus();
+    }, [pack]);
+    // Whoever stands at the button is taken to the first answer to change.
+    useEffect(() => { if (Object.keys(errors).some((name) => name !== 'form')) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [errors]);
     const onSubmit = async (e: FormEvent) => {
         e.preventDefault();
         // Enter held down sends the form again before the button is seen as disabled.
@@ -416,13 +461,15 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
         }
     };
     return (
-        <form onSubmit={(e) => void onSubmit(e)} className="space-y-5">
+        <form ref={form} onSubmit={(e) => void onSubmit(e)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.currentTarget.requestSubmit(); } }} className="space-y-5">
             <div className="form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {asked.map((f) => <FieldBox key={f.name} field={f} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
+                {asked.map((f) => <FieldBox key={f.name} field={f} full={alone ? alone.has(f.name) : undefined} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
             </div>
             {children}
-            {errors.form && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{errors.form}</p>}
-            <div className="flex flex-wrap justify-end gap-2">
+            {!pack && errors.form && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{errors.form}</p>}
+            <div className={cn('flex flex-wrap items-center justify-end gap-2', pack && 'form-foot')}>
+                {pack && errors.form && <p role="alert" className="w-full rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{errors.form}</p>}
+                {pack && asked.some((f) => f.type === 'textarea' || f.big) && <span aria-hidden className="me-auto hidden items-center gap-1 text-xs text-carbon-500 sm:flex" dir="ltr"><kbd className="rounded border border-carbon-200 bg-carbon-50 px-1.5 py-0.5 font-sans">Ctrl</kbd>+<kbd className="rounded border border-carbon-200 bg-carbon-50 px-1.5 py-0.5 font-sans">Enter</kbd></span>}
                 {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{tr('Cancel', 'إلغاء')}</Button>}
                 <Button type="submit" loading={busy}>{submit ?? tr('Save', 'حفظ')}</Button>
             </div>
@@ -465,7 +512,7 @@ export function useDialogs() {
     return {
         open, close,
         form: (title: string, props: Parameters<typeof Form>[0]) =>
-            open(title, <Form {...props} onCancel={close} onDone={(r) => { close(); props.onDone?.(r); }} />),
+            open(title, <Form pack {...props} onCancel={close} onDone={(r) => { close(); props.onDone?.(r); }} />, roomFor(props.fields)),
         confirm: (title: string, text: string, action: string, work: () => Promise<unknown>, onDone: () => void) =>
             open(title, <Confirm text={text} action={action} work={work} onDone={onDone} />, 'ask'),
         remove: (what: string | (() => Promise<unknown>), label: string, onDone: () => void) => {

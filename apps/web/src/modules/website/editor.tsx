@@ -2,7 +2,7 @@
 
 /** A site being built: said in words on one side, or changed by hand, with the site itself beside it. */
 import { askFirst } from '@components/UI/Ask';
-import { Check, ColorInput, Select } from '@components/Controls';
+import { Check, ColorInput, Select, TextArea } from '@components/Controls';
 import axios from 'axios';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, EyeOff, ExternalLink, Globe, ImagePlus, Monitor, Palette, Pencil, Plus, Send, Smartphone, Sparkles, Tablet, Trash2, Undo2, X } from 'lucide-react';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
@@ -165,9 +165,9 @@ function Talk({ messages, busy, sending, write, allowance, onSend }: { messages:
             </div>
             {write && (
                 <form className="space-y-2 border-t border-carbon-100 p-3" onSubmit={(e: FormEvent) => { e.preventDefault(); void submit(); }}>
-                    <div className="flex items-end gap-2">
-                        <textarea dir="auto" rows={2} maxLength={2000} value={text} aria-label={tr('What to change', 'ما الذي تريد تعديله')} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }} className={cn(inputClass, 'flex-1 py-2')} />
-                        <Button type="submit" className="px-3" disabled={busy || text.trim().length < 2} aria-label={tr('Send', 'إرسال')}><Send size={16} className="rtl:-scale-x-100" /></Button>
+                    <div className="field-box rounded-2xl border border-carbon-200 bg-card">
+                        <TextArea chat dir="auto" rows={3} maxLength={2000} value={text} aria-label={tr('What to change', 'ما الذي تريد تعديله')} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }} className="block w-full bg-transparent px-4 pb-1 pt-3 text-sm leading-relaxed text-carbon-900 outline-none placeholder:text-carbon-400" />
+                        <div className="flex justify-end px-2 pb-2"><Button type="submit" className="px-3" disabled={busy || text.trim().length < 2} aria-label={tr('Send', 'إرسال')}><Send size={16} className="rtl:-scale-x-100" /></Button></div>
                     </div>
                     <Used allowance={allowance} />
                 </form>
@@ -223,9 +223,9 @@ function Inspector({ section, busy, saving, first, last, onSave, onMove, onRemov
             <form onSubmit={(e: FormEvent) => { e.preventDefault(); save(); }}>
                 <div className="max-h-[52vh] space-y-4 overflow-y-auto p-4">
                     {section.hidden && <p className="rounded-lg bg-carbon-50 p-3 text-body-sm">{tr('Visitors do not see this section.', 'لا يرى الزوار هذا القسم.')}</p>}
-                    {texts.map((k) => <label key={k} className={label}>{say(TEXTS[k].name)}{TEXTS[k].long ? <textarea dir="auto" rows={k === 'body' ? 5 : 2} maxLength={2000} value={draft[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} className={area} /> : <input dir="auto" maxLength={500} value={draft[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} className={cn(inputClass, 'h-10 font-normal')} />}</label>)}
+                    {texts.map((k) => <label key={k} className={label}>{say(TEXTS[k].name)}{TEXTS[k].long ? <TextArea dir="auto" rows={k === 'body' ? 5 : 2} maxLength={2000} value={draft[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} className={area} /> : <input dir="auto" maxLength={500} value={draft[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} className={cn(inputClass, 'h-10 font-normal')} />}</label>)}
                     {variants && <label className={label}>{tr('Layout', 'الترتيب')}<Select value={draft.variant ?? variants[0][0]} onChange={(e) => set({ variant: e.target.value })} className={cn(inputClass, 'h-10 font-normal')}>{variants.map(([v, words]) => <option key={v} value={v}>{say(words)}</option>)}</Select></label>}
-                    {points && <label className={label}>{tr('List, one per line', 'قائمة، عنصر في كل سطر')}<textarea dir="auto" rows={3} value={points.join('\n')} onChange={(e) => set({ items: e.target.value.split('\n') })} className={area} /></label>}
+                    {points && <label className={label}>{tr('List, one per line', 'قائمة، عنصر في كل سطر')}<TextArea dir="auto" rows={3} value={points.join('\n')} onChange={(e) => set({ items: e.target.value.split('\n') })} className={area} /></label>}
                     {['hero', 'about', 'cta', 'contact'].includes(type) && (
                         <div className="grid grid-cols-2 gap-2">
                             <label className={label}>{tr('Button', 'الزر')}<input dir="auto" maxLength={120} value={button(draft.cta).label} onChange={(e) => set({ cta: { ...button(draft.cta), label: e.target.value } })} className={cn(inputClass, 'h-10 font-normal')} /></label>
@@ -239,8 +239,8 @@ function Inspector({ section, busy, saving, first, last, onSave, onMove, onRemov
                             {items.map((item, i) => (
                                 <fieldset key={i} className="space-y-3 rounded-xl bg-carbon-50 p-3">
                                     <legend className="sr-only">{tr('Item', 'عنصر')} {i + 1}</legend>
-                                    {parts.map((p) => <label key={p.key} className={label}>{say(p.name)}{p.long ? <textarea dir="auto" rows={2} maxLength={1000} value={item[p.key] ?? ''} onChange={(e) => setItem(i, { [p.key]: e.target.value })} className={area} /> : <input dir="auto" maxLength={300} value={item[p.key] ?? ''} onChange={(e) => setItem(i, { [p.key]: e.target.value })} className={cn(inputClass, 'h-10 font-normal')} />}</label>)}
-                                    {type === 'pricing' && <label className={label}>{tr('What is included, one per line', 'ما الذي تشمله، عنصر في كل سطر')}<textarea dir="auto" rows={3} value={(item.features ?? []).join('\n')} onChange={(e) => setItem(i, { features: e.target.value.split('\n') })} className={area} /></label>}
+                                    {parts.map((p) => <label key={p.key} className={label}>{say(p.name)}{p.long ? <TextArea dir="auto" rows={3} maxLength={1000} value={item[p.key] ?? ''} onChange={(e) => setItem(i, { [p.key]: e.target.value })} className={area} /> : <input dir="auto" maxLength={300} value={item[p.key] ?? ''} onChange={(e) => setItem(i, { [p.key]: e.target.value })} className={cn(inputClass, 'h-10 font-normal')} />}</label>)}
+                                    {type === 'pricing' && <label className={label}>{tr('What is included, one per line', 'ما الذي تشمله، عنصر في كل سطر')}<TextArea dir="auto" rows={3} value={(item.features ?? []).join('\n')} onChange={(e) => setItem(i, { features: e.target.value.split('\n') })} className={area} /></label>}
                                     <button type="button" onClick={() => set({ items: items.filter((_, n) => n !== i) })} className="inline-flex items-center gap-1.5 text-body-sm font-medium text-carbon-600 hover:text-error"><Trash2 size={14} />{tr('Remove', 'حذف')}</button>
                                 </fieldset>
                             ))}

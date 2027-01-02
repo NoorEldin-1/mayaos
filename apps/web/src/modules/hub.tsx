@@ -1,7 +1,7 @@
 'use client';
 
 /** What the AI wants to do and may not do alone: the approvals, what was decided, the numbers and the settings. */
-import { Check, NumberInput, Range } from '@components/Controls';
+import { Check, NumberInput, Range, TextArea } from '@components/Controls';
 import { Check as Tick, CheckCircle2, Clock, Gauge, ListChecks, Plug, RotateCcw, ShieldCheck, Undo2, X } from 'lucide-react';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { channelName } from '@components/Inbox/parts';
@@ -342,7 +342,7 @@ function WhoWrites() {
     return (
         <Panel title={tr('Who is writing?', 'من يكتب؟')} sub={tr('Paste a message and the AI says whether it comes from a new lead, a customer or a colleague.', 'الصق رسالة ويحدد الذكاء الاصطناعي هل هي من عميل محتمل أو عميل حالي أو زميل.')}>
             <form onSubmit={ask} className="space-y-3">
-                <textarea required dir="auto" rows={3} maxLength={5000} aria-label={tr('Message to read', 'الرسالة المطلوب قراءتها')} value={text} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-2')} />
+                <TextArea required dir="auto" rows={3} maxLength={5000} aria-label={tr('Message to read', 'الرسالة المطلوب قراءتها')} value={text} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-2')} />
                 <div className="flex flex-wrap gap-2">
                     <Button type="submit" size="sm" loading={busy === 'classify'}>{tr('Read it', 'قراءة')}</Button>
                     {manager && <Button type="button" size="sm" variant="secondary" loading={busy === 'tags'} onClick={tagAll}>{tr('Tag the next 25 conversations', 'تصنيف 25 محادثة تالية')}</Button>}
@@ -443,7 +443,7 @@ function SettingsForm({ saved, onSaved }: { saved: Row; onSaved: (settings: Row)
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {LIMITS.map(([key, en, ar, min, max]) => <label key={key} className="flex flex-col justify-between gap-1.5 text-sm font-medium text-carbon-800">{lang === 'ar' ? ar : en}<NumberInput required min={min} max={max} step={1} value={s[key]} onChange={(e) => set({ [key]: e.target.value === '' ? '' : Number(e.target.value) })} className={cn(inputClass, 'h-10 font-normal tabular-nums')} /></label>)}
                 </div>
-                <label className="mt-4 block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Words that must not be in a reply, one on each line', 'كلمات ممنوعة في الرد، كلمة في كل سطر')}<textarea dir="auto" rows={3} value={words.join('\n')} onChange={(e) => set({ blocked_reply_patterns: e.target.value.split('\n') })} className={cn(inputClass, 'py-2 font-normal')} /></label>
+                <label className="mt-4 block space-y-1.5 text-sm font-medium text-carbon-800">{tr('Words that must not be in a reply, one on each line', 'كلمات ممنوعة في الرد، كلمة في كل سطر')}<TextArea dir="auto" rows={3} value={words.join('\n')} onChange={(e) => set({ blocked_reply_patterns: e.target.value.split('\n') })} className={cn(inputClass, 'py-2 font-normal')} /></label>
                 <p className="mt-1.5 text-xs text-carbon-500">{tr('Card numbers, national numbers and secret keys are always held back.', 'أرقام البطاقات والأرقام القومية والمفاتيح السرية ممنوعة دائمًا.')}</p>
             </Panel>
             <div className="flex flex-wrap items-center gap-3">

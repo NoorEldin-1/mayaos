@@ -151,7 +151,7 @@ function WeekPlan({ id, timezone, onDone }: { id: string; timezone: string; onDo
                     ))}
                 </fieldset>
             ))}
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="form-foot flex flex-wrap justify-end gap-2">
                 <Button variant="ghost" loading={busy === 'no'} onClick={() => void run('no', () => post(`/api/time/planner/weeks/${id}/dismiss`)).then((r) => r && onDone(tr('Dismissed.', 'رُفضت.')))}>{tr('Dismiss the plan', 'رفض الخطة')}</Button>
                 <Button loading={busy === 'yes'} disabled={!chosen.length} onClick={approve}>{tr(`Add ${chosen.length} to the calendar`, `إضافة ${chosen.length} إلى التقويم`)}</Button>
             </div>

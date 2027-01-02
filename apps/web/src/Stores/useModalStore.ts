@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { ReactNode } from 'react';
 
-/** A form, room for more than a form, a question that needs an answer, or a drawer from the side. */
-export type Look = 'form' | 'wide' | 'ask' | 'side';
+/** One or two answers, a window, a longer form, room for lines and tables, a question that needs an answer, or a drawer from the side. */
+export type Look = 'small' | 'form' | 'roomy' | 'wide' | 'ask' | 'side';
 
 interface ModalState {
     isOpen: boolean;

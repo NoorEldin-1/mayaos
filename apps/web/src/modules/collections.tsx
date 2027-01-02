@@ -1,7 +1,7 @@
 'use client';
 
 /** Late invoices, one case each: who to talk to first, what was said, and what was agreed. */
-import { Select } from '@components/Controls';
+import { Select, TextArea } from '@components/Controls';
 import { HandCoins } from 'lucide-react';
 import { useState } from 'react';
 import Button from '@components/UI/Button';
@@ -129,7 +129,7 @@ function Reader({ id, currency, onDone }: { id: string; currency: string; onDone
     return (
         <Panel title={tr('What does the customer mean?', 'ماذا يقصد العميل؟')} sub={tr('Paste their message. Nothing is changed until you press.', 'الصق رسالته. لن يتغير شيء حتى تضغط.')}>
             <div className="space-y-3">
-                <textarea dir="auto" rows={3} aria-label={tr('Message of the customer', 'رسالة العميل')} value={text} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-2')} />
+                <TextArea dir="auto" rows={3} aria-label={tr('Message of the customer', 'رسالة العميل')} value={text} onChange={(e) => setText(e.target.value)} className={cn(inputClass, 'py-2')} />
                 <Button size="sm" variant="secondary" disabled={!text.trim()} loading={busy === 'read'} onClick={() => void run('read', () => collect('detect_payment_intent', { message_text: text })).then((a) => a && setR(a))}>{tr('Read it', 'اقرأها')}</Button>
                 {r && (r.ai_failure ? <p role="status" className="text-body-sm text-carbon-600">{aiNote(tr, r)}</p> : (
                     <div role="status" className="flex flex-wrap items-center gap-2 text-body-sm">

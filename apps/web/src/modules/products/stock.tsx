@@ -68,7 +68,7 @@ export interface Target { noun: 'product' | 'variant'; row: Row; name: string }
 function Buttons({ submit, busy, off }: { submit: string; busy: boolean; off: boolean }) {
     const { tr } = useWords();
     const { leave } = useModalStore();
-    return <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={leave}>{tr('Cancel', 'إلغاء')}</Button><Button type="submit" loading={busy} disabled={off}>{submit}</Button></div>;
+    return <div className="form-foot flex justify-end gap-2"><Button type="button" variant="ghost" onClick={leave}>{tr('Cancel', 'إلغاء')}</Button><Button type="submit" loading={busy} disabled={off}>{submit}</Button></div>;
 }
 /** Sends one change, then closes the window and says what happened. */
 function useSend(onDone: () => void, done: string) {

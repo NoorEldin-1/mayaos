@@ -1,4 +1,4 @@
-import { NumberInput, Range } from '@components/Controls';
+import { NumberInput, Range, TextArea } from '@components/Controls';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useToastStore } from '@stores/useToastStore';
@@ -282,12 +282,12 @@ export default function StrategyPanel() {
                     </div>
                     <div>
                         <label htmlFor="strategy-brandvoice" className={label}>{t('strat.brandVoice')}</label>
-                        <textarea id="strategy-brandvoice" className={input} rows={3} dir="auto"
+                        <TextArea id="strategy-brandvoice" className={input} rows={3} dir="auto"
                             value={form.brand_voice} onChange={(e) => setForm({ ...form, brand_voice: e.target.value })} />
                     </div>
                     <div>
                         <label htmlFor="strategy-audience" className={label}>{t('strat.audience')}</label>
-                        <textarea id="strategy-audience" className={input} rows={3} dir="auto"
+                        <TextArea id="strategy-audience" className={input} rows={3} dir="auto"
                             value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })} />
                     </div>
                     <div>

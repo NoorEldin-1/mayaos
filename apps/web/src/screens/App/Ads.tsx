@@ -1,6 +1,6 @@
 'use client';
 
-import { DateInput, NumberInput, Select } from '@components/Controls';
+import { DateInput, NumberInput, Select, TextArea } from '@components/Controls';
 import { askFirst } from '@components/UI/Ask';
 import { useEffect, useState } from 'react';
 import { Head } from '@/lib/inertia';
@@ -675,7 +675,7 @@ export default function Ads() {
                                             onChange={(e) => setForm({ ...form, link: e.target.value })} />
                                         <input className={input} placeholder="Headline" value={form.headline}
                                             onChange={(e) => setForm({ ...form, headline: e.target.value })} />
-                                        <textarea className={input} rows={2} placeholder="Primary text" value={form.message}
+                                        <TextArea className={input} rows={3} placeholder="Primary text" value={form.message}
                                             onChange={(e) => setForm({ ...form, message: e.target.value })} />
                                         <input className={input} placeholder="Image URL (optional)" value={form.image_url}
                                             onChange={(e) => setForm({ ...form, image_url: e.target.value })} />

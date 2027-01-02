@@ -34,7 +34,7 @@ function Fields() {
     const removed = async () => setGone(((await catalog('fields.list', { entityType: entity, includeArchived: true }).catch(() => ({ items: [] }))).items as Def[]).filter((f) => f.deletedAt));
     // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => { void removed(); }, [entity, fields]);
-    const edit = (field?: Def) => dialogs.open(field ? tr('Edit the field', 'تعديل الحقل') : tr('Add a field', 'إضافة حقل'), <FieldEditor entity={entity} field={field} onDone={() => undefined} />);
+    const edit = (field?: Def) => dialogs.open(field ? tr('Edit the field', 'تعديل الحقل') : tr('Add a field', 'إضافة حقل'), <FieldEditor entity={entity} field={field} onDone={() => undefined} />, 'roomy');
     const act = (key: string, action: string, input: object, done?: string) => run(key, () => catalog(action, input), done).then(() => load('fields'));
     const remove = async (f: Def) => {
         const used = await run(f.id, () => catalog('fields.usage', { id: f.id }));

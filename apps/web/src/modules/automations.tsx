@@ -1,7 +1,7 @@
 'use client';
 
 import { askFirst } from '@components/UI/Ask';
-import { Check, NumberInput, Select, type NumberInputProps } from '@components/Controls';
+import { Check, NumberInput, Select, type NumberInputProps, TextArea } from '@components/Controls';
 import axios from 'axios';
 import { ArrowDown, ArrowUp, Pencil, Play, Plus, RotateCw, Trash2, Workflow } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -160,7 +160,7 @@ function Step({ step, trigger, channels, onChange }: { step: Row; trigger: strin
             )}
             {key && (
                 <>
-                    <textarea required dir="auto" rows={['task', 'ticket', 'deal'].includes(step.type) ? 1 : 3} aria-label={ask[step.type]} placeholder={ask[step.type]} value={step[key]} onChange={(e) => onChange({ [key]: e.target.value })} className={cn(inputClass, 'py-2 leading-relaxed')} />
+                    <TextArea required dir="auto" rows={['task', 'ticket', 'deal'].includes(step.type) ? 2 : 4} aria-label={ask[step.type]} placeholder={ask[step.type]} value={step[key]} onChange={(e) => onChange({ [key]: e.target.value })} className={cn(inputClass, 'py-2 leading-relaxed')} />
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-carbon-500">
                         {tr('Insert:', 'أدرج:')}
                         {VARIABLES.map(([v, name]) => <button key={v} type="button" onClick={() => onChange({ [key]: `${step[key]}{{${v}}}` })} className="rounded-md border border-carbon-200 bg-card px-2 py-1 text-carbon-700 hover:border-carbon-300">{say(name)}</button>)}

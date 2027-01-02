@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, DateInput, NumberInput, Select, Suggest } from '@components/Controls';
+import { Check, DateInput, NumberInput, Select, Suggest, TextArea } from '@components/Controls';
 import { Check as Tick, Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { AGGREGATES, type FlowNode, type NodeResult } from '@shared/flows';
@@ -104,7 +104,7 @@ function Input({ field, tool, value, tokens, onChange }: { field: FlowTool['fiel
                 if (channels) return <Select id={id} value={text} onChange={(e) => onChange(e.target.value)} className={small}><option value="">{tr('Choose a channel', 'اختر قناة')}</option>{channels.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.identifier}</option>)}</Select>;
                 if (field.options) return <Select id={id} value={text} onChange={(e) => onChange(e.target.value)} className={small}><option value="">{tr('Not set', 'غير محدد')}</option>{field.options.map((o) => <option key={o} value={o}>{o}</option>)}</Select>;
                 if (field.type === 'flag') return <Select id={id} value={text} onChange={(e) => onChange(e.target.value === '' ? '' : e.target.value === 'true')} className={small}><option value="">{tr('Not set', 'غير محدد')}</option><option value="true">{tr('Yes', 'نعم')}</option><option value="false">{tr('No', 'لا')}</option></Select>;
-                if (field.type === 'long' || field.type === 'object') return <textarea id={id} dir="auto" rows={3} value={text} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'px-2.5 py-2 text-[13px] leading-relaxed')} />;
+                if (field.type === 'long' || field.type === 'object') return <TextArea id={id} dir="auto" rows={3} value={text} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, 'px-2.5 py-2 text-[13px] leading-relaxed')} />;
                 if (field.type === 'secret') return <input id={id} dir="ltr" type="password" autoComplete="new-password" value={text} onChange={(e) => onChange(e.target.value)} className={small} />;
                 return <input id={id} dir="auto" inputMode={field.type === 'number' ? 'decimal' : undefined} value={text} onChange={(e) => onChange(e.target.value)} className={small} />;
             }}

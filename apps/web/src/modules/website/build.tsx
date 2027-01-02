@@ -1,7 +1,7 @@
 'use client';
 
 /** Building a site: from words, from a few questions or from a template, with the plan before any of it is made. */
-import { Check, ColorInput, Select } from '@components/Controls';
+import { Check, ColorInput, Select, TextArea } from '@components/Controls';
 import axios from 'axios';
 import { ArrowLeft, ArrowRight, Check as Tick, Copy, ExternalLink, LayoutTemplate, ListChecks, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
@@ -71,7 +71,7 @@ export default function Build() {
                                 bodyClassName="space-y-4 p-5"
                             >
                                 <label className="block space-y-1.5 text-sm font-medium">{tr('What is the site about?', 'عن ماذا هذا الموقع؟')}
-                                    <textarea dir="auto" rows={5} maxLength={6000} value={ask.prompt} onChange={(e) => setAsk({ ...ask, prompt: e.target.value })} placeholder={tr('For example: an Italian restaurant in Cairo, with the menu, our story and a form to book a table.', 'مثال: مطعم إيطالي في القاهرة، يعرض القائمة وقصتنا ونموذجًا لحجز طاولة.')} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} />
+                                    <TextArea dir="auto" rows={5} maxLength={6000} value={ask.prompt} onChange={(e) => setAsk({ ...ask, prompt: e.target.value })} placeholder={tr('For example: an Italian restaurant in Cairo, with the menu, our story and a form to book a table.', 'مثال: مطعم إيطالي في القاهرة، يعرض القائمة وقصتنا ونموذجًا لحجز طاولة.')} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} />
                                 </label>
                                 <div className="flex flex-wrap items-end gap-3">
                                     <SiteLanguage value={ask.language} onChange={(language) => setAsk({ ...ask, language })} />
@@ -248,7 +248,7 @@ function Wizard({ about, language, setLanguage, onDone, onLeave }: { about: Row;
         <>
             {filled && <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-carbon-50 p-3 text-body-sm">{tr('Filled in from what we know about your business.', 'مُلئت مما نعرفه عن نشاطك.')}<button type="button" onClick={() => { set({ name: '', description: '', industry: '' }); setFilled(false); }} className="inline-flex items-center gap-1.5 font-medium underline underline-offset-2"><RotateCcw size={13} />{tr('Start empty', 'ابدأ من الصفر')}</button></p>}
             <label className={title}>{tr('Name of the business or the site', 'اسم النشاط أو الموقع')}<input dir="auto" maxLength={120} value={a.name} onChange={(e) => set({ name: e.target.value })} className={cn(inputClass, 'h-10 font-normal')} /></label>
-            <label className={title}>{tr('What do you do?', 'ماذا تقدم؟')}<textarea dir="auto" rows={4} maxLength={3000} value={a.description} onChange={(e) => set({ description: e.target.value })} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
+            <label className={title}>{tr('What do you do?', 'ماذا تقدم؟')}<TextArea dir="auto" rows={4} maxLength={3000} value={a.description} onChange={(e) => set({ description: e.target.value })} className={cn(inputClass, 'py-2 font-normal leading-relaxed')} /></label>
             <Choice name={tr('Field', 'المجال')} options={INDUSTRIES} value={a.industry} onChange={(industry) => set({ industry })} />
             <Choice name={tr('What should the site do first?', 'ما أهم هدف للموقع؟')} options={GOALS} value={a.goal} onChange={(goal) => set({ goal })} />
             <SiteLanguage value={language} onChange={setLanguage} />
