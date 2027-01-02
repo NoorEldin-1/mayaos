@@ -207,3 +207,30 @@ test("a text area grows with what is written, and the first line stays in sight"
   await long.fill(Array.from({ length: 10 }, (_, i) => `Line ${i + 1}`).join("\n"));
   await expect.poll(() => height(long)).toBeGreaterThan(before + 40);
 });
+
+for (const lang of ["en", "ar"]) {
+  test(`sign-in: a day plays beside the form, can be stopped, and never holds the form back (${lang})`, async ({ open }) => {
+    const page = await open(null, { lang, ip: `10.48.0.${lang === "en" ? 3 : 4}` });
+    await page.goto("/login");
+    await expect(page.locator('input[name="email"]')).toBeFocused();
+    const story = page.locator("aside ol");
+    await expect(story).toContainText(lang === "en" ? "A customer asks where the order is" : "عميل يسأل أين وصل طلبه");
+    // Pressing a section plays its own story.
+    await button(page, lang === "en" ? "Finance" : "المالية").click();
+    await expect(story).toContainText(lang === "en" ? "A reminder is drafted" : "رسالة تذكير مكتوبة");
+    await page.waitForTimeout(4200);
+    await page.screenshot({ path: `screens/comfort-sign-in-${lang}.png` });
+    // By itself it goes on to the next one, until it is stopped.
+    await expect(story).toContainText(lang === "en" ? "A ticket waits for an answer" : "تذكرة تنتظر الرد", { timeout: 9000 });
+    await button(page, lang === "en" ? "Pause the example" : "إيقاف المثال").click();
+    await page.waitForTimeout(7500);
+    await expect(story).toContainText(lang === "en" ? "A ticket waits for an answer" : "تذكرة تنتظر الرد");
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    for (const [width, height] of [[1920, 1080], [1280, 720], [1024, 768], [360, 740]]) {
+      await page.setViewportSize({ width, height });
+      expect(await wide(), `${width}`).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: `screens/comfort-sign-in-${lang}-${width}.png` });
+    }
+    await expect(page.locator('button[type="submit"]')).toBeVisible();
+  });
+}
