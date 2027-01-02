@@ -230,6 +230,11 @@ for (const lang of ["en", "ar"]) {
       await page.setViewportSize({ width, height });
       expect(await wide(), `${width}`).toBeLessThanOrEqual(0);
       await page.screenshot({ path: `screens/comfort-sign-in-${lang}-${width}.png` });
+      // A short screen still shows the scene at a readable size, all on one screen.
+      if (height === 720) {
+        expect((await page.locator(".auth-scene > div").first().boundingBox()).width).toBeGreaterThan(400);
+        expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+      }
     }
     await expect(page.locator('button[type="submit"]')).toBeVisible();
   });

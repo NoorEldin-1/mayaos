@@ -18,7 +18,7 @@ export default function AuthLayout({ children, lit = 0 }: { children: ReactNode;
         <div className="site min-h-dvh bg-carbon-50 text-carbon-900 lg:grid lg:grid-cols-[minmax(0,54%)_minmax(0,46%)]">
             <main className="relative flex min-h-dvh flex-col px-5 py-6 sm:px-8 sm:py-8 lg:order-2">
                 {/* The same loops, seen from far away. */}
-                <span aria-hidden className="pointer-events-none absolute inset-0 hidden overflow-hidden xl:block"><span className="absolute -bottom-72 -end-72 opacity-50"><Loops size={560} hair spin /></span></span>
+                <span aria-hidden className="pointer-events-none absolute inset-0 hidden overflow-hidden xl:block [@media(max-height:820px)]:!hidden"><span className="absolute -bottom-80 -end-96 opacity-50"><Loops size={560} hair spin /></span></span>
                 <div className="relative flex items-center justify-between gap-4">
                     <span className="lg:invisible"><Logo size="sm" /></span>
                     <ThemeLangSwitcher variant="landing" />
@@ -34,13 +34,14 @@ export default function AuthLayout({ children, lit = 0 }: { children: ReactNode;
                 </nav>
             </main>
 
-            <aside className="hidden overflow-hidden border-e border-carbon-200 bg-carbon-0 p-10 lg:order-1 lg:flex lg:flex-col xl:p-12">
+            {/* A short screen gives its height to the scene: less air, one line for the title. */}
+            <aside className="hidden overflow-hidden border-e border-carbon-200 bg-carbon-0 p-10 lg:order-1 lg:flex lg:flex-col xl:p-12 [@media(max-height:820px)]:!p-8 [@media(max-height:820px)]:[--rest:25rem]">
                 <div><Logo size="md" /></div>
-                <div className="flex flex-1 items-center py-8"><AuthScene lit={lit} /></div>
+                <div className="flex flex-1 items-center py-8 [@media(max-height:820px)]:!py-4"><AuthScene lit={lit} /></div>
                 <div>
-                    <h2 className="max-w-md text-balance font-display text-3xl font-semibold leading-tight xl:text-4xl">{t('kha.auth.title')}</h2>
-                    <p className="mt-3 max-w-md text-pretty text-body-sm text-carbon-600">{t('kha.auth.subtitle')}</p>
-                    <p className="mt-6 text-caption text-carbon-500">© {new Date().getFullYear()} {BRAND}</p>
+                    <h2 className="max-w-md text-balance font-display text-3xl font-semibold leading-tight xl:text-4xl [@media(max-height:820px)]:!max-w-none [@media(max-height:820px)]:!text-2xl">{t('kha.auth.title')}</h2>
+                    <p className="mt-3 max-w-md text-pretty text-body-sm text-carbon-600 [@media(max-height:820px)]:!mt-1 [@media(max-height:820px)]:!max-w-none">{t('kha.auth.subtitle')}</p>
+                    <p className="mt-6 text-caption text-carbon-500 [@media(max-height:820px)]:!mt-3">© {new Date().getFullYear()} {BRAND}</p>
                 </div>
             </aside>
         </div>
