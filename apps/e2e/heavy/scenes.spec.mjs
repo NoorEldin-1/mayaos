@@ -28,7 +28,8 @@ test("with data: a thing is picked by the keyboard, the panel tells of it, and t
       const list = button(page, "List");
       if (await list.count()) {
         await list.first().click();
-        await expect(page.locator("main table, main ul").first(), path).toBeVisible();
+        // The connected accounts stand on cards.
+        await expect(path === "/integrations" ? page.locator("main").getByText("Test Page").first() : page.locator("main table, main ul").first(), path).toBeVisible();
         await button(page, "Scene").first().click();
       }
       expect(await wide(page), path).toBeLessThanOrEqual(0);
