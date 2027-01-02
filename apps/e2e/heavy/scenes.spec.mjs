@@ -90,7 +90,7 @@ test("long names of ad accounts and long refusals of a platform stay inside a ph
   }
   await page.route("**/*ads*/campaigns*", answer({ campaigns: [] }));
   await page.route("**/api/ads/campaigns*", answer([]));
-  await page.route("**/api/ads/instagram-accounts*", answer({ accounts: [] }));
+  await page.route("**/api/ads/instagram-accounts*", answer([]));
   for (const path of ["/ads", "/ads-manager", "/google-ads-manager", "/linkedin-ads-manager", "/tiktok-ads-manager"]) {
     await go(page, path);
     await expect(page.locator("main").getByRole("combobox").filter({ hasText: account.id }).first(), path).toBeVisible();
