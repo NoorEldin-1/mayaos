@@ -162,7 +162,7 @@ export function Empty({ icon, text, action }: { icon?: ReactNode; text: ReactNod
     return (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-carbon-200 bg-card px-6 py-12 text-center">
             {icon && <span className="flex size-10 items-center justify-center rounded-xl bg-carbon-100 text-carbon-500">{icon}</span>}
-            <p className="max-w-md text-pretty text-body-sm text-carbon-500">{text}</p>
+            <p className="max-w-md text-pretty text-body-sm text-carbon-500 [overflow-wrap:anywhere]">{text}</p>
             {action}
         </div>
     );

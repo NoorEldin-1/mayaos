@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AtSign, Camera, Clock, Globe, Mail, Inbox as InboxIcon, Link2, MessageCircle, MessageSquare, MoreVertical, Music2, PenSquare, RefreshCw, Search, Send, SlidersHorizontal, Smartphone, Tag, UserRound, X, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import ContactAvatar from '@components/UI/ContactAvatar';
 import { useTranslation } from '@hooks/useTranslation';
 import { useIsAdmin, useWords, type Words } from '@/modules/kit';
 import { AgentButton, type Insights } from './ai';
@@ -119,24 +120,7 @@ export function useDismiss(open: boolean, close: () => void) {
 
 /* ------------------------------------------------------------- primitives */
 
-/** Contact avatar: the platform photo when there is one, else the initial. */
-export function ContactAvatar({ name, avatar, className }: { name: string; avatar: string | null; className?: string }) {
-    // Platform photo links expire (Instagram/Facebook CDN): fall back to the initial.
-    const [failed, setFailed] = useState(false);
-    useEffect(() => setFailed(false), [avatar]);
-
-    return (
-        <span className={cn('relative flex size-10 shrink-0 overflow-hidden rounded-full', className)}>
-            {avatar && !failed ? (
-                <img src={avatar} alt="" className="aspect-square size-full object-cover" onError={() => setFailed(true)} />
-            ) : (
-                <span className="flex size-full items-center justify-center rounded-full bg-muted text-carbon-700">
-                    {(name.trim()[0] ?? '?').toUpperCase()}
-                </span>
-            )}
-        </span>
-    );
-}
+export { default as ContactAvatar } from '@components/UI/ContactAvatar';
 
 /** Avatar with the channel it came in on, as a small badge on the corner. */
 export function AvatarWithChannel({ c, className }: { c: Conversation; className?: string }) {

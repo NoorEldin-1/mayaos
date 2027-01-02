@@ -118,6 +118,8 @@ export default function Integrations() {
     const [integrations, setIntegrations] = useState<Integration[]>([]);
     const [providers, setProviders]       = useState<Provider[]>([]);
     const [loading, setLoading]           = useState(true);
+    /** Accounts whose picture no longer opens: links of the platforms run out. */
+    const [lost, setLost]                 = useState(new Set<string>());
     const [tab, setTab]                   = useState<'connected' | 'add' | 'apps'>('connected');
     const [pageError, setPageError]       = useState<string | null>(null);
     const [templatesOpen, setTemplatesOpen] = useState(false);
@@ -388,8 +390,8 @@ export default function Integrations() {
                             {sectionIntegrations.map(int => (
                                 <div key={int.id} className={`bg-card border rounded-2xl p-5 flex flex-col gap-3 transition-shadow hover:shadow-card ${int.disabled ? 'border-error-border opacity-60' : int.needs_reconnect?.length ? 'border-warning-border' : 'border-carbon-200'}`}>
                                     <div className="flex items-center gap-[12px]">
-                                        {int.profile_picture ? (
-                                            <img src={int.profile_picture} alt="" className="w-[40px] h-[40px] rounded-full object-cover" />
+                                        {int.profile_picture && !lost.has(int.id) ? (
+                                            <img src={int.profile_picture} alt="" onError={() => setLost((now) => new Set(now).add(int.id))} className="w-[40px] h-[40px] rounded-full object-cover" />
                                         ) : (
                                             <div className={`w-[40px] h-[40px] rounded-full ${PROVIDER_COLORS[int.identifier] ?? 'bg-pulse-600'} flex items-center justify-center text-white font-bold text-[16px] ring-1 ring-inset ring-white/10`}>
                                                 {int.name[0]}

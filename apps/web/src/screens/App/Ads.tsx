@@ -410,9 +410,9 @@ export default function Ads() {
                                 </div>
                                 <div className="text-[13px] text-carbon-900 mt-[6px]">Ad account for new campaigns</div>
                             </div>
-                            <div className="flex items-center gap-[8px]">
+                            <div className="flex min-w-0 max-w-full items-center gap-[8px]">
                                 <Select
-                                    className={`${input} max-w-[340px]`}
+                                    className={`${input} max-w-[min(340px,100%)]`}
                                     value={status.selected_account ?? ''}
                                     onChange={(e) => selectAccount(e.target.value)}
                                 >

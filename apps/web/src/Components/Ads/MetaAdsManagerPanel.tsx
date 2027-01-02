@@ -366,9 +366,9 @@ export default function MetaAdsManagerPanel() {
                     <div className={card}>
                         <div className="flex items-center justify-between gap-[12px] flex-wrap">
                             <div className="text-[13px] text-carbon-900">{t('ads.adAccount')}</div>
-                            <div className="flex items-center gap-[8px]">
+                            <div className="flex min-w-0 max-w-full items-center gap-[8px]">
                                 <Select
-                                    className={`${input} max-w-[340px]`}
+                                    className={`${input} max-w-[min(340px,100%)]`}
                                     value={status.selected_account ?? ''}
                                     onChange={(e) => selectAccount(e.target.value)}
                                 >

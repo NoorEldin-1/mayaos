@@ -1,5 +1,5 @@
 // Every section that draws its work: with data, with nothing, for an ordinary member, and with a great deal of it.
-import { button, expect, go, test } from "./kit.mjs";
+import { button, expect, go, PHONE, test } from "./kit.mjs";
 
 const SCENES = ["/dashboard", "/command-center", "/sales", "/marketing#overview", "/strategy", "/analytics", "/support", "/call-center", "/finance", "/products", "/products#orders", "/warehouse", "/hr", "/time", "/time#tasks", "/legal-advisor", "/website", "/reputation-intelligence", "/google-scoring", "/operations-hub", "/operations-hub#approvals", "/knowledge-base", "/usage", "/integrations", "/smart-automations"];
 const scene = (page) => page.getByRole("region", { name: /^Scene: / });
@@ -79,4 +79,25 @@ test("five hundred deals and three hundred tickets: drawn soon, and never as a c
   await expect(stage.locator("li")).toHaveCount(20);
   await button(stage, "Show more (105)").click();
   await expect(stage.locator("li")).toHaveCount(70);
+});
+
+test("long names of ad accounts and long refusals of a platform stay inside a phone", async ({ open }) => {
+  const page = await open("owner", PHONE);
+  const account = { id: "act_1015431477917254", name: "A very long name of an advertising account", currency: "EGP", connection_name: "The same long name again" };
+  const answer = (json, status = 200) => (route) => route.fulfill({ status, json });
+  for (const way of ["ads", "google-ads-manager", "linkedin-ads-manager", "tiktok-ads-manager"]) {
+    await page.route(`**/api/${way}/status*`, answer({ connected: true, configured: true, ad_accounts: [account], selected_account: account.id, connections: [], scopes: [], missing_scopes: [] }));
+  }
+  await page.route("**/*ads*/campaigns*", answer({ campaigns: [] }));
+  await page.route("**/api/ads/campaigns*", answer([]));
+  for (const path of ["/ads", "/ads-manager", "/google-ads-manager", "/linkedin-ads-manager", "/tiktok-ads-manager"]) {
+    await go(page, path);
+    await expect(page.locator("main").getByRole("combobox").filter({ hasText: account.id }).first(), path).toBeVisible();
+    expect(await wide(page), path).toBeLessThanOrEqual(0);
+  }
+  page.allowed.add(422);
+  await page.route("**/api/app/marketing/run", (route) => (route.request().postData().includes("list_feed") ? answer({ message: `Refused: https://example.com/docs/${"permissions-and-features/".repeat(5)}` }, 422)(route) : route.continue()));
+  await go(page, "/marketing#timeline");
+  await expect(page.getByText("Refused: https://example.com").first()).toBeVisible();
+  expect(await wide(page)).toBeLessThanOrEqual(0);
 });

@@ -27,7 +27,7 @@ export default function CalendarWeek() {
                             key={i}
                             onClick={() => setSelectedDate(d)}
                             className={clsx(
-                                'flex flex-col border-e last:border-e-0 border-carbon-100 p-3 cursor-pointer',
+                                'flex flex-col border-e last:border-e-0 border-carbon-200 p-3 cursor-pointer',
                                 'hover:bg-carbon-50 transition-colors',
                             )}
                         >

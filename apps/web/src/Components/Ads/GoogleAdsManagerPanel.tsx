@@ -388,7 +388,7 @@ export default function GoogleAdsManagerPanel() {
                                 <div className="text-[13px] text-carbon-900 mt-[6px]">Showing campaigns for</div>
                             </div>
                             <Select
-                                className={`${input} max-w-[340px]`}
+                                className={`${input} max-w-[min(340px,100%)]`}
                                 value={selected ?? ''}
                                 onChange={(e) => selectAccount(e.target.value)}
                             >

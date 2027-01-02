@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import PostEditor from './PostEditor';
 import TikTokOptions, { emptyTikTokSettings, TikTokSettings } from './TikTokOptions';
 import Button from '@components/UI/Button';
+import ContactAvatar from '@components/UI/ContactAvatar';
 import { Integration } from '@/Types';
 import { useToastStore } from '@stores/useToastStore';
 import { useTranslation } from '@hooks/useTranslation';
@@ -210,13 +211,7 @@ export default function ComposerModal({ integrations, selectedDate, onClose, onS
                                             : 'border-carbon-200 bg-card text-carbon-600 hover:border-carbon-300'
                                     )}
                                 >
-                                    {i.profile_picture ? (
-                                        <img src={i.profile_picture} className="size-6 rounded-full object-cover" alt="" />
-                                    ) : (
-                                        <span className="grid size-6 place-items-center rounded-full bg-carbon-100 text-[10px] font-bold uppercase text-carbon-500">
-                                            {(i.identifier ?? i.username ?? '?').charAt(0)}
-                                        </span>
-                                    )}
+                                    <ContactAvatar name={i.username ?? i.identifier ?? '?'} avatar={i.profile_picture ?? null} className="size-6 text-[10px] font-bold" />
                                     <span>{i.username}</span>
                                     {i.identifier && <span className="capitalize opacity-70">· {i.identifier}</span>}
                                     {active && <Check size={13} />}

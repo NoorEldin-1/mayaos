@@ -50,7 +50,7 @@ export default function CalendarMonth() {
         // overflow-y-auto: an expanded day grows its row, so the grid may need to scroll.
         <div className="flex-1 overflow-y-auto">
             {/* Day headers */}
-            <div className="grid grid-cols-7 border-b border-carbon-100 bg-carbon-50">
+            <div className="grid grid-cols-7 border-b border-carbon-200 bg-carbon-50">
                 {dayNames.map((d) => (
                     <div key={d} className="py-2.5 text-center font-mono text-[11px] font-medium uppercase tracking-[1px] text-carbon-500">
                         {d}
@@ -77,7 +77,7 @@ export default function CalendarMonth() {
                             key={i}
                             onClick={() => day && setSelectedDate(day)}
                             className={clsx(
-                                'min-h-[108px] border-b border-e border-carbon-100 p-1.5 cursor-pointer [&:nth-child(7n)]:border-e-0',
+                                'min-h-[108px] border-b border-e border-carbon-200 p-1.5 cursor-pointer [&:nth-child(7n)]:border-e-0',
                                 'hover:bg-carbon-50 transition-colors',
                                 !isCurrent && 'opacity-40'
                             )}
