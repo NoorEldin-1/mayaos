@@ -214,6 +214,7 @@ test("shifts: plan, clash, leave, move, another week, delete", async ({ open }) 
   await expect(shift).toBeVisible();
   await add({ Employee: "منى السيد", Starts: `${day()}T16:00`, Ends: `${day()}T20:00` }, { error: "already has a shift at that time" });
   await button(dialog(page), "Cancel").click();
+  await button(dialog(page), "Discard").click();
   await shift.click();
   await expect(field(dialog(page), "Note")).toHaveValue("Opening");
   await submit(page, { Starts: `${day()}T10:00` });

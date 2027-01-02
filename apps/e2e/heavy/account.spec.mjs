@@ -110,6 +110,7 @@ test("profile: name, picture, and an email that needs the password", async ({ op
   await button(page, "Delete account").click();
   await submit(page, { "Your current password": "correct-horse", "Type DELETE to confirm": "delete" }, { error: "Type DELETE in capital letters." });
   await button(dialog(page), "Cancel").click();
+  await button(dialog(page), "Discard").click();
 });
 
 test("password: the rules light up, and the switches of notifications stay", async ({ open }) => {

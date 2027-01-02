@@ -431,6 +431,8 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
     const [busy, setBusy] = useState(false);
     const sending = useRef(false);
     const form = useRef<HTMLFormElement>(null);
+    // What was typed in a window is not thrown away by one key: leaving it asks first.
+    const touch = useModalStore((s) => s.touch);
     const asked = fields.filter((f) => !f.when || f.when(values));
     const alone = pack ? rowsOf(asked) : null;
     // Ready to write in, except on a phone, where the keyboard would cover the window.
@@ -463,7 +465,7 @@ export function Form({ fields, initial = {}, submit, save, onDone, onCancel, kee
     return (
         <form ref={form} onSubmit={(e) => void onSubmit(e)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.currentTarget.requestSubmit(); } }} className="space-y-5">
             <div className="form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {asked.map((f) => <FieldBox key={f.name} field={f} full={alone ? alone.has(f.name) : undefined} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />)}
+                {asked.map((f) => <FieldBox key={f.name} field={f} full={alone ? alone.has(f.name) : undefined} value={values[f.name]} all={values} error={errors[f.name]} onChange={(v) => { if (pack) touch(); setValues((s) => ({ ...s, [f.name]: v })); }} />)}
             </div>
             {children}
             {!pack && errors.form && <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-body-sm text-error">{errors.form}</p>}
@@ -508,11 +510,11 @@ function Confirm({ text, action, work, onDone }: { text: string; action: string;
 /** Opens forms and questions in the window every page already has. */
 export function useDialogs() {
     const { tr } = useWords();
-    const { open, close } = useModalStore();
+    const { open, close, leave } = useModalStore();
     return {
         open, close,
         form: (title: string, props: Parameters<typeof Form>[0]) =>
-            open(title, <Form pack {...props} onCancel={close} onDone={(r) => { close(); props.onDone?.(r); }} />, roomFor(props.fields)),
+            open(title, <Form pack {...props} onCancel={leave} onDone={(r) => { close(); props.onDone?.(r); }} />, roomFor(props.fields)),
         confirm: (title: string, text: string, action: string, work: () => Promise<unknown>, onDone: () => void) =>
             open(title, <Confirm text={text} action={action} work={work} onDone={onDone} />, 'ask'),
         remove: (what: string | (() => Promise<unknown>), label: string, onDone: () => void) => {

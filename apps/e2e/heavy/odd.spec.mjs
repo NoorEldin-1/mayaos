@@ -167,6 +167,7 @@ test("strange dates", async ({ open }) => {
   await submit(page, { To: `${day(3)}T09:00` }, { error: "24 hours" });
   await submit(page, { From: "0026-01-01T10:00", To: "0026-01-01T11:00" }, { error: "The time is not valid." });
   await page.keyboard.press("Escape");
+  await button(dialog(page), "Discard").click();
   await expect(dialog(page)).toBeHidden();
 });
 
@@ -186,6 +187,8 @@ test("slips: a click outside keeps the form; Escape, back, reload and a wrong ad
   await page.mouse.up();
   await expect(field(dialog(page), "Name")).toHaveValue("Half written");
   await page.keyboard.press("Escape");
+  await expect(dialog(page)).toContainText("Leave without saving what you typed?");
+  await button(dialog(page), "Discard").click();
   await expect(dialog(page)).toBeHidden();
   await button(page, "Add a contact").first().click();
   await expect(field(dialog(page), "Name")).toHaveValue("");
@@ -226,6 +229,7 @@ test("two tabs: deleted by one, changed by the other", async ({ open }) => {
   await expect(row(one, "Shared person")).toHaveCount(0);
   await submit(two, { Company: "Too late" }, { error: "This item no longer exists." });
   await two.keyboard.press("Escape");
+  await button(dialog(two), "Discard").click();
   await button(two, "Delete Shared person").click();
   await button(dialog(two), "Delete").click();
   await expect(dialog(two)).toContainText("This item no longer exists.");
